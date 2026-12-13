@@ -131,6 +131,7 @@ func run_all_waves() -> GameResult:
 
 	result.end_time = Time.get_ticks_msec()
 	result.final_shrine_hp = game_state.shrine.hp
+	result.max_shrine_hp = game_state.shrine.max_hp
 	result.final_gold = game_state.gold
 	result.total_gold_earned = game_state.total_gold_earned
 	result.total_gold_spent = game_state.total_gold_spent
@@ -172,6 +173,7 @@ class GameResult:
 	var won: bool = false
 	var final_wave: int = 0
 	var final_shrine_hp: int = 0
+	var max_shrine_hp: int = 100
 	var final_gold: int = 0
 	var start_time: int = 0
 	var end_time: int = 0
@@ -287,6 +289,7 @@ func _apply_delayed_damage(entry: Dictionary) -> void:
 	if radius <= 0:
 		return
 
+	game_state.blast_triggered.emit(pos, radius)
 	var radius_sq := radius * radius
 
 	for enemy in game_state.enemies:

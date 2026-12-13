@@ -1,93 +1,104 @@
 extends Control
 
-## Main hub with tabbed interface (book-style pages)
+const ROW := preload("res://ui/screens/level_select.gd")
+const SKY := preload("res://assets/pixel/valley.png")
+const KEEP := preload("res://assets/pixel/keep.png")
+const BADGES := [
+	preload("res://assets/pixel/archer.png"),
+	preload("res://assets/pixel/flame.png"),
+	preload("res://assets/pixel/lightning.png")
+]
+const GOLD := Color("ffd585")
+const WHITE := Color("fff4de")
 
-@onready var tab_container: TabContainer = %TabContainer
-@onready var tab_level_select: Control = %LevelSelectTab
-@onready var tab_towers: Control = %TowersTab
-@onready var tab_shrine: Control = %ShrineTab
-@onready var tab_lore: Control = %LoreTab
-@onready var tab_settings: Control = %SettingsTab
-
-var _last_tab: int = 0
-var _selected_level: LevelData = null
-var _selected_difficulty: String = "normal"
+var cleared := 0
+var sound: Button
 
 
 func _ready() -> void:
-	_setup_tabs()
-	_apply_faction_theme()
-	_connect_signals()
-	_setup_level_select()
-	_restore_last_tab()
+	var number := 0
+	var recommended: Button
+	for i in ProgressionManager.all_chapters.size():
+		var chapter: ChapterData = ProgressionManager.all_chapters[i]
+		for j in chapter.levels.size():
+			var level: LevelData = chapter.levels[j]
+			number += 1
+			var complete := ProgressionManager.best_stars(level) > 0
+			cleared += int(complete)
+			var row := ROW.new()
+			row.setup(level, number, not complete and not recommended)
+			row.position = Vector2(80 + 384 * i, 306 + 72 * j)
+			row.pressed.connect(_play.bind(level))
+			add_child(row)
+			if not row.disabled and not complete and not recommended:
+				recommended = row
+	var demo := _button("Quick play    •    10 waves", Vector2(64, 618), 368, _play.bind(null))
+	demo.name = "QuickPlay"
+	sound = _button("", Vector2(1040, 42), 176, _toggle_sound)
+	_sound_label()
+	if recommended:
+		recommended.grab_focus()
+	else:
+		demo.grab_focus()
 
 
-func _setup_tabs() -> void:
-	if not tab_container:
+func _button(caption: String, pos: Vector2, width: int, action: Callable) -> Button:
+	var b := Button.new()
+	b.position = pos
+	b.size = Vector2(width, 50)
+	b.text = caption
+	b.add_theme_font_size_override("font_size", 18)
+	for state in ["normal", "hover", "pressed"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("303655") if state == "normal" else Color("455379")
+		style.set_border_width_all(2)
+		style.border_color = Color("606787")
+		b.add_theme_stylebox_override(state, style)
+	b.pressed.connect(action)
+	add_child(b)
+	return b
+
+
+func _toggle_sound() -> void:
+	SceneManager.toggle_sfx_mute()
+	_sound_label()
+
+
+func _sound_label() -> void:
+	sound.text = "Sound off" if SceneManager.sfx_muted else "Sound on"
+
+
+func _play(level: LevelData) -> void:
+	if level and not ProgressionManager.is_level_unlocked(level.id):
 		return
-
-	# Setup tab names
-	tab_container.set_tab_title(0, "Level Select")
-	tab_container.set_tab_title(1, "Towers")
-	tab_container.set_tab_title(2, "Shrine")
-	tab_container.set_tab_title(3, "Lore")
-	tab_container.set_tab_title(4, "Settings")
-
-
-func _apply_faction_theme() -> void:
-	var faction_theme := SceneManager.current_theme
-	if faction_theme:
-		theme = faction_theme
-
-
-func _connect_signals() -> void:
-	if tab_container:
-		tab_container.tab_changed.connect(_on_tab_changed)
-
-
-func _setup_level_select() -> void:
-	# Level select is already embedded in main_hub.tscn as LevelSelectTab
-	# and has level_select.gd script handling its logic
-	if tab_level_select:
-		var level_select = tab_level_select.find_child("LevelSelect", true, false)
-		if level_select and level_select.has_signal("battle_requested"):
-			level_select.battle_requested.connect(_on_battle_requested)
-
-
-func _restore_last_tab() -> void:
-	if tab_container:
-		tab_container.current_tab = _last_tab
-
-
-func _on_tab_changed(tab: int) -> void:
-	_last_tab = tab
-
-
-func _on_level_selected(level) -> void:
-	_selected_level = level
-	var detail_title = tab_level_select.find_child("DetailTitle", true, false)
-	var detail_description = tab_level_select.find_child("DetailDescription", true, false)
-
-	if detail_title:
-		detail_title.text = level.display_name
-	if detail_description:
-		detail_description.text = level.description
-
-
-func _on_difficulty_changed(difficulty: String) -> void:
-	_selected_difficulty = difficulty
-
-
-func _on_start_battle_pressed() -> void:
-	if _selected_level:
-		start_battle(_selected_level, _selected_difficulty)
-
-
-func start_battle(level, difficulty: String) -> void:
 	ProgressionManager.current_level = level
-	ProgressionManager.current_difficulty = difficulty
-	SceneManager.change_scene("res://ui/screens/battle_screen.tscn")
+	ProgressionManager.current_difficulty = "normal"
+	ProgressionManager.last_battle_result = null
+	get_tree().change_scene_to_file("res://ui/screens/battle_screen.tscn")
 
 
-func _on_battle_requested(level, difficulty: String) -> void:
-	start_battle(level, difficulty)
+func _text(x: int, y: int, caption: String, px: int, color := WHITE) -> void:
+	var font := ThemeDB.fallback_font
+	draw_string(
+		font, Vector2(x, y + 2), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color("14182f")
+	)
+	draw_string(font, Vector2(x, y), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+
+
+func _draw() -> void:
+	draw_texture_rect(SKY, Rect2(0, 0, 1280, 720), false)
+	draw_texture_rect(KEEP, Rect2(56, 26, 96, 96), false)
+	_text(171, 88, "Bastion’s Last Stand", 46)
+	draw_rect(Rect2(64, 152, 1152, 58), Color("15182ff5"))
+	_text(84, 189, "Choose a level", 23, GOLD)
+	_text(301, 188, "Survive three waves to unlock the next level.", 18)
+	_text(1036, 188, "%d / 10 cleared" % cleared, 18, GOLD)
+	for i in ProgressionManager.all_chapters.size():
+		var chapter: ChapterData = ProgressionManager.all_chapters[i]
+		var x := 64 + 384 * i
+		draw_rect(Rect2(x, 224, 368, 374), Color("14182ff5"))
+		draw_rect(Rect2(x, 224, 368, 4), GOLD)
+		draw_texture_rect(BADGES[i], Rect2(x + 16, 238, 48, 48), false)
+		_text(x + 78, 257, "CHAPTER  %02d" % (i + 1), 14, GOLD)
+		_text(x + 78, 283, chapter.display_name, 22)
+	_text(462, 650, "Play a standalone siege without changing campaign progress.", 17)

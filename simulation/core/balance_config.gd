@@ -4,6 +4,11 @@ extends RefCounted
 ## Central balance configuration
 ## All tunable game parameters in one place for AI optimization
 
+## Per-run scaling. Keep authored stats intact for previews and other runs.
+var tower_damage_multiplier: float = 1.0
+var enemy_hp_multiplier: float = 1.0
+var wave_hp_scaling: bool = false
+
 ## ============================================
 ## ECONOMY
 ## ============================================
@@ -150,8 +155,23 @@ var wave_10_runners: int = 10
 ## ============================================
 
 
+func scaled_enemy_hp(data: EnemyData, wave_number: int) -> int:
+	var factor := enemy_hp_multiplier
+	if wave_hp_scaling and wave_number > 0:
+		if data.is_boss:
+			factor *= wave_number / 10.0
+		elif wave_number >= 21:
+			factor *= 2.5
+		elif wave_number >= 11:
+			factor *= 1.5
+	return maxi(1, roundi(data.hp * factor))
+
+
 func to_dict() -> Dictionary:
 	return {
+		"tower_damage_multiplier": tower_damage_multiplier,
+		"enemy_hp_multiplier": enemy_hp_multiplier,
+		"wave_hp_scaling": wave_hp_scaling,
 		# Economy
 		"starting_gold": starting_gold,
 		"wall_cost": wall_cost,
@@ -260,6 +280,9 @@ func to_dict() -> Dictionary:
 
 
 func from_dict(d: Dictionary) -> void:
+	tower_damage_multiplier = d.get("tower_damage_multiplier", tower_damage_multiplier)
+	enemy_hp_multiplier = d.get("enemy_hp_multiplier", enemy_hp_multiplier)
+	wave_hp_scaling = d.get("wave_hp_scaling", wave_hp_scaling)
 	# Economy
 	if d.has("starting_gold"):
 		starting_gold = d.starting_gold

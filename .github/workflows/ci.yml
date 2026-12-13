@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install gdtoolkit
+      - run: pip install -r requirements-dev.txt
       - name: Check formatting
         run: gdformat --check simulation/ tests/ resources/ maps/ ui/ game/ main.gd
       - name: Lint
@@ -25,18 +25,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.3.0
+          version: 4.8.0
           use-dotnet: false
       - name: Install GUT
         run: |
           # Gut repo nests the addon under addons/gut; copy that tree into place.
-          # Pin to 9.3.1 for Godot 4.3 (newer GUT targets Godot 4.6+).
-          git clone --depth 1 --branch 9.3.1 https://github.com/bitwes/Gut.git /tmp/gut
+          git clone --depth 1 --branch v9.6.1 https://github.com/bitwes/Gut.git /tmp/gut
           mkdir -p addons
           cp -r /tmp/gut/addons/gut addons/gut
       - name: Import project
         # First headless run generates .godot/ so scripts/resources resolve.
-        run: godot --headless --import || true
+        run: godot --headless --import
       - name: Run tests
         run: godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
 

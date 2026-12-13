@@ -1,176 +1,528 @@
 extends Control
 
-## Battle screen - runs simulation and displays progress with optional 3D visuals
+const CAMPAIGN := preload("res://game/campaign_balance.gd")
+const ORIGIN := Vector2(360, 80)
+const TILE := 56
+const GOLD := Color("ffd585")
+const MINT := Color("82ecd3")
+const INK := Color("14182f")
+const VALLEY := preload("res://assets/pixel/valley.png")
+const KIT := {
+	"archer": "Steady single-target fire",
+	"cannon": "Splash damage",
+	"frost": "Slow the front line",
+	"flame": "Burn clustered enemies",
+	"lightning": "Chain damage",
+	"support": "Boost nearby towers",
+	"wall": "Redirect enemies • 1 tile"
+}
 
-@onready var title_label: Label = %TitleLabel
-@onready var wave_label: Label = %WaveLabel
-@onready var shrine_hp_label: Label = %ShrineHPLabel
-@onready var progress_bar: ProgressBar = %ProgressBar
-@onready var viewport_3d: SubViewport = %PixelViewport
-@onready var viewport_container: SubViewportContainer = %ViewportContainer
-@onready var toggle_3d: CheckButton = %Toggle3D
-@onready var placeholder_label: Label = %PlaceholderLabel
-
-var current_level
-var current_difficulty: String
-
-var enable_3d: bool = true
-var visual_world: VisualWorld
-var game_state: GameState
-var tick_processor: TickProcessor
-var tick_timer: Timer
-var current_wave_num: int = 0
-var total_waves: int = 0
+var game_state := GameState.new()
+var level: LevelData
+var following: LevelData
+var leave_dialog: ConfirmationDialog
+var processor: TickProcessor
+var audio := AudioStreamPlayer.new()
+var choice := "archer"
+var selected: SimTower
+var ended := false
+var paused := false
+var speed := 1
+var elapsed := 0.0
+var effects := preload("res://visuals/effects/battle_effects.gd").new()
+var art := {}
+var buttons := {}
+var actions := []
+var sound_button: Button
+var launch: Button
+var pace: Button
+var hint := ""
+var hover := Vector2i(-1, -1)
 
 
 func _ready() -> void:
-	current_level = ProgressionManager.current_level
-	current_difficulty = ProgressionManager.current_difficulty
-
-	if not current_level:
-		push_error("No current level set in ProgressionManager")
-		return
-
-	title_label.text = current_level.display_name
-	toggle_3d.toggled.connect(_on_toggle_3d)
-
-	_run_battle()
-
-
-func _on_toggle_3d(pressed: bool) -> void:
-	enable_3d = pressed
-	viewport_container.visible = pressed
-	placeholder_label.visible = not pressed
-
-
-func _run_battle() -> void:
-	# Load map
-	var map = TestMap.create()
-
-	# Get waves data
-	var waves = _create_waves_for_level()
-	total_waves = waves.get_total_waves()
-
-	# Create balance config
-	var config = BalanceConfig.new()
-
-	# Create game state
-	game_state = GameState.new()
-
-	# Register data
+	add_child(audio)
+	sound_button = _button(
+		Vector2(984, 16), 244, "Sound off" if SceneManager.sfx_muted else "Sound on", _toggle_sound
+	)
+	level = ProgressionManager.current_level
+	var config := CAMPAIGN.for_level(level)
 	_register_data_to_state(game_state)
-
-	# Initialize
-	game_state.initialize_with_config(map, waves, config, 12345)
-
-	# Connect signals for UI updates
-	game_state.wave_started.connect(_on_wave_started)
-	game_state.wave_completed.connect(_on_wave_completed)
-	game_state.shrine_damaged.connect(_on_shrine_damaged)
-	game_state.game_over.connect(_on_game_over)
-
-	# Create tick processor
-	tick_processor = TickProcessor.new(game_state)
-
-	# Setup 3D visuals if enabled
-	if enable_3d:
-		_setup_visual_world()
-
-	# Place towers (empty for now)
-	var tower_placements: Array[Dictionary] = []
-	var wall_placements: Array[Vector2i] = []
-
-	for pos in wall_placements:
-		game_state.place_wall(pos)
-	for placement in tower_placements:
-		game_state.place_tower(placement.pos, placement.id)
-
-	# Create tick timer for real-time simulation
-	tick_timer = Timer.new()
-	tick_timer.wait_time = 0.1  # 100ms per tick
-	tick_timer.timeout.connect(_on_tick)
-	add_child(tick_timer)
-
-	# Start first wave
-	_start_next_wave()
-
-	# Update display
-	_update_display()
-
-
-func _setup_visual_world() -> void:
-	var faction := ProgressionManager.current_faction
-	if faction == "":
-		faction = "light"  # Default
-
-	visual_world = VisualWorld.new()
-	viewport_3d.add_child(visual_world)
-	visual_world.initialize(game_state, faction)
+	var waves := Waves1To10.create()
+	if level:
+		waves = Waves1To10.create_full()
+		waves.waves = waves.waves.slice(level.wave_start - 1, level.wave_end)
+	game_state.initialize_with_config(TestMap.create(), waves, config, 12345)
+	processor = TickProcessor.new(game_state)
+	effects.bind(game_state, ORIGIN)
+	for key in KIT.keys() + ["keep"] + game_state.enemy_registry.keys():
+		art[key] = load("res://assets/pixel/%s.png" % key)
+	var row := 0
+	for key in KIT:
+		var cost := config.wall_cost if key == "wall" else game_state.get_tower_data(key).base_cost
+		var b := _button(
+			Vector2(52, 173 + row * 60),
+			244,
+			"  %s     %d g" % [key.capitalize(), cost],
+			_choose.bind(key)
+		)
+		b.icon = art[key]
+		b.add_theme_constant_override("icon_max_width", 32)
+		b.expand_icon = true
+		b.tooltip_text = KIT[key]
+		if key != "wall":
+			var preview := SimTower.new()
+			preview.initialize(
+				game_state.get_tower_data(key), Vector2i.ZERO, config.tower_damage_multiplier
+			)
+			b.tooltip_text += _stats(preview)
+		buttons[key] = b
+		row += 1
+	for i in 3:
+		actions.append(_button(Vector2(984, 336 + i * 55), 244, "", _action.bind(i)))
+	launch = _button(Vector2(984, 517), 244, "", _launch)
+	pace = _button(Vector2(984, 574), 244, "Speed   1×", _speed)
+	_button(Vector2(52, 656), 244, "‹   Levels", _levels)
+	leave_dialog = ConfirmationDialog.new()
+	leave_dialog.title = "Leave battle?"
+	leave_dialog.dialog_text = "This attempt will end. Cleared levels stay unlocked."
+	leave_dialog.ok_button_text = "Leave battle"
+	leave_dialog.cancel_button_text = "Keep playing"
+	leave_dialog.confirmed.connect(_return_to_levels)
+	add_child(leave_dialog)
+	_choose(choice)
 
 
-func _start_next_wave() -> void:
-	current_wave_num += 1
-	if current_wave_num <= total_waves:
-		game_state.start_wave(current_wave_num)
-		tick_timer.start()
+func _stats(tower: SimTower) -> String:
+	if tower.damage == 0:
+		return "\nAura range  %d" % tower.range_tiles
+	return "\nDirect DPS  %.1f     Range  %d" % [tower.get_dps(), tower.range_tiles]
 
 
-func _on_tick() -> void:
-	if not tick_processor:
+func _button(pos: Vector2, width: int, caption: String, callback: Callable) -> Button:
+	var b := Button.new()
+	b.position = pos
+	b.size = Vector2(width, 46)
+	b.text = caption
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 17)
+	b.add_theme_color_override("font_color", Color("fff1d8"))
+	for style in ["normal", "hover", "pressed", "disabled"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color("303655") if style == "normal" else Color("475178")
+		if style == "disabled":
+			box.bg_color = INK
+		box.border_width_bottom = 3
+		box.border_color = Color("090e22")
+		box.content_margin_left = 10
+		b.add_theme_stylebox_override(style, box)
+	b.pressed.connect(callback)
+	add_child(b)
+	return b
+
+
+func _toggle_sound() -> void:
+	SceneManager.toggle_sfx_mute()
+	sound_button.text = "Sound off" if SceneManager.sfx_muted else "Sound on"
+	if SceneManager.sfx_muted:
+		audio.stop()
+	else:
+		_cue("build")
+
+
+func _cue(key: String) -> void:
+	if SceneManager.sfx_muted or DisplayServer.get_name() == "headless":
 		return
-
-	var result := tick_processor.process_tick()
-
-	match result:
-		TickProcessor.TickResult.WAVE_COMPLETE:
-			tick_timer.stop()
-			# Auto-start next wave after short delay
-			await get_tree().create_timer(0.5).timeout
-			_start_next_wave()
-			_update_display()
-
-		TickProcessor.TickResult.GAME_OVER_WIN, TickProcessor.TickResult.GAME_OVER_LOSS:
-			tick_timer.stop()
-			_finish_battle(result == TickProcessor.TickResult.GAME_OVER_WIN)
-
-		_:
-			_update_display()
+	audio.volume_db = linear_to_db(SceneManager.sfx_volume * 0.35)
+	audio.stream = load("res://assets/audio/%s.wav" % key)
+	audio.play()
 
 
-func _on_wave_started(wave_number: int) -> void:
-	wave_label.text = "Wave: %d / %d" % [wave_number, total_waves]
+func _levels() -> void:
+	if (
+		ended
+		or (
+			game_state.current_wave == 0
+			and game_state.towers.is_empty()
+			and game_state.walls.is_empty()
+		)
+	):
+		_return_to_levels()
+	else:
+		leave_dialog.popup_centered()
 
 
-func _on_wave_completed(_wave_number: int) -> void:
-	pass
+func _return_to_levels() -> void:
+	ProgressionManager.current_level = null
+	get_tree().change_scene_to_file("res://ui/screens/main_hub.tscn")
 
 
-func _on_shrine_damaged(_damage: int, current_hp: int) -> void:
-	shrine_hp_label.text = "Shrine HP: %d / %d" % [current_hp, game_state.shrine.max_hp]
+func _choose(key: String) -> void:
+	choice = key
+	selected = null
+	hint = ""
+	_refresh()
 
 
-func _on_game_over(won: bool) -> void:
-	_finish_battle(won)
+func _options() -> Array:
+	if not selected:
+		return []
+	return selected.data.upgrades.filter(selected.can_upgrade_to)
 
 
-func _finish_battle(won: bool) -> void:
-	if tick_timer:
-		tick_timer.stop()
+func _action(index: int) -> void:
+	if not selected or game_state.wave_in_progress or ended:
+		return
+	if index == 2:
+		game_state.sell_tower(selected)
+		selected = null
+	else:
+		game_state.upgrade_tower(selected, _options()[index].id)
+	_cue("build")
+	_refresh()
 
-	# Create result object matching expected format
-	var result = _create_result(won)
-	ProgressionManager.last_battle_result = result
 
-	await get_tree().process_frame
-	SceneManager.change_scene("res://ui/screens/battle_results.tscn")
+func _refresh() -> void:
+	var active := game_state.wave_in_progress
+	for key in buttons:
+		var b: Button = buttons[key]
+		b.disabled = active or ended
+		b.add_theme_color_override(
+			"font_color", MINT if key == choice and not selected else Color.WHITE
+		)
+		b.get_theme_stylebox("normal").bg_color = (
+			Color("206264") if key == choice and not selected else Color("303655")
+		)
+	for b in actions:
+		b.hide()
+	if selected:
+		var options := _options()
+		for i in options.size():
+			var option: TowerUpgradeData = options[i]
+			var cost := game_state._get_upgrade_cost(selected, option)
+			actions[i].text = "%s   %d g" % [option.display_name, cost]
+			var base := SimTower.new()
+			base.initialize(
+				selected.data, selected.position, game_state.balance_config.tower_damage_multiplier
+			)
+			base.damage = selected.damage
+			base.range_tiles = selected.range_tiles
+			base.attack_speed_ms = selected.attack_speed_ms
+			base.apply_upgrade(option)
+			actions[i].tooltip_text = option.description + _stats(base)
+			actions[i].disabled = cost > game_state.gold
+			actions[i].show()
+		actions[2].text = (
+			"Sell   +%d g"
+			% Economy.get_sell_value(selected, game_state.balance_config.sell_rate_percent)
+		)
+		actions[2].show()
+	launch.text = "Start wave   %d" % (game_state.current_wave + 1)
+	if active:
+		launch.text = "Resume" if paused else "Pause"
+	if ended:
+		launch.text = "Next level" if following else "Retry"
+		pace.visible = following != null
+		pace.text = "Retry"
+	launch.get_theme_stylebox("normal").bg_color = Color("197368")
+	queue_redraw()
 
 
-func _create_result(won: bool):
+func _speed() -> void:
+	if ended:
+		get_tree().reload_current_scene()
+		return
+	speed = 1 if speed == 4 else speed * 2
+	pace.text = "Speed   %d×" % speed
+
+
+func _launch() -> void:
+	if leave_dialog.visible:
+		return
+	if ended:
+		if following:
+			ProgressionManager.current_level = following
+		get_tree().reload_current_scene()
+		return
+	if game_state.wave_in_progress:
+		paused = not paused
+	else:
+		selected = null
+		hint = ""
+		elapsed = 0
+		game_state.start_wave(game_state.current_wave + 1)
+		_cue("start")
+	_refresh()
+
+
+func _process(delta: float) -> void:
+	if paused or leave_dialog.visible:
+		return
+	var active := not ended and game_state.wave_in_progress
+	if not active and effects.shots.is_empty() and effects.deaths.is_empty():
+		return
+	var dt := minf(delta, 0.25)
+	effects.advance(dt * sqrt(float(speed)))
+	if active:
+		elapsed += dt * speed
+		while elapsed >= 0.1 and not ended and game_state.wave_in_progress:
+			elapsed -= 0.1
+			_tick()
+	queue_redraw()
+
+
+func _tick() -> void:
+	var result := processor.process_tick()
+	if result == TickProcessor.TickResult.ONGOING:
+		return
+	if (
+		game_state.is_game_over()
+		or game_state.current_wave == game_state.wave_data.get_total_waves()
+	):
+		ended = true
+		_cue("loss" if game_state.is_game_over() else "win")
+		if level:
+			var summary := _create_result(not game_state.is_game_over())
+			ProgressionManager.last_battle_result = summary
+			if summary.won:
+				ProgressionManager.complete_level(
+					level.id, ProgressionManager.current_difficulty, summary
+				)
+				following = ProgressionManager.next_level(level)
+	_refresh()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_SPACE:
+			_launch()
+		elif event.keycode == KEY_ESCAPE and not leave_dialog.visible:
+			if selected:
+				_choose(choice)
+			else:
+				_levels()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if game_state.wave_in_progress or ended:
+		return
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		hover = Vector2i(((event.position - ORIGIN) / TILE).floor())
+		queue_redraw()
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			_choose(choice)
+		elif event.button_index == MOUSE_BUTTON_LEFT and game_state.map_data.is_in_bounds(hover):
+			_build(hover)
+
+
+func _build(cell: Vector2i) -> void:
+	if ended or game_state.wave_in_progress:
+		return
+	hint = ""
+	selected = null
+	for tower in game_state.towers:
+		if Rect2i(tower.position, Vector2i(2, 2)).has_point(cell):
+			selected = tower
+			_refresh()
+			return
+	if choice == "wall":
+		if not game_state.place_wall(cell):
+			hint = "Check gold or tile"
+	elif not game_state.place_tower(cell, choice):
+		hint = "Need gold and 2×2 space"
+	if hint.is_empty():
+		_cue("build")
+	_refresh()
+
+
+func _center(cell: Vector2) -> Vector2:
+	return ORIGIN + (cell + Vector2(0.5, 0.5)) * TILE
+
+
+func _sprite(key: String, point: Vector2, width: int) -> void:
+	var side := Vector2.ONE * width
+	draw_texture_rect(art[key], Rect2((point - side / 2).round(), side), false)
+
+
+func _text(x: int, y: int, caption: String, size_px := 18, color := Color("fff1d8")) -> void:
+	draw_string(
+		ThemeDB.fallback_font, Vector2(x, y), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, color
+	)
+
+
+func _draw() -> void:
+	draw_texture_rect(VALLEY, Rect2(0, 0, 1280, 720), false)
+	for x in [32, 964]:
+		draw_rect(Rect2(x, 80, 284, 560), Color("16192ff5"))
+		draw_rect(Rect2(x, 80, 284, 4), GOLD)
+	_text(52, 122, "BASTION’S", 27, GOLD)
+	_text(52, 151, "LAST STAND", 23)
+	_text(54, 620, KIT[choice], 16, MINT)
+	_draw_grid()
+	_draw_status()
+	if paused or (ended and effects.deaths.is_empty() and effects.shots.is_empty()):
+		draw_rect(Rect2(360, 80, 560, 560), Color("0b102596"))
+		draw_rect(Rect2(400, 280, 480, 160), INK)
+		draw_rect(Rect2(400, 280, 480, 4), GOLD)
+		var banner := "Shrine lost" if game_state.is_game_over() else "Shrine defended"
+		var prompt := "Press Space to retry"
+		if following:
+			prompt = "Next   •   " + following.display_name
+		elif level and ended and not game_state.is_game_over():
+			banner = "Campaign cleared"
+			prompt = "Return to Levels or replay this battle"
+		if paused:
+			banner = "Paused"
+			prompt = "Press Space to resume"
+		_text(438, 352, banner, 36, GOLD)
+		_text(438, 397, prompt, 21)
+
+
+func _draw_status() -> void:
+	var s := game_state
+	var active := s.wave_in_progress
+	var wave := s.current_wave + int(not active and not ended)
+	var label := "BUILD PHASE"
+	if active:
+		label = "PAUSED" if paused else "IN BATTLE"
+	if ended:
+		label = "DEFEAT" if s.is_game_over() else "VICTORY"
+	_text(984, 123, label, 25, GOLD)
+	_text(984, 160, "Wave   %d / %d" % [wave, s.wave_data.get_total_waves()], 21)
+	_text(984, 200, "Shrine   %d / %d" % [s.shrine.hp, s.shrine.max_hp], 19, MINT)
+	draw_rect(Rect2(984, 212, 244, 7), Color("433451"))
+	draw_rect(Rect2(984, 212, 244.0 * maxi(0, s.shrine.hp) / s.shrine.max_hp, 7), MINT)
+	_text(984, 256, "%d gold" % s.gold, 22, GOLD)
+	if selected:
+		_text(984, 294, "%s  •  Tier %d" % [selected.data.id.capitalize(), selected.tier], 19)
+		_text(
+			984,
+			319,
+			(
+				"Range %d    Kills %d    DPS %.1f"
+				% [selected.range_tiles, selected.kills, selected.get_dps()]
+			),
+			16,
+			MINT
+		)
+	else:
+		_text(984, 297, "%d kills     %d leaks" % [s.enemies_killed, s.enemies_leaked])
+		if not ended:
+			var data := s.wave_data.get_wave(wave)
+			_text(984, 349, "RUSH" if data.is_rush else "ENEMY ROSTER", 16, GOLD)
+			_text(1188, 349, "HP", 14, GOLD)
+			var step := mini(42, int(152.0 / data.spawns.size()))
+			for i in data.spawns.size():
+				var spawn := data.spawns[i]
+				_sprite(spawn.enemy_id, Vector2(1000, 367 + i * step), mini(32, step))
+				_text(
+					1020, 373 + i * step, "%d  %s" % [spawn.count, spawn.enemy_id.capitalize()], 14
+				)
+				var hp := s.balance_config.scaled_enemy_hp(
+					s.get_enemy_data(spawn.enemy_id), data.wave_number
+				)
+				_text(1188, 373 + i * step, str(hp), 14, MINT)
+		else:
+			_text(
+				984, 368, "The shrine fell." if s.is_game_over() else "The shrine stands!", 21, MINT
+			)
+	if ended and level and not s.is_game_over():
+		var stars := ProgressionManager.calculate_stars(s.shrine.hp, s.shrine.max_hp)
+		_text(984, 408, "★".repeat(stars) + "☆".repeat(3 - stars), 26, GOLD)
+		_text(
+			984,
+			446,
+			(
+				"+%d campaign gold"
+				% level.difficulty_modifiers[ProgressionManager.current_difficulty].gold
+			),
+			16
+		)
+	if not ended and not paused:
+		var guide := "Click a tile to build   •   Select a tower to upgrade or sell"
+		if active:
+			guide = "Space to pause   •   Build again after the wave"
+		elif s.towers.is_empty():
+			guide = "Place a 2×2 archer near each gate, then press Space"
+		_text(360, 682, guide, 17)
+	_text(984, 684, hint, 17, GOLD)
+	_text(360, 52, level.display_name if level else "Quick play", 24)
+
+
+func _draw_grid() -> void:
+	var s := game_state
+	draw_rect(Rect2(352, 72, 576, 576), INK)
+	for x in 10:
+		for y in 10:
+			var p := ORIGIN + Vector2(x, y) * TILE
+			var shade := Color("36605a") if (x + y) % 2 else Color("3e6960")
+			draw_rect(Rect2(p, Vector2(55, 55)), shade)
+			for i in 3:
+				var tuft := (
+					p
+					+ Vector2(
+						5 + (x * 19 + y * 7 + i * 12) % 41, 6 + (x * 9 + y * 21 + i * 19) % 40
+					)
+				)
+				draw_rect(Rect2(tuft, Vector2(5, 3)), shade.lightened(0.09))
+	for gate in s.map_data.spawn_points:
+		var center := _center(gate)
+		draw_rect(Rect2(center - Vector2(28, 28), Vector2(55, 55)), Color("893d54"))
+		_text(int(center.x) - 10, 116, "▼", 23, GOLD)
+		if not s.wave_in_progress:
+			for cell in s.pathfinding.get_path(gate):
+				if cell == gate:
+					continue
+				draw_rect(Rect2(_center(cell) - Vector2(4, 4), Vector2(8, 8)), GOLD)
+	_sprite("keep", _center(s.shrine.position), 64)
+	for wall in s.walls:
+		_sprite("wall", _center(wall.position), 48)
+	for tower in s.towers:
+		var center := _center(tower.position) + Vector2(28, 28)
+		draw_rect(Rect2(center - Vector2(54, 54), Vector2(108, 108)), Color("244146"))
+		_sprite(tower.data.id, center + effects.offset(tower), 96)
+		if tower.is_support_tower() and s.wave_in_progress and not ended:
+			effects.draw_aura(self, center)
+		_text(int(center.x) - 47, int(center.y) - 27, str(tower.tier), 16, GOLD)
+		if tower == selected:
+			draw_circle(center, tower.range_tiles * TILE, Color("86ffe326"))
+			draw_rect(Rect2(center - Vector2(54, 54), Vector2(108, 108)), MINT, false, 3)
+	if not s.wave_in_progress and not ended and s.map_data.is_in_bounds(hover):
+		var wall := choice == "wall"
+		var valid := s.can_place_wall(hover) if wall else s.can_place_tower(hover, choice)
+		var box := Rect2(ORIGIN + Vector2(hover) * TILE, Vector2.ONE * TILE * (1 if wall else 2))
+		if valid:
+			draw_texture_rect(art[choice], box.grow(-5), false, Color(1, 1, 1, 0.55))
+		draw_rect(
+			box.intersection(Rect2(ORIGIN, Vector2(560, 560))),
+			MINT if valid else Color("ff897c"),
+			false,
+			3
+		)
+	for patch in s.ground_effects:
+		if patch.source_tower_id == "flame" and s.wave_in_progress:
+			effects.draw_ground_burn(self, _center(patch.position), patch.radius)
+	for enemy in s.enemies:
+		var point := _center(enemy.grid_pos)
+		var width := 64 if enemy.data.is_boss else 48
+		_sprite(enemy.data.id, point, width)
+		effects.draw_status(self, enemy, point)
+		draw_rect(Rect2(point - Vector2(20, width / 2), Vector2(40, 5)), INK)
+		draw_rect(
+			Rect2(point - Vector2(20, width / 2), Vector2(40.0 * enemy.hp / enemy.max_hp, 5)),
+			Color("ff806c")
+		)
+	effects.draw(self)
+
+
+func _create_result(won: bool) -> TickProcessor.GameResult:
 	# Create a result object compatible with TickProcessor.GameResult
 	var result := TickProcessor.GameResult.new()
 	result.won = won
-	result.final_wave = current_wave_num
+	result.final_wave = game_state.current_wave
 	result.final_shrine_hp = game_state.shrine.hp
+	result.max_shrine_hp = game_state.shrine.max_hp
 	result.final_gold = game_state.gold
 	result.total_gold_earned = game_state.total_gold_earned
 	result.total_gold_spent = game_state.total_gold_spent
@@ -184,11 +536,6 @@ func _create_result(won: bool):
 		}
 
 	return result
-
-
-func _create_waves_for_level() -> WaveData:
-	var full_waves = Waves1To10.create_full()
-	return full_waves
 
 
 func _register_data_to_state(state: GameState) -> void:
@@ -222,13 +569,3 @@ func _register_data_to_state(state: GameState) -> void:
 	state.register_enemy_data(load("res://resources/enemies/phase_phantom.tres"))
 	state.register_enemy_data(load("res://resources/enemies/necromancer.tres"))
 	state.register_enemy_data(load("res://resources/enemies/iron_colossus.tres"))
-
-
-func _update_display() -> void:
-	if not game_state:
-		return
-
-	wave_label.text = "Wave: %d / %d" % [current_wave_num, total_waves]
-	shrine_hp_label.text = "Shrine HP: %d / %d" % [game_state.shrine.hp, game_state.shrine.max_hp]
-	progress_bar.max_value = total_waves
-	progress_bar.value = current_wave_num

@@ -7,6 +7,9 @@ signal enemy_spawned(enemy: SimEnemy)
 signal enemy_killed(enemy: SimEnemy, gold_earned: int)
 signal enemy_reached_shrine(enemy: SimEnemy, damage: int)
 signal tower_placed(tower: SimTower)
+## One visual launch per volley, independent of the number of damage recipients.
+signal volley_fired(tower: SimTower, primary: SimEnemy, targets: Array)
+signal blast_triggered(position: Vector2, radius: float)
 signal tower_attacked(tower: SimTower, target: SimEnemy, damage: int)
 signal tower_destroyed(tower: SimTower)
 signal wall_placed(wall: SimWall)
@@ -164,7 +167,7 @@ func place_tower(pos: Vector2i, tower_id: String) -> SimTower:
 
 	var data := get_tower_data(tower_id)
 	var tower := SimTower.new()
-	tower.initialize(data, pos)
+	tower.initialize(data, pos, balance_config.tower_damage_multiplier)
 
 	gold -= data.base_cost
 	total_gold_spent += data.base_cost
@@ -419,23 +422,11 @@ func process_spawns(delta_ms: int) -> void:
 	for i in range(spawn_queue.size()):
 		spawn_queue[i].delay_remaining -= delta_ms
 		if spawn_queue[i].delay_remaining <= 0:
-			_spawn_enemy(spawn_queue[i].enemy_id, spawn_queue[i].spawn_point)
+			spawn_enemy_at_position(spawn_queue[i].enemy_id, Vector2(spawn_queue[i].spawn_point))
 			to_remove.push_front(i)  # Remove from back to front
 
 	for idx in to_remove:
 		spawn_queue.remove_at(idx)
-
-
-func _spawn_enemy(enemy_id: String, spawn_point: Vector2i) -> void:
-	var data := get_enemy_data(enemy_id)
-	if not data:
-		push_error("Unknown enemy type: " + enemy_id)
-		return
-
-	var enemy := SimEnemy.new()
-	enemy.initialize(data, spawn_point, pathfinding)
-	enemies.append(enemy)
-	enemy_spawned.emit(enemy)
 
 
 ## Get enemies for targeting
@@ -539,6 +530,11 @@ func spawn_enemy_at_position(enemy_id: String, pos: Vector2) -> SimEnemy:
 	var spawn_tile := Vector2i(roundi(pos.x), roundi(pos.y))
 	enemy.initialize(data, spawn_tile, pathfinding)
 	enemy.grid_pos = pos  # Override to exact position
+	# Campaign slices use local indices but retain the authored wave number.
+	var wave := wave_data.get_wave(current_wave) if wave_data else null
+	var wave_number := wave.wave_number if wave and wave.wave_number > 0 else current_wave
+	enemy.max_hp = balance_config.scaled_enemy_hp(data, wave_number)
+	enemy.hp = enemy.max_hp
 
 	enemies.append(enemy)
 	enemy_spawned.emit(enemy)

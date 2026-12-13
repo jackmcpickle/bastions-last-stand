@@ -1,103 +1,46 @@
-extends Control
+extends Button
 
-## Level selection screen with chapter browsing
-
-signal battle_requested(level: LevelData, difficulty: String)
-
-@onready var chapters_container: VBoxContainer = %ChaptersContainer
-@onready var level_detail_panel: PanelContainer = %DetailPanel
-@onready var detail_title: Label = %DetailTitle
-@onready var detail_description: Label = %DetailDescription
-@onready var detail_stats: VBoxContainer = %DetailStats
-@onready var difficulty_buttons: HBoxContainer = %DifficultyButtons
-@onready var start_button: Button = %StartButton
-@onready var back_button: Button = %BackButton
-
-var selected_level: LevelData = null
-var selected_difficulty: String = "normal"
+## Each row is a single large click target. Child labels share its hover state.
+const GOLD := Color("ffd585")
+const MINT := Color("83ead0")
 
 
-func _ready() -> void:
-	_populate_chapters()
-	_connect_signals()
-	_setup_difficulty_buttons()
+func setup(level: LevelData, number: int, recommended: bool) -> void:
+	name = level.id
+	size = Vector2(336, 62)
+	disabled = not ProgressionManager.is_level_unlocked(level.id)
+	var stars := ProgressionManager.best_stars(level)
+	var status := "Play"
+	if disabled:
+		status = "Locked"
+		tooltip_text = "Clear level %02d to unlock" % (number - 1)
+	elif stars:
+		status = "★".repeat(stars)
+		tooltip_text = "Replay • Best score %d / 3" % stars
+	else:
+		tooltip_text = "Defend the shrine for three waves"
+	var normal := Color("1f2540") if disabled else Color("343d5b")
+	if recommended:
+		normal = Color("186960")
+	for state in ["normal", "disabled", "pressed", "hover"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = normal.lightened(0.13) if state == "hover" else normal
+		style.border_width_bottom = 3
+		style.border_color = Color("0c1026")
+		add_theme_stylebox_override(state, style)
+	var muted := Color("a5adc5")
+	_label("%02d" % number, 16, 17, muted if disabled else MINT)
+	_label(level.display_name, 56, 18, muted if disabled else Color("fff4de"))
+	_label(status, 251, 16, muted if disabled else GOLD)
 
 
-func _populate_chapters() -> void:
-	var card_scene = load("res://ui/components/chapter_card.tscn")
-	for chapter in ProgressionManager.all_chapters:
-		var card = card_scene.instantiate()
-		card.setup(chapter)
-		card.level_selected.connect(_on_level_selected)
-		chapters_container.add_child(card)
-
-
-func _setup_difficulty_buttons() -> void:
-	for child in difficulty_buttons.get_children():
-		if child is Button:
-			child.pressed.connect(_on_difficulty_changed.bind(child.name.to_lower()))
-
-
-func _connect_signals() -> void:
-	if start_button:
-		start_button.pressed.connect(_on_start_pressed)
-	if back_button:
-		back_button.pressed.connect(_on_back_pressed)
-
-
-func _on_level_selected(level: LevelData) -> void:
-	selected_level = level
-	_show_level_details(level)
-
-
-func _show_level_details(level: LevelData) -> void:
-	detail_title.text = level.display_name
-	detail_description.text = level.description
-
-	# Show best stars
-	var max_stars = 0
-	for diff in ["easy", "normal", "hard"]:
-		var stars = ProgressionManager.get_level_stars(level.id, diff)
-		max_stars = max(max_stars, stars)
-
-	var star_text = "★" * max_stars + "☆" * (3 - max_stars)
-	var suffix = star_text if max_stars > 0 else "No attempts yet"
-	detail_description.text += "\n\n" + suffix
-
-	# Update difficulty display
-	_update_difficulty_display()
-
-
-func _on_difficulty_changed(difficulty: String) -> void:
-	selected_difficulty = difficulty
-	_update_difficulty_display()
-
-
-func _update_difficulty_display() -> void:
-	if not selected_level:
-		return
-
-	var stars = ProgressionManager.get_level_stars(selected_level.id, selected_difficulty)
-	var modifier = selected_level.difficulty_modifiers[selected_difficulty]
-
-	var star_text = "★" * stars + "☆" * (3 - stars)
-	var stats_text = (
-		"%s Difficulty\nGold Reward: %d\n%s"
-		% [selected_difficulty.to_upper(), modifier.gold, star_text]
-	)
-
-	# Clear existing children and add a new label
-	for child in detail_stats.get_children():
-		child.queue_free()
-	var label = Label.new()
-	label.text = stats_text
-	detail_stats.add_child(label)
-
-
-func _on_start_pressed() -> void:
-	if selected_level:
-		battle_requested.emit(selected_level, selected_difficulty)
-
-
-func _on_back_pressed() -> void:
-	get_tree().change_scene_to_file("res://ui/screens/splash_screen.tscn")
+func _label(caption: String, x: int, font_size: int, color: Color) -> void:
+	var label := Label.new()
+	label.position = Vector2(x, 0)
+	label.size.y = 59
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.text = caption
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(label)

@@ -38,12 +38,16 @@ func _display_results() -> void:
 		victory_label.add_theme_color_override("font_color", Color.RED)
 
 	shrine_hp_label.text = (
-		"Shrine HP: %d / 1000 (%.0f%%)"
-		% [result.final_shrine_hp, (result.final_shrine_hp / 1000.0) * 100]
+		"Shrine HP: %d / %d (%.0f%%)"
+		% [
+			result.final_shrine_hp,
+			result.max_shrine_hp,
+			(float(result.final_shrine_hp) / result.max_shrine_hp) * 100
+		]
 	)
 
 	if is_victory:
-		var stars = ProgressionManager.calculate_stars(result.final_shrine_hp, 1000)
+		var stars = ProgressionManager.calculate_stars(result.final_shrine_hp, result.max_shrine_hp)
 		var gold_reward = level.difficulty_modifiers[difficulty].gold
 
 		stars_label.text = "★" * stars + "☆" * (3 - stars)

@@ -8,6 +8,7 @@ var data: TowerData
 var position: Vector2i  # Top-left corner of 2x2 tower
 
 ## Stats (from data, can be upgraded)
+var _damage_multiplier: float = 1.0
 var damage: int  # x1000
 var attack_speed_ms: int
 var range_tiles: int
@@ -44,17 +45,19 @@ var kills: int = 0
 var shots_fired: int = 0
 
 
-func initialize(p_data: TowerData, p_position: Vector2i) -> void:
+func initialize(p_data: TowerData, p_position: Vector2i, damage_multiplier: float = 1.0) -> void:
 	data = p_data
 	id = data.id
 	position = p_position
 
 	# Copy base stats
-	damage = data.damage
+	_damage_multiplier = maxf(0.0, damage_multiplier)
+	damage = scaled_damage(data.damage)
 	attack_speed_ms = data.attack_speed_ms
 	range_tiles = data.range_tiles
 	aoe_radius = data.aoe_radius
-	special = data.special.duplicate()
+	special = {}
+	_merge_special(data.special)
 	hp = data.hp
 	max_hp = data.hp
 
@@ -232,6 +235,19 @@ func can_upgrade_to(upgrade: TowerUpgradeData) -> bool:
 	return false
 
 
+func scaled_damage(base_damage: int) -> int:
+	return roundi(base_damage * _damage_multiplier)
+
+
+# Only scale incoming flat damage. Inherited effects are already scaled.
+func _merge_special(incoming: Dictionary) -> void:
+	for key in incoming:
+		if key in ["burn_dps", "shatter_damage"]:
+			special[key] = scaled_damage(incoming[key])
+		else:
+			special[key] = incoming[key]
+
+
 func apply_upgrade(upgrade: TowerUpgradeData) -> void:
 	## Applies upgrade stats to tower
 	if not upgrade:
@@ -239,7 +255,7 @@ func apply_upgrade(upgrade: TowerUpgradeData) -> void:
 
 	# Update stats
 	if upgrade.damage > 0:
-		damage = upgrade.damage
+		damage = scaled_damage(upgrade.damage)
 	if upgrade.attack_speed_ms > 0:
 		attack_speed_ms = upgrade.attack_speed_ms
 	if upgrade.range_tiles > 0:
@@ -252,8 +268,7 @@ func apply_upgrade(upgrade: TowerUpgradeData) -> void:
 			hp = max_hp
 
 	# Merge special abilities
-	for key in upgrade.special:
-		special[key] = upgrade.special[key]
+	_merge_special(upgrade.special)
 
 	# Update upgrade state
 	tier = upgrade.tier

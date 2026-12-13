@@ -159,6 +159,34 @@ func _load_chapter_data() -> void:
 	]
 	ch3.set("levels", levels_ch3)
 	all_chapters = [ch1, ch2, ch3]
+	var start := 1
+	for level in campaign_levels():
+		level.wave_start = start
+		level.wave_end = start + 2
+		start += 3
+
+
+func campaign_levels() -> Array[LevelData]:
+	var levels: Array[LevelData] = []
+	for chapter in all_chapters:
+		levels.append_array(chapter.levels)
+	return levels
+
+
+func next_level(level: LevelData) -> LevelData:
+	var levels := campaign_levels()
+	var index := levels.find(level)
+	if index < 0 or index + 1 >= levels.size():
+		return null
+	var following := levels[index + 1]
+	return following if is_level_unlocked(following.id) else null
+
+
+func best_stars(level: LevelData) -> int:
+	var best := 0
+	for difficulty in level.difficulty_modifiers:
+		best = maxi(best, get_level_stars(level.id, difficulty))
+	return best
 
 
 func _create_level(
@@ -177,8 +205,7 @@ func _create_level(
 	level.chapter_id = chapter_id
 	level.level_in_chapter = level_in_chapter
 	level.map_id = "test_map"
-	level.wave_start = 1 + level_in_chapter * 5
-	level.wave_end = level.wave_start + 4
+
 	level.description = description
 	level.recommended_towers = recommended_towers
 	level.enemy_types = enemy_types
@@ -207,7 +234,7 @@ func get_level_stars(level_id: String, difficulty: String) -> int:
 
 
 func complete_level(level_id: String, difficulty: String, result) -> void:
-	var stars = calculate_stars(result.final_shrine_hp, 1000)
+	var stars = calculate_stars(result.final_shrine_hp, result.max_shrine_hp)
 	var gold_reward = _get_level_data(level_id).difficulty_modifiers[difficulty].gold
 
 	# Check if this is first completion before modifying state
@@ -319,9 +346,9 @@ func load_progression() -> void:
 
 	if error == OK:
 		var data = json.data
-		unlocked_levels = data.get("unlocked_levels", ["ch1_lv1"])
+		unlocked_levels.assign(data.get("unlocked_levels", ["ch1_lv1"]))
 		completed_levels = data.get("completed_levels", {})
-		unlocked_chapters = data.get("unlocked_chapters", ["chapter_1"])
+		unlocked_chapters.assign(data.get("unlocked_chapters", ["chapter_1"]))
 		total_gold = data.get("total_gold", 0)
 		current_faction = data.get("current_faction", "")
 

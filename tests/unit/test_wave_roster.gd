@@ -283,6 +283,7 @@ func test_unregistered_boss_does_not_spawn() -> void:
 	assert_true(state.start_wave(10))
 	_drain_spawns(state, 20000)
 
+	assert_push_error("Unknown enemy type: swarm_queen")
 	var ids := _alive_enemy_ids(state)
 	assert_false(ids.has("swarm_queen"))
 	assert_true(ids.has("grunt") or ids.has("runner"))

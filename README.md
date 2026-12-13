@@ -1,25 +1,28 @@
 # Bastion's Last Stand
 
-Tower defense game with dynamic maze building and deep tower upgrade trees. Built with Godot 4.3.
+Tower defense game with dynamic maze building and deep tower upgrade trees. Built with Godot 4.8.
 
 ## Quick Start
 
-1. Open project in Godot 4.3+
-2. Run `main.tscn`
+On macOS, double-click **Play Demo.command** with Godot 4.8 installed. On other platforms, import project.godot in Godot 4.8 and run main.tscn.
+
+Choose **First Steps** to start the campaign or **Quick play** for the standalone ten-wave siege. Place an archer near each red gate and press Space. See [controls and design decisions](docs/demo.md).
+
+![Two archers defending the shrine](docs/demo.png)
 
 ## Development Setup
 
 ### Requirements
 
-- Godot 4.3+
-- Python 3.9+ (for linting/balance AI)
+- Godot 4.8+
+- Python 3.10+ (for linting/balance AI)
 
 ### Linting
 
 ```bash
 # Install gdtoolkit
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
+python -m venv .tools/env
+source .tools/env/bin/activate  # Windows: .tools\env\Scripts\activate
 pip install -r requirements-dev.txt
 
 # Format GDScript
@@ -35,6 +38,12 @@ pre-commit install
 ### Testing
 
 ```bash
+# First setup, from the project root
+git clone --depth 1 --branch v9.6.1 https://github.com/bitwes/Gut.git .tools/gut
+mkdir -p addons
+cp -R .tools/gut/addons/gut addons/
+godot --headless --import
+
 # Run GUT tests (headless)
 godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
 ```
@@ -53,7 +62,7 @@ godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
 │   ├── entities/    # VisualTower, VisualEnemy, VisualShrine
 │   ├── materials/   # Toon shaders and materials
 │   └── shaders/     # Post-processing (outlines)
-├── assets/          # 3D models and textures
+├── assets/          # Pixel sprites, audio and 3D models
 │   └── models/      # GLTF models (towers/, enemies/, shrines/)
 ├── game/            # Game managers and autoloads
 ├── tests/           # GUT unit/integration tests

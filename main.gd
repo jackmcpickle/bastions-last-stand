@@ -226,8 +226,8 @@ func _ready() -> void:
 	var is_headless := DisplayServer.get_name() == "headless"
 
 	if not is_headless:
-		# Visual mode - load splash screen (deferred to avoid node removal during _ready)
-		get_tree().change_scene_to_file.call_deferred("res://ui/screens/splash_screen.tscn")
+		# Visual mode - open level selection (deferred to avoid node removal during _ready)
+		get_tree().change_scene_to_file.call_deferred("res://ui/screens/main_hub.tscn")
 		return
 
 	var args := OS.get_cmdline_user_args()

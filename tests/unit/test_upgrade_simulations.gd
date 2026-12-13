@@ -115,4 +115,6 @@ func _make_runner() -> SimulationRunner:
 	runner.register_wall(load("res://resources/walls/basic_wall.tres"))
 	runner.register_enemy(load("res://resources/enemies/grunt.tres"))
 	runner.register_enemy(load("res://resources/enemies/runner.tres"))
+	runner.register_enemy(load("res://resources/enemies/swarm_queen.tres"))
+	runner.register_enemy(load("res://resources/enemies/swarm.tres"))
 	return runner

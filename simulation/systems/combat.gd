@@ -140,6 +140,9 @@ static func process_tower_attacks(game_state: GameState, delta_ms: int) -> void:
 		if tower.special.has("pierce_line") and tower.special.pierce_line:
 			hit_enemies = _get_line_targets(tower, target, game_state.enemies)
 
+		if game_state.volley_fired.has_connections():
+			game_state.volley_fired.emit(tower, target, hit_enemies)
+
 		# Apply damage to each hit enemy
 		for enemy in hit_enemies:
 			var damage := _calculate_damage(tower, enemy, game_state.rng)
@@ -273,6 +276,7 @@ static func _process_beam_tower(tower: SimTower, game_state: GameState, delta_ms
 	# damage is DPS, delta_ms is tick time
 	var tick_damage: int = tower.damage * delta_ms / 1000
 
+	game_state.volley_fired.emit(tower, target, [target])
 	target.take_damage(tick_damage)
 	tower.record_damage(tick_damage)
 	game_state.total_damage_dealt += tick_damage
@@ -312,6 +316,7 @@ static func _process_capacitor_tower(tower: SimTower, game_state: GameState, del
 		radius = float(tower.range_tiles)
 	var hit_enemies := Targeting.get_enemies_in_aoe(tower.get_center(), game_state.enemies, radius)
 
+	game_state.volley_fired.emit(tower, null, hit_enemies)
 	for enemy in hit_enemies:
 		if not enemy.is_targetable():
 			continue
@@ -396,6 +401,7 @@ static func _spawn_cluster(tower: SimTower, target_pos: Vector2, game_state: Gam
 		var offset := Vector2(cos(angle), sin(angle)) * 1.0  # 1 tile away
 		var sub_pos := target_pos + offset
 
+		game_state.blast_triggered.emit(sub_pos, sub_radius)
 		# Apply damage immediately to enemies in sub-explosion
 		var radius_sq := sub_radius * sub_radius
 		for enemy in game_state.enemies:
@@ -409,7 +415,7 @@ static func _spawn_cluster(tower: SimTower, target_pos: Vector2, game_state: Gam
 
 static func _spawn_ground_burn(tower: SimTower, target_pos: Vector2, game_state: GameState) -> void:
 	## Create ground burn effect (hellfire)
-	var burn_dps: int = tower.special.get("burn_dps", 10000)
+	var burn_dps: int = tower.special.get("burn_dps", tower.scaled_damage(10000))
 	var burn_duration: int = tower.special.get("burn_duration_ms", 3000)
 	var radius := 1.5  # Tiles
 
