@@ -1,9 +1,9 @@
 """Runs Godot simulations and parses output."""
 
-import subprocess
 import json
+import subprocess
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Any
 
 GODOT_PATH = "godot"
 PROJECT_PATH = Path(__file__).parent.parent
@@ -20,7 +20,7 @@ class SimulationRunner:
         strategy: str = "all",
         seed: int = 12345,
         config_path: str = "balance_config.json",
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Run simulations and return parsed JSON results."""
 
         cmd = [
@@ -42,6 +42,7 @@ class SimulationRunner:
 
         result = subprocess.run(
             cmd,
+            check=False,  # Include the engine stderr in our error below.
             capture_output=True,
             text=True,
             cwd=self.project_path,
@@ -67,7 +68,7 @@ class SimulationRunner:
 
         return json.loads(json_line)
 
-    def save_config(self, config: Dict[str, Any]) -> None:
+    def save_config(self, config: dict[str, Any]) -> None:
         """Save config to balance_config.json."""
         config_path = self.project_path / "balance_config.json"
         with open(config_path, "w") as f:

@@ -10,20 +10,22 @@ Usage:
 """
 
 import argparse
+import subprocess
 import sys
-from pathlib import Path
-from typing import Dict, Any, Tuple
+from typing import Any
 
-from haiku_client import HaikuClient
-from simulation_runner import SimulationRunner
+from anthropic import AnthropicError
+
 from config_manager import ConfigManager
+from haiku_client import HaikuClient
 from logger import Logger
+from simulation_runner import SimulationRunner
 
 MAX_ITERATIONS = 10
 RUNS_PER_STRATEGY = 1000
 
 # Target metrics
-TARGETS: Dict[str, Tuple[float, float]] = {
+TARGETS: dict[str, tuple[float, float]] = {
     "win_rate": (0.95, 1.0),  # 95-100%
     "shrine_hp": (85, 100),  # 85-100 avg
     "gold_remaining": (0, 20),  # 0-20 avg
@@ -32,7 +34,7 @@ TARGETS: Dict[str, Tuple[float, float]] = {
 
 
 def check_targets_met(
-    results: Dict[str, Any], targets: Dict[str, Tuple[float, float]]
+    results: dict[str, Any], targets: dict[str, tuple[float, float]]
 ) -> bool:
     """Check if best strategy meets all targets."""
     strategies = results.get("strategies", {})
@@ -55,7 +57,7 @@ def check_targets_met(
     )
 
 
-def filter_changes(changes: Dict[str, Any]) -> Dict[str, Any]:
+def filter_changes(changes: dict[str, Any]) -> dict[str, Any]:
     """Filter out null changes."""
     return {k: v for k, v in changes.items() if v is not None}
 
@@ -108,7 +110,7 @@ def main():
         # 2. Run simulations
         try:
             results = sim_runner.run_simulations(count=args.runs, strategy="all")
-        except Exception as e:
+        except (OSError, subprocess.SubprocessError, RuntimeError, ValueError) as e:
             logger._log(f"ERROR running simulations: {e}")
             break
 
@@ -123,7 +125,7 @@ def main():
         # 4. Ask Haiku for recommendations
         try:
             recommendations = haiku.analyze(config, results, TARGETS, args.goal)
-        except Exception as e:
+        except (AnthropicError, ValueError) as e:
             logger._log(f"ERROR calling Haiku: {e}")
             break
 

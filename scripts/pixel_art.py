@@ -1,6 +1,7 @@
 """Render original, nearest-neighbour sprites and the dusk valley. Run from repo root."""
 
 from random import Random
+
 from PIL import Image, ImageDraw
 
 rng = Random(43)
@@ -11,7 +12,10 @@ for y in range(180):
     t = min(1, (y // 3) * 3 / 94)
     d.line(
         (0, y, 319, y),
-        tuple(int(a + (b - a) * t) for a, b in zip((34, 30, 70), (255, 148, 104))),
+        tuple(
+            int(a + (b - a) * t)
+            for a, b in zip((34, 30, 70), (255, 148, 104), strict=True)
+        ),
     )
 for _ in range(100):
     d.point((rng.randrange(320), rng.randrange(54)), "#fed9b1")
@@ -47,6 +51,7 @@ palette = dict(
             "#37afb7",
             "#89f8df",
         ],
+        strict=True,
     )
 )
 
@@ -58,7 +63,7 @@ def sprite(name, rows):
             if key in palette:
                 im.putpixel(
                     (x + (16 - len(row)) // 2, y + 16 - len(rows.strip().splitlines())),
-                    tuple(bytes.fromhex(palette[key][1:])) + (255,),
+                    (*bytes.fromhex(palette[key][1:]), 255),
                 )
     im.save(out + name + ".png")
 
@@ -248,7 +253,9 @@ for name, source, accent in [
     ink = bytes.fromhex(accent)
     for x in range(16):
         for y in range(16):
-            if bytes(im.getpixel((x, y))[:3]).hex() in ("be425e", "f68251"):
+            pixel = im.getpixel((x, y))
+            assert isinstance(pixel, tuple)
+            if bytes(pixel[:3]).hex() in ("be425e", "f68251"):
                 im.putpixel((x, y), (*ink, 255))
     if name == "healer":
         pen = ImageDraw.Draw(im)

@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Any
 
 PROJECT_PATH = Path(__file__).parent.parent
 
@@ -12,7 +12,7 @@ class ConfigManager:
         self.project_path = project_path
         self.config_file = project_path / "balance_config.json"
 
-    def read_config(self) -> Dict[str, Any]:
+    def read_config(self) -> dict[str, Any]:
         """Read current config from JSON file."""
         if not self.config_file.exists():
             return self._get_defaults()
@@ -20,12 +20,12 @@ class ConfigManager:
         with open(self.config_file) as f:
             return json.load(f)
 
-    def write_config(self, config: Dict[str, Any]) -> None:
+    def write_config(self, config: dict[str, Any]) -> None:
         """Write config to JSON file."""
         with open(self.config_file, "w") as f:
             json.dump(config, f, indent=2, sort_keys=True)
 
-    def apply_changes(self, changes: Dict[str, Any]) -> Dict[str, Any]:
+    def apply_changes(self, changes: dict[str, Any]) -> dict[str, Any]:
         """Apply changes to config and save. Returns updated config."""
         config = self.read_config()
 
@@ -36,7 +36,7 @@ class ConfigManager:
         self.write_config(config)
         return config
 
-    def _get_defaults(self) -> Dict[str, Any]:
+    def _get_defaults(self) -> dict[str, Any]:
         """Default config values."""
         return {
             # Economy

@@ -3,7 +3,7 @@
 import json
 import os
 import time
-from typing import Any, Dict
+from typing import Any
 
 from anthropic import Anthropic
 from dotenv import load_dotenv
@@ -26,11 +26,11 @@ class HaikuClient:
 
     def analyze(
         self,
-        config: Dict[str, Any],
-        results: Dict[str, Any],
-        targets: Dict[str, Any],
+        config: dict[str, Any],
+        results: dict[str, Any],
+        targets: dict[str, Any],
         goal: str,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Send results to Haiku, get recommendations."""
 
         # Rate limit delay
@@ -50,7 +50,9 @@ class HaikuClient:
         self.last_request_time = time.time()
 
         # Parse JSON response
-        content = response.content[0].text
+        content = "".join(
+            block.text for block in response.content if block.type == "text"
+        )
 
         # Extract JSON from response (handle markdown code blocks)
         if "```json" in content:
@@ -59,8 +61,11 @@ class HaikuClient:
             content = content.split("```")[1].split("```")[0]
 
         try:
-            return json.loads(content.strip())
-        except json.JSONDecodeError as e:
+            payload = json.loads(content.strip())
+            if not isinstance(payload, dict):
+                raise ValueError("Expected a JSON object")
+            return payload
+        except ValueError as e:
             # Return error info if JSON parsing fails
             return {
                 "error": f"Failed to parse JSON: {e}",

@@ -1,6 +1,6 @@
 """Build 20 original 24-frame pixel death sequences from the game's own sprites."""
 
-from math import cos, sin, pi, tau
+from math import cos, pi, sin, tau
 from pathlib import Path
 from random import Random
 
