@@ -18,21 +18,14 @@ class-name: ([A-Z][a-z0-9]*)+
 class-variable-name: _?[a-z][a-z0-9]*(_[a-z0-9]+)*
 comparison-with-itself: null
 constant-name: _?[A-Z][A-Z0-9]*(_[A-Z0-9]+)*
-# Disabled rules with justification (see CLAUDE.md for details)
-disable:
-- max-public-methods       # Test files have 20-40 methods; GameState is coordinator
-- class-definitions-order  # Multiple intentional exceptions: late-init vars, grouped consts
-- no-elif-return           # Team preference; controversial rule
-- no-else-return           # Team preference; controversial rule
-- unused-argument          # Required by test framework, signal handlers, interfaces
-- private-method-call      # Unit tests must test private methods for coverage
-- max-returns              # visual_enemy._get_enemy_color needs >6 returns for enemy type mapping
+disable: []
 duplicated-load: null
 enum-element-name: '[A-Z][A-Z0-9]*(_[A-Z0-9]+)*'
 enum-name: ([A-Z][a-z0-9]*)+
 excluded_directories: !!set
   .git: null
   .venv: null
+  .tools: null
   addons: null
 expression-not-assigned: null
 function-argument-name: _?[a-z][a-z0-9]*(_[a-z0-9]+)*
@@ -44,7 +37,7 @@ load-constant-name: (([A-Z][a-z0-9]*)+|_?[A-Z][A-Z0-9]*(_[A-Z0-9]+)*)
 loop-variable-name: _?[a-z][a-z0-9]*(_[a-z0-9]+)*
 max-file-lines: 1000
 max-line-length: 100
-max-public-methods: 20
+max-public-methods: 32
 max-returns: 6
 mixed-tabs-and-spaces: null
 no-elif-return: null
