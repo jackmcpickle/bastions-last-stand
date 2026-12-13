@@ -8,14 +8,14 @@ const SETTINGS_SCENE = "res://ui/screens/settings.tscn"
 @export var auto_advance_delay: float = 2.5
 @export var fade_in_duration: float = 0.8
 
+var _can_advance: bool = false
+var _auto_timer: float = 0.0
+
 @onready var title_label: Label = %TitleLabel
 @onready var subtitle_label: Label = %SubtitleLabel
 @onready var prompt_label: Label = %PromptLabel
 @onready var settings_button: Button = %SettingsButton
 @onready var content_container: VBoxContainer = %ContentContainer
-
-var _can_advance: bool = false
-var _auto_timer: float = 0.0
 
 
 func _ready() -> void:

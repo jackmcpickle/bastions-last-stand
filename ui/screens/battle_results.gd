@@ -2,16 +2,16 @@ extends Control
 
 ## Battle results display screen
 
+var result = null
+var level = null
+var difficulty: String = ""
+
 @onready var victory_label: Label = %VictoryLabel
 @onready var shrine_hp_label: Label = %ShrineHPLabel
 @onready var stars_label: Label = %StarsLabel
 @onready var gold_label: Label = %GoldLabel
 @onready var retry_button: Button = %RetryButton
 @onready var continue_button: Button = %ContinueButton
-
-var result = null
-var level = null
-var difficulty: String = ""
 
 
 func _ready() -> void:

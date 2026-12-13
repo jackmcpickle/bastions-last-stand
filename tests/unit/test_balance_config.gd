@@ -178,7 +178,7 @@ func test_get_parameter_bounds_valid_ranges() -> void:
 	for key in bounds:
 		var b = bounds[key]
 		assert_lt(b.min, b.max, "Invalid range for " + key)
-		assert_gt(b.step, 0, "Invalid step for " + key)
+		assert_gt(float(b.step), 0.0, "Invalid step for " + key)
 
 
 func test_get_parameter_bounds_matches_dict_keys() -> void:

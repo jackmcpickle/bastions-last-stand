@@ -19,6 +19,12 @@ signal wave_completed(wave_number: int)
 signal shrine_damaged(damage: int, current_hp: int)
 signal game_over(won: bool)
 
+## Constants
+const MAX_DEAD_ENEMIES := 20  # Limit tracked dead enemies
+const STARTING_GOLD := 120
+const SHRINE_HP := 100
+const TICK_MS := 100  # 0.1 seconds per tick
+
 ## Configuration
 var map_data: MapData
 var wave_data: WaveData
@@ -40,7 +46,6 @@ var enemies: Array[SimEnemy] = []
 var ground_effects: Array = []  # Array of SimGroundEffect
 var delayed_damage_queue: Array[Dictionary] = []  # {time_ms, position, damage, aoe_radius}
 var dead_enemies: Array[Dictionary] = []  # {id, position} for necromancer resurrection
-const MAX_DEAD_ENEMIES := 20  # Limit tracked dead enemies
 
 ## Tracking
 var total_gold_earned: int = 0
@@ -56,16 +61,6 @@ var spawn_queue: Array[Dictionary] = []  # {enemy_id, spawn_point, delay_remaini
 var wave_gold_earned: int = 0  # Kill gold this wave (bonus base)
 var wave_shrine_damaged: bool = false
 var wave_seconds_early: float = 0.0  # Build time remaining when wave started
-
-## Constants
-const STARTING_GOLD := 120
-const SHRINE_HP := 100
-const TICK_MS := 100  # 0.1 seconds per tick
-
-
-func _init() -> void:
-	pass
-
 
 ## Balance config (set via initialize_with_config)
 var balance_config: BalanceConfig
@@ -312,7 +307,7 @@ func _find_upgrade(data: TowerData, upgrade_id: String) -> TowerUpgradeData:
 func _get_upgrade_cost(tower: SimTower, upgrade: TowerUpgradeData) -> int:
 	if upgrade.tier == 2:
 		return tower.data.upgrade_cost_t2
-	elif upgrade.tier == 3:
+	if upgrade.tier == 3:
 		return tower.data.upgrade_cost_t3
 	return 0
 
@@ -354,7 +349,7 @@ func _find_wall_upgrade(data: WallData, upgrade_id: String) -> WallUpgradeData:
 func _get_wall_upgrade_cost(wall: SimWall, upgrade: WallUpgradeData) -> int:
 	if upgrade.tier == 2:
 		return wall.data.upgrade_cost_t2
-	elif upgrade.tier == 3:
+	if upgrade.tier == 3:
 		return wall.data.upgrade_cost_t3
 	return 0
 

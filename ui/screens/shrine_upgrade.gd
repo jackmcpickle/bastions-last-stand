@@ -6,19 +6,6 @@ const SPLASH_SCENE = "res://ui/screens/splash_screen.tscn"  # For now, loops bac
 const ShrineDisplayScene = preload("res://ui/components/shrine_display.tscn")
 const UpgradeSlotScene = preload("res://ui/components/upgrade_slot.tscn")
 
-@onready var background: ColorRect = %Background
-@onready var title_label: Label = %TitleLabel
-@onready var gold_label: Label = %GoldLabel
-@onready var shrine_container: Control = %ShrineContainer
-@onready var upgrades_container: VBoxContainer = %UpgradesContainer
-@onready var continue_button: Button = %ContinueButton
-
-var _shrine_display = null
-var _upgrade_slots: Array = []
-var _player_gold: int = 500  # TODO: connect to game state
-var _shrine_hp: int = 1000
-var _shrine_max_hp: int = 1000
-
 ## Upgrade definitions
 const SHRINE_UPGRADES := [
 	{
@@ -50,6 +37,19 @@ const SHRINE_UPGRADES := [
 		"icon": "✨"
 	}
 ]
+
+var _shrine_display = null
+var _upgrade_slots: Array = []
+var _player_gold: int = 500  # TODO: connect to game state
+var _shrine_hp: int = 1000
+var _shrine_max_hp: int = 1000
+
+@onready var background: ColorRect = %Background
+@onready var title_label: Label = %TitleLabel
+@onready var gold_label: Label = %GoldLabel
+@onready var shrine_container: Control = %ShrineContainer
+@onready var upgrades_container: VBoxContainer = %UpgradesContainer
+@onready var continue_button: Button = %ContinueButton
 
 
 func _ready() -> void:

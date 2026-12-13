@@ -565,7 +565,7 @@ static func process_boss_abilities(game_state: GameState, delta_ms: int) -> void
 				_resurrect_nearby_dead(enemy, game_state)
 
 
-static func _teleport_enemy_forward(enemy: SimEnemy, game_state: GameState) -> void:
+static func _teleport_enemy_forward(enemy: SimEnemy, _game_state: GameState) -> void:
 	## Teleport enemy forward along its path
 	if enemy.path.is_empty():
 		return

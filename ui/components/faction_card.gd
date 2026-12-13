@@ -5,20 +5,6 @@ extends Control
 
 signal selected
 
-@export var faction: SceneManager.Faction = SceneManager.Faction.NONE
-@export var faction_name: String = ""
-@export var tagline: String = ""
-@export var emblem_text: String = ""
-
-@onready var background: ColorRect = %Background
-@onready var emblem_label: Label = %EmblemLabel
-@onready var name_label: Label = %NameLabel
-@onready var tagline_label: Label = %TaglineLabel
-@onready var select_button: Button = %SelectButton
-@onready var glow_effect: ColorRect = %GlowEffect
-
-var _is_hovered: bool = false
-
 ## Color schemes
 const LIGHT_COLORS := {
 	"bg": Color(0.96, 0.94, 0.9, 1),
@@ -33,6 +19,20 @@ const DARK_COLORS := {
 	"text": Color(0.9, 0.88, 0.85, 1),
 	"glow": Color(0.8, 0.2, 0.3, 0.3)
 }
+
+@export var faction: SceneManager.Faction = SceneManager.Faction.NONE
+@export var faction_name: String = ""
+@export var tagline: String = ""
+@export var emblem_text: String = ""
+
+var _is_hovered: bool = false
+
+@onready var background: ColorRect = %Background
+@onready var emblem_label: Label = %EmblemLabel
+@onready var name_label: Label = %NameLabel
+@onready var tagline_label: Label = %TaglineLabel
+@onready var select_button: Button = %SelectButton
+@onready var glow_effect: ColorRect = %GlowEffect
 
 
 func _ready() -> void:

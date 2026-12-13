@@ -12,7 +12,7 @@ const EARLY_START_BONUS_MAX := 500  # 50% (x1000)
 const PERFECT_WAVE_BONUS := 250  # 25% (x1000)
 
 
-static func calculate_kill_reward(enemy: SimEnemy, game_state: GameState) -> int:
+static func calculate_kill_reward(enemy: SimEnemy, _game_state: GameState) -> int:
 	## Calculate gold earned from killing an enemy
 	var base_reward := enemy.gold_value
 
@@ -62,11 +62,11 @@ static func get_tower_cost(tower_id: String, game_state: GameState) -> int:
 	return 0
 
 
-static func get_upgrade_cost(tower: SimTower, branch: String) -> int:
+static func get_upgrade_cost(tower: SimTower, _branch: String) -> int:
 	## Get cost for upgrading tower to specified branch
 	if tower.tier == 1:
 		return tower.data.upgrade_cost_t2
-	elif tower.tier == 2:
+	if tower.tier == 2:
 		return tower.data.upgrade_cost_t3
 	return 0
 

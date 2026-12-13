@@ -6,6 +6,8 @@ signal level_unlocked(level_id: String)
 signal level_completed(level_id: String, stars: int, difficulty: String)
 signal chapter_unlocked(chapter_id: String)
 
+const SAVE_PATH = "user://progression.save"
+
 # Progression state
 var unlocked_levels: Array[String] = ["ch1_lv1"]
 var completed_levels: Dictionary = {}  # {level_id: {difficulty: stars}}
@@ -20,8 +22,6 @@ var last_battle_result = null
 
 # Chapter/level data cache
 var all_chapters: Array = []
-
-const SAVE_PATH = "user://progression.save"
 
 
 func _ready() -> void:
@@ -266,10 +266,9 @@ func calculate_stars(shrine_hp: int, max_hp: int) -> int:
 	var hp_percent = float(shrine_hp) / float(max_hp)
 	if hp_percent >= 0.75:
 		return 3
-	elif hp_percent >= 0.5:
+	if hp_percent >= 0.5:
 		return 2
-	else:
-		return 1
+	return 1
 
 
 func unlock_next_level(current_level_id: String) -> void:

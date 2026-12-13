@@ -1,5 +1,5 @@
-extends RefCounted
 class_name TestHelpers
+extends RefCounted
 
 ## Common test fixtures and helper methods
 

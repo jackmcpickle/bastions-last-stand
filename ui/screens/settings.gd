@@ -2,17 +2,10 @@ extends Control
 
 ## Settings screen with audio and account options
 
-const VolumeSliderScene = preload("res://ui/components/volume_slider.tscn")
-const SignInButtonScene = preload("res://ui/components/sign_in_button.tscn")
-
 enum Platform { APPLE = 0, GOOGLE = 1 }
 
-@onready var background: ColorRect = %Background
-@onready var title_label: Label = %TitleLabel
-@onready var audio_section: VBoxContainer = %AudioSection
-@onready var account_section: VBoxContainer = %AccountSection
-@onready var account_status_label: Label = %AccountStatusLabel
-@onready var back_button: Button = %BackButton
+const VolumeSliderScene = preload("res://ui/components/volume_slider.tscn")
+const SignInButtonScene = preload("res://ui/components/sign_in_button.tscn")
 
 var _music_slider = null
 var _sfx_slider = null
@@ -20,6 +13,13 @@ var _apple_button = null
 var _google_button = null
 
 var _previous_scene: String = "res://ui/screens/splash_screen.tscn"
+
+@onready var background: ColorRect = %Background
+@onready var title_label: Label = %TitleLabel
+@onready var audio_section: VBoxContainer = %AudioSection
+@onready var account_section: VBoxContainer = %AccountSection
+@onready var account_status_label: Label = %AccountStatusLabel
+@onready var back_button: Button = %BackButton
 
 
 func _ready() -> void:

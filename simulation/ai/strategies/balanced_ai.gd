@@ -8,7 +8,7 @@ const WALL_COST := 10
 const MIN_GOLD_RESERVE := 20  # Keep some gold for emergencies
 
 
-func make_decisions(wave: int) -> void:
+func make_decisions(_wave: int) -> void:
 	## Called once per wave before wave starts
 
 	# 1. Emergency: build walls if shrine HP low

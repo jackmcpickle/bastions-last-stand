@@ -3,6 +3,16 @@ extends Node3D
 
 ## 3D visual for enemy entity
 
+const ENEMY_COLORS := {
+	"grunt": Color("#CC4444"),
+	"runner": Color("#44CC44"),
+	"tank": Color("#666688"),
+	"flyer": Color("#88CCCC"),
+	"swarm": Color("#CCCC44"),
+	"stealth": Color("#884488"),
+	"breaker": Color("#CC8844"),
+}
+
 var sim_enemy: SimEnemy
 var cube: MeshInstance3D  # Animation target (mesh or placeholder)
 var _model: Node3D
@@ -34,25 +44,8 @@ func _create_model() -> void:
 
 
 func _get_enemy_color() -> Color:
-	match sim_enemy.id:
-		"grunt":
-			return Color("#CC4444")  # Red
-		"runner":
-			return Color("#44CC44")  # Green
-		"tank":
-			return Color("#666688")  # Gray-blue
-		"flyer":
-			return Color("#88CCCC")  # Cyan
-		"swarm":
-			return Color("#CCCC44")  # Yellow
-		"stealth":
-			return Color("#884488")  # Purple
-		"breaker":
-			return Color("#CC8844")  # Orange
-		_:
-			if sim_enemy.is_boss:
-				return Color("#FF0000")  # Bright red for bosses
-			return Color("#FF4444")  # Default red
+	var fallback := Color("#FF0000") if sim_enemy.is_boss else Color("#FF4444")
+	return ENEMY_COLORS.get(sim_enemy.id, fallback)
 
 
 func update_from_sim(delta: float) -> void:

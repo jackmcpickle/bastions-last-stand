@@ -68,7 +68,7 @@ func _remove_visual_enemy(enemy: SimEnemy) -> void:
 		venemy.queue_free()
 
 
-func _on_tower_attacked(tower: SimTower, target: SimEnemy, _damage: int) -> void:
+func _on_tower_attacked(tower: SimTower, _target: SimEnemy, _damage: int) -> void:
 	# TODO: Spawn projectile effect
 	var vtower = visual_towers.get(tower.position)
 	if vtower:

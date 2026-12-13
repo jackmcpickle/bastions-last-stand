@@ -29,7 +29,7 @@ extends Resource
 @export var boss_abilities: Array[String] = []
 
 
-func get_effective_hp(incoming_damage: int) -> int:
+func get_effective_hp(_incoming_damage: int) -> int:
 	## Returns effective HP accounting for armor
 	if armor <= 0:
 		return hp

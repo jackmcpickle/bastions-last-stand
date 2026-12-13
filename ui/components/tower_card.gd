@@ -6,19 +6,6 @@ extends Control
 signal selected
 signal upgrade_requested
 
-@export var tower_id: String = ""
-@export var current_tier: int = 1
-
-@onready var background: ColorRect = %Background
-@onready var icon_label: Label = %IconLabel
-@onready var name_label: Label = %NameLabel
-@onready var tier_label: Label = %TierLabel
-@onready var cost_label: Label = %CostLabel
-@onready var select_area: Control = %SelectArea
-
-var tower_data: Resource = null
-var _is_selected: bool = false
-
 ## Tower icons by type
 const TOWER_ICONS := {
 	"archer": "🏹",
@@ -45,6 +32,19 @@ const DARK_NAMES := {
 	"lightning": "Blight Spire",
 	"flame": "Infernal Brazier",
 }
+
+@export var tower_id: String = ""
+@export var current_tier: int = 1
+
+var tower_data: Resource = null
+var _is_selected: bool = false
+
+@onready var background: ColorRect = %Background
+@onready var icon_label: Label = %IconLabel
+@onready var name_label: Label = %NameLabel
+@onready var tier_label: Label = %TierLabel
+@onready var cost_label: Label = %CostLabel
+@onready var select_area: Control = %SelectArea
 
 
 func _ready() -> void:

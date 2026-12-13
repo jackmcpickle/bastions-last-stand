@@ -5,11 +5,11 @@ extends Control
 const MAIN_HUB_SCENE = "res://ui/screens/main_hub.tscn"
 const FactionCardScene = preload("res://ui/components/faction_card.tscn")
 
-@onready var title_label: Label = %TitleLabel
-@onready var cards_container: HBoxContainer = %CardsContainer
-
 var _light_card
 var _dark_card
+
+@onready var title_label: Label = %TitleLabel
+@onready var cards_container: HBoxContainer = %CardsContainer
 
 
 func _ready() -> void:

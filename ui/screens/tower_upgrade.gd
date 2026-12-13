@@ -6,14 +6,6 @@ const SHRINE_UPGRADE_SCENE = "res://ui/screens/shrine_upgrade.tscn"
 const TowerCardScene = preload("res://ui/components/tower_card.tscn")
 const UpgradeTreeScene = preload("res://ui/components/upgrade_tree.tscn")
 
-@onready var background: ColorRect = %Background
-@onready var title_label: Label = %TitleLabel
-@onready var gold_label: Label = %GoldLabel
-@onready var tower_grid: GridContainer = %TowerGrid
-@onready var upgrade_panel: Control = %UpgradePanel
-@onready var upgrade_tree_container: Control = %UpgradeTreeContainer
-@onready var continue_button: Button = %ContinueButton
-
 var _tower_cards: Array = []
 var _selected_tower = null
 var _upgrade_tree = null
@@ -21,6 +13,14 @@ var _player_gold: int = 500  # TODO: connect to game state
 
 ## Tower data references
 var _tower_data: Dictionary = {}
+
+@onready var background: ColorRect = %Background
+@onready var title_label: Label = %TitleLabel
+@onready var gold_label: Label = %GoldLabel
+@onready var tower_grid: GridContainer = %TowerGrid
+@onready var upgrade_panel: Control = %UpgradePanel
+@onready var upgrade_tree_container: Control = %UpgradeTreeContainer
+@onready var continue_button: Button = %ContinueButton
 
 
 func _ready() -> void:

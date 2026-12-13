@@ -259,13 +259,12 @@ func _launch() -> void:
 	if paused or game_state.wave_in_progress:
 		_toggle_pause()
 		return
-	else:
-		choice = ""
-		selected = null
-		hint = ""
-		elapsed = 0
-		game_state.start_wave(game_state.current_wave + 1)
-		_cue("start")
+	choice = ""
+	selected = null
+	hint = ""
+	elapsed = 0
+	game_state.start_wave(game_state.current_wave + 1)
+	_cue("start")
 	_refresh()
 
 
