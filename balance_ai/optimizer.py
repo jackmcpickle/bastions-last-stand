@@ -62,7 +62,29 @@ def filter_changes(changes: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in changes.items() if v is not None}
 
 
-def main():
+def apply_recommendations(
+    recommendations: dict[str, Any],
+    config_mgr: ConfigManager,
+    logger: Logger,
+    dry_run: bool,
+    iteration: int,
+) -> bool:
+    """Apply non-null changes and report whether the optimizer should stop."""
+    changes = filter_changes(recommendations.get("changes", {}))
+    if dry_run:
+        logger._log("DRY RUN - changes not applied")
+    elif changes:
+        config_mgr.apply_changes(changes)
+        logger.log_changes_applied(changes)
+    if recommendations.get("converged"):
+        logger.log_converged(iteration)
+        return True
+    if not changes:
+        logger._log("WARNING: No changes recommended, may be stuck")
+    return False
+
+
+def main() -> None:
     parser = argparse.ArgumentParser(
         description="AI Balance Optimizer for Bastion's Last Stand"
     )
@@ -132,22 +154,10 @@ def main():
         logger.log_recommendations(recommendations)
         logger.save_iteration(iteration, config, results, recommendations)
 
-        # 5. Apply changes (unless dry-run)
-        changes = filter_changes(recommendations.get("changes", {}))
-        if not args.dry_run and changes:
-            config_mgr.apply_changes(changes)
-            logger.log_changes_applied(changes)
-        elif args.dry_run:
-            logger._log("DRY RUN - changes not applied")
-
-        # 6. Check if Haiku says converged
-        if recommendations.get("converged"):
-            logger.log_converged(iteration)
+        if apply_recommendations(
+            recommendations, config_mgr, logger, args.dry_run, iteration
+        ):
             break
-
-        # Check if no changes recommended (stuck)
-        if not changes:
-            logger._log("WARNING: No changes recommended, may be stuck")
     else:
         logger.log_max_iterations()
 
