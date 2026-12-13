@@ -12,41 +12,15 @@ Choose **First Steps** to start the campaign or **Quick play** for the standalon
 
 ## Development Setup
 
-### Requirements
-
-- Godot 4.8+
-- Python 3.10+ (for linting/balance AI)
-
-### Linting
+Install [mise](https://mise.jdx.dev/) and review `mise.toml` before trusting the checkout.
 
 ```bash
-# Install gdtoolkit
-python -m venv .tools/env
-source .tools/env/bin/activate  # Windows: .tools\env\Scripts\activate
-pip install -r requirements-dev.txt
-
-# Format GDScript
-gdformat simulation/ tests/ resources/ maps/ ui/ game/ visuals/ main.gd
-
-# Lint GDScript
-gdlint simulation/ tests/ resources/ maps/ ui/ game/ visuals/ main.gd
-
-# Install pre-commit hooks
-pre-commit install
+mise trust
+mise install --locked
+mise exec -- scripts/verify all
 ```
 
-### Testing
-
-```bash
-# First setup, from the project root
-git clone --depth 1 --branch v9.6.1 https://github.com/bitwes/Gut.git .tools/gut
-mkdir -p addons
-cp -R .tools/gut/addons/gut addons/
-godot --headless --import
-
-# Run GUT tests (headless)
-godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
-```
+The toolchain lock covers macOS ARM64 for local development and Linux x64 for CI. See [Contributing](CONTRIBUTING.md) for the individual checks, hooks and lockfile updates.
 
 ## Project Structure
 

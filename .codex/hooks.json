@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "apply_patch|Edit|Write|MultiEdit",
+        "hooks": [{"type": "command", "command": "scripts/agent-check edit", "timeout": 60}]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{"type": "command", "command": "scripts/agent-check stop", "timeout": 300}]
+      }
+    ]
+  }
+}

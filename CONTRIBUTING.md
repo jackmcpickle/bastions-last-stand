@@ -9,23 +9,36 @@
 
 ## Setup
 
-```bash
-# Install dev tools
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements-dev.txt
+Run from the repository root. Review the configuration before trusting it. The development group uses Python 3.13. The standalone balance optimizer still supports Python 3.10 with `uv sync --locked --no-dev` in `balance_ai`.
 
-# Install pre-commit hooks
-pre-commit install
+```sh
+mise trust
+mise install --locked
+mise exec -- uv sync --project balance_ai --locked
+mise exec -- uv run --project balance_ai --locked pre-commit install
+mise exec -- scripts/verify all
 ```
 
-## Before Submitting PR
+The Git hooks check staged code, workflow files, secrets and conventional commit subjects. Run `mise exec -- uv run --project balance_ai --locked pre-commit run --all-files` to check all tracked files. Codex hooks in `.codex/hooks.json` are opt-in via the host’s hook review. They check edited sources after patch operations and run lint and both suites before stopping.
 
-1. **Format code**: `gdformat simulation/ tests/ resources/ maps/ ui/ game/ main.gd`
-2. **Lint code**: `gdlint simulation/ tests/ resources/ maps/ ui/ game/ main.gd`
-3. **Run tests**: `godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit`
-4. All tests must pass
-5. No lint errors
+## Verification
+
+Use `mise exec -- scripts/verify CHECK` with a name below or `all`. No API keys are needed.
+
+| Check | What fails |
+|---|---|
+| lint | Unformatted or invalid GDScript, Ruff findings and ty warnings or errors |
+| godot-tests | Import and script loading errors, GUT warnings, missing tests or test failures. The installer verifies a pinned GUT archive on a fresh checkout. |
+| python-tests | pytest failures or warnings, line coverage under 90%, or a CRAP score over 10 for any balance function. The score combines Radon complexity and uncovered lines. |
+| workflows | actionlint, ShellCheck, zizmor auditor findings or a nonconventional PR title |
+| assets | Pixel or audio files that differ from regeneration in a temporary directory |
+| security | Staged snapshot secrets or high and critical Trivy findings, including development dependencies |
+
+Run `mise exec -- uv run --project balance_ai --locked ruff format balance_ai scripts` and `mise exec -- uv run --project balance_ai --locked gdformat game maps resources simulation tests ui visuals main.gd` to format locally. Review `ruff check --fix` changes before committing.
+
+Update tool pins in `mise.toml` and run `mise lock --platform linux-x64,macos-arm64`. Update Python dependencies in `balance_ai/pyproject.toml` and run `mise exec -- uv lock --project balance_ai`. The resolver requires wheels and applies a three-day release delay. Keep action SHA comments and the mise Linux binary checksum in sync with their releases.
+
+Use PR titles such as `fix(ui): clear tower selection`. After the first successful hosted run, require the six job names above in the main branch ruleset. Trivy SARIF uploads run on pushes to main.
 
 ## Testing Requirements
 

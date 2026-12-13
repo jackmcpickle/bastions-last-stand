@@ -32,7 +32,7 @@ case "${1:-all}" in
     workflows)
         actionlint
         zizmor --persona auditor --offline --no-progress .github/workflows
-        shellcheck scripts/verify scripts/check-title scripts/install-gut scripts/with-tools
+        shellcheck scripts/verify scripts/check-title scripts/install-gut scripts/with-tools scripts/agent-check
         if [[ ${GITHUB_EVENT_NAME:-} == pull_request ]]; then scripts/check-title; fi
         ;;
     assets)

@@ -32,7 +32,7 @@ After a win, choose **Next level** or **Retry**. A defeat offers Retry. **Levels
 
 - The demo uses six available towers, fixed base stats and the first ten authored waves. Review the opening budget, siege readability, wall resale and whether to require a boss kill.
 - Use Godot 4.8 and GUT 9.6.1 as the tested pair. Keep the Python balance assistant optional. Its locked packages were refreshed on Python 3.13. No live model calls are needed for the demo.
-- Regenerate PNGs with `uv run --no-project --with pillow==13.0.0 scripts/pixel_art.py` and audio with `python3 scripts/chimes.py`. Assets are checked in so these tools are optional.
+- Regenerate PNGs with `uv run --project balance_ai --locked python scripts/pixel_art.py` and audio with `uv run --project balance_ai --locked python scripts/chimes.py`. Assets are checked in so these tools are optional.
 
 ## Combat animation
 
@@ -41,4 +41,4 @@ After a win, choose **Next level** or **Retry**. A defeat offers Retry. **Levels
 - Archers loose a feathered arrow, cannons lob a smoking shell, flame towers emit a jet with rising embers, and frost towers break an ice lance into six shards. Lightning follows the ordered chain of targets. Support pulses around its banner and does no direct damage.
 - A volley is a visual event independent of damage recipients. Area hits share a projectile. Cluster blasts, delayed barrage impacts, ground burns, beams and capacitor discharges also use combat events. Direct projectiles track the target during flight. Area blasts stay at the original impact position.
 - Damage, rewards and pathfinding still use fixed simulation ticks. Visual flight lasts up to 260 ms at normal speed. Defeated sprites wait for the impact, then play 24 frames over 0.56 seconds or 0.94 seconds for bosses. A leak produces no defeat animation. Effects pause with the game and finish between waves. At 4× simulation speed the animation clock runs at 2× for readability.
-- Rebuild the atlas after changing sprites with `uv run --no-project --with pillow==13.0.0 scripts/death_art.py`. The order in COLORS matches ROWS in `visuals/effects/battle_effects.gd`. The stored atlas contains 20 rows of 24 square 48-pixel frames.
+- Rebuild the atlas after changing sprites with `uv run --project balance_ai --locked python scripts/death_art.py`. The order in COLORS matches ROWS in `visuals/effects/battle_effects.gd`. The stored atlas contains 20 rows of 24 square 48-pixel frames.
