@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+# GUT v9.6.1. Verify the archive before extracting any scripts.
+revision=c80954f47bed74a0a2c471d472c0389f98e0a8f6
+sha=1674b52d25eceb8b1ab968f82c09d4874366ffcb0f7167cef326471969c406f5
+if [[ -d addons/gut ]]; then
+    grep -qx 'version="9.6.1"' addons/gut/plugin.cfg || {
+        echo 'Unexpected local GUT version. Move addons/gut aside and retry.' >&2
+        exit 1
+    }
+    exit 0
+fi
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+curl --fail --silent --show-error --location --retry 3 \
+    "https://codeload.github.com/bitwes/Gut/tar.gz/$revision" -o "$dir/gut.tar.gz"
+echo "$sha  $dir/gut.tar.gz" | shasum -a 256 -c -
+tar -xzf "$dir/gut.tar.gz" -C "$dir" "Gut-$revision/addons/gut"
+mkdir -p addons
+mv "$dir/Gut-$revision/addons/gut" addons/gut
