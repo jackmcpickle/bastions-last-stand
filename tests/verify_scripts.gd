@@ -1,5 +1,6 @@
 extends SceneTree
 
+
 ## Import alone does not compile scripts in scenes outside the active flow.
 func _initialize() -> void:
 	var paths := OS.get_cmdline_user_args()
