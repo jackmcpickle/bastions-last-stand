@@ -19,6 +19,9 @@ for name, notes in {
             samples.append(
                 int(128 + env * (55 * math.sin(phase) + 15 * math.sin(3 * phase)))
             )
+    # RIFF chunks are word-aligned. Pad odd 8-bit sample counts with silence.
+    if len(samples) % 2:
+        samples.append(128)
     with wave.open(f"assets/audio/{name}.wav", "wb") as audio:
         audio.setparams((1, 1, 22050, 0, "NONE", ""))
         audio.writeframes(samples)
