@@ -20,6 +20,9 @@ var sfx_volume: float = 1.0
 var music_muted: bool = false
 var sfx_muted: bool = false
 
+var health_bars := true
+var reduced_motion := false
+
 ## Transition state
 var _transition_rect: ColorRect
 var _is_transitioning: bool = false
@@ -135,6 +138,8 @@ func _fade_in(duration: float = 0.3) -> void:
 func _load_settings() -> void:
 	var config := ConfigFile.new()
 	if config.load("user://settings.cfg") == OK:
+		health_bars = config.get_value("display", "health_bars", true)
+		reduced_motion = config.get_value("display", "reduced_motion", false)
 		music_volume = config.get_value("audio", "music_volume", 1.0)
 		sfx_volume = config.get_value("audio", "sfx_volume", 1.0)
 		music_muted = config.get_value("audio", "music_muted", false)
@@ -144,6 +149,8 @@ func _load_settings() -> void:
 
 func save_settings() -> void:
 	var config := ConfigFile.new()
+	config.set_value("display", "health_bars", health_bars)
+	config.set_value("display", "reduced_motion", reduced_motion)
 	config.set_value("audio", "music_volume", music_volume)
 	config.set_value("audio", "sfx_volume", sfx_volume)
 	config.set_value("audio", "music_muted", music_muted)

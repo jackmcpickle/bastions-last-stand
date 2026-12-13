@@ -4,7 +4,7 @@
 
 Launch opens **Choose a level**. Click any unlocked row to build. The first unfinished level is highlighted and focused for Enter. Unlocked rows show the best star rating across difficulties. The main route uses Normal. The older faction, story, account, upgrade and difficulty screens are outside this flow. Sound is available on both screens.
 
-After a win, choose **Next level** or **Retry**. A defeat offers Retry. **Levels** returns to the selector. Escape clears tower selection first, then opens Levels. Leaving an attempt after building or starting a wave requires confirmation and freezes the battle while the dialog is open. Only completed levels persist.
+After a win, choose **Next level** or **Retry**. A defeat offers Retry. **Levels** returns to the selector. Escape cancels an active selection first. Otherwise it opens or closes the pause menu during play. Leaving an attempt after building or starting a wave requires confirmation and freezes the battle while the dialog is open. Only completed levels persist.
 
 **Quick play** starts the standalone ten-wave siege. It does not change campaign progress. The final wave ends when all enemies are resolved, even if the queen leaks, provided the shrine stands.
 
@@ -24,8 +24,8 @@ After a win, choose **Next level** or **Retry**. A defeat offers Retry. **Levels
 ## Playthrough
 
 - On Mac use **Play Demo.command**. It finds the local engine in `.tools`, then Applications or PATH. The engine is excluded from version control.
-- Click a tower type, then its top-left tile. Gold dots show the current routes. Walls occupy one tile. Blocking a route can cause siege attacks. Walls cannot be sold in this pass.
-- Press Space to start, pause or resume. Cycle 1×, 2× and 4× with Speed. Click a placed tower between waves to choose a branch or sell. Play again resets the session.
+- Choose a tower or wall, then click its top-left tile. A valid placement clears the tool. An invalid one lets you try again. Right-click, press Esc or click the same tool to cancel. Gold dots show the current routes. Walls occupy one tile. Blocking a route can cause siege attacks. Walls cannot be sold in this pass.
+- Click **Start wave** below the board or press Space to start. During a wave, the same button and Space pause or resume play. **Pause & settings** also works between waves. Adjust volume, mute sound effects, hide enemy health bars or reduce combat motion without changing the simulation. Preferences persist between sessions. Cycle 1×, 2× and 4× with Speed. Click a placed tower between waves to choose a branch or sell. Retry resets the session.
 - A tested Quick play opening uses archers at column 3, row 3 and column 7, row 3, counting from one. Take the first affordable upgrade on each in order. Add a cannon at column 5, row 2 when 120 gold remains. Continue upgrading in placement order. The integration test survived with 54 HP.
 
 ## Decisions to revisit

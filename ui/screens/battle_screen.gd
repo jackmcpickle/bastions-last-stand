@@ -23,7 +23,7 @@ var following: LevelData
 var leave_dialog: ConfirmationDialog
 var processor: TickProcessor
 var audio := AudioStreamPlayer.new()
-var choice := "archer"
+var choice := ""
 var selected: SimTower
 var ended := false
 var paused := false
@@ -33,7 +33,8 @@ var effects := preload("res://visuals/effects/battle_effects.gd").new()
 var art := {}
 var buttons := {}
 var actions := []
-var sound_button: Button
+var pause_button: Button
+var menu := preload("res://ui/screens/pause_menu.gd").new()
 var launch: Button
 var pace: Button
 var hint := ""
@@ -42,9 +43,7 @@ var hover := Vector2i(-1, -1)
 
 func _ready() -> void:
 	add_child(audio)
-	sound_button = _button(
-		Vector2(984, 16), 244, "Sound off" if SceneManager.sfx_muted else "Sound on", _toggle_sound
-	)
+	pause_button = _button(Vector2(984, 16), 244, "Pause & settings   ·   Esc", _toggle_pause)
 	level = ProgressionManager.current_level
 	var config := CAMPAIGN.for_level(level)
 	_register_data_to_state(game_state)
@@ -80,7 +79,8 @@ func _ready() -> void:
 		row += 1
 	for i in 3:
 		actions.append(_button(Vector2(984, 336 + i * 55), 244, "", _action.bind(i)))
-	launch = _button(Vector2(984, 517), 244, "", _launch)
+	launch = _button(Vector2(360, 655), 560, "", _launch)
+	launch.add_theme_font_size_override("font_size", 21)
 	pace = _button(Vector2(984, 574), 244, "Speed   1×", _speed)
 	_button(Vector2(52, 656), 244, "‹   Levels", _levels)
 	leave_dialog = ConfirmationDialog.new()
@@ -89,6 +89,10 @@ func _ready() -> void:
 	leave_dialog.ok_button_text = "Leave battle"
 	leave_dialog.cancel_button_text = "Keep playing"
 	leave_dialog.confirmed.connect(_return_to_levels)
+	menu.hide()
+	menu.resume_requested.connect(_toggle_pause)
+	menu.levels_requested.connect(_levels)
+	add_child(menu)
 	add_child(leave_dialog)
 	_choose(choice)
 
@@ -121,13 +125,14 @@ func _button(pos: Vector2, width: int, caption: String, callback: Callable) -> B
 	return b
 
 
-func _toggle_sound() -> void:
-	SceneManager.toggle_sfx_mute()
-	sound_button.text = "Sound off" if SceneManager.sfx_muted else "Sound on"
-	if SceneManager.sfx_muted:
+func _toggle_pause() -> void:
+	if ended or leave_dialog.visible:
+		return
+	paused = not paused
+	menu.visible = paused
+	if paused:
 		audio.stop()
-	else:
-		_cue("build")
+	_refresh()
 
 
 func _cue(key: String) -> void:
@@ -158,7 +163,9 @@ func _return_to_levels() -> void:
 
 
 func _choose(key: String) -> void:
-	choice = key
+	if paused or ended or game_state.wave_in_progress:
+		return
+	choice = "" if choice == key else key
 	selected = null
 	hint = ""
 	_refresh()
@@ -171,7 +178,7 @@ func _options() -> Array:
 
 
 func _action(index: int) -> void:
-	if not selected or game_state.wave_in_progress or ended:
+	if paused or not selected or game_state.wave_in_progress or ended:
 		return
 	if index == 2:
 		game_state.sell_tower(selected)
@@ -217,18 +224,23 @@ func _refresh() -> void:
 			% Economy.get_sell_value(selected, game_state.balance_config.sell_rate_percent)
 		)
 		actions[2].show()
-	launch.text = "Start wave   %d" % (game_state.current_wave + 1)
+	pause_button.visible = not ended
+	launch.text = "▶    Start wave %d     ·     Space" % (game_state.current_wave + 1)
 	if active:
-		launch.text = "Resume" if paused else "Pause"
+		launch.text = "Resume" if paused else "Ⅱ    Pause     ·     Space"
 	if ended:
 		launch.text = "Next level" if following else "Retry"
 		pace.visible = following != null
 		pace.text = "Retry"
-	launch.get_theme_stylebox("normal").bg_color = Color("197368")
+	launch.get_theme_stylebox("normal").bg_color = (
+		Color("995836") if active and not ended else Color("197368")
+	)
 	queue_redraw()
 
 
 func _speed() -> void:
+	if paused:
+		return
 	if ended:
 		get_tree().reload_current_scene()
 		return
@@ -244,9 +256,11 @@ func _launch() -> void:
 			ProgressionManager.current_level = following
 		get_tree().reload_current_scene()
 		return
-	if game_state.wave_in_progress:
-		paused = not paused
+	if paused or game_state.wave_in_progress:
+		_toggle_pause()
+		return
 	else:
+		choice = ""
 		selected = null
 		hint = ""
 		elapsed = 0
@@ -292,46 +306,57 @@ func _tick() -> void:
 	_refresh()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_SPACE:
-			_launch()
-		elif event.keycode == KEY_ESCAPE and not leave_dialog.visible:
-			if selected:
-				_choose(choice)
-			else:
-				_levels()
+func _input(event: InputEvent) -> void:
+	if leave_dialog.visible or not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if event.keycode == KEY_SPACE:
+		_launch()
+	elif event.keycode == KEY_ESCAPE:
+		if ended:
+			_levels()
+		elif not paused and (selected or not choice.is_empty()):
+			_choose("")
+		else:
+			_toggle_pause()
+	else:
+		return
+	get_viewport().set_input_as_handled()
 
 
 func _gui_input(event: InputEvent) -> void:
-	if game_state.wave_in_progress or ended:
+	if paused or game_state.wave_in_progress or ended:
 		return
 	if event is InputEventMouseMotion or event is InputEventMouseButton:
 		hover = Vector2i(((event.position - ORIGIN) / TILE).floor())
 		queue_redraw()
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
-			_choose(choice)
+			_choose("")
 		elif event.button_index == MOUSE_BUTTON_LEFT and game_state.map_data.is_in_bounds(hover):
 			_build(hover)
 
 
 func _build(cell: Vector2i) -> void:
-	if ended or game_state.wave_in_progress:
+	if paused or ended or game_state.wave_in_progress:
 		return
 	hint = ""
 	selected = null
 	for tower in game_state.towers:
 		if Rect2i(tower.position, Vector2i(2, 2)).has_point(cell):
+			choice = ""
 			selected = tower
 			_refresh()
 			return
+	if choice.is_empty():
+		_refresh()
+		return
 	if choice == "wall":
 		if not game_state.place_wall(cell):
 			hint = "Check gold or tile"
 	elif not game_state.place_tower(cell, choice):
 		hint = "Need gold and 2×2 space"
 	if hint.is_empty():
+		choice = ""
 		_cue("build")
 	_refresh()
 
@@ -358,10 +383,24 @@ func _draw() -> void:
 		draw_rect(Rect2(x, 80, 284, 4), GOLD)
 	_text(52, 122, "BASTION’S", 27, GOLD)
 	_text(52, 151, "LAST STAND", 23)
-	_text(54, 620, KIT[choice], 16, MINT)
+	_text(
+		54,
+		620,
+		KIT.get(
+			choice,
+			"Choose a tower or wall" if not game_state.wave_in_progress and not ended else ""
+		),
+		16,
+		MINT
+	)
 	_draw_grid()
 	_draw_status()
-	if paused or (ended and effects.deaths.is_empty() and effects.shots.is_empty()):
+	if (
+		ended
+		and (
+			SceneManager.reduced_motion or (effects.deaths.is_empty() and effects.shots.is_empty())
+		)
+	):
 		draw_rect(Rect2(360, 80, 560, 560), Color("0b102596"))
 		draw_rect(Rect2(400, 280, 480, 160), INK)
 		draw_rect(Rect2(400, 280, 480, 4), GOLD)
@@ -372,9 +411,6 @@ func _draw() -> void:
 		elif level and ended and not game_state.is_game_over():
 			banner = "Campaign cleared"
 			prompt = "Return to Levels or replay this battle"
-		if paused:
-			banner = "Paused"
-			prompt = "Press Space to resume"
 		_text(438, 352, banner, 36, GOLD)
 		_text(438, 397, prompt, 21)
 
@@ -439,13 +475,17 @@ func _draw_status() -> void:
 			),
 			16
 		)
-	if not ended and not paused:
-		var guide := "Click a tile to build   •   Select a tower to upgrade or sell"
+	if not ended:
+		var guide := "Choose a tower, then click a tile"
 		if active:
-			guide = "Space to pause   •   Build again after the wave"
-		elif s.towers.is_empty():
-			guide = "Place a 2×2 archer near each gate, then press Space"
-		_text(360, 682, guide, 17)
+			guide = "Build again after the wave"
+		elif selected:
+			guide = "Esc to deselect"
+		elif not choice.is_empty():
+			guide = "Place %s   ·   Right-click to cancel" % choice
+		elif not s.towers.is_empty():
+			guide = "Click a tower to upgrade or sell"
+		_text(604, 50, guide, 16, MINT)
 	_text(984, 684, hint, 17, GOLD)
 	_text(360, 52, level.display_name if level else "Quick play", 24)
 
@@ -478,17 +518,23 @@ func _draw_grid() -> void:
 	_sprite("keep", _center(s.shrine.position), 64)
 	for wall in s.walls:
 		_sprite("wall", _center(wall.position), 48)
+	var animate := not SceneManager.reduced_motion
 	for tower in s.towers:
 		var center := _center(tower.position) + Vector2(28, 28)
 		draw_rect(Rect2(center - Vector2(54, 54), Vector2(108, 108)), Color("244146"))
-		_sprite(tower.data.id, center + effects.offset(tower), 96)
-		if tower.is_support_tower() and s.wave_in_progress and not ended:
+		_sprite(tower.data.id, center + effects.offset(tower) if animate else center, 96)
+		if animate and tower.is_support_tower() and s.wave_in_progress and not ended:
 			effects.draw_aura(self, center)
 		_text(int(center.x) - 47, int(center.y) - 27, str(tower.tier), 16, GOLD)
 		if tower == selected:
 			draw_circle(center, tower.range_tiles * TILE, Color("86ffe326"))
 			draw_rect(Rect2(center - Vector2(54, 54), Vector2(108, 108)), MINT, false, 3)
-	if not s.wave_in_progress and not ended and s.map_data.is_in_bounds(hover):
+	if (
+		not choice.is_empty()
+		and not s.wave_in_progress
+		and not ended
+		and s.map_data.is_in_bounds(hover)
+	):
 		var wall := choice == "wall"
 		var valid := s.can_place_wall(hover) if wall else s.can_place_tower(hover, choice)
 		var box := Rect2(ORIGIN + Vector2(hover) * TILE, Vector2.ONE * TILE * (1 if wall else 2))
@@ -501,19 +547,23 @@ func _draw_grid() -> void:
 			3
 		)
 	for patch in s.ground_effects:
-		if patch.source_tower_id == "flame" and s.wave_in_progress:
+		if animate and patch.source_tower_id == "flame" and s.wave_in_progress:
 			effects.draw_ground_burn(self, _center(patch.position), patch.radius)
 	for enemy in s.enemies:
 		var point := _center(enemy.grid_pos)
 		var width := 64 if enemy.data.is_boss else 48
 		_sprite(enemy.data.id, point, width)
-		effects.draw_status(self, enemy, point)
+		if animate:
+			effects.draw_status(self, enemy, point)
+		if not SceneManager.health_bars:
+			continue
 		draw_rect(Rect2(point - Vector2(20, width / 2), Vector2(40, 5)), INK)
 		draw_rect(
 			Rect2(point - Vector2(20, width / 2), Vector2(40.0 * enemy.hp / enemy.max_hp, 5)),
 			Color("ff806c")
 		)
-	effects.draw(self)
+	if animate:
+		effects.draw(self)
 
 
 func _create_result(won: bool) -> TickProcessor.GameResult:
