@@ -75,3 +75,13 @@ def test_runner_output(monkeypatch, tmp_path, code, stdout, error):
     else:
         assert runner.run_simulations(count=3) == {"runs": 3}
     assert command.call_args.kwargs["cwd"] == tmp_path
+
+
+def test_missing_api_key_stops_before_simulation(monkeypatch, tmp_path):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(sys, "argv", ["optimizer", "--goal", "survival"])
+    monkeypatch.setattr(optimizer, "Logger", Mock(return_value=Logger(str(tmp_path))))
+    with pytest.raises(SystemExit) as exc:
+        optimizer.main()
+    assert exc.value.code == 1
+    assert not list(tmp_path.iterdir())
