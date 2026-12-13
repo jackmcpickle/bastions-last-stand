@@ -1,0 +1,8 @@
+[tools]
+python = "3.13.15"
+uv = "0.13.13"
+godot = "4.8-stable"
+actionlint = "1.7.12"
+zizmor = "1.33.1"
+gitleaks = "8.30.1"
+trivy = "0.77.0"
