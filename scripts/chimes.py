@@ -1,4 +1,5 @@
 """Synthesize short 8-bit UI cues using the standard library."""
+
 import math
 import wave
 
@@ -15,7 +16,9 @@ for name, notes in {
         for i in range(count):
             env = min(1, i / 60) * (1 - i / count) ** 1.6
             phase = math.tau * hz * i / 22050
-            samples.append(int(128 + env * (55 * math.sin(phase) + 15 * math.sin(3 * phase))))
+            samples.append(
+                int(128 + env * (55 * math.sin(phase) + 15 * math.sin(3 * phase)))
+            )
     with wave.open(f"assets/audio/{name}.wav", "wb") as audio:
         audio.setparams((1, 1, 22050, 0, "NONE", ""))
         audio.writeframes(samples)
