@@ -143,17 +143,7 @@ func can_place_tower(pos: Vector2i, tower_id: String) -> bool:
 	if not map_data.can_build_tower(pos):
 		return false
 
-	# Check tower doesn't overlap existing structures
-	for dx in range(2):
-		for dy in range(2):
-			var check_pos := Vector2i(pos.x + dx, pos.y + dy)
-			if _has_structure_at(check_pos):
-				return false
-			# Don't block shrine
-			if check_pos == shrine.position:
-				return false
-
-	return true
+	return _tile_free(pos)
 
 
 func place_tower(pos: Vector2i, tower_id: String) -> SimTower:
@@ -168,10 +158,7 @@ func place_tower(pos: Vector2i, tower_id: String) -> SimTower:
 	total_gold_spent += data.base_cost
 	towers.append(tower)
 
-	# Block pathfinding for tower tiles
-	for dx in range(2):
-		for dy in range(2):
-			pathfinding.set_blocked(Vector2i(pos.x + dx, pos.y + dy), true)
+	pathfinding.set_blocked(pos, true)
 	repath_ground_enemies()
 
 	tower_placed.emit(tower)
@@ -183,10 +170,7 @@ func destroy_tower(tower: SimTower) -> void:
 	if tower == null or tower not in towers:
 		return
 
-	for dx in range(2):
-		for dy in range(2):
-			pathfinding.set_blocked(Vector2i(tower.position.x + dx, tower.position.y + dy), false)
-
+	pathfinding.set_blocked(tower.position, false)
 	towers.erase(tower)
 	tower_destroyed.emit(tower)
 	repath_ground_enemies()
@@ -211,10 +195,15 @@ func can_place_wall(pos: Vector2i) -> bool:
 		return false
 	if not map_data.can_build_wall(pos):
 		return false
-	if _has_structure_at(pos):
+	return _tile_free(pos)
+
+
+func _tile_free(pos: Vector2i) -> bool:
+	if pos == shrine.position or structure_at(pos):
 		return false
-	if pos == shrine.position:
-		return false
+	for enemy in enemies:
+		if not enemy.is_flying and enemy.get_current_tile() == pos:
+			return false
 	return true
 
 
@@ -253,23 +242,14 @@ func repath_ground_enemies() -> void:
 		enemy.path_index = 0
 
 
-func _has_structure_at(pos: Vector2i) -> bool:
+func structure_at(pos: Vector2i) -> RefCounted:
 	for tower in towers:
-		if _tower_occupies(tower, pos):
-			return true
+		if tower.position == pos:
+			return tower
 	for wall in walls:
 		if wall.position == pos:
-			return true
-	return false
-
-
-func _tower_occupies(tower: SimTower, pos: Vector2i) -> bool:
-	return (
-		pos.x >= tower.position.x
-		and pos.x < tower.position.x + 2
-		and pos.y >= tower.position.y
-		and pos.y < tower.position.y + 2
-	)
+			return wall
+	return null
 
 
 ## Tower upgrades

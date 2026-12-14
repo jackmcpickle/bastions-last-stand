@@ -59,7 +59,7 @@ func test_build_limits_and_sale() -> void:
 	battle._build(state.map_data.spawn_points[0])
 	assert_eq(state.gold, 200)
 	battle._build(Vector2i(2, 2))
-	battle._build(Vector2i(3, 3))
+	battle._build(Vector2i(2, 2))
 	assert_eq(battle.selected, state.towers[0])
 	battle._action(2)
 	assert_eq(state.towers.size(), 0)
@@ -94,11 +94,12 @@ func test_build_choice_clears_after_one_valid_placement() -> void:
 func test_settings_pause_blocks_build_and_speed_and_resumes_same_wave() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
 	battle._choose("archer")
+	var original_speed: int = battle.speed
 	battle.pause_button.pressed.emit()
 	assert_true(battle.menu.visible)
 	battle._speed()
 	battle._build(Vector2i(2, 2))
-	assert_eq(battle.speed, 1)
+	assert_eq(battle.speed, original_speed)
 	assert_eq(battle.game_state.gold, 200)
 	battle.menu.resume_requested.emit()
 	assert_false(battle.menu.visible)
@@ -115,3 +116,99 @@ func test_settings_pause_blocks_build_and_speed_and_resumes_same_wave() -> void:
 	battle._process(0.1)
 	assert_gt(battle.effects.time, clock)
 	assert_eq(battle.game_state.current_wave, 1)
+
+
+func test_buy_and_upgrade_both_structures_in_combat() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	state.gold = 280
+	battle._launch()
+	battle._choose("archer")
+	battle._build(Vector2i(8, 9))
+	battle._build(Vector2i(8, 9))
+	assert_true(battle.actions[0].visible)
+	assert_false(battle.actions[2].visible)
+	battle.actions[0].pressed.emit()
+	assert_eq(state.towers[0].tier, 2)
+	battle._choose("wall")
+	battle._build(Vector2i(9, 9))
+	battle._build(Vector2i(9, 9))
+	assert_eq(battle.selected, state.walls[0])
+	assert_string_contains(battle.actions[0].text, "Reinforced")
+	battle.actions[0].pressed.emit()
+	assert_eq(state.walls[0].max_hp, 250)
+	assert_eq(state.gold, 0)
+	assert_true(battle.actions[0].disabled)
+	assert_true(state.wave_in_progress)
+	state.gold = 80
+	battle._build(Vector2i(9, 9))
+	battle._action(1)
+	assert_eq(state.walls[0].tier, 3)
+	assert_false(battle.actions[0].visible)
+	assert_eq(state.gold, 0)
+
+
+func test_shift_click_repeats_until_release_for_walls_and_towers() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	battle._launch()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.shift_pressed = true
+	var release := InputEventKey.new()
+	release.keycode = KEY_SHIFT
+	for key in ["wall", "archer"]:
+		battle._choose(key)
+		for x in [0, 0, 1]:
+			click.position = battle._center(Vector2(x, 2 if key == "wall" else 3))
+			battle._gui_input(click)
+			assert_eq(battle.choice, key)
+		battle._input(release)
+		assert_eq(battle.choice, "")
+	assert_eq(battle.game_state.walls.size(), 2)
+	assert_eq(battle.game_state.towers.size(), 2)
+	assert_eq(battle.game_state.gold, 20)
+
+
+func test_destroyed_selection_closes_during_combat() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	battle._launch()
+	battle._choose("archer")
+	battle._build(Vector2i(0, 1))
+	battle._build(Vector2i(0, 1))
+	battle.game_state.destroy_tower(battle.selected)
+	battle._tick()
+	assert_null(battle.selected)
+	assert_false(battle.actions[0].visible)
+
+
+func test_settings_speed_syncs_without_advancing_paused_wave() -> void:
+	var original := SceneManager.game_speed
+	var battle = add_child_autofree(SCREEN.instantiate())
+	battle._launch()
+	battle._toggle_pause()
+	for i in 4:
+		battle.menu.speeds[i].pressed.emit()
+		assert_eq(battle.speed, i + 1)
+		assert_true(battle.menu.speeds[i].button_pressed)
+		assert_string_contains(battle.pace.text, "%d×" % (i + 1))
+		battle._process(0.1)
+		assert_eq(battle.elapsed, 0.0)
+	battle._toggle_pause()
+	battle._speed()
+	assert_eq(battle.speed, 1)
+	assert_true(battle.menu.speeds[0].button_pressed)
+	assert_false(battle.menu.speeds[3].button_pressed)
+	SceneManager.game_speed = original
+
+
+func test_ground_enemy_prevents_building_under_it() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	battle._launch()
+	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4, 1))
+	var tile := enemy.get_current_tile()
+	assert_null(state.place_wall(tile))
+	assert_null(state.place_tower(tile, "archer"))
+	assert_eq(state.gold, 200)
+	assert_not_null(state.place_tower(tile + Vector2i.RIGHT, "archer"))

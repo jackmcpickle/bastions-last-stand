@@ -57,7 +57,7 @@ func _point(cell: Vector2) -> Vector2:
 
 func _fire(tower: SimTower, target: SimEnemy, hits: Array) -> void:
 	var key := tower.data.id
-	var source := _origin + tower.get_center() * TILE - Vector2(0, 22)
+	var source := _point(tower.position) - Vector2(0, 11)
 	var end := _point(target.grid_pos) if target else source
 	var flight := clampf(source.distance_to(end) / 1400.0, 0.08, 0.19)
 	if key == "cannon":
@@ -141,7 +141,7 @@ func offset(tower: SimTower) -> Vector2:
 	var kick: Array = _kick.get(tower.get_instance_id(), [])
 	if kick.is_empty():
 		return Vector2.ZERO
-	var strength := 8 if tower.data.id == "cannon" else 4
+	var strength := 4 if tower.data.id == "cannon" else 2
 	var t := clampf((time - float(kick[0])) / 0.19, 0, 1)
 	return (-Vector2(kick[1]) * strength * sin(sqrt(t) * PI)).round()
 

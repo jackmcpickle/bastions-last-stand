@@ -73,11 +73,11 @@ func _place_towers_for_coverage() -> void:
 
 		# Check if this position covers any uncovered tiles
 		var covers_uncovered := false
-		var tower_center := Vector2(pos.x + 1.0, pos.y + 1.0)
+		var tower_center := Vector2(pos)
 		var range_sq := data.range_tiles * data.range_tiles
 
 		for tile in uncovered:
-			var tile_center := Vector2(tile.x + 0.5, tile.y + 0.5)
+			var tile_center := Vector2(tile)
 			var dx := tower_center.x - tile_center.x
 			var dy := tower_center.y - tile_center.y
 			if dx * dx + dy * dy <= range_sq:

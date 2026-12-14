@@ -5,7 +5,7 @@ extends RefCounted
 
 var id: String
 var data: TowerData
-var position: Vector2i  # Top-left corner of 2x2 tower
+var position: Vector2i
 
 ## Stats (from data, can be upgraded)
 var damage: int  # x1000
@@ -77,8 +77,8 @@ func is_destroyed() -> bool:
 
 
 func get_center() -> Vector2:
-	## Returns center position of 2x2 tower
-	return Vector2(position.x + 1.0, position.y + 1.0)
+	# Simulation coordinates refer to tile centers, just like enemy.grid_pos.
+	return Vector2(position)
 
 
 func can_attack() -> bool:

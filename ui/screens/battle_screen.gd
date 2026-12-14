@@ -24,7 +24,8 @@ var leave_dialog: ConfirmationDialog
 var processor: TickProcessor
 var audio := AudioStreamPlayer.new()
 var choice := ""
-var selected: SimTower
+var selected: RefCounted
+var repeating := false
 var ended := false
 var paused := false
 var speed := 1
@@ -92,7 +93,9 @@ func _ready() -> void:
 	menu.hide()
 	menu.resume_requested.connect(_toggle_pause)
 	menu.levels_requested.connect(_levels)
+	menu.speed_requested.connect(_set_speed)
 	add_child(menu)
+	_set_speed(SceneManager.game_speed)
 	add_child(leave_dialog)
 	_choose(choice)
 
@@ -163,8 +166,9 @@ func _return_to_levels() -> void:
 
 
 func _choose(key: String) -> void:
-	if paused or ended or game_state.wave_in_progress:
+	if paused or ended or leave_dialog.visible:
 		return
+	repeating = false
 	choice = "" if choice == key else key
 	selected = null
 	hint = ""
@@ -172,28 +176,67 @@ func _choose(key: String) -> void:
 
 
 func _options() -> Array:
-	if not selected:
-		return []
-	return selected.data.upgrades.filter(selected.can_upgrade_to)
+	return selected.get_available_upgrades() if selected else []
 
 
 func _action(index: int) -> void:
-	if paused or not selected or game_state.wave_in_progress or ended:
+	if paused or not selected or ended or leave_dialog.visible:
 		return
 	if index == 2:
+		if not selected is SimTower or game_state.wave_in_progress:
+			return
 		game_state.sell_tower(selected)
 		selected = null
 	else:
-		game_state.upgrade_tower(selected, _options()[index].id)
+		var options := _options()
+		if index >= options.size():
+			return
+		var id: String = options[index].id
+		var bought := (
+			game_state.upgrade_wall(selected, id)
+			if selected is SimWall
+			else game_state.upgrade_tower(selected, id)
+		)
+		if not bought:
+			return
 	_cue("build")
 	_refresh()
+
+
+func _show_actions() -> void:
+	var options := _options()
+	for i in options.size():
+		var option = options[i]
+		var cost: int = (
+			selected.data.upgrade_cost_t2 if option.tier == 2 else selected.data.upgrade_cost_t3
+		)
+		actions[i].text = "%s   %d g" % [option.display_name, cost]
+		actions[i].tooltip_text = option.description
+		if selected is SimTower:
+			var base := SimTower.new()
+			base.initialize(
+				selected.data, selected.position, game_state.balance_config.tower_damage_multiplier
+			)
+			base.damage = selected.damage
+			base.range_tiles = selected.range_tiles
+			base.attack_speed_ms = selected.attack_speed_ms
+			base.apply_upgrade(option)
+			actions[i].tooltip_text += _stats(base)
+		actions[i].disabled = cost > game_state.gold
+		actions[i].show()
+	if selected is SimTower and not game_state.wave_in_progress:
+		actions[2].text = (
+			"Sell   +%d g"
+			% Economy.get_sell_value(selected, game_state.balance_config.sell_rate_percent)
+		)
+		actions[2].show()
 
 
 func _refresh() -> void:
 	var active := game_state.wave_in_progress
 	for key in buttons:
 		var b: Button = buttons[key]
-		b.disabled = active or ended
+		b.disabled = ended
 		b.add_theme_color_override(
 			"font_color", MINT if key == choice and not selected else Color.WHITE
 		)
@@ -203,27 +246,7 @@ func _refresh() -> void:
 	for b in actions:
 		b.hide()
 	if selected:
-		var options := _options()
-		for i in options.size():
-			var option: TowerUpgradeData = options[i]
-			var cost := game_state._get_upgrade_cost(selected, option)
-			actions[i].text = "%s   %d g" % [option.display_name, cost]
-			var base := SimTower.new()
-			base.initialize(
-				selected.data, selected.position, game_state.balance_config.tower_damage_multiplier
-			)
-			base.damage = selected.damage
-			base.range_tiles = selected.range_tiles
-			base.attack_speed_ms = selected.attack_speed_ms
-			base.apply_upgrade(option)
-			actions[i].tooltip_text = option.description + _stats(base)
-			actions[i].disabled = cost > game_state.gold
-			actions[i].show()
-		actions[2].text = (
-			"Sell   +%d g"
-			% Economy.get_sell_value(selected, game_state.balance_config.sell_rate_percent)
-		)
-		actions[2].show()
+		_show_actions()
 	pause_button.visible = not ended
 	launch.text = "▶    Start wave %d     ·     Space" % (game_state.current_wave + 1)
 	if active:
@@ -244,7 +267,16 @@ func _speed() -> void:
 	if ended:
 		get_tree().reload_current_scene()
 		return
-	speed = 1 if speed == 4 else speed * 2
+	_set_speed(speed % 4 + 1)
+
+
+func _set_speed(value: int) -> void:
+	speed = clampi(value, 1, 4)
+	if speed != SceneManager.game_speed:
+		SceneManager.game_speed = speed
+		if DisplayServer.get_name() != "headless":
+			SceneManager.save_settings()
+	menu.show_speed(speed)
 	pace.text = "Speed   %d×" % speed
 
 
@@ -260,6 +292,7 @@ func _launch() -> void:
 		_toggle_pause()
 		return
 	choice = ""
+	repeating = false
 	selected = null
 	hint = ""
 	elapsed = 0
@@ -285,7 +318,13 @@ func _process(delta: float) -> void:
 
 
 func _tick() -> void:
+	var gold_before := game_state.gold
 	var result := processor.process_tick()
+	if selected and game_state.structure_at(selected.position) != selected:
+		selected = null
+		_refresh()
+	elif selected and gold_before != game_state.gold:
+		_refresh()
 	if result == TickProcessor.TickResult.ONGOING:
 		return
 	if (
@@ -293,6 +332,9 @@ func _tick() -> void:
 		or game_state.current_wave == game_state.wave_data.get_total_waves()
 	):
 		ended = true
+		selected = null
+		choice = ""
+		repeating = false
 		_cue("loss" if game_state.is_game_over() else "win")
 		if level:
 			var summary := _create_result(not game_state.is_game_over())
@@ -306,7 +348,14 @@ func _tick() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if leave_dialog.visible or not event is InputEventKey or not event.pressed or event.echo:
+	if not event is InputEventKey or event.echo:
+		return
+	if repeating and event.keycode == KEY_SHIFT and not event.pressed:
+		repeating = false
+		choice = ""
+		hint = ""
+		_refresh()
+	if leave_dialog.visible or not event.pressed:
 		return
 	if event.keycode == KEY_SPACE:
 		_launch()
@@ -323,7 +372,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if paused or game_state.wave_in_progress or ended:
+	if paused or ended or leave_dialog.visible:
 		return
 	if event is InputEventMouseMotion or event is InputEventMouseButton:
 		hover = Vector2i(((event.position - ORIGIN) / TILE).floor())
@@ -332,31 +381,42 @@ func _gui_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			_choose("")
 		elif event.button_index == MOUSE_BUTTON_LEFT and game_state.map_data.is_in_bounds(hover):
-			_build(hover)
+			_build(hover, event.shift_pressed)
 
 
-func _build(cell: Vector2i) -> void:
-	if paused or ended or game_state.wave_in_progress:
+func _build(cell: Vector2i, keep_tool := false) -> void:
+	if paused or ended or leave_dialog.visible:
 		return
 	hint = ""
-	selected = null
-	for tower in game_state.towers:
-		if Rect2i(tower.position, Vector2i(2, 2)).has_point(cell):
-			choice = ""
-			selected = tower
-			_refresh()
-			return
-	if choice.is_empty():
-		_refresh()
-		return
-	if choice == "wall":
-		if not game_state.place_wall(cell):
-			hint = "Check gold or tile"
-	elif not game_state.place_tower(cell, choice):
-		hint = "Need gold and 2×2 space"
-	if hint.is_empty():
+	var structure := game_state.structure_at(cell)
+	if structure and keep_tool and not choice.is_empty():
+		hint = "Tile occupied"
+	elif structure or choice.is_empty():
 		choice = ""
-		_cue("build")
+		repeating = false
+		selected = structure
+	else:
+		var placed: RefCounted = (
+			game_state.place_wall(cell)
+			if choice == "wall"
+			else game_state.place_tower(cell, choice)
+		)
+		if placed:
+			repeating = keep_tool
+			if not keep_tool:
+				choice = ""
+			_cue("build")
+		else:
+			var cost: int = (
+				game_state.balance_config.wall_cost
+				if choice == "wall"
+				else game_state.get_tower_data(choice).base_cost
+			)
+			hint = (
+				"Need %d more gold" % (cost - game_state.gold)
+				if cost > game_state.gold
+				else "Choose an empty tile"
+			)
 	_refresh()
 
 
@@ -382,16 +442,7 @@ func _draw() -> void:
 		draw_rect(Rect2(x, 80, 284, 4), GOLD)
 	_text(52, 122, "BASTION’S", 27, GOLD)
 	_text(52, 151, "LAST STAND", 23)
-	_text(
-		54,
-		620,
-		KIT.get(
-			choice,
-			"Choose a tower or wall" if not game_state.wave_in_progress and not ended else ""
-		),
-		16,
-		MINT
-	)
+	_text(54, 620, KIT.get(choice, "Choose a tower or wall" if not ended else ""), 16, MINT)
 	_draw_grid()
 	_draw_status()
 	if (
@@ -429,7 +480,10 @@ func _draw_status() -> void:
 	draw_rect(Rect2(984, 212, 244, 7), Color("433451"))
 	draw_rect(Rect2(984, 212, 244.0 * maxi(0, s.shrine.hp) / s.shrine.max_hp, 7), MINT)
 	_text(984, 256, "%d gold" % s.gold, 22, GOLD)
-	if selected:
+	if selected is SimWall:
+		_text(984, 294, "Wall  •  Tier %d" % selected.tier, 19)
+		_text(984, 319, "HP   %d / %d" % [selected.hp, selected.max_hp], 16, MINT)
+	elif selected is SimTower:
 		_text(984, 294, "%s  •  Tier %d" % [selected.data.id.capitalize(), selected.tier], 19)
 		_text(
 			984,
@@ -462,6 +516,11 @@ func _draw_status() -> void:
 			_text(
 				984, 368, "The shrine fell." if s.is_game_over() else "The shrine stands!", 21, MINT
 			)
+	if selected and actions[0].visible and actions[0].disabled:
+		var cost: int = (
+			selected.data.upgrade_cost_t2 if selected.tier == 1 else selected.data.upgrade_cost_t3
+		)
+		_text(984, 529, "Need %d more gold" % (cost - s.gold), 17, GOLD)
 	if ended and level and not s.is_game_over():
 		var stars := ProgressionManager.calculate_stars(s.shrine.hp, s.shrine.max_hp)
 		_text(984, 408, "★".repeat(stars) + "☆".repeat(3 - stars), 26, GOLD)
@@ -476,17 +535,27 @@ func _draw_status() -> void:
 		)
 	if not ended:
 		var guide := "Choose a tower, then click a tile"
-		if active:
-			guide = "Build again after the wave"
-		elif selected:
-			guide = "Esc to deselect"
+		if selected:
+			guide = (
+				"Max tier  •  Esc to deselect"
+				if selected.tier == 3
+				else "Choose an upgrade on the right"
+			)
 		elif not choice.is_empty():
-			guide = "Place %s   ·   Right-click to cancel" % choice
-		elif not s.towers.is_empty():
-			guide = "Click a tower to upgrade or sell"
+			guide = "Shift + click to build repeatedly"
+		elif not s.towers.is_empty() or not s.walls.is_empty():
+			guide = "Click a tower or wall to upgrade"
 		_text(604, 50, guide, 16, MINT)
 	_text(984, 684, hint, 17, GOLD)
 	_text(360, 52, level.display_name if level else "Quick play", 24)
+
+
+func _draw_tier(structure: RefCounted, center: Vector2) -> void:
+	if structure.tier > 1:
+		draw_rect(Rect2(center - Vector2(26, 26), Vector2(16, 18)), INK)
+		_text(int(center.x) - 22, int(center.y) - 12, str(structure.tier), 14, GOLD)
+	if structure == selected:
+		draw_rect(Rect2(center - Vector2(27, 27), Vector2(54, 54)), MINT, false, 3)
 
 
 func _draw_grid() -> void:
@@ -516,27 +585,23 @@ func _draw_grid() -> void:
 				draw_rect(Rect2(_center(cell) - Vector2(4, 4), Vector2(8, 8)), GOLD)
 	_sprite("keep", _center(s.shrine.position), 64)
 	for wall in s.walls:
-		_sprite("wall", _center(wall.position), 48)
+		var point := _center(wall.position)
+		_sprite("wall", point, 48)
+		_draw_tier(wall, point)
 	var animate := not SceneManager.reduced_motion
 	for tower in s.towers:
-		var center := _center(tower.position) + Vector2(28, 28)
-		draw_rect(Rect2(center - Vector2(54, 54), Vector2(108, 108)), Color("244146"))
-		_sprite(tower.data.id, center + effects.offset(tower) if animate else center, 96)
+		var center := _center(tower.position)
+		draw_rect(Rect2(center - Vector2(27, 27), Vector2(54, 54)), Color("244146"))
+		_sprite(tower.data.id, center + effects.offset(tower) if animate else center, 48)
 		if animate and tower.is_support_tower() and s.wave_in_progress and not ended:
 			effects.draw_aura(self, center)
-		_text(int(center.x) - 47, int(center.y) - 27, str(tower.tier), 16, GOLD)
+		_draw_tier(tower, center)
 		if tower == selected:
 			draw_circle(center, tower.range_tiles * TILE, Color("86ffe326"))
-			draw_rect(Rect2(center - Vector2(54, 54), Vector2(108, 108)), MINT, false, 3)
-	if (
-		not choice.is_empty()
-		and not s.wave_in_progress
-		and not ended
-		and s.map_data.is_in_bounds(hover)
-	):
+	if not choice.is_empty() and not ended and s.map_data.is_in_bounds(hover):
 		var wall := choice == "wall"
 		var valid := s.can_place_wall(hover) if wall else s.can_place_tower(hover, choice)
-		var box := Rect2(ORIGIN + Vector2(hover) * TILE, Vector2.ONE * TILE * (1 if wall else 2))
+		var box := Rect2(ORIGIN + Vector2(hover) * TILE, Vector2.ONE * TILE)
 		if valid:
 			draw_texture_rect(art[choice], box.grow(-5), false, Color(1, 1, 1, 0.55))
 		draw_rect(

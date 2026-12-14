@@ -4,7 +4,7 @@ Tower defense game with dynamic maze building and deep tower upgrade trees. Buil
 
 [**Play in your browser**](https://jackmcpickle.github.io/bastions-last-stand/) · [Download desktop builds](https://github.com/jackmcpickle/bastions-last-stand/releases/latest)
 
-Use a WebGL 2 browser with a mouse or trackpad. Choose **First Steps**, select an archer, click a tile near a red gate and press Space to start. Press Escape to pause. Progress is stored in this browser.
+Use a WebGL 2 browser with a mouse or trackpad. Choose **First Steps**, select an archer, click a tile near a red gate and press Space to start. Build during waves, hold Shift to place several towers or walls, and click a structure to upgrade it. Use **Pause & settings** to choose 1× to 4× speed. Progress is stored in this browser.
 
 ## Download
 

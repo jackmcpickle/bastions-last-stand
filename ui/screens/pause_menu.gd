@@ -2,7 +2,9 @@ extends ColorRect
 
 signal resume_requested
 signal levels_requested
+signal speed_requested(value: int)
 
+var speeds: Array[Button] = []
 var sound: Button
 var health: Button
 var motion: Button
@@ -16,10 +18,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var panel := ColorRect.new()
 	panel.color = Color("191e37")
-	panel.position = Vector2(396, 108)
-	panel.size = Vector2(488, 504)
+	panel.position = Vector2(396, 88)
+	panel.size = Vector2(488, 544)
 	add_child(panel)
-	_label("Paused", 432, 134, 31, Color("ffd585"))
+	_label("Paused", 432, 112, 31, Color("ffd585"))
 	_label("Sound effects", 432, 209)
 	sound = _button(700, 200, 148, _toggle_sound)
 	volume = HSlider.new()
@@ -34,8 +36,15 @@ func _ready() -> void:
 	health = _button(700, 310, 148, _toggle_health)
 	_label("Reduced motion", 432, 380)
 	motion = _button(700, 369, 148, _toggle_motion)
-	_button(432, 444, 416, resume_requested.emit, true).text = "Resume   ·   Esc"
-	_button(432, 504, 416, levels_requested.emit).text = "Back to levels"
+	_label("Game speed", 432, 441)
+	for i in 4:
+		var button := _button(580 + i * 68, 430, 64, speed_requested.emit.bind(i + 1))
+		button.text = "%d×" % (i + 1)
+		button.toggle_mode = true
+		button.get_theme_stylebox("pressed").bg_color = Color("197368")
+		speeds.append(button)
+	_button(432, 498, 416, resume_requested.emit, true).text = "Resume   ·   Esc"
+	_button(432, 554, 416, levels_requested.emit).text = "Back to levels"
 	_sync()
 
 
@@ -64,6 +73,11 @@ func _button(x: int, y: int, width: int, callback: Callable, primary := false) -
 	b.pressed.connect(callback)
 	add_child(b)
 	return b
+
+
+func show_speed(value: int) -> void:
+	for i in speeds.size():
+		speeds[i].set_pressed_no_signal(i + 1 == value)
 
 
 func _sync() -> void:

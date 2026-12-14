@@ -376,7 +376,7 @@ Stars unlock new levels and provide currency.
 ### 7.3 Grid System
 
 - Tile-based grid (maps are 20x30 to 30x40 tiles)
-- Towers occupy 2x2 tiles
+- Towers occupy 1x1 tile
 - Walls occupy 1x1 tile
 - Enemies occupy 1x1 space (bosses 2x2)
 

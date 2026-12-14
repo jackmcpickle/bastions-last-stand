@@ -435,7 +435,7 @@ func test_get_center() -> void:
 
 	var center := tower.get_center()
 
-	assert_eq(center, Vector2(5.0, 7.0))
+	assert_eq(center, Vector2(4, 6))
 
 
 # ============================================

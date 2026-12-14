@@ -336,7 +336,7 @@ func test_siege_prefers_closer_structure_between_wall_and_tower() -> void:
 	assert_eq(wall.hp, 100)
 
 
-func test_siege_destroys_tower_and_unblocks_2x2() -> void:
+func test_siege_destroys_tower_and_unblocks_tile() -> void:
 	var tower := _place_tower(Vector2i(5, 9))
 	tower.hp = 5
 
