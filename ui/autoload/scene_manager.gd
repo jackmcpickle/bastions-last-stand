@@ -22,6 +22,7 @@ var sfx_muted: bool = false
 
 var health_bars := true
 var reduced_motion := false
+var game_speed := 1
 
 ## Transition state
 var _transition_rect: ColorRect
@@ -139,6 +140,7 @@ func _load_settings() -> void:
 	var config := ConfigFile.new()
 	if config.load("user://settings.cfg") == OK:
 		health_bars = config.get_value("display", "health_bars", true)
+		game_speed = clampi(int(config.get_value("game", "speed", 1)), 1, 4)
 		reduced_motion = config.get_value("display", "reduced_motion", false)
 		music_volume = config.get_value("audio", "music_volume", 1.0)
 		sfx_volume = config.get_value("audio", "sfx_volume", 1.0)
@@ -150,6 +152,7 @@ func _load_settings() -> void:
 func save_settings() -> void:
 	var config := ConfigFile.new()
 	config.set_value("display", "health_bars", health_bars)
+	config.set_value("game", "speed", game_speed)
 	config.set_value("display", "reduced_motion", reduced_motion)
 	config.set_value("audio", "music_volume", music_volume)
 	config.set_value("audio", "sfx_volume", sfx_volume)

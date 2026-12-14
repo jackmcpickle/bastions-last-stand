@@ -170,7 +170,7 @@ func test_flame_napalm_stacks_burns() -> void:
 
 func test_cannon_railgun_pierces_line() -> void:
 	var tower := _create_upgraded_tower("cannon", {"pierce_line": true})
-	tower.position = Vector2i(0, 9)  # Center at (1, 10)
+	tower.position = Vector2i(1, 10)
 	_place_tower(tower)
 
 	# Enemies in horizontal line at y=10

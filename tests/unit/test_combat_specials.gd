@@ -271,7 +271,7 @@ func test_pierce_respects_count_limit() -> void:
 
 func test_pierce_line_hits_all_in_line() -> void:
 	var tower := _create_tower_with_special({"pierce_line": true})
-	tower.position = Vector2i(0, 9)  # Center will be (1, 10)
+	tower.position = Vector2i(1, 10)
 
 	# Enemies in horizontal line at y=10 (tower center y + 0)
 	var enemies: Array[SimEnemy] = [
@@ -288,7 +288,7 @@ func test_pierce_line_hits_all_in_line() -> void:
 
 func test_pierce_line_orders_by_distance() -> void:
 	var tower := _create_tower_with_special({"pierce_line": true})
-	tower.position = Vector2i(0, 9)  # Center will be (1, 10)
+	tower.position = Vector2i(1, 10)
 
 	var enemies: Array[SimEnemy] = [
 		_spawn_enemy_at(Vector2(10, 10)),

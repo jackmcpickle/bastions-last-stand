@@ -862,13 +862,9 @@ static func _structure_within_chebyshev(
 		if dx <= range_tiles and dy <= range_tiles:
 			return true
 	for tower in game_state.towers:
-		# Tower is 2x2; check closest cell of footprint
-		for ox in range(2):
-			for oy in range(2):
-				var dx := absi(tower.position.x + ox - pos.x)
-				var dy := absi(tower.position.y + oy - pos.y)
-				if dx <= range_tiles and dy <= range_tiles:
-					return true
+		var offset := (tower.position - pos).abs()
+		if maxi(offset.x, offset.y) <= range_tiles:
+			return true
 	return false
 
 
@@ -891,23 +887,14 @@ static func _find_adjacent_wall(enemy: SimEnemy, walls: Array[SimWall]) -> SimWa
 
 
 static func _find_adjacent_tower(enemy: SimEnemy, towers: Array[SimTower]) -> SimTower:
-	## Returns tower adjacent to enemy (any cell of 2x2 footprint within 1)
+	## Returns tower adjacent to enemy
 	var pos := enemy.get_current_tile()
 	var best: SimTower = null
 	var best_dist_sq := 999999.0
 
 	for tower in towers:
-		var adjacent := false
-		for ox in range(2):
-			for oy in range(2):
-				var dx := absi(tower.position.x + ox - pos.x)
-				var dy := absi(tower.position.y + oy - pos.y)
-				if dx <= 1 and dy <= 1:
-					adjacent = true
-					break
-			if adjacent:
-				break
-		if not adjacent:
+		var offset := (tower.position - pos).abs()
+		if maxi(offset.x, offset.y) > 1:
 			continue
 		var dist_sq := _siege_tower_dist_sq(enemy, tower)
 		if dist_sq < best_dist_sq:

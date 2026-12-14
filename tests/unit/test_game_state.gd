@@ -57,11 +57,9 @@ func test_place_tower_blocks_tiles() -> void:
 
 	_game_state.place_tower(Vector2i(5, 5), "archer")
 
-	# Tower is 2x2
 	assert_true(_game_state.pathfinding.is_blocked(Vector2i(5, 5)))
-	assert_true(_game_state.pathfinding.is_blocked(Vector2i(6, 5)))
-	assert_true(_game_state.pathfinding.is_blocked(Vector2i(5, 6)))
-	assert_true(_game_state.pathfinding.is_blocked(Vector2i(6, 6)))
+	assert_false(_game_state.pathfinding.is_blocked(Vector2i(6, 5)))
+	assert_not_null(_game_state.place_tower(Vector2i(6, 5), "archer"))
 
 
 func test_place_tower_repaths_ground_enemies() -> void:
@@ -77,8 +75,7 @@ func test_place_tower_repaths_ground_enemies() -> void:
 
 	assert_has(enemy.path, Vector2i(10, 10))
 
-	# 2x2 tower at (9,9) covers (10,10) on the straight path
-	_game_state.place_tower(Vector2i(9, 9), "archer")
+	_game_state.place_tower(Vector2i(10, 10), "archer")
 
 	assert_false(enemy.path.has(Vector2i(10, 10)))
 	assert_eq(enemy.path[-1], _game_state.pathfinding.get_shrine_position())
@@ -102,7 +99,7 @@ func test_place_tower_overlapping() -> void:
 	_game_state.register_tower_data(data)
 
 	_game_state.place_tower(Vector2i(5, 5), "archer")
-	var tower2 := _game_state.place_tower(Vector2i(6, 6), "archer")  # Overlaps
+	var tower2 := _game_state.place_tower(Vector2i(5, 5), "archer")  # Overlaps
 
 	assert_null(tower2)
 	assert_eq(_game_state.towers.size(), 1)
@@ -132,16 +129,17 @@ func test_destroy_tower_removes_from_towers() -> void:
 	assert_eq(_game_state.towers.size(), 0)
 
 
-func test_destroy_tower_unblocks_2x2_tiles() -> void:
+func test_destroy_tower_preserves_neighbor() -> void:
 	_game_state.gold = 200
 	var data := TestHelpers.create_basic_tower_data()
 	_game_state.register_tower_data(data)
 	var tower := _game_state.place_tower(Vector2i(5, 5), "archer")
 
+	_game_state.place_wall(Vector2i(6, 5))
 	_game_state.destroy_tower(tower)
 
 	assert_false(_game_state.pathfinding.is_blocked(Vector2i(5, 5)))
-	assert_false(_game_state.pathfinding.is_blocked(Vector2i(6, 5)))
+	assert_true(_game_state.pathfinding.is_blocked(Vector2i(6, 5)))
 	assert_false(_game_state.pathfinding.is_blocked(Vector2i(5, 6)))
 	assert_false(_game_state.pathfinding.is_blocked(Vector2i(6, 6)))
 
@@ -200,7 +198,7 @@ func test_can_place_tower_on_shrine() -> void:
 	var shrine_pos := _game_state.shrine.position
 
 	# Tower would overlap shrine
-	assert_false(_game_state.can_place_tower(shrine_pos - Vector2i(1, 0), "archer"))
+	assert_false(_game_state.can_place_tower(shrine_pos, "archer"))
 
 
 func test_can_place_tower_existing_structure() -> void:

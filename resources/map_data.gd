@@ -44,17 +44,7 @@ func is_in_shrine_zone(pos: Vector2i) -> bool:
 
 
 func can_build_tower(pos: Vector2i) -> bool:
-	## Towers are 2x2, check all 4 tiles
-	for dx in range(2):
-		for dy in range(2):
-			var check_pos := Vector2i(pos.x + dx, pos.y + dy)
-			if not is_in_bounds(check_pos):
-				return false
-			if is_blocked(check_pos):
-				return false
-			if is_spawn_point(check_pos):
-				return false
-	return true
+	return can_build_wall(pos)
 
 
 func can_build_wall(pos: Vector2i) -> bool:

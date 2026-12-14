@@ -24,9 +24,9 @@ func find_valid_tower_positions(tower_id: String) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	var map := game_state.map_data
 
-	# Scan entire map for valid positions (towers are 2x2)
-	for x in range(map.width - 1):
-		for y in range(map.height - 1):
+	# Scan entire map for valid positions
+	for x in range(map.width):
+		for y in range(map.height):
 			var pos := Vector2i(x, y)
 			if game_state.can_place_tower(pos, tower_id):
 				result.append(pos)
@@ -67,13 +67,13 @@ func get_path_tiles() -> Array[Vector2i]:
 
 func get_path_coverage(pos: Vector2i, tower_range: int) -> float:
 	## Returns how many path tiles are in range of this position
-	var tower_center := Vector2(pos.x + 1.0, pos.y + 1.0)
+	var tower_center := Vector2(pos)
 	var path_tiles := get_path_tiles()
 	var range_sq := tower_range * tower_range
 	var covered := 0
 
 	for tile in path_tiles:
-		var tile_center := Vector2(tile.x + 0.5, tile.y + 0.5)
+		var tile_center := Vector2(tile)
 		var dx := tower_center.x - tile_center.x
 		var dy := tower_center.y - tile_center.y
 		var dist_sq := dx * dx + dy * dy
@@ -92,7 +92,7 @@ func find_uncovered_path_tiles(_min_range: int = 3) -> Array[Vector2i]:
 		var covered := false
 		for tower in game_state.towers:
 			var tower_center := tower.get_center()
-			var tile_center := Vector2(tile.x + 0.5, tile.y + 0.5)
+			var tile_center := Vector2(tile)
 			var dist := (tower_center - tile_center).length()
 			if dist <= tower.range_tiles:
 				covered = true
@@ -123,11 +123,11 @@ func get_best_tower_position(tower_id: String) -> Vector2i:
 		# Bonus for covering uncovered tiles
 		var uncovered := find_uncovered_path_tiles()
 		var uncovered_bonus := 0.0
-		var tower_center := Vector2(pos.x + 1.0, pos.y + 1.0)
+		var tower_center := Vector2(pos)
 		var range_sq := tower_data.range_tiles * tower_data.range_tiles
 
 		for tile in uncovered:
-			var tile_center := Vector2(tile.x + 0.5, tile.y + 0.5)
+			var tile_center := Vector2(tile)
 			var dx := tower_center.x - tile_center.x
 			var dy := tower_center.y - tile_center.y
 			if dx * dx + dy * dy <= range_sq:
