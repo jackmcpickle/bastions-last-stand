@@ -4,6 +4,7 @@ extends Resource
 ## Single wave configuration
 
 @export var wave_number: int
+@export var hp_multiplier := 1.0
 @export var spawns: Array[WaveSpawnData] = []
 @export var spawn_interval_ms: int = 800  # Time between spawns
 @export var is_rush: bool = false  # Rush round (3x enemies, faster spawns)

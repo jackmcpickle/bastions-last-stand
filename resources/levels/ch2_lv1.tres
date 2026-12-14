@@ -9,8 +9,8 @@ display_name = "Heavy Units"
 chapter_id = "chapter_2"
 level_in_chapter = 0
 map_id = "test_map"
-wave_start = 11
-wave_end = 15
+wave_start = 31
+wave_end = 40
 difficulty_modifiers = {
 "easy": {
 "dmg_mult": 0.75,

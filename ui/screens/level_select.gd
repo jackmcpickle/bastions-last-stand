@@ -18,7 +18,7 @@ func setup(level: LevelData, number: int, recommended: bool) -> void:
 		status = "★".repeat(stars)
 		tooltip_text = "Replay • Best score %d / 3" % stars
 	else:
-		tooltip_text = "Defend the shrine for three waves"
+		tooltip_text = "Defend the shrine for ten waves"
 	var normal := Color("1f2540") if disabled else Color("343d5b")
 	if recommended:
 		normal = Color("186960")

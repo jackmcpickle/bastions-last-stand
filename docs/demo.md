@@ -12,11 +12,11 @@ After a win, choose **Next level** or **Retry**. A defeat offers Retry. **Levels
 
 ## Campaign tuning to review
 
-- All ten levels use the same 10×10 board and seed 12345. Each uses three consecutive waves from the 30-wave roster. Quick play uses the first ten with 200 starting gold and 100 shrine HP.
-- Start campaign levels with 200 gold plus 85 for each skipped wave. Each stage starts on an empty board. Stage-specific tower damage and shrine health live in [campaign_balance.gd](../game/campaign_balance.gd).
-- The authored wave number sets enemy health, even though the battle screen counts from one to three. Normal enemies use base health through wave 10, 1.5× for waves 11–20 and 2.5× for waves 21–30. Bosses use the wave number divided by ten. The same rule applies to reinforcements. The chapter three health reduction has been removed.
-- Tower damage ranges from 1× at the start to 6× in the finale. The multiplier applies once to base hits, replacement upgrade damage and flat burn and shatter effects. It leaves attack intervals, support percentages and range unchanged. The DPS display covers direct hits on a single target before armor, critical hits, auras and secondary effects.
-- The final stage has 600 shrine HP. The original balance measurements used larger towers. Recheck difficulty with single-tile towers and mid-wave purchases. These values are provisional. The automated campaign test verifies a winning build and an undefended loss for every stage. It does not measure how easy the opening is for a new player.
+- All ten levels use the same 10×10 board and seed 12345. Each now has ten rounds. Quick play keeps its original ten waves with 200 starting gold and 100 shrine HP.
+- Start campaign levels with 200 gold plus 255 for each preceding level. Each stage starts on an empty board. Stage-specific tower damage and shrine health live in [campaign_balance.gd](../game/campaign_balance.gd).
+- Each level specifies its opening and final spawn intervals, enemy counts and HP multipliers. Interpolate across ten rounds and round counts down to introduce specialists gradually. A boss with a count from zero to one appears only in round ten. Spawned reinforcements use the current round’s health multiplier.
+- Damage ranges from 1× to 4×. The longer campaign gives defenders seven additional opportunities to earn gold and upgrade. The finale uses 4× instead of 6× so the boss remains a threat. Siege ramps up to two siege golems and a 390 ms interval. Three golems and a shorter interval overwhelmed the reference defense.
+- The engine regression suite tests all 100 rounds using seeds 12345, 17, 42, 1009 and 98765. The reference build cleared all 50 level runs and the empty board lost all 50. This preserves the previous automated pass criteria. Human difficulty still needs playtesting.
 - For custom simulations, BalanceConfig accepts `tower_damage_multiplier`, `enemy_hp_multiplier` and `wave_hp_scaling`. Their defaults are 1, 1 and false. The standalone ten-wave run keeps these defaults.
 
 - Keep the pixel board for precise placement. Extra campaign enemies share silhouettes and use colour variants. Distinct silhouettes and per-level maps remain future art work.

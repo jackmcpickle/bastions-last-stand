@@ -513,10 +513,11 @@ func spawn_enemy_at_position(enemy_id: String, pos: Vector2) -> SimEnemy:
 	var spawn_tile := Vector2i(roundi(pos.x), roundi(pos.y))
 	enemy.initialize(data, spawn_tile, pathfinding)
 	enemy.grid_pos = pos  # Override to exact position
-	# Campaign slices use local indices but retain the authored wave number.
 	var wave := wave_data.get_wave(current_wave) if wave_data else null
 	var wave_number := wave.wave_number if wave and wave.wave_number > 0 else current_wave
-	enemy.max_hp = balance_config.scaled_enemy_hp(data, wave_number)
+	enemy.max_hp = balance_config.scaled_enemy_hp(
+		data, wave_number, wave.hp_multiplier if wave else 1.0
+	)
 	enemy.hp = enemy.max_hp
 
 	enemies.append(enemy)

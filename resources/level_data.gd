@@ -8,7 +8,7 @@ class_name LevelData extends Resource
 # Gameplay
 @export var map_id: String  # "test_map"
 @export var wave_start: int  # 1
-@export var wave_end: int  # 5
+@export var wave_end: int  # 10
 @export var difficulty_modifiers: Dictionary = {
 	"easy": {"hp_mult": 0.75, "dmg_mult": 0.75, "gold": 80},
 	"normal": {"hp_mult": 1.0, "dmg_mult": 1.0, "gold": 100},

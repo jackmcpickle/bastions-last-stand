@@ -43,22 +43,47 @@ func test_chapter_boundary_and_last_level() -> void:
 	assert_null(ProgressionManager.next_level(levels.back()))
 
 
-func test_campaign_uses_all_waves_and_restores_quick_play() -> void:
-	var numbers := []
-	var boss_hp := preload("res://resources/enemies/iron_colossus.tres").hp
+func test_campaign_ramps_each_round_and_restores_quick_play() -> void:
+	var start := 1
 	for level in ProgressionManager.campaign_levels():
 		ProgressionManager.current_level = level
 		var battle = add_child_autofree(BATTLE.instantiate())
-		assert_eq(battle.game_state.wave_data.get_total_waves(), 3)
-		for wave in battle.game_state.wave_data.waves:
-			numbers.append(wave.wave_number)
+		var state: GameState = battle.game_state
+		assert_eq(level.wave_start, start)
+		assert_eq(level.wave_end, start + 9)
+		start += 10
+		assert_eq(state.wave_data.get_total_waves(), 10)
+		var previous: SingleWaveData
+		for number in range(1, 11):
+			var wave := state.wave_data.get_wave(number)
+			assert_eq(wave.wave_number, number)
+			if previous:
+				assert_gt(wave.get_total_enemy_count(), previous.get_total_enemy_count(), level.id)
+				assert_lt(wave.spawn_interval_ms, previous.spawn_interval_ms, level.id)
+				assert_gt(wave.hp_multiplier, previous.hp_multiplier, level.id)
 			for spawn in wave.spawns:
 				assert_not_null(battle.art.get(spawn.enemy_id))
-	assert_eq(numbers, range(1, 31))
+				assert_gt(spawn.count, 0)
+			previous = wave
 	ProgressionManager.current_level = null
 	var quick = add_child_autofree(BATTLE.instantiate())
 	assert_eq(quick.game_state.wave_data.get_total_waves(), 10)
-	assert_eq(quick.game_state.get_enemy_data("iron_colossus").hp, boss_hp)
+	assert_eq(quick.game_state.wave_data.get_wave(10).hp_multiplier, 1.0)
+	assert_true("swarm_queen" in quick.game_state.wave_data.get_wave(10).get_enemy_types())
+
+
+func test_final_boss_only_appears_in_round_ten_and_reinforcements_scale() -> void:
+	ProgressionManager.current_level = ProgressionManager.campaign_levels().back()
+	var battle = add_child_autofree(BATTLE.instantiate())
+	var state: GameState = battle.game_state
+	for number in range(1, 10):
+		assert_false("iron_colossus" in state.wave_data.get_wave(number).get_enemy_types())
+	assert_true(state.start_wave(10))
+	state.process_spawns(100)
+	assert_eq(state.enemies[0].id, "iron_colossus")
+	assert_eq(state.enemies[0].hp, state.get_enemy_data("iron_colossus").hp * 3)
+	var reinforcement := state.spawn_enemy_at_position("grunt", Vector2(1, 2))
+	assert_eq(reinforcement.hp, state.get_enemy_data("grunt").hp * 3)
 
 
 func test_campaign_can_be_defended_and_requires_building() -> void:
@@ -67,13 +92,19 @@ func test_campaign_can_be_defended_and_requires_building() -> void:
 		ProgressionManager.current_level = level
 		var battle = add_child_autofree(BATTLE.instantiate())
 		var state: GameState = battle.game_state
-		for wave in range(1, 4):
-			_build_reference_defense(state)
-			var result := TickProcessor.new(state).run_wave(wave)
-			assert_true(result.success, "%s wave %d" % [level.id, wave])
-		state.initialize_with_config(state.map_data, state.wave_data, state.balance_config, 12345)
-		var empty := TickProcessor.new(state).run_all_waves()
-		assert_false(empty.won, level.id + " should require a defense")
+		for run_seed in [12345, 17, 42, 1009, 98765]:
+			state.initialize_with_config(
+				state.map_data, state.wave_data, state.balance_config, run_seed
+			)
+			for wave in range(1, 11):
+				_build_reference_defense(state)
+				var result := TickProcessor.new(state).run_wave(wave)
+				assert_true(result.success, "%s seed %d wave %d" % [level.id, run_seed, wave])
+			state.initialize_with_config(
+				state.map_data, state.wave_data, state.balance_config, run_seed
+			)
+			var empty := TickProcessor.new(state).run_all_waves()
+			assert_false(empty.won, level.id + " should require a defense")
 
 
 func _build_reference_defense(state: GameState) -> void:

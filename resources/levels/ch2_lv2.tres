@@ -9,8 +9,8 @@ display_name = "Mixed Army"
 chapter_id = "chapter_2"
 level_in_chapter = 1
 map_id = "test_map"
-wave_start = 16
-wave_end = 20
+wave_start = 41
+wave_end = 50
 difficulty_modifiers = {
 "easy": {
 "dmg_mult": 0.75,

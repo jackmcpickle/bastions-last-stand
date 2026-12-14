@@ -155,8 +155,8 @@ var wave_10_runners: int = 10
 ## ============================================
 
 
-func scaled_enemy_hp(data: EnemyData, wave_number: int) -> int:
-	var factor := enemy_hp_multiplier
+func scaled_enemy_hp(data: EnemyData, wave_number: int, round_multiplier := 1.0) -> int:
+	var factor := enemy_hp_multiplier * round_multiplier
 	if wave_hp_scaling and wave_number > 0:
 		if data.is_boss:
 			factor *= wave_number / 10.0

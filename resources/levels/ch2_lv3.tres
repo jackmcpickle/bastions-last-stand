@@ -9,8 +9,8 @@ display_name = "Air Raid"
 chapter_id = "chapter_2"
 level_in_chapter = 2
 map_id = "test_map"
-wave_start = 16
-wave_end = 20
+wave_start = 51
+wave_end = 60
 difficulty_modifiers = {
 "easy": {
 "dmg_mult": 0.75,

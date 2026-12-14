@@ -22,7 +22,7 @@ Keep the executable and its .pck file together. Windows may show a publisher war
 
 On macOS, double-click **Play Demo.command** with Godot 4.8 installed. On other platforms, import project.godot in Godot 4.8 and run main.tscn.
 
-Choose **First Steps** to start the campaign or **Quick play** for the standalone ten-wave siege. Place an archer near each red gate and press Space. See [controls and design decisions](docs/demo.md).
+Choose **First Steps** to start the ten-level campaign with ten waves per level or **Quick play** for the standalone ten-wave siege. Place an archer near each red gate and press Space. See [controls and design decisions](docs/demo.md).
 
 ![Two archers defending the shrine](docs/demo.png)
 

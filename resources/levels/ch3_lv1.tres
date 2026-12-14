@@ -9,8 +9,8 @@ display_name = "Shadow Strike"
 chapter_id = "chapter_3"
 level_in_chapter = 0
 map_id = "test_map"
-wave_start = 21
-wave_end = 25
+wave_start = 71
+wave_end = 80
 difficulty_modifiers = {
 "easy": {
 "dmg_mult": 0.75,
