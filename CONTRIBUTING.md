@@ -64,4 +64,10 @@ Choose `patch-` for fixes and maintenance, `minor-` for new features or `major-`
 
 PR builds provide a temporary desktop artifact. After the checks and desktop export pass on main, GitHub Actions tags the tested commit and publishes the three ZIPs and SHA256SUMS. Only the current main tip publishes. Rapid merges roll outstanding notes into the next release. Rerunning an already tagged commit skips publication.
 
-To reproduce locally on macOS or Linux, run `mise exec -- scripts/build-desktop`. The script downloads the pinned Godot export templates (about 1.35 GB) and writes to `results/desktop/`. Set `TEMPLATE_ARCHIVE` to reuse a downloaded archive. The build verifies its SHA-256 before extraction.
+To reproduce locally on macOS or Linux, run `mise exec -- scripts/build-game desktop`. The script downloads the pinned Godot export templates (about 1.35 GB) and writes to `results/desktop/`. Set `TEMPLATE_ARCHIVE` to reuse a downloaded archive. The build verifies its SHA-256 before extraction.
+
+## Browser demo
+
+Run `mise exec -- scripts/build-game web`, then `python3 -m http.server 8000 --bind 127.0.0.1 --directory results/web`. Open http://127.0.0.1:8000/ in a WebGL 2 browser. The export uses a single thread so Pages needs no cross-origin isolation headers. Only the temporary web project uses the Compatibility renderer.
+
+With Google Chrome installed, run `mise exec -- uv run --project balance_ai --locked --group web python scripts/check_web.py` to test the menu and first level. CI runs this on PRs. Successful main builds deploy only the contents of results/web to GitHub Pages.

@@ -2,6 +2,10 @@
 
 Tower defense game with dynamic maze building and deep tower upgrade trees. Built with Godot 4.8.
 
+[**Play in your browser**](https://jackmcpickle.github.io/bastions-last-stand/) · [Download desktop builds](https://github.com/jackmcpickle/bastions-last-stand/releases/latest)
+
+Use a WebGL 2 browser with a mouse or trackpad. Choose **First Steps**, select an archer, click a tile near a red gate and press Space to start. Press Escape to pause. Progress is stored in this browser.
+
 ## Download
 
 Open [GitHub Releases](https://github.com/jackmcpickle/bastions-last-stand/releases/latest) and extract the ZIP for your system. Godot is included.

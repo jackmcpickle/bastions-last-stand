@@ -4,8 +4,7 @@ cd "$(dirname "$0")/.."
 godot=$(command -v godot || command -v "$(compgen -c Godot_v | sort | tail -n 1)")
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p results/desktop
-out="$PWD/results/desktop"
+out="$PWD/results/${1:-desktop}"
 archive=${TEMPLATE_ARCHIVE:-"$tmp/templates.tpz"}
 if [[ ! -f $archive ]]; then
     curl -fsSL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz -o "$archive"
@@ -16,11 +15,29 @@ export HOME="$tmp"
 export XDG_DATA_HOME="$tmp/.local/share"
 data="$XDG_DATA_HOME/godot"
 if [[ $(uname) == Darwin ]]; then data="$HOME/Library/Application Support/Godot"; fi
-unzip -q "$archive" 'templates/macos.zip' 'templates/windows_release_x86_64*.exe' 'templates/linux_release.x86_64' 'templates/version.txt' -d "$tmp"
+templates=(templates/version.txt)
+case ${1:-desktop} in
+    desktop) templates+=(templates/macos.zip 'templates/windows_release_x86_64*.exe' templates/linux_release.x86_64) ;;
+    web) templates+=(templates/web_nothreads_release.zip) ;;
+    *) echo "Expected desktop or web" >&2; exit 2 ;;
+esac
+unzip -q "$archive" "${templates[@]}" -d "$tmp"
 mkdir -p "$data/export_templates"
 mv "$tmp/templates" "$data/export_templates/4.8.stable"
 mkdir "$tmp/game-root" "$tmp/dist" "$tmp/windows"
 cp -R assets game maps resources simulation ui visuals main.* project.godot icon.svg* export_presets.cfg balance_config.json "$tmp/game-root/"
+if [[ ${1:-desktop} == web ]]; then
+    mkdir -p "$tmp/web"
+    cd "$tmp/game-root"
+    sed 's|^renderer/rendering_method=.*|renderer/rendering_method="gl_compatibility"|' project.godot > web.godot
+    mv web.godot project.godot
+    "$godot" --headless --import
+    "$godot" --headless --export-release Web "$tmp/web/index.html"
+    for ext in html js wasm pck; do test -s "$tmp/web/index.$ext"; done
+    mkdir -p "$out"
+    cp "$tmp/web/"* "$out/"
+    exit 0
+fi
 cd "$tmp/game-root"
 "$godot" --headless --import
 "$godot" --headless --export-release macOS "$tmp/dist/Bastion-macOS.zip"
@@ -34,4 +51,5 @@ test -x Bastion.x86_64
 zip -jq Bastion-Windows-x64.zip ../windows/Bastion.exe ../windows/Bastion.pck
 zip -q Bastion-Linux-x64.zip Bastion.x86_64 Bastion.pck
 shasum -a 256 ./*.zip > SHA256SUMS
+mkdir -p "$out"
 cp ./*.zip SHA256SUMS "$out/"

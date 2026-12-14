@@ -68,7 +68,7 @@ jobs:
           category: trivy
 
   desktop:
-    name: Package desktop games
+    name: Package desktop games and test browser demo
     needs: [checks, security]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -80,9 +80,21 @@ jobs:
         with:
           version: 2026.12.7
           sha256: 76af7c63ab8c198f9a3e071839b6b3d1b68697d39e99b9af7d3b3c103abefc1d
-          install_args: --locked godot
+          install_args: --locked godot python uv
           cache: false
-      - run: mise exec -- scripts/build-desktop
+      - name: Export desktop and WebGL builds
+        env:
+          TEMPLATE_ARCHIVE: ${{ runner.temp }}/templates.tpz
+        run: |
+          mise exec -- scripts/build-game desktop
+          mise exec -- scripts/build-game web
+      - name: Open First Steps in Chrome
+        run: mise exec -- uv run --project balance_ai --locked --group web python scripts/check_web.py
+      - name: Stage only the tested website
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: results/web
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop
@@ -172,3 +184,30 @@ jobs:
           fi
           gh release create "$TAG" --target "$GITHUB_SHA" --title "Bastion’s Last Stand $TAG" \
             --notes-file results/notes.md results/desktop/*.zip results/desktop/SHA256SUMS
+
+  pages:
+    name: Deploy browser demo
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write # Publish the tested web export
+      id-token: write # Let Pages verify the deployment source
+      contents: read
+    concurrency: github-pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Check for a newer merge
+        id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Publish game
+        if: steps.tip.outputs.sha == github.sha
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
