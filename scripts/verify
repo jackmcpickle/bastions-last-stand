@@ -13,13 +13,17 @@ case "${1:-all}" in
         "${py[@]}" ty check --error-on-warning balance_ai scripts
         ;;
     godot-tests)
+        # mise links Godot under its release name on Linux. macOS finds `godot`
+        # only because its filesystem ignores case.
+        godot=$(command -v godot || command -v "$(compgen -c Godot_v | sort | tail -n 1)" || true)
+        [[ -x $godot ]] || { echo "Godot not found; run mise install" >&2; exit 127; }
         scripts/install-gut
         mkdir -p results
-        godot --headless --import 2>&1 | tee results/import.log
-        git ls-files -z -- '*.gd' '*.tscn' | xargs -0 godot --headless -s tests/verify_scripts.gd -- 2>&1 | tee -a results/import.log
+        "$godot" --headless --import 2>&1 | tee results/import.log
+        git ls-files -z -- '*.gd' '*.tscn' | xargs -0 "$godot" --headless -s tests/verify_scripts.gd -- 2>&1 | tee -a results/import.log
         # Godot can log a failed script import and still exit successfully.
         if grep -E '(SCRIPT ERROR|ERROR|WARNING):' results/import.log; then exit 1; fi
-        godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit 2>&1 | tee results/gut.log
+        "$godot" --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit 2>&1 | tee results/gut.log
         # GUT verifies the deliberately missing boss error in the roster test.
         if grep -E 'SCRIPT ERROR:|WARNING|ERROR:' results/gut.log | grep -v '^ERROR: Unknown enemy type: swarm_queen$'; then exit 1; fi
         [[ $(grep -c '^ERROR: Unknown enemy type: swarm_queen$' results/gut.log) == 1 ]]
