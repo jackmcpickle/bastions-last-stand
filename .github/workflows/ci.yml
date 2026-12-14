@@ -106,6 +106,7 @@ jobs:
           name: desktop
           path: packages
       - name: Simulate one game from the release ZIP
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           case "$RUNNER_OS" in
@@ -118,14 +119,21 @@ jobs:
               unzip -q packages/Bastion-Linux-x64.zip -d game
               binary=(game/Bastion.x86_64)
               ;;
-            Windows)
-              mkdir game
-              tar -xf packages/Bastion-Windows-x64.zip -C game
-              binary=(game/Bastion.exe)
-              ;;
           esac
           "${binary[0]}" --headless -- --count 1 --strategy a --json --output "$PWD/smoke.json"
           jq -e '.strategies.a.runs == 1' smoke.json
+
+      - name: Simulate one game on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Expand-Archive -Path packages/Bastion-Windows-x64.zip -DestinationPath game
+          $result = Join-Path $PWD 'smoke.json'
+          $arguments = "--headless -- --count 1 --strategy a --json --output `"$result`""
+          $game = Start-Process -FilePath .\game\Bastion.exe -ArgumentList $arguments -Wait -PassThru
+          if ($game.ExitCode -ne 0) { throw "Game exited with $($game.ExitCode)" }
+          $report = Get-Content -Raw $result | ConvertFrom-Json
+          if ($report.strategies.a.runs -ne 1) { throw "Simulation did not finish" }
 
   release:
     name: Publish GitHub release
