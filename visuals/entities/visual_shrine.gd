@@ -36,8 +36,7 @@ func _create_model() -> void:
 func _get_faction_color() -> Color:
 	if faction == "light":
 		return Color("#FFD700")  # Gold
-	else:
-		return Color("#8B00FF")  # Purple
+	return Color("#8B00FF")  # Purple
 
 
 func play_damage() -> void:

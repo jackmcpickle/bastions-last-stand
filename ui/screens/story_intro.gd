@@ -28,14 +28,14 @@ Defend the Crucible. Show them the strength of the shadows."""
 @export var chars_per_second: float = 40.0
 @export var skip_to_end_on_input: bool = true
 
-@onready var background: ColorRect = %Background
-@onready var story_label: RichTextLabel = %StoryLabel
-@onready var continue_button: Button = %ContinueButton
-
 var _full_text: String = ""
 var _displayed_chars: int = 0
 var _char_timer: float = 0.0
 var _is_complete: bool = false
+
+@onready var background: ColorRect = %Background
+@onready var story_label: RichTextLabel = %StoryLabel
+@onready var continue_button: Button = %ContinueButton
 
 
 func _ready() -> void:

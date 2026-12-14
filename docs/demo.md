@@ -4,7 +4,7 @@
 
 Launch opens **Choose a level**. Click any unlocked row to build. The first unfinished level is highlighted and focused for Enter. Unlocked rows show the best star rating across difficulties. The main route uses Normal. The older faction, story, account, upgrade and difficulty screens are outside this flow. Sound is available on both screens.
 
-After a win, choose **Next level** or **Retry**. A defeat offers Retry. **Levels** returns to the selector. Escape clears tower selection first, then opens Levels. Leaving an attempt after building or starting a wave requires confirmation and freezes the battle while the dialog is open. Only completed levels persist.
+After a win, choose **Next level** or **Retry**. A defeat offers Retry. **Levels** returns to the selector. Escape cancels an active selection first. Otherwise it opens or closes the pause menu during play. Leaving an attempt after building or starting a wave requires confirmation and freezes the battle while the dialog is open. Only completed levels persist.
 
 **Quick play** starts the standalone ten-wave siege. It does not change campaign progress. The final wave ends when all enemies are resolved, even if the queen leaks, provided the shrine stands.
 
@@ -24,15 +24,15 @@ After a win, choose **Next level** or **Retry**. A defeat offers Retry. **Levels
 ## Playthrough
 
 - On Mac use **Play Demo.command**. It finds the local engine in `.tools`, then Applications or PATH. The engine is excluded from version control.
-- Click a tower type, then its top-left tile. Gold dots show the current routes. Walls occupy one tile. Blocking a route can cause siege attacks. Walls cannot be sold in this pass.
-- Press Space to start, pause or resume. Cycle 1×, 2× and 4× with Speed. Click a placed tower between waves to choose a branch or sell. Play again resets the session.
+- Choose a tower or wall, then click its top-left tile. A valid placement clears the tool. An invalid one lets you try again. Right-click, press Esc or click the same tool to cancel. Gold dots show the current routes. Walls occupy one tile. Blocking a route can cause siege attacks. Walls cannot be sold in this pass.
+- Click **Start wave** below the board or press Space to start. During a wave, the same button and Space pause or resume play. **Pause & settings** also works between waves. Adjust volume, mute sound effects, hide enemy health bars or reduce combat motion without changing the simulation. Preferences persist between sessions. Cycle 1×, 2× and 4× with Speed. Click a placed tower between waves to choose a branch or sell. Retry resets the session.
 - A tested Quick play opening uses archers at column 3, row 3 and column 7, row 3, counting from one. Take the first affordable upgrade on each in order. Add a cannon at column 5, row 2 when 120 gold remains. Continue upgrading in placement order. The integration test survived with 54 HP.
 
 ## Decisions to revisit
 
 - The demo uses six available towers, fixed base stats and the first ten authored waves. Review the opening budget, siege readability, wall resale and whether to require a boss kill.
 - Use Godot 4.8 and GUT 9.6.1 as the tested pair. Keep the Python balance assistant optional. Its locked packages were refreshed on Python 3.13. No live model calls are needed for the demo.
-- Regenerate PNGs with `uv run --no-project --with pillow==13.0.0 scripts/pixel_art.py` and audio with `python3 scripts/chimes.py`. Assets are checked in so these tools are optional.
+- Regenerate PNGs with `uv run --project balance_ai --locked python scripts/pixel_art.py` and audio with `uv run --project balance_ai --locked python scripts/chimes.py`. Assets are checked in so these tools are optional.
 
 ## Combat animation
 
@@ -41,4 +41,4 @@ After a win, choose **Next level** or **Retry**. A defeat offers Retry. **Levels
 - Archers loose a feathered arrow, cannons lob a smoking shell, flame towers emit a jet with rising embers, and frost towers break an ice lance into six shards. Lightning follows the ordered chain of targets. Support pulses around its banner and does no direct damage.
 - A volley is a visual event independent of damage recipients. Area hits share a projectile. Cluster blasts, delayed barrage impacts, ground burns, beams and capacitor discharges also use combat events. Direct projectiles track the target during flight. Area blasts stay at the original impact position.
 - Damage, rewards and pathfinding still use fixed simulation ticks. Visual flight lasts up to 260 ms at normal speed. Defeated sprites wait for the impact, then play 24 frames over 0.56 seconds or 0.94 seconds for bosses. A leak produces no defeat animation. Effects pause with the game and finish between waves. At 4× simulation speed the animation clock runs at 2× for readability.
-- Rebuild the atlas after changing sprites with `uv run --no-project --with pillow==13.0.0 scripts/death_art.py`. The order in COLORS matches ROWS in `visuals/effects/battle_effects.gd`. The stored atlas contains 20 rows of 24 square 48-pixel frames.
+- Rebuild the atlas after changing sprites with `uv run --project balance_ai --locked python scripts/death_art.py`. The order in COLORS matches ROWS in `visuals/effects/battle_effects.gd`. The stored atlas contains 20 rows of 24 square 48-pixel frames.

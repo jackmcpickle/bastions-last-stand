@@ -8,7 +8,6 @@ var data: TowerData
 var position: Vector2i  # Top-left corner of 2x2 tower
 
 ## Stats (from data, can be upgraded)
-var _damage_multiplier: float = 1.0
 var damage: int  # x1000
 var attack_speed_ms: int
 var range_tiles: int
@@ -43,6 +42,8 @@ var regen_accum_ms: int = 0  # accumulates rate*ms for fractional HP/s
 var total_damage_dealt: int = 0  # x1000
 var kills: int = 0
 var shots_fired: int = 0
+
+var _damage_multiplier: float = 1.0
 
 
 func initialize(p_data: TowerData, p_position: Vector2i, damage_multiplier: float = 1.0) -> void:

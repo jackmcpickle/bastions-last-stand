@@ -3,7 +3,7 @@
 import json
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Any, List
+from typing import Any
 
 # Strategy layouts - hardcoded to match main.gd
 # Map: 10x10, spawns at (2,0) and (7,0), shrine at (4,4)-(5,5)
@@ -74,7 +74,7 @@ class Logger:
         self.results_dir.mkdir(exist_ok=True)
         self.run_id = datetime.now().strftime("%Y%m%d_%H%M%S")
         self.log_file = self.results_dir / f"run_{self.run_id}.log"
-        self.iterations: List[Dict[str, Any]] = []
+        self.iterations: list[dict[str, Any]] = []
         self.goal = ""
         self.targets = {}
 
@@ -86,7 +86,7 @@ class Logger:
         with open(self.log_file, "a") as f:
             f.write(line + "\n")
 
-    def log_start(self, goal: str, targets: Dict[str, Any]) -> None:
+    def log_start(self, goal: str, targets: dict[str, Any]) -> None:
         """Log optimization start."""
         self.goal = goal
         self.targets = targets
@@ -95,7 +95,7 @@ class Logger:
         self._log("AI BALANCE OPTIMIZER")
         self._log("=" * 60)
         self._log(f"Goal: {goal}")
-        self._log(f"Targets:")
+        self._log("Targets:")
         for key, (min_val, max_val) in targets.items():
             self._log(f"  {key}: {min_val} - {max_val}")
         self._log("")
@@ -115,7 +115,7 @@ class Logger:
         self._log(f"ITERATION {iteration + 1}")
         self._log("-" * 40)
 
-    def log_config(self, config: Dict[str, Any]) -> None:
+    def log_config(self, config: dict[str, Any]) -> None:
         """Log current config."""
         self._log("Current Config:")
         key_params = [
@@ -133,7 +133,7 @@ class Logger:
             if k in config:
                 self._log(f"  {k}: {config[k]}")
 
-    def log_results(self, results: Dict[str, Any]) -> None:
+    def log_results(self, results: dict[str, Any]) -> None:
         """Log simulation results."""
         self._log("Simulation Results:")
         strategies = results.get("strategies", {})
@@ -149,7 +149,7 @@ class Logger:
                 f"    Killed/Leaked: {data['avg_killed']:.0f}/{data['avg_leaked']:.0f}"
             )
 
-    def log_recommendations(self, rec: Dict[str, Any]) -> None:
+    def log_recommendations(self, rec: dict[str, Any]) -> None:
         """Log Haiku recommendations."""
         self._log("Haiku Analysis:")
         self._log(f"  {rec.get('analysis', 'No analysis')}")
@@ -166,7 +166,7 @@ class Logger:
                 if v is not None:
                     self._log(f"    {k}: {v}")
 
-    def log_changes_applied(self, changes: Dict[str, Any]) -> None:
+    def log_changes_applied(self, changes: dict[str, Any]) -> None:
         """Log applied changes."""
         self._log("Changes applied:")
         for k, v in changes.items():
@@ -218,9 +218,9 @@ class Logger:
     def save_iteration(
         self,
         iteration: int,
-        config: Dict[str, Any],
-        results: Dict[str, Any],
-        recommendations: Dict[str, Any],
+        config: dict[str, Any],
+        results: dict[str, Any],
+        recommendations: dict[str, Any],
     ) -> None:
         """Save iteration data."""
         self.iterations.append(

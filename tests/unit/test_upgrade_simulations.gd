@@ -3,7 +3,7 @@ extends GutTest
 ## Tests for upgrade schedules in SimulationRunner and AI upgrade picks
 
 const SimulationRunnerClass = preload("res://simulation/runner/simulation_runner.gd")
-const TestMap = preload("res://maps/test_map.gd")
+const SimulationMap = preload("res://maps/test_map.gd")
 const Waves1To10 = preload("res://resources/waves/waves_1_10.gd")
 const AIPlayerClass = preload("res://simulation/ai/ai_player.gd")
 const BalancedAIClass = preload("res://simulation/ai/strategies/balanced_ai.gd")
@@ -106,7 +106,7 @@ func _make_runner() -> SimulationRunner:
 	var runner := SimulationRunnerClass.new()
 	var config := BalanceConfig.new()
 	config.starting_gold = 500
-	runner.setup(TestMap.create(), Waves1To10.create(), config)
+	runner.setup(SimulationMap.create(), Waves1To10.create(), config)
 	runner.register_tower(load("res://resources/towers/archer_tower.tres"))
 	runner.register_tower(load("res://resources/towers/cannon_tower.tres"))
 	runner.register_tower(load("res://resources/towers/frost_tower.tres"))

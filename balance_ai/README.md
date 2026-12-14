@@ -6,9 +6,9 @@ AI-powered balance tuning for Bastion's Last Stand using Claude Haiku.
 
 ```bash
 cd balance_ai
-uv sync
+uv sync --locked --no-dev
 cp .env.example .env  # add ANTHROPIC_API_KEY
-uv run python optimizer.py --goal "Achieve 100% win rate with 85-95 shrine HP"
+uv run --locked --no-dev python optimizer.py --goal "Achieve 100% win rate with 85-95 shrine HP"
 ```
 
 ## How It Works

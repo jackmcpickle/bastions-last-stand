@@ -11,7 +11,7 @@ func _init(p_game_state: GameState) -> void:
 	game_state = p_game_state
 
 
-func make_decisions(wave: int) -> void:
+func make_decisions(_wave: int) -> void:
 	## Override in subclasses to implement strategy
 	pass
 
@@ -83,7 +83,7 @@ func get_path_coverage(pos: Vector2i, tower_range: int) -> float:
 	return float(covered)
 
 
-func find_uncovered_path_tiles(min_range: int = 3) -> Array[Vector2i]:
+func find_uncovered_path_tiles(_min_range: int = 3) -> Array[Vector2i]:
 	## Returns path tiles not covered by any tower
 	var path_tiles := get_path_tiles()
 	var uncovered: Array[Vector2i] = []

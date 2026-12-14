@@ -4,6 +4,14 @@ extends RefCounted
 ## Main game tick processor
 ## Runs the simulation at discrete time steps
 
+enum TickResult {
+	ONGOING,
+	WAITING,
+	WAVE_COMPLETE,
+	GAME_OVER_WIN,
+	GAME_OVER_LOSS,
+}
+
 const TICK_MS := 100  # 0.1 seconds per tick
 
 var game_state: GameState
@@ -145,15 +153,7 @@ func run_all_waves() -> GameResult:
 	return result
 
 
-## Result enums and classes
-
-enum TickResult {
-	ONGOING,
-	WAITING,
-	WAVE_COMPLETE,
-	GAME_OVER_WIN,
-	GAME_OVER_LOSS,
-}
+## Result classes
 
 
 class WaveResult:

@@ -3,14 +3,14 @@ extends Control
 
 ## Animated shrine visual display
 
+var _animation_timer: float = 0.0
+var _glow_intensity: float = 0.0
+
 @onready var background: ColorRect = %Background
 @onready var shrine_label: Label = %ShrineLabel
 @onready var name_label: Label = %NameLabel
 @onready var hp_bar: ProgressBar = %HPBar
 @onready var hp_label: Label = %HPLabel
-
-var _animation_timer: float = 0.0
-var _glow_intensity: float = 0.0
 
 
 func _ready() -> void:

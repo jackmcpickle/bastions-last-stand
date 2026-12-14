@@ -4,48 +4,63 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 
 jobs:
-  lint:
-    runs-on: ubuntu-latest
+  checks:
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [lint, godot-tests, python-tests, workflows, assets]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.11"
-      - run: pip install -r requirements-dev.txt
-      - name: Check formatting
-        run: gdformat --check simulation/ tests/ resources/ maps/ ui/ game/ main.gd
-      - name: Lint
-        run: gdlint simulation/ tests/ resources/ maps/ ui/ game/ main.gd
-
-  godot-tests:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: chickensoft-games/setup-godot@v2
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          version: 4.8.0
-          use-dotnet: false
-      - name: Install GUT
-        run: |
-          # Gut repo nests the addon under addons/gut; copy that tree into place.
-          git clone --depth 1 --branch v9.6.1 https://github.com/bitwes/Gut.git /tmp/gut
-          mkdir -p addons
-          cp -r /tmp/gut/addons/gut addons/gut
-      - name: Import project
-        # First headless run generates .godot/ so scripts/resources resolve.
-        run: godot --headless --import
-      - name: Run tests
-        run: godot --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
+          version: 2026.12.7
+          sha256: 76af7c63ab8c198f9a3e071839b6b3d1b68697d39e99b9af7d3b3c103abefc1d
+          install_args: --locked
+          cache: false
+      - name: Verify
+        env:
+          CHECK: ${{ matrix.check }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: mise exec -- scripts/verify "$CHECK"
 
-  python-tests:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: balance_ai
+  security:
+    name: security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write # Publish Trivy SARIF on pushes to main
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv sync
-      - run: uv run pytest
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.7
+          sha256: 76af7c63ab8c198f9a3e071839b6b3d1b68697d39e99b9af7d3b3c103abefc1d
+          install_args: --locked trivy gitleaks
+          cache: false
+      - name: Scan secrets and dependencies
+        run: mise exec -- scripts/verify security
+      - name: Publish Trivy results
+        if: always() && github.event_name == 'push' && hashFiles('results/trivy.sarif') != ''
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: results/trivy.sarif
+          category: trivy

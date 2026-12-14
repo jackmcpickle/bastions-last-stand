@@ -1,3 +1,5 @@
+# gdlint: disable=max-public-methods
+# GUT discovers each test as a public method.
 extends GutTest
 
 ## Unit tests for SimEnemy

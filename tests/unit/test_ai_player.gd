@@ -51,7 +51,7 @@ func test_get_path_coverage() -> void:
 	# Position near spawn path
 	var coverage := ai.get_path_coverage(Vector2i(2, 8), 5)
 
-	assert_gt(coverage, 0)
+	assert_gt(coverage, 0.0)
 
 
 func test_find_uncovered_path_tiles_no_towers() -> void:
@@ -82,7 +82,7 @@ func test_get_best_tower_position_covers_path() -> void:
 
 	assert_ne(pos, Vector2i(-1, -1))
 	var coverage := ai.get_path_coverage(pos, 5)
-	assert_gt(coverage, 0)
+	assert_gt(coverage, 0.0)
 
 
 # ============================================

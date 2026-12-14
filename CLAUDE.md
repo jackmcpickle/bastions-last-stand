@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # GDScript Style Guide for Bastion's Last Stand
 
 ## Official Godot 4.x Guidelines
@@ -41,15 +43,6 @@ func _ready() -> void:          # others (lifecycle, public, private)
     pass
 ```
 
-### Late-Init Pattern
-
-For vars set after construction (via init method), use inline disable:
-
-```gdscript
-## Config set via initialize_with_config()
-var balance_config: BalanceConfig  # gdlint: disable=class-definitions-order
-```
-
 ## Naming Conventions
 
 ### Functions
@@ -80,16 +73,7 @@ func _on_timer_timeout(_timer: Timer) -> void:
 
 ## Linting Configuration
 
-### Disabled Rules
-
-| Rule | Reason |
-|------|--------|
-| `max-public-methods` | Test files have 20-40 methods; GameState coordinates many systems |
-| `class-definitions-order` | Multiple intentional exceptions: late-init vars, grouped consts with related vars |
-| `no-elif-return` | Team preference; improves readability in some cases |
-| `no-else-return` | Team preference; improves readability in some cases |
-| `unused-argument` | Required by test framework, signal handlers, interface methods |
-| `private-method-call` | Unit tests must access private methods for coverage |
+All configured rules are active. Keep declarations in order, including fields initialized later. The public-method limit is 32. Five existing GUT suites document their local exception because each test is a public method.
 
 ## Testing Conventions
 
@@ -116,17 +100,6 @@ func test_can_place_tower_returns_false_when_no_gold() -> void:
     assert_false(_game_state.can_place_tower(Vector2i(5, 5), "archer"))
 ```
 
-### Testing Private Methods
-
-Tests may call private methods directly for coverage:
-
-```gdscript
-# Testing private method - gdlint private-method-call disabled globally
-func test_distance_squared_calculation() -> void:
-    var result := _game_state._distance_squared(Vector2i(0, 0), Vector2(3, 4))
-    assert_eq(result, 25.0)
-```
-
 ### Test Naming
 
 - Prefix: `test_`
@@ -138,18 +111,9 @@ func test_damage_shrine_emits_signal() -> void:
 func test_is_wave_complete_returns_true_when_no_enemies() -> void:
 ```
 
-## Running Linter
+## Running checks
 
-```bash
-# Check all code
-uv run gdlint simulation/ tests/ ui/ game/ maps/ resources/
-
-# Check specific file
-uv run gdlint simulation/core/game_state.gd
-
-# Via pre-commit
-pre-commit run gdlint --all-files
-```
+Use `mise exec -- scripts/verify lint` and the verification commands in CONTRIBUTING.md.
 
 ## Code Review Checklist
 

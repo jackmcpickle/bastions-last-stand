@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export UV_LOCKED=1
+py=(uv run --project balance_ai --locked)
+case "${1:-all}" in
+    lint)
+        uv sync --project balance_ai --locked
+        git ls-files -z -- '*.gd' | xargs -0 balance_ai/.venv/bin/gdformat --check
+        git ls-files -z -- '*.gd' | xargs -0 balance_ai/.venv/bin/gdlint
+        "${py[@]}" ruff format --check balance_ai scripts
+        "${py[@]}" ruff check balance_ai scripts
+        "${py[@]}" ty check --error-on-warning balance_ai scripts
+        ;;
+    godot-tests)
+        # mise links Godot under its release name on Linux. macOS finds `godot`
+        # only because its filesystem ignores case.
+        godot=$(command -v godot || command -v "$(compgen -c Godot_v | sort | tail -n 1)" || true)
+        [[ -x $godot ]] || { echo "Godot not found; run mise install" >&2; exit 127; }
+        scripts/install-gut
+        mkdir -p results
+        "$godot" --headless --import 2>&1 | tee results/import.log
+        git ls-files -z -- '*.gd' '*.tscn' | xargs -0 "$godot" --headless -s tests/verify_scripts.gd -- 2>&1 | tee -a results/import.log
+        # Godot can log a failed script import and still exit successfully.
+        if grep -E '(SCRIPT ERROR|ERROR|WARNING):' results/import.log; then exit 1; fi
+        "$godot" --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit 2>&1 | tee results/gut.log
+        # GUT verifies the deliberately missing boss error in the roster test.
+        if grep -E 'SCRIPT ERROR:|WARNING|ERROR:' results/gut.log | grep -v '^ERROR: Unknown enemy type: swarm_queen$'; then exit 1; fi
+        [[ $(grep -c '^ERROR: Unknown enemy type: swarm_queen$' results/gut.log) == 1 ]]
+        grep -Eq '^Passing Tests[[:space:]]+[1-9][0-9]*' results/gut.log
+        ;;
+    python-tests)
+        (cd balance_ai && uv run --locked pytest -q --cov --cov-report=term --cov-report=json --cov-fail-under=90)
+        "${py[@]}" python scripts/check_complexity.py
+        ;;
+    workflows)
+        actionlint
+        zizmor --persona auditor --offline --no-progress .github/workflows
+        shellcheck scripts/verify scripts/check-title scripts/install-gut scripts/with-tools scripts/agent-check
+        if [[ ${GITHUB_EVENT_NAME:-} == pull_request ]]; then scripts/check-title; fi
+        ;;
+    assets)
+        # Regenerate in a sandbox so checking never overwrites artists' files.
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        mkdir -p "$tmp"/{assets/pixel,assets/audio,scripts}
+        cp scripts/{pixel_art,death_art,chimes}.py "$tmp/scripts/"
+        uv sync --project balance_ai --locked
+        python="$PWD/balance_ai/.venv/bin/python"
+        (cd "$tmp" && "$python" scripts/pixel_art.py && "$python" scripts/death_art.py && "$python" scripts/chimes.py)
+        diff -r -x '*.import' -x .DS_Store assets/audio "$tmp/assets/audio"
+        # PNG bytes vary with the zlib build, so compare decoded pixels.
+        "$python" scripts/compare_images.py assets/pixel "$tmp/assets/pixel"
+        ;;
+    security)
+        mkdir -p results
+        trivy fs --scanners vuln,secret,misconfig --include-dev-deps --severity HIGH,CRITICAL \
+            --skip-dirs .git,.venv,.tools,.godot,addons,balance_ai/.venv,results \
+            --format sarif --output results/trivy.sarif --exit-code 1 .
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        git checkout-index --all --prefix="$tmp/"
+        gitleaks dir --redact --no-banner "$tmp"
+        ;;
+    all)
+        for check in lint workflows python-tests godot-tests assets security; do
+            "$0" "$check"
+        done
+        ;;
+    *) echo "Unknown check: $1" >&2; exit 2 ;;
+esac

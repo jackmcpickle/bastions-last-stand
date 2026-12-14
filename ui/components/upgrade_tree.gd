@@ -5,14 +5,14 @@ extends Control
 
 signal upgrade_selected(upgrade_id: String)
 
-@onready var tree_container: VBoxContainer = %TreeContainer
-
 var tower_data: Resource = null
 var current_tier: int = 1
 var current_branch: String = ""
 
 ## Upgrade node references
 var _upgrade_nodes: Dictionary = {}
+
+@onready var tree_container: VBoxContainer = %TreeContainer
 
 
 func _ready() -> void:

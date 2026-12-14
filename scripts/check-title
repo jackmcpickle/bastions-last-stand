@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+title=${PR_TITLE:-}
+if [[ $# -gt 0 ]]; then
+    title=$(head -n 1 "$1")
+    case "$title" in "Merge "*|"Revert "*|"fixup! "*|"squash! "*) exit 0 ;; esac
+fi
+pattern='^(feat|fix|refactor|perf|test|build|ci|docs|chore|style|revert)(\([^)]+\))?!?: [^[:space:]].*$'
+if [[ ! "$title" =~ $pattern ]]; then
+    echo 'Use a conventional subject, for example "fix(ui): clear the placement tool".' >&2
+    exit 1
+fi

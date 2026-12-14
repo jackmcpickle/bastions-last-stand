@@ -39,3 +39,8 @@ results/
 # GUT testing framework (install via git clone)
 addons/gut/
 .tools/
+.ruff_cache/
+.pytest_cache/
+.coverage
+coverage.xml
+coverage.json

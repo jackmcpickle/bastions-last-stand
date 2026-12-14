@@ -1,5 +1,6 @@
 """Build 20 original 24-frame pixel death sequences from the game's own sprites."""
-from math import cos, sin, pi, tau
+
+from math import cos, pi, sin, tau
 from pathlib import Path
 from random import Random
 
@@ -7,12 +8,26 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1] / "assets/pixel"
 COLORS = {
-    "grunt": "ffad65", "runner": "ffdf78", "tank": "afc6ef", "flyer": "8deaff",
-    "swarm": "ffb65c", "stealth": "ab87ff", "breaker": "ff7246", "siege_golem": "d59661",
-    "battering_ram": "e9ac69", "healer": "65ffb7", "shielded": "6cacff",
-    "splitter": "cbfd64", "regen": "3ee5b4", "mini": "ffd85d", "boss_golem": "ff923d",
-    "swarm_queen": "ffe277", "frost_wyrm": "7ceeff", "phase_phantom": "d09aff",
-    "necromancer": "b4ff87", "iron_colossus": "ffcf93",
+    "grunt": "ffad65",
+    "runner": "ffdf78",
+    "tank": "afc6ef",
+    "flyer": "8deaff",
+    "swarm": "ffb65c",
+    "stealth": "ab87ff",
+    "breaker": "ff7246",
+    "siege_golem": "d59661",
+    "battering_ram": "e9ac69",
+    "healer": "65ffb7",
+    "shielded": "6cacff",
+    "splitter": "cbfd64",
+    "regen": "3ee5b4",
+    "mini": "ffd85d",
+    "boss_golem": "ff923d",
+    "swarm_queen": "ffe277",
+    "frost_wyrm": "7ceeff",
+    "phase_phantom": "d09aff",
+    "necromancer": "b4ff87",
+    "iron_colossus": "ffcf93",
 }
 SIDE, COUNT = 48, 24
 
@@ -37,91 +52,119 @@ def frame(name, sprite, i):
                 continue
             dx = dy = 0
             if name == "grunt":  # Knees buckle, helmet tips to one side.
-                dx, dy = (7-v)*t*.55, (7-v)*t
+                dx, dy = (7 - v) * t * 0.55, (7 - v) * t
             elif name == "runner":  # Skid into a forward tumble.
-                dx = 13*t + u*(cos(t*5)-1) - v*sin(t*5)
-                dy = v*(cos(t*5)-1) + u*sin(t*5) - 5*arc + 5*t
+                dx = 13 * t + u * (cos(t * 5) - 1) - v * sin(t * 5)
+                dy = v * (cos(t * 5) - 1) + u * sin(t * 5) - 5 * arc + 5 * t
             elif name == "tank":  # Armor plates shear off the falling core.
-                dx, dy = (side*t*12, 8*t*t-7*arc) if abs(u)>3 else (0, (7-v)*t)
+                dx, dy = (
+                    (side * t * 12, 8 * t * t - 7 * arc)
+                    if abs(u) > 3
+                    else (0, (7 - v) * t)
+                )
             elif name == "flyer":
-                dx, dy = (side*10*t, -10*arc) if abs(u)>2 else (4*sin(t*6), 15*t*t)
+                dx, dy = (
+                    (side * 10 * t, -10 * arc)
+                    if abs(u) > 2
+                    else (4 * sin(t * 6), 15 * t * t)
+                )
             elif name == "swarm":
-                dx, dy = u*t*3, v*t*2-6*arc+noise*t*6
+                dx, dy = u * t * 3, v * t * 2 - 6 * arc + noise * t * 6
             elif name == "stealth":  # Disappear in offset scan lines.
-                dx, dy = (-1)**y * 13*t*t, -10*t
-                if t > (y+1)/18:
+                dx, dy = (-1) ** y * 13 * t * t, -10 * t
+                if t > (y + 1) / 18:
                     continue
             elif name == "breaker":
-                dx, dy = side*arc*10 + noise*4*t, -12*arc+13*t*t+noise*t*6
+                dx, dy = (
+                    side * arc * 10 + noise * 4 * t,
+                    -12 * arc + 13 * t * t + noise * t * 6,
+                )
             elif name == "siege_golem":
-                row = y//4
-                dx, dy = (-1)**row*row*3*t, (7-v)*min(1,t*1.8) - row*arc
+                row = y // 4
+                dx, dy = (
+                    (-1) ** row * row * 3 * t,
+                    (7 - v) * min(1, t * 1.8) - row * arc,
+                )
             elif name == "battering_ram":
-                dx, dy = -12*t + noise*t*6, (7-v)*t - (x%4)*arc*3
+                dx, dy = -12 * t + noise * t * 6, (7 - v) * t - (x % 4) * arc * 3
             elif name == "healer":  # Release the cross above the body.
-                dx, dy = (0,-15*t) if y<=8 and min(pixel[:3])>235 else (-u*t,-8*t+noise*t*6)
+                dx, dy = (
+                    (0, -15 * t)
+                    if y <= 8 and min(pixel[:3]) > 235
+                    else (-u * t, -8 * t + noise * t * 6)
+                )
             elif name == "shielded":
-                dx, dy = -u*t, (7-v)*t*t
+                dx, dy = -u * t, (7 - v) * t * t
             elif name == "splitter":
-                dx, dy = side*t*13, -7*abs(sin(t*pi*2)) + 6*t
+                dx, dy = side * t * 13, -7 * abs(sin(t * pi * 2)) + 6 * t
             elif name == "regen":
-                dx, dy = sin(v+t*8)*5*t, (7-v)*min(1,2*t)+noise*t*2
+                dx, dy = sin(v + t * 8) * 5 * t, (7 - v) * min(1, 2 * t) + noise * t * 2
             elif name == "mini":
-                dx, dy = -u*t, -13*arc-v*t
+                dx, dy = -u * t, -13 * arc - v * t
             elif name == "boss_golem":
-                dx, dy = (x//4-1.5)*7*t, (7-v)*t - (3-y//4)*arc*3
+                dx, dy = (x // 4 - 1.5) * 7 * t, (7 - v) * t - (3 - y // 4) * arc * 3
             elif name == "swarm_queen":
-                dx, dy = (0,-10*arc+15*t*t) if y<4 else (side*t*12, (7-v)*t)
+                dx, dy = (
+                    (0, -10 * arc + 15 * t * t)
+                    if y < 4
+                    else (side * t * 12, (7 - v) * t)
+                )
             elif name == "frost_wyrm":
-                dx, dy = u*1.6*t, -12*arc+noise*8*t+v*t
+                dx, dy = u * 1.6 * t, -12 * arc + noise * 8 * t + v * t
             elif name == "phase_phantom":
-                dx, dy = -u*min(t*3,1), v*arc*1.6
+                dx, dy = -u * min(t * 3, 1), v * arc * 1.6
             elif name == "necromancer":
-                dx, dy = sin(t*9+v)*t*7, -14*t+noise*t*6
+                dx, dy = sin(t * 9 + v) * t * 7, -14 * t + noise * t * 6
             elif name == "iron_colossus":
-                quadrant = x//4
-                dx = (quadrant-1.5)*6*t
-                dy = (7-v)*min(1, t*1.7) - (quadrant%2)*arc*8
+                quadrant = x // 4
+                dx = (quadrant - 1.5) * 6 * t
+                dy = (7 - v) * min(1, t * 1.7) - (quadrant % 2) * arc * 8
             ink = "#fff5ce" if i == 1 else pixel
-            if i > 2 and noise > .7:
+            if i > 2 and noise > 0.7:
                 ink = color
-            pen.point((round(23.5+u+dx),round(23.5+v+dy)),ink)
+            pen.point((round(23.5 + u + dx), round(23.5 + v + dy)), ink)
 
-    if i < 2 or i == COUNT-1:
+    if i < 2 or i == COUNT - 1:
         return im
-    if name in ("shielded","phase_phantom","iron_colossus"):
-        radius = 9+12*t if name != "phase_phantom" else 18*(1-t)
+    if name in ("shielded", "phase_phantom", "iron_colossus"):
+        radius = 9 + 12 * t if name != "phase_phantom" else 18 * (1 - t)
         for j in range(36):
-            a = tau*j/36 + t
-            if j%3 or t < .3:
-                pen.point((24+radius*cos(a),24+radius*sin(a)*(0.4 if name=="iron_colossus" else 1)),color)
+            a = tau * j / 36 + t
+            if j % 3 or t < 0.3:
+                pen.point(
+                    (
+                        24 + radius * cos(a),
+                        24 + radius * sin(a) * (0.4 if name == "iron_colossus" else 1),
+                    ),
+                    color,
+                )
     for j in range(12):
-        a = j*tau/12
-        r = (7+13*t)*(1-.15*(j%3))
-        px, py = 24+r*cos(a),24+r*sin(a)
-        if name in ("tank","boss_golem","siege_golem","grunt","battering_ram"):
-            py = 31-abs(sin(a))*arc*6
-        if name in ("healer","regen","necromancer","stealth"):
-            py = 32-(t*27+j*5)%28
-        if name in ("runner","mini"):
-            px,py = 24-15*t,27+sin(a)*4
+        a = j * tau / 12
+        r = (7 + 13 * t) * (1 - 0.15 * (j % 3))
+        px, py = 24 + r * cos(a), 24 + r * sin(a)
+        if name in ("tank", "boss_golem", "siege_golem", "grunt", "battering_ram"):
+            py = 31 - abs(sin(a)) * arc * 6
+        if name in ("healer", "regen", "necromancer", "stealth"):
+            py = 32 - (t * 27 + j * 5) % 28
+        if name in ("runner", "mini"):
+            px, py = 24 - 15 * t, 27 + sin(a) * 4
         if name == "swarm_queen":
-            px,py = 24+r*cos(a+t*5),24+r*sin(a+t*5)
-        if t > .6 + j*.035:
+            px, py = 24 + r * cos(a + t * 5), 24 + r * sin(a + t * 5)
+        if t > 0.6 + j * 0.035:
             continue
-        if name in ("frost_wyrm","breaker"):
-            pen.line((px,py,px+3*cos(a),py+3*sin(a)),color)
-        elif name in ("healer","necromancer") and j%3 == 0:
-            pen.line((px-1,py,px+1,py),color)
-            pen.line((px,py-1,px,py+1),color)
+        if name in ("frost_wyrm", "breaker"):
+            pen.line((px, py, px + 3 * cos(a), py + 3 * sin(a)), color)
+        elif name in ("healer", "necromancer") and j % 3 == 0:
+            pen.line((px - 1, py, px + 1, py), color)
+            pen.line((px, py - 1, px, py + 1), color)
         else:
-            pen.point((px,py),color if j%3 else "#fff9da")
+            pen.point((px, py), color if j % 3 else "#fff9da")
     return im
 
 
-sheet = Image.new("RGBA", (SIDE*COUNT, SIDE*len(COLORS)))
+sheet = Image.new("RGBA", (SIDE * COUNT, SIDE * len(COLORS)))
 for row, name in enumerate(COLORS):
     sprite = Image.open(ROOT / (name + ".png")).convert("RGBA")
     for i in range(COUNT):
-        sheet.paste(frame(name, sprite, i), (i*SIDE, row*SIDE))
+        sheet.paste(frame(name, sprite, i), (i * SIDE, row * SIDE))
 sheet.save(ROOT / "deaths.png")

@@ -1,8 +1,9 @@
 """Tests for config_manager.py"""
 
 import json
-from pathlib import Path
+
 import pytest
+
 from config_manager import ConfigManager
 
 

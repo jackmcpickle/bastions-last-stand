@@ -1,14 +1,14 @@
 """Prompt templates for Haiku analysis."""
 
-from typing import Dict, Any
+from typing import Any
 
 
 def build_analysis_prompt(
-    config: Dict[str, Any],
-    results: Dict[str, Any],
-    targets: Dict[str, Any],
+    config: dict[str, Any],
+    results: dict[str, Any],
+    targets: dict[str, Any],
     goal: str,
-    parameter_bounds: Dict[str, Any],
+    parameter_bounds: dict[str, Any],
 ) -> str:
     """Build the analysis prompt for Claude Haiku."""
 
