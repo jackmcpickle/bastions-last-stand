@@ -49,7 +49,8 @@ case "${1:-all}" in
         python="$PWD/balance_ai/.venv/bin/python"
         (cd "$tmp" && "$python" scripts/pixel_art.py && "$python" scripts/death_art.py && "$python" scripts/chimes.py)
         diff -r -x '*.import' -x .DS_Store assets/audio "$tmp/assets/audio"
-        diff -r -x '*.import' -x .DS_Store assets/pixel "$tmp/assets/pixel"
+        # PNG bytes vary with the zlib build, so compare decoded pixels.
+        "$python" scripts/compare_images.py assets/pixel "$tmp/assets/pixel"
         ;;
     security)
         mkdir -p results
