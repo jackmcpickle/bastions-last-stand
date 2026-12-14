@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+godot=$(command -v godot || command -v "$(compgen -c Godot_v | sort | tail -n 1)")
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p results/desktop
+out="$PWD/results/desktop"
+archive=${TEMPLATE_ARCHIVE:-"$tmp/templates.tpz"}
+if [[ ! -f $archive ]]; then
+    curl -fsSL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz -o "$archive"
+fi
+echo "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78  $archive" | shasum -a 256 -c -
+# Isolate the engine's template cache and only copy game inputs.
+export HOME="$tmp"
+export XDG_DATA_HOME="$tmp/.local/share"
+data="$XDG_DATA_HOME/godot"
+if [[ $(uname) == Darwin ]]; then data="$HOME/Library/Application Support/Godot"; fi
+unzip -q "$archive" 'templates/macos.zip' 'templates/windows_release_x86_64*.exe' 'templates/linux_release.x86_64' 'templates/version.txt' -d "$tmp"
+mkdir -p "$data/export_templates"
+mv "$tmp/templates" "$data/export_templates/4.8.stable"
+mkdir "$tmp/game-root" "$tmp/dist" "$tmp/windows"
+cp -R assets game maps resources simulation ui visuals main.* project.godot icon.svg* export_presets.cfg balance_config.json "$tmp/game-root/"
+cd "$tmp/game-root"
+"$godot" --headless --import
+"$godot" --headless --export-release macOS "$tmp/dist/Bastion-macOS.zip"
+"$godot" --headless --export-release Windows "$tmp/windows/Bastion.exe"
+"$godot" --headless --export-release Linux "$tmp/dist/Bastion.x86_64"
+cd "$tmp/dist"
+unzip -tq Bastion-macOS.zip
+test -s Bastion.pck
+test -s ../windows/Bastion.exe
+test -x Bastion.x86_64
+zip -jq Bastion-Windows-x64.zip ../windows/Bastion.exe ../windows/Bastion.pck
+zip -q Bastion-Linux-x64.zip Bastion.x86_64 Bastion.pck
+shasum -a 256 ./*.zip > SHA256SUMS
+cp ./*.zip SHA256SUMS "$out/"

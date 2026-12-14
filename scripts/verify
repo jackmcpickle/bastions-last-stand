@@ -35,9 +35,13 @@ case "${1:-all}" in
         ;;
     workflows)
         actionlint
+        python3 -m unittest scripts/test_changesets.py
         zizmor --persona auditor --offline --no-progress .github/workflows
-        shellcheck scripts/verify scripts/check-title scripts/install-gut scripts/with-tools scripts/agent-check
-        if [[ ${GITHUB_EVENT_NAME:-} == pull_request ]]; then scripts/check-title; fi
+        shellcheck scripts/verify scripts/check-title scripts/install-gut scripts/with-tools scripts/agent-check scripts/build-desktop
+        if [[ ${GITHUB_EVENT_NAME:-} == pull_request ]]; then
+            scripts/check-title
+            python3 scripts/changesets.py "$PR_BASE"
+        fi
         ;;
     assets)
         # Regenerate in a sandbox so checking never overwrites artists' files.

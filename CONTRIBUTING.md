@@ -55,3 +55,13 @@ Use PR titles such as `fix(ui): clear tower selection`. After the first successf
 4. Push and create PR
 5. Wait for CI to pass
 6. Request review
+
+## Desktop releases
+
+Every PR must add a uniquely named Markdown file under `.changeset/`, including dependency updates. Write one nonempty line describing the effect for players. For example, `.changeset/patch-pause-menu.md` could contain “Fixed the pause menu covering the resume button.” Keep published files unchanged. CI validates this in the required workflows check.
+
+Choose `patch-` for fixes and maintenance, `minor-` for new features or `major-` for breaking changes. The highest bump since the last reachable stable version tag wins. The first minor release is `v0.1.0`. Each GitHub release contains the changelog for that version. No release commit is needed.
+
+PR builds provide a temporary desktop artifact. After the checks and desktop export pass on main, GitHub Actions tags the tested commit and publishes the three ZIPs and SHA256SUMS. Only the current main tip publishes. Rapid merges roll outstanding notes into the next release. Rerunning an already tagged commit skips publication.
+
+To reproduce locally on macOS or Linux, run `mise exec -- scripts/build-desktop`. The script downloads the pinned Godot export templates (about 1.35 GB) and writes to `results/desktop/`. Set `TEMPLATE_ARCHIVE` to reuse a downloaded archive. The build verifies its SHA-256 before extraction.
