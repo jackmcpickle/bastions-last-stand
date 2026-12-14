@@ -119,7 +119,8 @@ jobs:
               binary=(game/Bastion.x86_64)
               ;;
             Windows)
-              unzip -q packages/Bastion-Windows-x64.zip -d game
+              mkdir game
+              tar -xf packages/Bastion-Windows-x64.zip -C game
               binary=(game/Bastion.exe)
               ;;
           esac
