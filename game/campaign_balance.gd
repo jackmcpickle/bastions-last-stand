@@ -151,11 +151,15 @@ const STAGES := [
 ]
 
 
+static func _stage_index(level: LevelData) -> int:
+	return (level.wave_start - 1) / ROUNDS
+
+
 static func for_level(level: LevelData) -> BalanceConfig:
 	var config := BalanceConfig.new()
 	config.starting_gold = 200
 	if level:
-		var index := (level.wave_start - 1) / ROUNDS
+		var index := _stage_index(level)
 		var stage: Dictionary = STAGES[index]
 		config.starting_gold += index * 255
 		config.shrine_hp = stage.shrine
@@ -167,7 +171,7 @@ static func waves_for_level(level: LevelData) -> WaveData:
 	if not level:
 		return Waves1To10.create()
 	var waves := WaveData.new()
-	var stage: Dictionary = STAGES[(level.wave_start - 1) / ROUNDS]
+	var stage: Dictionary = STAGES[_stage_index(level)]
 	for i in ROUNDS:
 		var progress := float(i) / (ROUNDS - 1)
 		var wave := SingleWaveData.new()
