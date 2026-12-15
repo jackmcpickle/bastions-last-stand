@@ -171,20 +171,22 @@ func _defense_lines(entry: Resource) -> Array[String]:
 		return lines
 	lines.append("Tower  ·  %d gold" % entry.base_cost)
 	lines.append(entry.description)
-	lines.append_array(_attack_lines(entry.damage, entry.attack_speed_ms, entry.range_tiles))
-	if entry.aoe_radius > 0:
-		lines.append("Splash  %.1f tiles" % (entry.aoe_radius / 1000.0))
+	lines.append_array(_attack_lines(entry, entry))
 	return lines
 
 
-func _attack_lines(damage: int, attack_ms: int, range_tiles: int) -> Array[String]:
-	if damage == 0:
-		return ["Aura range  %d tiles" % range_tiles]
-	return [
-		"Damage  %.1f" % (damage / 1000.0),
-		"Attacks every  %.1f s" % (attack_ms / 1000.0),
-		"Range  %d tiles" % range_tiles,
+func _attack_lines(stats: Resource, tower: TowerData) -> Array[String]:
+	## stats is the tower or one of its upgrades; only support towers have an aura
+	if tower.special.get("support_aura", false):
+		return ["Aura range  %d tiles" % stats.range_tiles]
+	var lines: Array[String] = [
+		"Damage  %.1f" % (stats.damage / 1000.0),
+		"Attacks every  %.1f s" % (stats.attack_speed_ms / 1000.0),
+		"Range  %d tiles" % stats.range_tiles,
 	]
+	if stats.aoe_radius > 0:
+		lines.append("Splash  %.1f tiles" % (stats.aoe_radius / 1000.0))
+	return lines
 
 
 func _upgrade_lines(upgrade: Resource) -> Array[String]:
@@ -196,9 +198,7 @@ func _upgrade_lines(upgrade: Resource) -> Array[String]:
 		upgrade.description,
 	]
 	if upgrade is TowerUpgradeData:
-		lines.append_array(
-			_attack_lines(upgrade.damage, upgrade.attack_speed_ms, upgrade.range_tiles)
-		)
+		lines.append_array(_attack_lines(upgrade, base))
 	if upgrade.hp > 0:
 		lines.append("Health  %d" % upgrade.hp)
 	return lines
@@ -340,6 +340,7 @@ func _process(_delta: float) -> void:
 
 func _flat_button(caption: String, rect: Rect2, px: int, action: Callable) -> Button:
 	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE  # Tab and arrows turn pages instead
 	b.position = rect.position
 	b.size = rect.size
 	b.text = caption
@@ -383,6 +384,7 @@ func _style_tree_button(b: Button, learned: bool, chosen: bool) -> void:
 
 func _ribbon(caption: String, x: int, action: Callable) -> Button:
 	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
 	b.position = Vector2(x, 18)
 	b.size = Vector2(138, 46)
 	b.text = caption

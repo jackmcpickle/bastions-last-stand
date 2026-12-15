@@ -157,3 +157,45 @@ func _any_line_contains(lines: Array[String], text: String) -> bool:
 		if line.contains(text):
 			return true
 	return false
+
+
+func _open_upgrade(tower_id: String, upgrade_id: String):
+	ProgressionManager.codex.record("towers", tower_id)
+	ProgressionManager.codex.record("upgrades", upgrade_id)
+	var codex = add_child_autofree(CODEX.instantiate())
+	for i in codex.DEFENSES.size():
+		if codex.DEFENSES[i].contains(tower_id):
+			codex._on_entry_pressed(i)
+	codex.tree_buttons[upgrade_id].pressed.emit()
+	return codex
+
+
+func test_zero_damage_upgrade_shows_attack_stats_not_an_aura() -> void:
+	var codex = _open_upgrade("frost", "frost_blizzard")
+
+	var lines: Array[String] = codex.detail_lines()
+
+	assert_eq(lines[0], "Blizzard")
+	assert_false(_any_line_contains(lines, "Aura"), "Frost is not a support tower")
+	assert_true(_any_line_contains(lines, "Attacks every"))
+
+
+func test_upgrade_pages_show_splash_radius() -> void:
+	var codex = _open_upgrade("cannon", "cannon_mortar")
+
+	assert_true(_any_line_contains(codex.detail_lines(), "Splash  2.5 tiles"))
+
+
+func test_keyboard_turns_pages_and_switches_ribbons() -> void:
+	var codex = add_child_autofree(CODEX.instantiate())
+	var key := InputEventKey.new()
+	key.pressed = true
+
+	key.keycode = KEY_TAB
+	codex._unhandled_input(key)
+	assert_eq(codex.tab, "bestiary")
+	key.keycode = KEY_RIGHT
+	codex._unhandled_input(key)
+	assert_eq(codex.index, 1)
+	for button in codex.find_children("*", "Button", true, false):
+		assert_eq(button.focus_mode, Control.FOCUS_NONE, "%s keeps keys free" % button.text)
