@@ -240,6 +240,14 @@ func repath_ground_enemies() -> void:
 			continue
 		enemy.path = pathfinding.get_path(enemy.get_current_tile())
 		enemy.path_index = 0
+		# A* includes the rounded start tile. Skip it only when already on the
+		# first segment, so a real detour still goes through the tile center.
+		if enemy.path.size() > 1:
+			var start := Vector2(enemy.path[0])
+			var direction := Vector2(enemy.path[1]) - start
+			var offset := enemy.grid_pos - start
+			if offset.dot(direction) > 0 and is_zero_approx(offset.cross(direction)):
+				enemy.path_index = 1
 
 
 func structure_at(pos: Vector2i) -> RefCounted:

@@ -212,3 +212,38 @@ func test_ground_enemy_prevents_building_under_it() -> void:
 	assert_null(state.place_tower(tile, "archer"))
 	assert_eq(state.gold, 200)
 	assert_not_null(state.place_tower(tile + Vector2i.RIGHT, "archer"))
+
+
+func test_placing_defenses_preserves_motion_unless_the_next_tile_is_blocked() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	battle._launch()
+	for step in 4:
+		battle._tick()
+	var enemy := state.enemies[0]
+	var before := enemy.grid_pos
+	assert_almost_eq(before.y, 0.4, 0.001)
+	assert_not_null(state.place_wall(Vector2i(9, 9)))
+	assert_not_null(state.place_tower(Vector2i(8, 9), "archer"))
+	enemy.move(50)
+	assert_gt(enemy.grid_pos.y, before.y)
+	assert_not_null(state.place_wall(Vector2i(2, 1)))
+	assert_false(enemy.path.has(Vector2i(2, 1)))
+	enemy.move(100)
+	assert_lt(enemy.grid_pos.y, before.y)
+
+
+func test_placement_shortfall_clears_on_kill_without_reselecting() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	battle._launch()
+	state.gold = 5
+	battle._choose("wall")
+	battle._build(Vector2i(9, 9))
+	assert_eq(battle._placement_hint(), "Need 5 more gold")
+	var enemy := state.spawn_enemy_at_position("grunt", Vector2(3, 1))
+	state.remove_enemy(enemy, true)
+	battle._tick()
+	assert_eq(battle._placement_hint(), "")
+	battle._build(Vector2i(9, 9))
+	assert_eq(state.walls.size(), 1)
