@@ -30,6 +30,8 @@ var selected: RefCounted:
 		return selection.target() if selection else null
 	set(value):
 		selection = DefenseSelection.create(value)
+		if value:
+			inspected = null
 var repeating := false
 var ended := false
 var paused := false
@@ -45,6 +47,7 @@ var launch: Button
 var pace: Button
 var hint := ""
 var hover := Vector2i(-1, -1)
+var inspected: SimEnemy
 
 
 func _ready() -> void:
@@ -167,6 +170,7 @@ func _choose(key: String) -> void:
 	repeating = false
 	choice = "" if choice == key else key
 	selected = null
+	inspected = null
 	hint = ""
 	_refresh()
 
@@ -301,6 +305,8 @@ func _process(delta: float) -> void:
 func _tick() -> void:
 	var gold_before := game_state.gold
 	var result := processor.process_tick()
+	if inspected and inspected not in game_state.enemies:
+		inspected = null
 	if selected and game_state.structure_at(selected.position) != selected:
 		selected = null
 		_refresh()
@@ -314,6 +320,7 @@ func _tick() -> void:
 	):
 		ended = true
 		selected = null
+		inspected = null
 		choice = ""
 		repeating = false
 		_cue("loss" if game_state.is_game_over() else "win")
@@ -343,7 +350,7 @@ func _input(event: InputEvent) -> void:
 	elif event.keycode == KEY_ESCAPE:
 		if ended:
 			_levels()
-		elif not paused and (selected or not choice.is_empty()):
+		elif not paused and (selected or inspected or not choice.is_empty()):
 			_choose("")
 		else:
 			_toggle_pause()
@@ -362,7 +369,27 @@ func _gui_input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			_choose("")
 		elif event.button_index == MOUSE_BUTTON_LEFT and game_state.map_data.is_in_bounds(hover):
-			_build(hover, event.shift_pressed)
+			var enemy := _enemy_at(event.position) if choice.is_empty() else null
+			if enemy:
+				selected = null
+				inspected = enemy
+				_refresh()
+			else:
+				_build(hover, event.shift_pressed)
+
+
+func _enemy_at(point: Vector2) -> SimEnemy:
+	## Closest enemy under the pointer, measured from sprite centres
+	var cell := (point - ORIGIN) / TILE - Vector2(0.5, 0.5)
+	var closest: SimEnemy
+	var best := INF
+	for enemy in game_state.enemies:
+		var reach := 0.75 if enemy.data.is_boss else 0.55
+		var distance := cell.distance_to(enemy.grid_pos)
+		if distance <= reach and distance < best:
+			closest = enemy
+			best = distance
+	return closest
 
 
 func _build(cell: Vector2i, keep_tool := false) -> void:
@@ -451,6 +478,17 @@ func _draw() -> void:
 		_text(438, 397, prompt, 21)
 
 
+func _draw_inspected() -> void:
+	var lines := EnemyInspection.describe(inspected, game_state.balance_config)
+	_text(984, 294, lines[0], 19)
+	_text(984, 319, lines[1], 16, MINT)
+	draw_rect(Rect2(984, 327, 244, 6), Color("433451"))
+	var share := clampf(float(inspected.hp) / inspected.max_hp, 0, 1)
+	draw_rect(Rect2(984, 327, 244 * share, 6), Color("ff806c"))
+	for i in range(2, lines.size()):
+		_text(984, 333 + (i - 1) * 24, lines[i], 15, GOLD if i >= 4 else Color("fff1d8"))
+
+
 func _draw_status() -> void:
 	var s := game_state
 	var active := s.wave_in_progress
@@ -469,6 +507,8 @@ func _draw_status() -> void:
 	if selection:
 		_text(984, 294, selection.title(), 19)
 		_text(984, 319, selection.status(), 16, MINT)
+	elif inspected:
+		_draw_inspected()
 	else:
 		_text(984, 297, "%d kills     %d leaks" % [s.enemies_killed, s.enemies_leaked])
 		if not ended:
@@ -515,8 +555,12 @@ func _draw_status() -> void:
 				if selected.tier == 3
 				else "Choose an upgrade on the right"
 			)
+		elif inspected:
+			guide = "Esc to stop inspecting"
 		elif not choice.is_empty():
 			guide = "Shift + click to build repeatedly"
+		elif s.wave_in_progress and not s.enemies.is_empty():
+			guide = "Click an enemy to inspect it"
 		elif not s.towers.is_empty() or not s.walls.is_empty():
 			guide = "Click a tower or wall to upgrade"
 		_text(604, 50, guide, 16, MINT)
@@ -590,6 +634,8 @@ func _draw_grid() -> void:
 	for enemy in s.enemies:
 		var point := _center(enemy.grid_pos)
 		var width := 64 if enemy.data.is_boss else 48
+		if enemy == inspected:
+			draw_arc(point, width / 2.0 + 4, 0, TAU, 32, GOLD, 2.5, true)
 		_sprite(enemy.data.id, point, width)
 		if animate:
 			effects.draw_status(self, enemy, point)

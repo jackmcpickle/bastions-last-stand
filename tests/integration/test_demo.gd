@@ -322,3 +322,91 @@ func test_selling_is_unavailable_during_a_wave() -> void:
 	assert_false(battle.actions[2].visible)
 	battle._action(2)
 	assert_eq(state.walls.size(), 1)
+
+
+func _click(battle, point: Vector2) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	event.position = battle._center(point)
+	battle._gui_input(event)
+
+
+func test_clicking_an_enemy_during_a_wave_shows_its_live_health() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	battle._launch()
+	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4.2, 3))
+
+	_click(battle, enemy.grid_pos)
+	enemy.take_damage(5000)
+
+	assert_eq(battle.inspected, enemy)
+	assert_has(
+		EnemyInspection.describe(enemy, state.balance_config),
+		"HP   %d / %d" % [enemy.hp, enemy.max_hp]
+	)
+	assert_eq(state.towers.size(), 0)
+
+
+func test_inspection_clears_when_the_enemy_dies() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	battle._launch()
+	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4, 3))
+	_click(battle, enemy.grid_pos)
+
+	state.remove_enemy(enemy, true)
+	battle._tick()
+
+	assert_null(battle.inspected)
+
+
+func test_selecting_a_defense_replaces_the_enemy_inspection() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	var tower := state.place_tower(Vector2i(2, 2), "archer")
+	battle._launch()
+	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4, 3))
+	_click(battle, enemy.grid_pos)
+
+	_click(battle, Vector2(tower.position))
+
+	assert_null(battle.inspected)
+	assert_eq(battle.selected, tower)
+	_click(battle, enemy.grid_pos)
+	assert_eq(battle.inspected, enemy)
+	assert_null(battle.selected)
+
+
+func test_escape_key_clears_the_enemy_inspection_without_pausing() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	battle._launch()
+	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4, 3))
+	_click(battle, enemy.grid_pos)
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+
+	battle._input(escape)
+
+	assert_null(battle.inspected)
+	assert_false(battle.paused, "Esc stops inspecting before it opens the menu")
+	assert_false(battle.menu.visible)
+	battle._input(escape)
+	assert_true(battle.paused, "A second Esc pauses as usual")
+
+
+func test_losing_the_battle_clears_the_enemy_inspection() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	battle._launch()
+	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4, 3))
+	_click(battle, enemy.grid_pos)
+
+	state.damage_shrine(state.shrine.hp)
+	battle._tick()
+
+	assert_true(battle.ended)
+	assert_null(battle.inspected, "The panel shows the defeat, not the enemy")
