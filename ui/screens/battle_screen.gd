@@ -406,18 +406,23 @@ func _build(cell: Vector2i, keep_tool := false) -> void:
 			if not keep_tool:
 				choice = ""
 			_cue("build")
-		else:
-			var cost: int = (
-				game_state.balance_config.wall_cost
-				if choice == "wall"
-				else game_state.get_tower_data(choice).base_cost
-			)
-			hint = (
-				"Need %d more gold" % (cost - game_state.gold)
-				if cost > game_state.gold
-				else "Choose an empty tile"
-			)
+		elif _placement_cost() <= game_state.gold:
+			hint = "Choose an empty tile"
 	_refresh()
+
+
+func _placement_cost() -> int:
+	if choice == "wall":
+		return game_state.balance_config.wall_cost
+	return game_state.get_tower_data(choice).base_cost
+
+
+func _placement_hint() -> String:
+	if not choice.is_empty() and not ended:
+		var missing := _placement_cost() - game_state.gold
+		if missing > 0:
+			return "Need %d more gold" % missing
+	return hint
 
 
 func _center(cell: Vector2) -> Vector2:
@@ -546,7 +551,7 @@ func _draw_status() -> void:
 		elif not s.towers.is_empty() or not s.walls.is_empty():
 			guide = "Click a tower or wall to upgrade"
 		_text(604, 50, guide, 16, MINT)
-	_text(984, 684, hint, 17, GOLD)
+	_text(984, 684, _placement_hint(), 17, GOLD)
 	_text(360, 52, level.display_name if level else "Quick play", 24)
 
 
