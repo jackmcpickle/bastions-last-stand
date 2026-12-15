@@ -7,7 +7,7 @@ extends RefCounted
 ## (Combat.process_siege_attacks). Stronger structures cost more to break, so
 ## the horde aims for the weakest point within reach.
 
-const HP_PER_STEP := 20  # Breaking a structure costs one extra step per 20 HP
+const HP_PER_STEP := 20  # Crossing a structure costs 1 + HP/20 steps
 const REACH := 1.05  # Melee reach in tiles, from the attacker to the structure tile
 
 
@@ -20,11 +20,12 @@ static func route(game_state: GameState, from: Vector2i) -> Array[Vector2i]:
 
 
 static func breach_costs(game_state: GameState) -> Dictionary:
+	## Extra steps per structure tile; the pathfinder adds the normal step
 	var costs := {}
 	for wall in game_state.walls:
-		costs[wall.position] = 1 + maxi(wall.hp, 0) / HP_PER_STEP
+		costs[wall.position] = maxi(wall.hp, 0) / HP_PER_STEP
 	for tower in game_state.towers:
-		costs[tower.position] = 1 + maxi(tower.hp, 0) / HP_PER_STEP
+		costs[tower.position] = maxi(tower.hp, 0) / HP_PER_STEP
 	return costs
 
 

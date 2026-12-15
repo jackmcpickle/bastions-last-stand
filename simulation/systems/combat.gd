@@ -572,6 +572,11 @@ static func _teleport_enemy_forward(enemy: SimEnemy, _game_state: GameState) -> 
 	# Jump forward 3-5 tiles along path
 	var jump_distance := 4
 	var new_index := mini(enemy.path_index + jump_distance, enemy.path.size() - 1)
+	# Never blink into or past a structure on a siege route; stop in front of it
+	for i in range(enemy.path_index, new_index + 1):
+		if enemy.breach_tiles.has(enemy.path[i]):
+			new_index = i - 1
+			break
 
 	if new_index > enemy.path_index:
 		enemy.path_index = new_index
