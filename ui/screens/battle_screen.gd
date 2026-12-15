@@ -320,6 +320,7 @@ func _tick() -> void:
 	):
 		ended = true
 		selected = null
+		inspected = null
 		choice = ""
 		repeating = false
 		_cue("loss" if game_state.is_game_over() else "win")
@@ -349,7 +350,7 @@ func _input(event: InputEvent) -> void:
 	elif event.keycode == KEY_ESCAPE:
 		if ended:
 			_levels()
-		elif not paused and (selected or not choice.is_empty()):
+		elif not paused and (selected or inspected or not choice.is_empty()):
 			_choose("")
 		else:
 			_toggle_pause()

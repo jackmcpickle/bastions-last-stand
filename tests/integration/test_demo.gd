@@ -379,13 +379,34 @@ func test_selecting_a_defense_replaces_the_enemy_inspection() -> void:
 	assert_null(battle.selected)
 
 
-func test_escape_clears_the_enemy_inspection() -> void:
+func test_escape_key_clears_the_enemy_inspection_without_pausing() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	battle._launch()
+	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4, 3))
+	_click(battle, enemy.grid_pos)
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+
+	battle._input(escape)
+
+	assert_null(battle.inspected)
+	assert_false(battle.paused, "Esc stops inspecting before it opens the menu")
+	assert_false(battle.menu.visible)
+	battle._input(escape)
+	assert_true(battle.paused, "A second Esc pauses as usual")
+
+
+func test_losing_the_battle_clears_the_enemy_inspection() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
 	var state: GameState = battle.game_state
 	battle._launch()
 	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4, 3))
 	_click(battle, enemy.grid_pos)
 
-	battle._choose("")
+	state.damage_shrine(state.shrine.hp)
+	battle._tick()
 
-	assert_null(battle.inspected)
+	assert_true(battle.ended)
+	assert_null(battle.inspected, "The panel shows the defeat, not the enemy")
