@@ -257,7 +257,7 @@ func repath_ground_enemies() -> void:
 	for enemy in enemies:
 		if enemy.is_flying or enemy.is_wall_breaker:
 			continue
-		enemy.path = pathfinding.get_path(enemy.get_current_tile())
+		Siege.assign_route(self, enemy)
 		enemy.path_index = 0
 		# A* includes the rounded start tile. Skip it only when already on the
 		# first segment, so a real detour still goes through the tile center.
@@ -538,6 +538,8 @@ func spawn_enemy_at_position(enemy_id: String, pos: Vector2) -> SimEnemy:
 	var spawn_tile := Vector2i(roundi(pos.x), roundi(pos.y))
 	enemy.initialize(data, spawn_tile, pathfinding)
 	enemy.grid_pos = pos  # Override to exact position
+	if not enemy.is_flying and not enemy.is_wall_breaker:
+		Siege.assign_route(self, enemy)
 	var wave := wave_data.get_wave(current_wave) if wave_data else null
 	var wave_number := wave.wave_number if wave and wave.wave_number > 0 else current_wave
 	enemy.max_hp = balance_config.scaled_enemy_hp(

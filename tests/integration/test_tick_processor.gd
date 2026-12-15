@@ -75,45 +75,67 @@ func test_process_tick_towers_attack() -> void:
 	assert_gt(tower.shots_fired, 0)
 
 
-func test_process_tick_siege_attacks_when_no_path() -> void:
-	_game_state.wave_in_progress = true
-
-	var wall := SimWall.new()
-	wall.position = Vector2i(5, 10)
-	wall.hp = 100
-	wall.max_hp = 100
-	_game_state.walls.append(wall)
-
-	var enemy := SimEnemy.new()
-	enemy.initialize(
-		TestHelpers.create_basic_enemy_data(), Vector2i(4, 10), _game_state.pathfinding
-	)
-	enemy.path.clear()
-	_game_state.enemies.append(enemy)
-
-	_tick_processor.process_tick()
-
-	assert_lt(wall.hp, 100)
+func _seal_column(x: int) -> Array[SimWall]:
+	_game_state.gold = 100000
+	var walls: Array[SimWall] = []
+	for y in 20:
+		walls.append(_game_state.place_wall(Vector2i(x, y)))
+	return walls
 
 
-func test_process_tick_siege_attacks_tower_when_no_path() -> void:
-	_game_state.wave_in_progress = true
-	_game_state.gold = 500
-	var data := TestHelpers.create_basic_tower_data()
-	_game_state.register_tower_data(data)
-	var tower := _game_state.place_tower(Vector2i(5, 9), "archer")
-	var initial_hp := tower.hp
+func test_process_tick_sealed_enemy_walks_to_the_wall_before_attacking() -> void:
+	var walls := _seal_column(10)
+	_game_state.start_wave(1)
+	var damaged_while_far := false
 
-	var enemy := SimEnemy.new()
-	enemy.initialize(
-		TestHelpers.create_basic_enemy_data(), Vector2i(4, 10), _game_state.pathfinding
-	)
-	enemy.path.clear()
-	_game_state.enemies.append(enemy)
+	for tick in 200:
+		var before := walls.map(func(wall): return wall.hp)
+		_tick_processor.process_tick()
+		for i in walls.size():
+			if walls[i].hp < before[i]:
+				var close := _game_state.enemies.any(
+					func(enemy):
+						return enemy.grid_pos.distance_to(Vector2(walls[i].position)) <= 1.05
+				)
+				damaged_while_far = damaged_while_far or not close
+		if walls.any(func(wall): return wall.hp < wall.max_hp):
+			break
 
-	_tick_processor.process_tick()
+	assert_true(walls.any(func(wall): return wall.hp < wall.max_hp), "The horde reached the wall")
+	assert_false(damaged_while_far, "Only enemies beside a wall can damage it")
 
-	assert_lt(tower.hp, initial_hp)
+
+func test_process_tick_sealed_enemies_break_through_and_reach_the_shrine() -> void:
+	var walls := _seal_column(10)
+	_game_state.start_wave(1)
+	var walls_left := walls.size()
+	var broke_before_leak := false
+
+	for tick in 3000:
+		_tick_processor.process_tick()
+		if _game_state.enemies_leaked > 0:
+			broke_before_leak = _game_state.walls.size() < walls_left
+			break
+
+	assert_gt(_game_state.enemies_leaked, 0, "Enemies broke through and reached the shrine")
+	assert_true(broke_before_leak, "No leak while the line was whole")
+	assert_eq(_game_state.walls.size(), walls_left - 1, "One gap is enough for the horde")
+
+
+func test_process_tick_sealing_mid_wave_turns_walkers_toward_a_breach() -> void:
+	_game_state.start_wave(1)
+	for tick in 12:
+		_tick_processor.process_tick()
+	var walker: SimEnemy = _game_state.enemies[0]
+	var travelled := walker.distance_traveled
+
+	_seal_column(10)
+	for tick in 5:
+		_tick_processor.process_tick()
+
+	assert_false(walker.breach_tiles.is_empty())
+	assert_gt(walker.distance_traveled, travelled, "Still advancing, not frozen or reset")
+	assert_lt(walker.grid_pos.x, 10.0)
 
 
 func test_process_tick_enemies_die() -> void:

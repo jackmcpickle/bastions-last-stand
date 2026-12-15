@@ -684,37 +684,35 @@ static func _damage_wall(
 		wall.stun_cooldown_remaining_ms = wall.special.get("stun_cooldown_ms", 5000)
 
 
-static func process_siege_attacks(game_state: GameState, _delta_ms: int) -> void:
-	## Ground enemies with no path attack nearest wall or tower
+static func process_siege_attacks(game_state: GameState, delta_ms: int) -> void:
+	## Enemies halted beside a breach on their siege route hit it in melee,
+	## once per structure_attack_interval_ms (see Siege)
 	var walls_to_remove: Array[SimWall] = []
 	var towers_to_remove: Array[SimTower] = []
 
 	for enemy in game_state.enemies:
-		if enemy.is_flying or enemy.is_wall_breaker:
+		if enemy.breach_tiles.is_empty() or enemy.is_dead():
 			continue
-		if not enemy.path.is_empty():
+		if enemy.structure_attack_cooldown_ms > 0:
+			enemy.structure_attack_cooldown_ms = maxi(
+				enemy.structure_attack_cooldown_ms - delta_ms, 0
+			)
+		if enemy.is_stunned or enemy.structure_attack_cooldown_ms > 0:
+			continue
+		var target := Siege.breach_target(game_state, enemy)
+		if not target:
 			continue
 
-		var wall := _find_nearest_wall(enemy, game_state.walls)
-		var tower := _find_nearest_tower(enemy, game_state.towers)
-		if not wall and not tower:
-			continue
-
-		var wall_damage: int = enemy.data.special.get("wall_damage", 10)
-		var prefer_tower := false
-		if wall and tower:
-			prefer_tower = _siege_tower_dist_sq(enemy, tower) < _siege_wall_dist_sq(enemy, wall)
-		elif tower:
-			prefer_tower = true
-
-		if prefer_tower:
-			tower.take_damage(wall_damage)
-			if tower.is_destroyed() and tower not in towers_to_remove:
-				towers_to_remove.append(tower)
+		var damage: int = enemy.data.special.get("wall_damage", 10)
+		enemy.structure_attack_cooldown_ms = enemy.structure_attack_interval_ms
+		if target is SimWall:
+			_damage_wall(target, damage, enemy, game_state)
+			if target.is_destroyed() and target not in walls_to_remove:
+				walls_to_remove.append(target)
 		else:
-			_damage_wall(wall, wall_damage, enemy, game_state)
-			if wall.is_destroyed() and wall not in walls_to_remove:
-				walls_to_remove.append(wall)
+			target.take_damage(damage)
+			if target.is_destroyed() and target not in towers_to_remove:
+				towers_to_remove.append(target)
 
 	for wall in walls_to_remove:
 		game_state.pathfinding.set_blocked(wall.position, false)
@@ -726,34 +724,6 @@ static func process_siege_attacks(game_state: GameState, _delta_ms: int) -> void
 
 	if not walls_to_remove.is_empty() and towers_to_remove.is_empty():
 		game_state.repath_ground_enemies()
-
-
-static func _find_nearest_wall(enemy: SimEnemy, walls: Array[SimWall]) -> SimWall:
-	## Returns nearest wall to enemy, or null if none
-	var best: SimWall = null
-	var best_dist_sq := 999999.0
-
-	for wall in walls:
-		var dist_sq := _siege_wall_dist_sq(enemy, wall)
-		if dist_sq < best_dist_sq:
-			best_dist_sq = dist_sq
-			best = wall
-
-	return best
-
-
-static func _find_nearest_tower(enemy: SimEnemy, towers: Array[SimTower]) -> SimTower:
-	## Returns nearest tower to enemy (by center), or null if none
-	var best: SimTower = null
-	var best_dist_sq := 999999.0
-
-	for tower in towers:
-		var dist_sq := _siege_tower_dist_sq(enemy, tower)
-		if dist_sq < best_dist_sq:
-			best_dist_sq = dist_sq
-			best = tower
-
-	return best
 
 
 static func _siege_wall_dist_sq(enemy: SimEnemy, wall: SimWall) -> float:

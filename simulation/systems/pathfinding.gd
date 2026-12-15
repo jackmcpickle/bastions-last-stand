@@ -15,6 +15,7 @@ var _width: int
 var _height: int
 var _blocked: Dictionary = {}  # Vector2i -> bool
 var _path_cache: Dictionary = {}  # spawn_point (Vector2i) -> path (Array[Vector2i])
+var _siege_cache: Dictionary = {}  # start (Vector2i) -> path through breakable tiles
 var _shrine_pos: Vector2i
 
 
@@ -25,7 +26,7 @@ func _init(width: int, height: int) -> void:
 
 func set_shrine_position(pos: Vector2i) -> void:
 	_shrine_pos = pos
-	_path_cache.clear()
+	invalidate_cache()
 
 
 func get_shrine_position() -> Vector2i:
@@ -37,7 +38,7 @@ func set_blocked(pos: Vector2i, blocked: bool) -> void:
 		_blocked[pos] = true
 	else:
 		_blocked.erase(pos)
-	_path_cache.clear()  # Invalidate all cached paths
+	invalidate_cache()
 
 
 func is_blocked(pos: Vector2i) -> bool:
@@ -67,12 +68,24 @@ func has_valid_path(from: Vector2i) -> bool:
 	return not path.is_empty()
 
 
+func get_siege_path(from: Vector2i, breach_costs: Dictionary) -> Array[Vector2i]:
+	## Cheapest route to the shrine when blocked tiles listed in breach_costs
+	## (tile -> extra steps to break it) may be crossed. Cached until a tile
+	## is blocked or freed, so every enemy from one tile picks the same breach.
+	if not _siege_cache.has(from):
+		_siege_cache[from] = _compute_path(from, _shrine_pos, breach_costs)
+	return _siege_cache[from]
+
+
 func invalidate_cache() -> void:
 	_path_cache.clear()
+	_siege_cache.clear()
 
 
-func _compute_path(start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
-	## Standard A* implementation
+func _compute_path(
+	start: Vector2i, goal: Vector2i, breach_costs: Dictionary = {}
+) -> Array[Vector2i]:
+	## A*; tiles in breach_costs are passable at 1 + their extra cost
 	if not is_walkable(start):
 		return []
 	if start == goal:
@@ -94,10 +107,10 @@ func _compute_path(start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
 		for direction in DIRECTIONS:
 			var neighbor: Vector2i = current + direction
 
-			if not is_walkable(neighbor):
+			if not is_walkable(neighbor) and not breach_costs.has(neighbor):
 				continue
 
-			var tentative_g: int = g_score[current] + 1
+			var tentative_g: int = g_score[current] + 1 + breach_costs.get(neighbor, 0)
 
 			if tentative_g < g_score.get(neighbor, 999999):
 				came_from[neighbor] = current
