@@ -24,11 +24,12 @@ Costs: place uses `balance_config.wall_cost` (10); T2 40g; T3 80g.
 
 ## Rules
 
-- Upgrade raises `max_hp`; keep current HP (clamp if above new max).
+- Upgrading restores full HP at the new tier, even if maximum HP stays the same.
+- A paid repair restores a damaged wall to full HP for the base price plus purchased upgrades. Repairs do not increase resale value.
 - Out of combat = `combat_idle_ms >= 2000` (no damage taken for 2s).
 - Thorns/stun fire when wall takes melee structure damage (siege + wall-breakers).
 - Tar: each tick, slow enemies within radius of wall position.
-- Repair accumulates fractional HP/s like tower aura regen.
+- Passive repair accumulates fractional HP/s like tower aura regen.
 - Reactive fills GDD “utility effects” as a weaker on-hit stun.
 
 ## Out of scope

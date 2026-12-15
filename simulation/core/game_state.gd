@@ -322,7 +322,7 @@ func _get_upgrade_cost(tower: SimTower, upgrade: TowerUpgradeData) -> int:
 
 ## Wall upgrades
 func can_upgrade_wall(wall: SimWall, upgrade_id: String) -> bool:
-	if not wall or not wall.data:
+	if wall not in walls or wall.is_destroyed() or not wall.data:
 		return false
 	var upgrade := _find_wall_upgrade(wall.data, upgrade_id)
 	if not upgrade:

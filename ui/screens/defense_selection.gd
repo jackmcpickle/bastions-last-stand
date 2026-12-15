@@ -86,3 +86,6 @@ class Wall:
 
 	func upgrade(state: GameState, id: String) -> bool:
 		return state.upgrade_wall(_wall, id)
+
+	func tooltip(option: Resource, _state: GameState) -> String:
+		return option.description + "\nRestores full HP."

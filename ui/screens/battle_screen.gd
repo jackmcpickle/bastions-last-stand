@@ -41,6 +41,7 @@ var effects := preload("res://visuals/effects/battle_effects.gd").new()
 var art := {}
 var buttons := {}
 var actions := []
+var repair_button: Button
 var pause_button: Button
 var menu := preload("res://ui/screens/pause_menu.gd").new()
 var launch: Button
@@ -90,6 +91,8 @@ func _ready() -> void:
 		row += 1
 	for i in 3:
 		actions.append(_button(Vector2(984, 336 + i * 55), 244, "", _action.bind(i)))
+	repair_button = _button(Vector2(984, 501), 244, "", _repair_wall)
+	repair_button.tooltip_text = "Restore all HP for the wall price plus its upgrades."
 	launch = _button(Vector2(360, 655), 560, "", _launch)
 	launch.add_theme_font_size_override("font_size", 21)
 	pace = _button(Vector2(984, 574), 244, "Speed   1×", _speed)
@@ -205,6 +208,14 @@ func _action(index: int) -> void:
 	_refresh()
 
 
+func _repair_wall() -> void:
+	if paused or ended or leave_dialog.visible or not selected is SimWall:
+		return
+	if Economy.repair_wall(selected, game_state):
+		_cue("build")
+		_refresh()
+
+
 func _show_actions() -> void:
 	var options := _options()
 	for i in options.size():
@@ -234,6 +245,10 @@ func _refresh() -> void:
 		)
 	for b in actions:
 		b.hide()
+	repair_button.visible = selected is SimWall
+	if selected is SimWall:
+		repair_button.text = "Repair   %d g" % selected.total_cost
+		repair_button.disabled = not Economy.can_repair_wall(selected, game_state)
 	if selected:
 		_show_actions()
 	pause_button.visible = not ended
@@ -319,6 +334,8 @@ func _tick() -> void:
 		_refresh()
 	elif selected and gold_before != game_state.gold:
 		_refresh()
+	elif selected is SimWall:
+		repair_button.disabled = not Economy.can_repair_wall(selected, game_state)
 	if result == TickProcessor.TickResult.ONGOING:
 		return
 	if (
@@ -608,7 +625,7 @@ func _draw_status() -> void:
 		var cost: int = (
 			selected.data.upgrade_cost_t2 if selected.tier == 1 else selected.data.upgrade_cost_t3
 		)
-		_text(984, 529, "Need %d more gold" % (cost - s.gold), 17, GOLD)
+		_text(984, 566, "Need %d more gold" % (cost - s.gold), 17, GOLD)
 	if ended and level and not s.is_game_over():
 		var stars := ProgressionManager.calculate_stars(s.shrine.hp, s.shrine.max_hp)
 		UiGlyphs.draw_stars(self, Vector2(996, 398), stars, 12, GOLD)

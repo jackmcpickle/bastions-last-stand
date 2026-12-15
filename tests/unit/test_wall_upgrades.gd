@@ -51,7 +51,7 @@ func test_upgrade_wall_to_reinforced() -> void:
 	assert_eq(_game_state.gold, 60)  # 100 - 40
 
 
-func test_upgrade_wall_keeps_current_hp() -> void:
+func test_upgrade_wall_restores_new_max_hp() -> void:
 	var wall := _game_state.place_wall(Vector2i(5, 5))
 	wall.hp = 40
 	_game_state.gold = 100
@@ -59,7 +59,8 @@ func test_upgrade_wall_keeps_current_hp() -> void:
 	_game_state.upgrade_wall(wall, "wall_reinforced")
 
 	assert_eq(wall.max_hp, 250)
-	assert_eq(wall.hp, 40)
+	assert_eq(wall.hp, 250)
+	assert_eq(_game_state.gold, 60)
 
 
 func test_cannot_upgrade_to_wrong_branch_t3() -> void:
@@ -257,3 +258,64 @@ func _spawn_breaker_at(pos: Vector2) -> SimEnemy:
 	enemy.grid_pos = pos
 	_game_state.enemies.append(enemy)
 	return enemy
+
+
+func test_upgrade_heals_even_when_max_hp_is_unchanged() -> void:
+	_game_state.gold = 130
+	var wall := _game_state.place_wall(Vector2i(5, 5))
+	wall.take_damage(90)
+	assert_true(_game_state.upgrade_wall(wall, "wall_reactive"))
+	assert_eq(wall.hp, 100)
+	wall.take_damage(60)
+	assert_true(_game_state.upgrade_wall(wall, "wall_shock"))
+	assert_eq(wall.hp, 150)
+
+
+func test_repair_charges_the_full_price_without_increasing_resale_value() -> void:
+	_game_state.gold = 1000
+	_game_state.balance_config.wall_cost = 17
+	var wall := _game_state.place_wall(Vector2i(5, 5))
+	for price in [17, 57, 137]:
+		if price == 57:
+			assert_true(_game_state.upgrade_wall(wall, "wall_reinforced"))
+		elif price == 137:
+			assert_true(_game_state.upgrade_wall(wall, "wall_fortress"))
+		wall.take_damage(1)
+		var before := _game_state.gold
+		var spent := _game_state.total_gold_spent
+		assert_true(Economy.repair_wall(wall, _game_state))
+		assert_eq(wall.hp, wall.max_hp)
+		assert_eq(_game_state.gold, before - price)
+		assert_eq(_game_state.total_gold_spent, spent + price)
+		assert_eq(wall.total_cost, price)
+	assert_eq(_game_state.sell(wall), 137)
+
+
+func test_repair_rejects_full_unaffordable_and_destroyed_walls() -> void:
+	var wall := _game_state.place_wall(Vector2i(5, 5))
+	_game_state.gold = 10
+	assert_false(Economy.repair_wall(wall, _game_state))
+	assert_eq(_game_state.gold, 10)
+	wall.take_damage(80)
+	_game_state.gold = 9
+	assert_false(Economy.repair_wall(wall, _game_state))
+	assert_eq(wall.hp, 20)
+	assert_eq(_game_state.gold, 9)
+	_game_state.gold = 10
+	assert_true(Economy.repair_wall(wall, _game_state))
+	assert_eq(_game_state.gold, 0)
+	wall.take_damage(100)
+	_game_state.gold = 100
+	assert_false(Economy.repair_wall(wall, _game_state))
+	assert_false(_game_state.upgrade_wall(wall, "wall_reinforced"))
+	assert_eq(_game_state.gold, 100)
+	assert_eq(wall.hp, 0)
+
+
+func test_cannot_repair_a_sold_wall() -> void:
+	var wall := _game_state.place_wall(Vector2i(5, 5))
+	wall.take_damage(1)
+	_game_state.sell(wall)
+	var gold := _game_state.gold
+	assert_false(Economy.repair_wall(wall, _game_state))
+	assert_eq(_game_state.gold, gold)

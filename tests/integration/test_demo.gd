@@ -267,7 +267,7 @@ func test_switching_defenses_updates_previews_and_sale_access() -> void:
 	assert_true(battle.actions[2].visible)
 
 	battle._build(wall.position)
-	assert_eq(battle.actions[0].tooltip_text, wall.get_available_upgrades()[0].description)
+	assert_string_contains(battle.actions[0].tooltip_text, "Restores full HP.")
 	assert_true(battle.actions[2].visible)
 	assert_eq(battle.selected, wall)
 	assert_eq(battle.selection.title(), "Wall  •  Tier 1")
@@ -553,3 +553,33 @@ func test_drag_after_tap_uses_final_tile_and_tap_alone_still_builds() -> void:
 	_pointer(first, true)
 	_pointer(first, false)
 	assert_eq(state.walls.size(), 2)
+
+
+func test_wall_repair_button_tracks_damage_price_and_gold_during_a_wave() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	var wall := state.place_wall(Vector2i(9, 9))
+	battle._launch()
+	battle._build(wall.position)
+	assert_true(battle.repair_button.visible)
+	assert_true(battle.repair_button.disabled)
+	wall.take_damage(25)
+	battle._tick()
+	assert_false(battle.repair_button.disabled)
+	battle.actions[0].pressed.emit()
+	assert_eq(wall.hp, 250)
+	assert_true(battle.repair_button.disabled)
+	assert_eq(battle.repair_button.text, "Repair   50 g")
+	wall.take_damage(100)
+	state.gold = 49
+	battle._tick()
+	assert_true(battle.repair_button.disabled)
+	state.gold = 50
+	battle._tick()
+	assert_false(battle.repair_button.disabled)
+	battle.repair_button.pressed.emit()
+	assert_eq(state.gold, 0)
+	assert_eq(wall.hp, 250)
+	assert_true(battle.repair_button.disabled)
+	battle._choose("archer")
+	assert_false(battle.repair_button.visible)
