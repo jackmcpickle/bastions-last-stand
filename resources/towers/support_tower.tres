@@ -97,6 +97,7 @@ description = "-30% enemy speed; disables shields in range"
 script = ExtResource("1")
 id = "support"
 display_name = "Support Tower"
+description = "Raises no weapon of its own, yet every tower beneath its banner fights harder."
 base_cost = 160
 hp = 100
 damage = 0

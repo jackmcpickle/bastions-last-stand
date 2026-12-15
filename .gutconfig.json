@@ -3,6 +3,7 @@
   "double_strategy": "partial",
   "include_subdirs": true,
   "log_level": 1,
+  "pre_run_script": "res://tests/helpers/pre_run.gd",
   "prefix": "test_",
   "selected": "",
   "should_exit": true,

@@ -73,6 +73,7 @@ description = "40% slow in 2-tile radius"
 script = ExtResource("1")
 id = "wall"
 display_name = "Wall"
+description = "Plain stone laid across the road. The horde must go around it, or through it."
 base_cost = 10
 hp = 100
 upgrade_cost_t2 = 40

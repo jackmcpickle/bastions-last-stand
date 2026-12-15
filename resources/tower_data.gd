@@ -6,6 +6,7 @@ extends Resource
 
 @export var id: String
 @export var display_name: String
+@export_multiline var description: String  # Codex entry
 @export var base_cost: int  # Gold cost
 @export var hp: int = 100  # Raw HP (not x1000), same as walls/enemies
 

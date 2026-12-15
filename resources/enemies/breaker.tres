@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "breaker"
 display_name = "Breaker"
+description = "Carries a great maul for one purpose: tearing down walls."
 hp = 180
 speed = 700
 armor = 200

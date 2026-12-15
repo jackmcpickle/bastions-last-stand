@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "siege_golem"
 display_name = "Siege Golem"
+description = "A walking siege engine of stone and iron. Very slow, and very hard to stop."
 hp = 800
 speed = 300
 armor = 500

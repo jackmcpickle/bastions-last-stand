@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "iron_colossus"
 display_name = "Iron Colossus"
+description = "A giant of black iron. No frost, stun or snare can hold it."
 hp = 3000
 speed = 300
 armor = 600

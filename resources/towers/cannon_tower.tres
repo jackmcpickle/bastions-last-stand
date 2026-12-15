@@ -97,6 +97,7 @@ description = "Fires barrage of 4 shells over 3 seconds"
 script = ExtResource("1")
 id = "cannon"
 display_name = "Cannon Tower"
+description = "A squat iron mouth that lobs shot into the thick of a column. Slow to reload, ruinous where foes bunch together."
 base_cost = 120
 hp = 100
 damage = 25000

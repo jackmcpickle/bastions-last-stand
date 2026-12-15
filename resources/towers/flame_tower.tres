@@ -97,6 +97,7 @@ description = "Extended range flamethrower"
 script = ExtResource("1")
 id = "flame"
 display_name = "Flame Tower"
+description = "Pours fire across the road. What it does not burn outright, it leaves smouldering."
 base_cost = 90
 hp = 100
 damage = 6000

@@ -1,0 +1,159 @@
+extends GutTest
+
+## Battles fill in the codex, and the codex only reveals what the player has met.
+
+const BATTLE := preload("res://ui/screens/battle_screen.tscn")
+const CODEX := preload("res://ui/screens/codex.tscn")
+const HUB := preload("res://ui/screens/main_hub.tscn")
+
+
+func before_each() -> void:
+	ProgressionManager.codex = CodexProgress.new()
+
+
+func after_each() -> void:
+	ProgressionManager.codex = CodexProgress.new()
+
+
+func _known(category: String, id: String) -> bool:
+	return ProgressionManager.codex.knows(category, id)
+
+
+func test_building_records_towers_and_walls() -> void:
+	var battle = add_child_autofree(BATTLE.instantiate())
+
+	battle.game_state.place_tower(Vector2i(2, 2), "archer")
+	battle.game_state.place_wall(Vector2i(3, 2))
+
+	assert_true(_known("towers", "archer"))
+	assert_true(_known("towers", "wall"))
+	assert_false(_known("towers", "cannon"))
+
+
+func test_buying_an_upgrade_records_it() -> void:
+	var battle = add_child_autofree(BATTLE.instantiate())
+	var state: GameState = battle.game_state
+	state.gold = 500
+	var tower := state.place_tower(Vector2i(2, 2), "archer")
+	battle._build(tower.position)
+
+	battle.actions[0].pressed.emit()
+
+	assert_true(_known("upgrades", tower.data.upgrades[0].id))
+
+
+func test_spawned_enemies_are_recorded() -> void:
+	var battle = add_child_autofree(BATTLE.instantiate())
+
+	battle.game_state.spawn_enemy_at_position("runner", Vector2(4, 3))
+
+	assert_true(_known("enemies", "runner"))
+	assert_false(_known("enemies", "grunt"))
+
+
+func test_codex_survives_save_and_load() -> void:
+	ProgressionManager.codex.record("enemies", "grunt")
+	ProgressionManager.save_progression()
+	ProgressionManager.codex = CodexProgress.new()
+
+	ProgressionManager.load_progression()
+
+	assert_true(_known("enemies", "grunt"))
+	assert_ne(ProgressionManager.save_path, ProgressionManager.SAVE_PATH, "Tests use a test save")
+
+
+func test_hub_opens_the_codex() -> void:
+	var hub = add_child_autofree(HUB.instantiate())
+
+	var button: Button = hub.get_node("Codex")
+
+	assert_eq(button.text, "Codex")
+
+
+func test_unbuilt_tower_shows_its_name_but_no_stats() -> void:
+	var codex = add_child_autofree(CODEX.instantiate())
+
+	var lines: Array[String] = codex.detail_lines()
+
+	assert_eq(lines[0], "Archer Tower")
+	assert_false(_any_line_contains(lines, "Damage"))
+	assert_true(_any_line_contains(lines, "Build one"))
+
+
+func test_built_tower_shows_stats_and_description() -> void:
+	ProgressionManager.codex.record("towers", "archer")
+	var codex = add_child_autofree(CODEX.instantiate())
+
+	var lines: Array[String] = codex.detail_lines()
+
+	assert_true(_any_line_contains(lines, "Damage"))
+	assert_true(_any_line_contains(lines, "Steady bowmen"))
+
+
+func test_upgrade_tree_hides_upgrades_until_bought() -> void:
+	ProgressionManager.codex.record("towers", "archer")
+	ProgressionManager.codex.record("upgrades", "archer_marksman")
+	var codex = add_child_autofree(CODEX.instantiate())
+
+	assert_eq(codex.tree_buttons["archer_marksman"].text, "Marksman")
+	assert_eq(codex.tree_buttons["archer_sniper"].text, "? ? ?")
+	assert_true(codex.tree_buttons["archer_sniper"].disabled)
+
+
+func test_choosing_a_known_upgrade_shows_its_details() -> void:
+	ProgressionManager.codex.record("towers", "archer")
+	ProgressionManager.codex.record("upgrades", "archer_marksman")
+	var codex = add_child_autofree(CODEX.instantiate())
+
+	codex.tree_buttons["archer_marksman"].pressed.emit()
+
+	assert_eq(codex.detail_lines()[0], "Marksman")
+	assert_true(_any_line_contains(codex.detail_lines(), "crit"))
+
+
+func test_unmet_enemy_shows_only_its_name() -> void:
+	var codex = add_child_autofree(CODEX.instantiate())
+
+	codex.open_tab("bestiary")
+
+	var lines: Array[String] = codex.detail_lines()
+	assert_eq(lines[0], "Grunt")
+	assert_true(_any_line_contains(lines, "Not yet encountered"))
+	assert_false(_any_line_contains(lines, "Health"))
+
+
+func test_met_enemy_shows_its_stats() -> void:
+	ProgressionManager.codex.record("enemies", "grunt")
+	var codex = add_child_autofree(CODEX.instantiate())
+
+	codex.open_tab("bestiary")
+
+	assert_true(_any_line_contains(codex.detail_lines(), "Health  60"))
+
+
+func test_turning_pages_wraps_around_the_tab() -> void:
+	var codex = add_child_autofree(CODEX.instantiate())
+	codex.open_tab("bestiary")
+
+	codex.turn_page(-1)
+
+	assert_eq(codex.detail_lines()[0], "Iron Colossus")
+	codex.turn_page(1)
+	assert_eq(codex.detail_lines()[0], "Grunt")
+
+
+func test_counter_reports_discoveries_per_tab() -> void:
+	ProgressionManager.codex.record("enemies", "grunt")
+	ProgressionManager.codex.record("enemies", "runner")
+	var codex = add_child_autofree(CODEX.instantiate())
+
+	codex.open_tab("bestiary")
+
+	assert_eq(codex.progress_text(), "Recorded 2 of 20")
+
+
+func _any_line_contains(lines: Array[String], text: String) -> bool:
+	for line in lines:
+		if line.contains(text):
+			return true
+	return false

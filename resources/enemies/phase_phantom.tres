@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "phase_phantom"
 display_name = "Phase Phantom"
+description = "Flickers forward along the road and fades from sight."
 hp = 1000
 speed = 1000
 armor = 0

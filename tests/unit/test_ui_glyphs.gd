@@ -11,6 +11,8 @@ const LIVE_SCREENS: Array[String] = [
 	"res://ui/screens/battle_screen.tscn",
 	"res://ui/screens/pause_menu.gd",
 	"res://ui/screens/defense_selection.gd",
+	"res://ui/screens/enemy_inspection.gd",
+	"res://ui/screens/codex.gd",
 	"res://ui/components/star_rating.gd",
 	"res://ui/components/ui_glyphs.gd",
 ]

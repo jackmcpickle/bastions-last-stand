@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "healer"
 display_name = "Healer"
+description = "Mends the wounds of every ally nearby. Bring it down first."
 hp = 60
 speed = 800
 armor = 0

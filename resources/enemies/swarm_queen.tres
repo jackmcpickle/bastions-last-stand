@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "swarm_queen"
 display_name = "Swarm Queen"
+description = "Mother of the swarm. Every few heartbeats she births more."
 hp = 1500
 speed = 500
 armor = 0

@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "shielded"
 display_name = "Shielded"
+description = "Bears a ward that soaks up damage and slowly knits itself whole."
 hp = 80
 speed = 900
 armor = 0

@@ -60,6 +60,9 @@ func _ready() -> void:
 	game_state.initialize_with_config(TestMap.create(), waves, config, 12345)
 	processor = TickProcessor.new(game_state)
 	effects.bind(game_state, ORIGIN)
+	game_state.tower_placed.connect(_on_game_state_tower_placed)
+	game_state.wall_placed.connect(_on_game_state_wall_placed)
+	game_state.enemy_spawned.connect(_on_game_state_enemy_spawned)
 	for key in KIT.keys() + ["keep"] + game_state.enemy_registry.keys():
 		art[key] = load("res://assets/pixel/%s.png" % key)
 	var row := 0
@@ -161,6 +164,7 @@ func _levels() -> void:
 
 func _return_to_levels() -> void:
 	ProgressionManager.current_level = null
+	ProgressionManager.save_progression()
 	get_tree().change_scene_to_file("res://ui/screens/main_hub.tscn")
 
 
@@ -194,6 +198,7 @@ func _action(index: int) -> void:
 		var id: String = options[index].id
 		if not selection.upgrade(game_state, id):
 			return
+		ProgressionManager.codex.record("upgrades", id)
 	_cue("build")
 	_refresh()
 
@@ -332,6 +337,7 @@ func _tick() -> void:
 					level.id, ProgressionManager.current_difficulty, summary
 				)
 				following = ProgressionManager.next_level(level)
+		ProgressionManager.save_progression()
 	_refresh()
 
 
@@ -670,6 +676,18 @@ func _create_result(won: bool) -> TickProcessor.GameResult:
 		}
 
 	return result
+
+
+func _on_game_state_tower_placed(tower: SimTower) -> void:
+	ProgressionManager.codex.record("towers", tower.data.id)
+
+
+func _on_game_state_wall_placed(wall: SimWall) -> void:
+	ProgressionManager.codex.record("towers", wall.data.id if wall.data else "wall")
+
+
+func _on_game_state_enemy_spawned(enemy: SimEnemy) -> void:
+	ProgressionManager.codex.record("enemies", enemy.data.id)
 
 
 func _register_data_to_state(state: GameState) -> void:

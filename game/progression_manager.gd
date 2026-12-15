@@ -15,6 +15,8 @@ var completed_levels: Dictionary = {}  # {level_id: {difficulty: stars}}
 var unlocked_chapters: Array[String] = ["chapter_1"]
 var total_gold: int = 0
 var current_faction: String = ""  # "light" or "dark"
+var codex := CodexProgress.new()
+var save_path := SAVE_PATH  # Tests point this at a throwaway file
 
 # Current session
 var current_level = null  # Will be LevelData
@@ -323,20 +325,21 @@ func save_progression() -> void:
 		"unlocked_chapters": unlocked_chapters,
 		"total_gold": total_gold,
 		"current_faction": current_faction,
+		"codex": codex.to_dict(),
 		"version": 1
 	}
 
 	var json_string = JSON.stringify(data)
-	var file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var file = FileAccess.open(save_path, FileAccess.WRITE)
 	if file:
 		file.store_string(json_string)
 
 
 func load_progression() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+	if not FileAccess.file_exists(save_path):
 		return
 
-	var file = FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var file = FileAccess.open(save_path, FileAccess.READ)
 	if not file:
 		return
 
@@ -351,6 +354,8 @@ func load_progression() -> void:
 		unlocked_chapters.assign(data.get("unlocked_chapters", ["chapter_1"]))
 		total_gold = data.get("total_gold", 0)
 		current_faction = data.get("current_faction", "")
+		var saved_codex = data.get("codex", {})
+		codex = CodexProgress.from_dict(saved_codex if saved_codex is Dictionary else {})
 
 
 func _get_level_data(level_id: String):

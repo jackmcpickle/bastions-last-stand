@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "frost_wyrm"
 display_name = "Frost Wyrm"
+description = "Its breath freezes nearby towers solid."
 hp = 1200
 speed = 800
 armor = 0
