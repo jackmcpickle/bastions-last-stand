@@ -217,7 +217,10 @@ func test_tar_wall_slows_nearby_enemies() -> void:
 func test_siege_attack_triggers_wall_specials() -> void:
 	var wall := _place_upgraded("wall_reactive")
 	var enemy := _spawn_enemy_at(Vector2(4, 5))
-	enemy.path.clear()
+	enemy.path = [Vector2i(4, 5), Vector2i(5, 5)] as Array[Vector2i]
+	enemy.path_index = 1
+	enemy.breach_tiles = {Vector2i(5, 5): true}
+	enemy.is_breaching = true
 
 	Combat.process_siege_attacks(_game_state, 100)
 

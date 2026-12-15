@@ -200,7 +200,76 @@ func _get_all_strategies() -> Dictionary:
 		],
 	}
 
+	_add_siege_strategies(strategies)
 	return strategies
+
+
+func _add_siege_strategies(strategies: Dictionary) -> void:
+	## Layouts that seal every road, so ground enemies must break through
+	var ring: Array[Vector2i] = [
+		Vector2i(4, 3),
+		Vector2i(5, 3),
+		Vector2i(3, 4),
+		Vector2i(3, 5),
+		Vector2i(6, 4),
+		Vector2i(6, 5),
+		Vector2i(4, 6),
+		Vector2i(5, 6),
+	]
+	strategies["sealed_ring"] = {
+		"name": "SealedRing",
+		"description": "Walls on every side of the shrine; the horde breaks in",
+		"towers": [],
+		"walls": ring,
+		"tower_upgrades": [],
+		"wall_upgrades": [],
+	}
+	strategies["sealed_spawns"] = {
+		"name": "SealedSpawns",
+		"description": "Both spawns walled in; reinforced fronts",
+		"towers": [],
+		"walls":
+		(
+			[
+				Vector2i(1, 0),
+				Vector2i(3, 0),
+				Vector2i(2, 1),
+				Vector2i(6, 0),
+				Vector2i(8, 0),
+				Vector2i(7, 1),
+			]
+			as Array[Vector2i]
+		),
+		"tower_upgrades": [],
+		"wall_upgrades":
+		[
+			{pos = Vector2i(2, 1), upgrade_id = "wall_reinforced"},
+			{pos = Vector2i(7, 1), upgrade_id = "wall_reinforced"},
+		],
+	}
+	var line: Array[Vector2i] = []
+	for x in 10:
+		line.append(Vector2i(x, 2))
+	strategies["sealed_line"] = {
+		"name": "SealedLine",
+		"description": "A full wall row; the horde breaks through the shortest crossing",
+		"towers": [],
+		"walls": line,
+		"tower_upgrades": [],
+		"wall_upgrades": [],
+	}
+	strategies["open_detour"] = {
+		"name": "OpenDetour",
+		"description": "Wall row with a gap at (9,2); the horde walks around",
+		"towers": [],
+		"walls": line.slice(0, 9),
+		"tower_upgrades": [],
+		"wall_upgrades": [],
+	}
+
+
+func _get_siege_strategy_ids() -> Array[String]:
+	return ["sealed_ring", "sealed_spawns", "sealed_line", "open_detour"]
 
 
 func _get_upgrade_strategy_ids() -> Array[String]:
@@ -263,7 +332,8 @@ Options:
 Strategies:
   a-d       T1 archer baselines (Dual/Triple/Flanking/Central)
   upgrades  Upgrade matrix + rush_aoe + smash_maze
-  all       Baselines + upgrade matrix + special-round strategies
+  siege     Blocking layouts: sealed_ring, sealed_spawns, sealed_line, open_detour
+  all       Baselines + upgrade matrix + special-round + siege strategies
   Named     e.g. archer_sniper, rush_aoe, smash_maze, wall_fortress, ...
 
 Examples:
@@ -407,8 +477,11 @@ func _run_simulation(args: Array) -> void:
 		if strategy_arg == "all":
 			strategies_to_run = ["a", "b", "c", "d"]
 			strategies_to_run.append_array(_get_upgrade_strategy_ids())
+			strategies_to_run.append_array(_get_siege_strategy_ids())
 		elif strategy_arg == "upgrades":
 			strategies_to_run = _get_upgrade_strategy_ids()
+		elif strategy_arg == "siege":
+			strategies_to_run = _get_siege_strategy_ids()
 		else:
 			strategies_to_run = [strategy_arg]
 

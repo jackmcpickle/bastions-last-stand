@@ -254,102 +254,105 @@ func test_process_leaks_scaled_damage_for_boss() -> void:
 # ============================================
 
 
-func test_siege_enemy_with_no_path_damages_nearest_wall() -> void:
-	var wall := SimWall.new()
-	wall.position = Vector2i(5, 10)
-	wall.hp = 100
-	wall.max_hp = 100
-	_game_state.walls.append(wall)
+func test_sealed_enemy_far_from_its_breach_damages_nothing() -> void:
+	var walls := _seal_column(10)
+	var tower := _place_tower(Vector2i(2, 12))
+	var enemy := _game_state.spawn_enemy_at_position("grunt", Vector2(2, 10))
 
-	var enemy := _spawn_enemy_at(Vector2(4, 10))
-	enemy.path.clear()
+	for tick in 30:
+		Combat.process_siege_attacks(_game_state, 100)
+
+	assert_false(enemy.breach_tiles.is_empty(), "Sealed enemies plan a breach")
+	assert_eq(tower.hp, tower.max_hp, "No attacks on structures off the route")
+	for wall in walls:
+		assert_eq(wall.hp, wall.max_hp, "No attacks from range")
+
+
+func test_enemy_beside_its_breach_hits_it_once_per_interval() -> void:
+	_seal_column(10)
+	var enemy := _halted_enemy(Vector2(8, 10))
+	var target: SimWall = Siege.breach_target(_game_state, enemy)
+
+	Combat.process_siege_attacks(_game_state, 100)
+	assert_eq(target.hp, 90)
+	for tick in 9:
+		Combat.process_siege_attacks(_game_state, 100)
+	assert_eq(target.hp, 90, "Cooling down between blows")
+	Combat.process_siege_attacks(_game_state, 100)
+
+	assert_eq(target.hp, 80)
+
+
+func test_siege_damage_uses_the_enemy_wall_damage() -> void:
+	var brute := TestHelpers.create_basic_enemy_data("brute")
+	brute.special = {"wall_damage": 25, "structure_attack_interval_ms": 500}
+	_game_state.register_enemy_data(brute)
+	_seal_column(10)
+	var enemy := _halted_enemy(Vector2(8, 10), "brute")
+	var target: SimWall = Siege.breach_target(_game_state, enemy)
+
+	for tick in 6:
+		Combat.process_siege_attacks(_game_state, 100)
+
+	assert_eq(target.hp, 50, "Two blows of 25 within 600 ms")
+
+
+func test_stunned_enemy_does_not_attack() -> void:
+	_seal_column(10)
+	var enemy := _halted_enemy(Vector2(8, 10))
+	var target: SimWall = Siege.breach_target(_game_state, enemy)
+	enemy.apply_stun(1000)
 
 	Combat.process_siege_attacks(_game_state, 100)
 
-	assert_lt(wall.hp, 100)
+	assert_eq(target.hp, target.max_hp)
 
 
-func test_siege_destroys_wall_and_unblocks() -> void:
-	var wall := SimWall.new()
-	wall.position = Vector2i(5, 10)
-	wall.hp = 5
-	wall.max_hp = 100
-	_game_state.walls.append(wall)
-	_pathfinding.set_blocked(wall.position, true)
-
-	var enemy := _spawn_enemy_at(Vector2(4, 10))
-	enemy.path.clear()
+func test_breaking_a_wall_frees_its_tile_and_reroutes_the_horde() -> void:
+	_seal_column(10)
+	var enemy := _halted_enemy(Vector2(8, 10))
+	var follower := _game_state.spawn_enemy_at_position("grunt", Vector2(3, 10))
+	var target: SimWall = Siege.breach_target(_game_state, enemy)
+	target.hp = 5
 
 	Combat.process_siege_attacks(_game_state, 100)
 
-	assert_false(_game_state.walls.has(wall))
-	assert_false(_pathfinding.is_blocked(Vector2i(5, 10)))
+	assert_false(_game_state.walls.has(target))
+	assert_false(_pathfinding.is_blocked(target.position))
+	for walker in [enemy, follower]:
+		assert_true(walker.breach_tiles.is_empty(), "An open road needs no breach")
+		assert_false(walker.is_breaching)
+		assert_eq(walker.path[-1], _pathfinding.get_shrine_position())
+		assert_true(walker.path.has(target.position), "Through the gap")
 
 
-func test_siege_destroy_repaths_ground_enemies() -> void:
-	# Block a full column so path is empty, leave one weak wall as the only gap filler
-	for y in range(20):
-		_pathfinding.set_blocked(Vector2i(10, y), true)
+func test_siege_breaks_a_tower_that_is_the_weakest_point() -> void:
+	_game_state.gold = 100000
+	for y in 20:
+		if y != 10:
+			_game_state.place_wall(Vector2i(10, y))
+	var tower := _place_tower(Vector2i(10, 10))
+	tower.hp = 10
+	_game_state.repath_ground_enemies()
+	var enemy := _halted_enemy(Vector2(8, 10))
 
-	var wall := SimWall.new()
-	wall.position = Vector2i(10, 10)
-	wall.hp = 5
-	wall.max_hp = 100
-	_game_state.walls.append(wall)
-
-	var enemy := _spawn_enemy_at(Vector2(0, 10))
-	enemy.path.clear()
-
-	Combat.process_siege_attacks(_game_state, 100)
-
-	assert_false(enemy.path.is_empty())
-	assert_eq(enemy.path[-1], _pathfinding.get_shrine_position())
-
-
-func test_siege_enemy_with_no_path_damages_nearest_tower() -> void:
-	var tower := _place_tower(Vector2i(5, 9))
-	var initial_hp := tower.hp
-
-	var enemy := _spawn_enemy_at(Vector2(4, 10))
-	enemy.path.clear()
-
-	Combat.process_siege_attacks(_game_state, 100)
-
-	assert_lt(tower.hp, initial_hp)
-
-
-func test_siege_prefers_closer_structure_between_wall_and_tower() -> void:
-	# Tower center at (4, 10) is on the enemy; wall is farther away
-	var tower := _place_tower(Vector2i(3, 9))
-	var wall := SimWall.new()
-	wall.position = Vector2i(8, 10)
-	wall.hp = 100
-	wall.max_hp = 100
-	_game_state.walls.append(wall)
-
-	var enemy := _spawn_enemy_at(Vector2(4, 10))
-	enemy.path.clear()
-
-	Combat.process_siege_attacks(_game_state, 100)
-
-	assert_lt(tower.hp, tower.max_hp)
-	assert_eq(wall.hp, 100)
-
-
-func test_siege_destroys_tower_and_unblocks_tile() -> void:
-	var tower := _place_tower(Vector2i(5, 9))
-	tower.hp = 5
-
-	var enemy := _spawn_enemy_at(Vector2(4, 10))
-	enemy.path.clear()
-
+	assert_eq(Siege.breach_target(_game_state, enemy), tower)
 	Combat.process_siege_attacks(_game_state, 100)
 
 	assert_false(_game_state.towers.has(tower))
-	assert_false(_pathfinding.is_blocked(Vector2i(5, 9)))
-	assert_false(_pathfinding.is_blocked(Vector2i(6, 9)))
-	assert_false(_pathfinding.is_blocked(Vector2i(5, 10)))
-	assert_false(_pathfinding.is_blocked(Vector2i(6, 10)))
+	assert_false(_pathfinding.is_blocked(Vector2i(10, 10)))
+
+
+func test_flying_and_wall_breaking_enemies_never_plan_a_breach() -> void:
+	_seal_column(10)
+	_game_state.register_enemy_data(TestHelpers.create_flying_enemy_data())
+	_game_state.register_enemy_data(TestHelpers.create_wall_breaker_enemy_data())
+
+	var flyer := _game_state.spawn_enemy_at_position("flyer", Vector2(2, 10))
+	var breaker := _game_state.spawn_enemy_at_position("breaker", Vector2(2, 10))
+
+	assert_true(flyer.breach_tiles.is_empty())
+	assert_true(breaker.breach_tiles.is_empty())
 
 
 func test_wall_breaker_keeps_direct_path_after_destroying_wall() -> void:
@@ -423,6 +426,21 @@ func _create_tower_with_special(special: Dictionary) -> SimTower:
 	var tower := SimTower.new()
 	tower.initialize(data, Vector2i(5, 5))
 	return tower
+
+
+func _seal_column(x: int) -> Array[SimWall]:
+	return TestHelpers.seal_column(_game_state, x)
+
+
+func _halted_enemy(pos: Vector2, id := "grunt") -> SimEnemy:
+	## Spawn on a sealed map and walk until stopped beside the breach
+	var enemy := _game_state.spawn_enemy_at_position(id, pos)
+	for tick in 100:
+		if enemy.is_breaching:
+			break
+		enemy.move(100)
+	assert_true(enemy.is_breaching, "Enemy reached its breach")
+	return enemy
 
 
 func _spawn_enemy_at(pos: Vector2) -> SimEnemy:

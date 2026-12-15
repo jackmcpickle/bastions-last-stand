@@ -410,3 +410,50 @@ func test_losing_the_battle_clears_the_enemy_inspection() -> void:
 
 	assert_true(battle.ended)
 	assert_null(battle.inspected, "The panel shows the defeat, not the enemy")
+
+	assert_null(battle.inspected)
+
+
+func _ring_the_shrine(state: GameState) -> void:
+	state.gold = 1000
+	for cell in [
+		Vector2i(4, 3),
+		Vector2i(5, 3),
+		Vector2i(3, 4),
+		Vector2i(3, 5),
+		Vector2i(6, 4),
+		Vector2i(6, 5),
+		Vector2i(4, 6),
+		Vector2i(5, 6),
+	]:
+		assert_not_null(state.place_wall(cell))
+
+
+func test_build_preview_marks_where_a_sealed_horde_will_break_through() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	assert_eq(battle._preview_breaches(), [] as Array[Vector2i])
+
+	_ring_the_shrine(state)
+
+	var breaches: Array[Vector2i] = battle._preview_breaches()
+	assert_false(breaches.is_empty())
+	for cell in breaches:
+		assert_true(state.structure_at(cell) is SimWall, "%s is a ring wall" % cell)
+
+
+func test_sealed_wave_is_broken_open_by_the_horde() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	_ring_the_shrine(state)
+	var breach: Vector2i = battle._preview_breaches()[0]
+	var wall: SimWall = state.structure_at(breach)
+	battle._launch()
+
+	for tick in 2000:
+		battle._tick()
+		if wall not in state.walls:
+			break
+
+	assert_false(wall in state.walls, "The marked wall fell")
+	assert_false(state.pathfinding.is_blocked(breach))

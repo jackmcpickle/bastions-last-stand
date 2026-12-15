@@ -274,3 +274,44 @@ func test_path_multiple_equal_options() -> void:
 	assert_false(path.is_empty())
 	assert_eq(path[0], Vector2i(0, 10))
 	assert_eq(path[-1], Vector2i(19, 10))
+
+
+# ============================================
+# get_siege_path() tests
+# ============================================
+
+
+func test_siege_path_crosses_the_cheapest_breakable_tile() -> void:
+	var costs := {}
+	for y in 20:
+		_pathfinding.set_blocked(Vector2i(10, y), true)
+		costs[Vector2i(10, y)] = 50
+	costs[Vector2i(10, 4)] = 1
+
+	var path := _pathfinding.get_siege_path(Vector2i(0, 10), costs)
+
+	assert_true(path.has(Vector2i(10, 4)))
+	assert_eq(path[-1], _pathfinding.get_shrine_position())
+
+
+func test_siege_path_without_breakable_tiles_is_empty_when_sealed() -> void:
+	for y in 20:
+		_pathfinding.set_blocked(Vector2i(10, y), true)
+
+	assert_eq(_pathfinding.get_siege_path(Vector2i(0, 10), {}), [] as Array[Vector2i])
+
+
+func test_siege_path_is_cached_until_tiles_change() -> void:
+	var costs := {}
+	for y in 20:
+		_pathfinding.set_blocked(Vector2i(10, y), true)
+		costs[Vector2i(10, y)] = 5
+	var first := _pathfinding.get_siege_path(Vector2i(0, 10), costs)
+	for tile in costs:
+		costs[tile] = 50
+	costs[Vector2i(10, 2)] = 0
+
+	assert_eq(_pathfinding.get_siege_path(Vector2i(0, 10), costs), first, "Cached")
+	_pathfinding.set_blocked(Vector2i(0, 0), true)
+
+	assert_true(_pathfinding.get_siege_path(Vector2i(0, 10), costs).has(Vector2i(10, 2)))

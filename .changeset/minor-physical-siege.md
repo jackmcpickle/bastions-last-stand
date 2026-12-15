@@ -1,0 +1,1 @@
+When your defenses seal every road, ground enemies now walk to the weakest wall or tower in their way and break it in melee, instead of attacking the nearest one from across the map. Red crosses show the breach before each wave.

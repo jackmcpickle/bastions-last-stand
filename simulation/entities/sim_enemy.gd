@@ -21,6 +21,8 @@ var gold_value: int
 var path: Array[Vector2i] = []
 var path_index: int = 0
 var path_progress: float = 0.0  # 0-1 along total path
+var breach_tiles: Dictionary = {}  # Structure tiles on a siege route -> true
+var is_breaching: bool = false  # Halted beside a breach tile, attacking it
 
 ## Status effects
 var slow_amount: int = 0  # x1000: current slow %
@@ -193,6 +195,9 @@ func move(delta_ms: int) -> void:
 	var move_distance := float(effective_speed) / 1000.0 * float(delta_ms) / 1000.0
 
 	while move_distance > 0 and path_index < path.size():
+		if breach_tiles.has(path[path_index]):
+			is_breaching = true  # Stop in front of the structure and break it
+			break
 		var target := Vector2(path[path_index])
 		var to_target := target - grid_pos
 		var dist_to_target := to_target.length()
