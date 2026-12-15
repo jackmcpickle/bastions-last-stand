@@ -15,7 +15,11 @@ func setup(level: LevelData, number: int, recommended: bool) -> void:
 		status = "Locked"
 		tooltip_text = "Clear level %02d to unlock" % (number - 1)
 	elif stars:
-		status = "★".repeat(stars)
+		status = ""
+		var rating := StarRating.new(stars, 8.0, GOLD)
+		rating.position = Vector2(251, 0)
+		rating.size = Vector2(rating.custom_minimum_size.x, 59)
+		add_child(rating)
 		tooltip_text = "Replay • Best score %d / 3" % stars
 	else:
 		tooltip_text = "Defend the shrine for ten waves"

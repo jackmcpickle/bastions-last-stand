@@ -89,6 +89,7 @@ func test_build_choice_clears_after_one_valid_placement() -> void:
 	assert_eq(battle.game_state.walls.size(), 1)
 	assert_true(battle.launch.visible)
 	assert_string_contains(battle.launch.text, "Start wave")
+	assert_eq(battle.launch.icon, UiGlyphs.icon("play"))
 
 
 func test_settings_pause_blocks_build_and_speed_and_resumes_same_wave() -> void:
@@ -107,6 +108,7 @@ func test_settings_pause_blocks_build_and_speed_and_resumes_same_wave() -> void:
 	battle.launch.pressed.emit()
 	assert_eq(battle.choice, "")
 	assert_string_contains(battle.launch.text, "Pause")
+	assert_eq(battle.launch.icon, UiGlyphs.icon("pause"))
 	battle._process(0.15)
 	battle.launch.pressed.emit()
 	var clock: float = battle.effects.time
