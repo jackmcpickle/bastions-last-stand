@@ -242,6 +242,23 @@ func test_get_sell_value_custom_rate() -> void:
 	assert_eq(value, 50)
 
 
+func test_get_sell_value_refunds_build_phase_spend_in_full() -> void:
+	var tower := SimTower.new()
+	tower.total_cost = 200
+	tower.build_phase_cost = 60
+
+	var value := Economy.get_sell_value(tower, 50)
+
+	assert_eq(value, 60 + 70)  # Fresh 60 in full, older 140 at 50%
+
+
+func test_get_sell_value_accepts_walls() -> void:
+	var wall := SimWall.new()
+	wall.total_cost = 50
+
+	assert_eq(Economy.get_sell_value(wall, 90), 45)
+
+
 # ============================================
 # can_afford_* tests
 # ============================================

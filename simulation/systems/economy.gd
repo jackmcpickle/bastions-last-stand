@@ -71,8 +71,12 @@ static func get_upgrade_cost(tower: SimTower, _branch: String) -> int:
 	return 0
 
 
-static func get_sell_value(tower: SimTower, sell_rate_percent: int = SELL_RATE) -> int:
-	return tower.total_cost * sell_rate_percent / 100
+static func get_sell_value(structure: RefCounted, sell_rate_percent: int = SELL_RATE) -> int:
+	## Gold spent since the last wave started comes back in full, so a purchase
+	## can be undone before the wave. Older spending returns the sell rate.
+	var fresh: int = structure.build_phase_cost
+	var settled: int = structure.total_cost - fresh
+	return fresh + settled * sell_rate_percent / 100
 
 
 static func can_afford_tower(tower_id: String, game_state: GameState) -> bool:

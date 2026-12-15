@@ -20,6 +20,7 @@ var special: Dictionary = {}
 var tier: int = 1
 var branch: String = ""  # "A", "B", "A1", etc.
 var total_cost: int = 0  # For sell value calculation
+var build_phase_cost: int = 0  # Spent since the last wave started; refunded in full
 
 ## Combat state
 var cooldown_ms: int = 0

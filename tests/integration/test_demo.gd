@@ -265,8 +265,7 @@ func test_switching_defenses_updates_previews_and_sale_access() -> void:
 
 	battle._build(wall.position)
 	assert_eq(battle.actions[0].tooltip_text, wall.get_available_upgrades()[0].description)
-	assert_false(battle.actions[2].visible)
-	battle._action(2)
+	assert_true(battle.actions[2].visible)
 	assert_eq(battle.selected, wall)
 	assert_eq(battle.selection.title(), "Wall  •  Tier 1")
 	wall.hp -= 1
@@ -279,3 +278,45 @@ func test_switching_defenses_updates_previews_and_sale_access() -> void:
 	battle._action(2)
 	assert_eq(battle.selected, tower)
 	assert_eq(state.towers.size(), 1)
+
+
+func test_buying_and_selling_between_waves_costs_nothing() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	var gold_before := state.gold
+	battle._choose("archer")
+	battle._build(Vector2i(8, 9))
+	battle._build(Vector2i(8, 9))
+	assert_eq(battle.actions[2].text, "Sell   +%d g" % (gold_before - state.gold))
+
+	battle.actions[2].pressed.emit()
+
+	assert_eq(state.towers.size(), 0)
+	assert_eq(state.gold, gold_before)
+
+
+func test_selling_a_wall_frees_its_tile() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	var gold_before := state.gold
+	var wall := state.place_wall(Vector2i(9, 9))
+	battle._build(wall.position)
+
+	battle.actions[2].pressed.emit()
+
+	assert_eq(state.walls.size(), 0)
+	assert_eq(state.gold, gold_before)
+	assert_null(battle.selected)
+	assert_false(state.pathfinding.is_blocked(Vector2i(9, 9)))
+
+
+func test_selling_is_unavailable_during_a_wave() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	var wall := state.place_wall(Vector2i(9, 9))
+	battle._launch()
+	battle._build(wall.position)
+
+	assert_false(battle.actions[2].visible)
+	battle._action(2)
+	assert_eq(state.walls.size(), 1)

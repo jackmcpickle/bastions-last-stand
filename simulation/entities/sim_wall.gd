@@ -11,6 +11,7 @@ var tier: int = 1
 var branch: String = ""
 var special: Dictionary = {}
 var total_cost: int = 0
+var build_phase_cost: int = 0  # Spent since the last wave started; refunded in full
 
 ## Combat / repair state
 var combat_idle_ms: int = 999999  # High = start "out of combat"

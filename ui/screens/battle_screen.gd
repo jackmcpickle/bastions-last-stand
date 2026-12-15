@@ -179,10 +179,9 @@ func _action(index: int) -> void:
 	if paused or not selected or ended or leave_dialog.visible:
 		return
 	if index == 2:
-		var tower := selection.sellable_tower(game_state)
-		if not tower:
+		if not selection.can_sell(game_state):
 			return
-		game_state.sell_tower(tower)
+		selection.sell(game_state)
 		selected = null
 	else:
 		var options := _options()
@@ -206,12 +205,8 @@ func _show_actions() -> void:
 		actions[i].tooltip_text = selection.tooltip(option, game_state)
 		actions[i].disabled = cost > game_state.gold
 		actions[i].show()
-	var tower := selection.sellable_tower(game_state)
-	if tower:
-		actions[2].text = (
-			"Sell   +%d g"
-			% Economy.get_sell_value(tower, game_state.balance_config.sell_rate_percent)
-		)
+	if selection.can_sell(game_state):
+		actions[2].text = "Sell   +%d g" % selection.sell_value(game_state)
 		actions[2].show()
 
 

@@ -156,6 +156,7 @@ func place_tower(pos: Vector2i, tower_id: String) -> SimTower:
 
 	gold -= data.base_cost
 	total_gold_spent += data.base_cost
+	_track_build_phase_cost(tower, data.base_cost)
 	towers.append(tower)
 
 	pathfinding.set_blocked(pos, true)
@@ -176,16 +177,33 @@ func destroy_tower(tower: SimTower) -> void:
 	repath_ground_enemies()
 
 
-func sell_tower(tower: SimTower) -> int:
-	## Sell tower during build phase for configured sell rate. Returns refund or 0.
-	if wave_in_progress or tower == null or tower not in towers:
+func sell(structure: RefCounted) -> int:
+	## Sell a tower or wall during the build phase. Returns refund or 0.
+	if wave_in_progress or structure == null:
+		return 0
+	if structure not in towers and structure not in walls:
 		return 0
 
 	var sell_rate := balance_config.sell_rate_percent if balance_config else Economy.SELL_RATE
-	var refund := Economy.get_sell_value(tower, sell_rate)
+	var refund := Economy.get_sell_value(structure, sell_rate)
 	gold += refund
-	destroy_tower(tower)
+	if structure is SimTower:
+		destroy_tower(structure)
+	else:
+		_destroy_wall(structure)
 	return refund
+
+
+func _destroy_wall(wall: SimWall) -> void:
+	pathfinding.set_blocked(wall.position, false)
+	walls.erase(wall)
+	wall_destroyed.emit(wall)
+	repath_ground_enemies()
+
+
+func _track_build_phase_cost(structure: RefCounted, cost: int) -> void:
+	if not wave_in_progress:
+		structure.build_phase_cost += cost
 
 
 ## Wall placement
@@ -224,6 +242,7 @@ func place_wall(pos: Vector2i) -> SimWall:
 	gold -= wall_cost
 	total_gold_spent += wall_cost
 	wall.total_cost = wall_cost
+	_track_build_phase_cost(wall, wall_cost)
 	walls.append(wall)
 
 	pathfinding.set_blocked(pos, true)
@@ -281,6 +300,7 @@ func upgrade_tower(tower: SimTower, upgrade_id: String) -> bool:
 	gold -= cost
 	total_gold_spent += cost
 	tower.total_cost += cost
+	_track_build_phase_cost(tower, cost)
 	tower.apply_upgrade(upgrade)
 	return true
 
@@ -323,6 +343,7 @@ func upgrade_wall(wall: SimWall, upgrade_id: String) -> bool:
 	gold -= cost
 	total_gold_spent += cost
 	wall.total_cost += cost
+	_track_build_phase_cost(wall, cost)
 	wall.apply_upgrade(upgrade)
 	return true
 
@@ -353,6 +374,10 @@ func start_wave(wave_number: int, seconds_early: float = 0.0) -> bool:
 
 	current_wave = wave_number
 	wave_in_progress = true
+	for tower in towers:
+		tower.build_phase_cost = 0
+	for wall in walls:
+		wall.build_phase_cost = 0
 	spawn_queue.clear()
 	wave_gold_earned = 0
 	wave_shrine_damaged = false
