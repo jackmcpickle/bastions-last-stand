@@ -127,3 +127,16 @@ func _build_reference_defense(state: GameState) -> void:
 		for option in tower.data.upgrades:
 			if state.can_upgrade_tower(tower, option.id):
 				state.upgrade_tower(tower, option.id)
+
+
+func test_cleared_level_draws_its_best_score_as_stars() -> void:
+	ProgressionManager.completed_levels["ch1_lv1"] = {"normal": 2}
+
+	var hub = add_child_autofree(HUB.instantiate())
+
+	var rating: StarRating = (
+		hub.get_node("ch1_lv1").find_children("*", "StarRating", true, false)[0]
+	)
+	assert_eq(rating.filled, 2)
+	for label in hub.get_node("ch1_lv1").find_children("*", "Label", true, false):
+		assert_false(label.text.contains("★"), "Stars are drawn, not typed")

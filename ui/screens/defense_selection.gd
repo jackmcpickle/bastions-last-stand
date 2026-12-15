@@ -23,8 +23,14 @@ static func stats(tower: SimTower) -> String:
 		var structure := target()
 		return "%s  •  Tier %d" % [structure.data.id.capitalize(), structure.tier]
 
-	func sellable_tower(_state: GameState) -> SimTower:
-		return null
+	func can_sell(state: GameState) -> bool:
+		return not state.wave_in_progress
+
+	func sell(state: GameState) -> int:
+		return state.sell(target())
+
+	func sell_value(state: GameState) -> int:
+		return Economy.get_sell_value(target(), state.balance_config.sell_rate_percent)
 
 	func tooltip(option: Resource, _state: GameState) -> String:
 		return option.description
@@ -52,9 +58,6 @@ class Tower:
 
 	func upgrade(state: GameState, id: String) -> bool:
 		return state.upgrade_tower(_tower, id)
-
-	func sellable_tower(state: GameState) -> SimTower:
-		return null if state.wave_in_progress else _tower
 
 	func tooltip(option: Resource, state: GameState) -> String:
 		var preview := SimTower.new()

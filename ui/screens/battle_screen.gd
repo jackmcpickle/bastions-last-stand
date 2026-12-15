@@ -179,10 +179,9 @@ func _action(index: int) -> void:
 	if paused or not selected or ended or leave_dialog.visible:
 		return
 	if index == 2:
-		var tower := selection.sellable_tower(game_state)
-		if not tower:
+		if not selection.can_sell(game_state):
 			return
-		game_state.sell_tower(tower)
+		selection.sell(game_state)
 		selected = null
 	else:
 		var options := _options()
@@ -206,12 +205,8 @@ func _show_actions() -> void:
 		actions[i].tooltip_text = selection.tooltip(option, game_state)
 		actions[i].disabled = cost > game_state.gold
 		actions[i].show()
-	var tower := selection.sellable_tower(game_state)
-	if tower:
-		actions[2].text = (
-			"Sell   +%d g"
-			% Economy.get_sell_value(tower, game_state.balance_config.sell_rate_percent)
-		)
+	if selection.can_sell(game_state):
+		actions[2].text = "Sell   +%d g" % selection.sell_value(game_state)
 		actions[2].show()
 
 
@@ -231,11 +226,14 @@ func _refresh() -> void:
 	if selected:
 		_show_actions()
 	pause_button.visible = not ended
-	launch.text = "▶    Start wave %d     ·     Space" % (game_state.current_wave + 1)
+	launch.text = "Start wave %d     ·     Space" % (game_state.current_wave + 1)
+	launch.icon = UiGlyphs.icon("play")
 	if active:
-		launch.text = "Resume" if paused else "Ⅱ    Pause     ·     Space"
+		launch.text = "Resume" if paused else "Pause     ·     Space"
+		launch.icon = UiGlyphs.icon("play" if paused else "pause")
 	if ended:
 		launch.text = "Next level" if following else "Retry"
+		launch.icon = null
 		pace.visible = following != null
 		pace.text = "Retry"
 	launch.get_theme_stylebox("normal").bg_color = (
@@ -499,7 +497,7 @@ func _draw_status() -> void:
 		_text(984, 529, "Need %d more gold" % (cost - s.gold), 17, GOLD)
 	if ended and level and not s.is_game_over():
 		var stars := ProgressionManager.calculate_stars(s.shrine.hp, s.shrine.max_hp)
-		_text(984, 408, "★".repeat(stars) + "☆".repeat(3 - stars), 26, GOLD)
+		UiGlyphs.draw_stars(self, Vector2(996, 398), stars, 12, GOLD)
 		_text(
 			984,
 			446,
@@ -553,7 +551,7 @@ func _draw_grid() -> void:
 	for gate in s.map_data.spawn_points:
 		var center := _center(gate)
 		draw_rect(Rect2(center - Vector2(28, 28), Vector2(55, 55)), Color("893d54"))
-		_text(int(center.x) - 10, 116, "▼", 23, GOLD)
+		UiGlyphs.draw_down_arrow(self, Vector2(center.x, 108), 16, GOLD)
 		if not s.wave_in_progress:
 			for cell in s.pathfinding.get_path(gate):
 				if cell == gate:
