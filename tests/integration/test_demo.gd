@@ -247,3 +247,35 @@ func test_placement_shortfall_clears_on_kill_without_reselecting() -> void:
 	assert_eq(battle._placement_hint(), "")
 	battle._build(Vector2i(9, 9))
 	assert_eq(state.walls.size(), 1)
+
+
+func test_switching_defenses_updates_previews_and_sale_access() -> void:
+	var battle = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	var tower := state.place_tower(Vector2i(2, 2), "archer")
+	var wall := state.place_wall(Vector2i(3, 2))
+	battle._build(tower.position)
+	assert_string_contains(battle.actions[0].tooltip_text, "Direct DPS")
+	assert_string_contains(battle.actions[0].tooltip_text, "Range  7")
+	assert_eq(battle.selection.title(), "Archer  •  Tier 1")
+	tower.kills += 1
+	assert_string_contains(battle.selection.status(), "Kills 1")
+	assert_eq(tower.tier, 1)
+	assert_true(battle.actions[2].visible)
+
+	battle._build(wall.position)
+	assert_eq(battle.actions[0].tooltip_text, wall.get_available_upgrades()[0].description)
+	assert_false(battle.actions[2].visible)
+	battle._action(2)
+	assert_eq(battle.selected, wall)
+	assert_eq(battle.selection.title(), "Wall  •  Tier 1")
+	wall.hp -= 1
+	assert_eq(battle.selection.status(), "HP   99 / 100")
+	assert_eq(state.walls.size(), 1)
+
+	battle._launch()
+	battle._build(tower.position)
+	assert_false(battle.actions[2].visible)
+	battle._action(2)
+	assert_eq(battle.selected, tower)
+	assert_eq(state.towers.size(), 1)
