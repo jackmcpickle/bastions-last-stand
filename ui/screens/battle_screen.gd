@@ -46,6 +46,7 @@ var menu := preload("res://ui/screens/pause_menu.gd").new()
 var launch: Button
 var pace: Button
 var hint := ""
+var dragging := false
 var hover := Vector2i(-1, -1)
 var inspected: SimEnemy
 
@@ -84,6 +85,7 @@ func _ready() -> void:
 				game_state.get_tower_data(key), Vector2i.ZERO, config.tower_damage_multiplier
 			)
 			b.tooltip_text += DefenseSelection.stats(preview)
+		b.set_drag_forwarding(_drag_defense.bind(key), Callable(), Callable())
 		buttons[key] = b
 		row += 1
 	for i in 3:
@@ -365,16 +367,76 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+# Touch generates mouse events in project.godot, so both inputs share one drag.
+func _get_drag_data(point: Vector2) -> Variant:
+	if choice.is_empty() or repeating or not game_state.map_data.is_in_bounds(_tile_at(point)):
+		return null
+	return _drag_defense(point, choice)
+
+
+func _tile_at(point: Vector2) -> Vector2i:
+	return Vector2i(((point - ORIGIN) / TILE).floor())
+
+
+func _drag_defense(_point: Vector2, key: String) -> Variant:
+	if paused or ended or leave_dialog.visible:
+		return null
+	if choice != key:
+		_choose(key)
+	dragging = true
+	var preview := TextureRect.new()
+	preview.texture = art[key]
+	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview.size = Vector2.ONE * TILE
+	preview.position = Vector2(-TILE / 2.0, -TILE * 1.6)
+	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var holder := Control.new()
+	holder.add_child(preview)
+	set_drag_preview(holder)
+	return key
+
+
+func _can_drop_data(point: Vector2, data: Variant) -> bool:
+	if not dragging or paused or ended or leave_dialog.visible or data != choice:
+		return false
+	hover = _tile_at(point)
+	queue_redraw()
+	return game_state.map_data.is_in_bounds(hover) and _valid_preview()
+
+
+func _valid_preview() -> bool:
+	if choice == "wall":
+		return game_state.can_place_wall(hover)
+	return game_state.can_place_tower(hover, choice)
+
+
+func _drop_data(point: Vector2, data: Variant) -> void:
+	if _can_drop_data(point, data):
+		_build(hover)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END and dragging:
+		dragging = false
+		hover = Vector2i(-1, -1)
+		choice = ""
+		_refresh()
+
+
 func _gui_input(event: InputEvent) -> void:
 	if paused or ended or leave_dialog.visible:
 		return
 	if event is InputEventMouseMotion or event is InputEventMouseButton:
-		hover = Vector2i(((event.position - ORIGIN) / TILE).floor())
+		hover = _tile_at(event.position)
 		queue_redraw()
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_RIGHT:
+	if event is InputEventMouseButton and not event.canceled:
+		if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			_choose("")
 		elif event.button_index == MOUSE_BUTTON_LEFT and game_state.map_data.is_in_bounds(hover):
+			# Let a selected defense slide to a different tile before committing.
+			var on_press: bool = choice.is_empty() or event.shift_pressed
+			if dragging or event.pressed != on_press:
+				return
 			var enemy := _enemy_at(event.position) if choice.is_empty() else null
 			if enemy:
 				selected = null
@@ -554,7 +616,7 @@ func _draw_status() -> void:
 			16
 		)
 	if not ended:
-		var guide := "Choose a tower, then click a tile"
+		var guide := "Drag to build or tap a defense first"
 		if selected:
 			guide = (
 				"Max tier  •  Esc to deselect"
@@ -564,13 +626,13 @@ func _draw_status() -> void:
 		elif inspected:
 			guide = "Esc to stop inspecting"
 		elif not choice.is_empty():
-			guide = "Shift + click to build repeatedly"
+			guide = "Release to build" if dragging else "Tap a tile  •  Shift + click to repeat"
 		elif s.wave_in_progress and not s.enemies.is_empty():
-			guide = "Click an enemy to inspect it"
+			guide = "Tap an enemy to inspect it"
 		elif not s.wave_in_progress and not _preview_breaches().is_empty():
 			guide = "Sealed  •  red marks show the breach"
 		elif not s.towers.is_empty() or not s.walls.is_empty():
-			guide = "Click a tower or wall to upgrade"
+			guide = "Tap a tower or wall to upgrade"
 		_text(604, 50, guide, 16, MINT)
 	_text(984, 684, _placement_hint(), 17, GOLD)
 	_text(360, 52, level.display_name if level else "Quick play", 24)
@@ -647,10 +709,9 @@ func _draw_grid() -> void:
 		for cell in _preview_breaches():
 			_draw_breach(_center(cell))
 	if not choice.is_empty() and not ended and s.map_data.is_in_bounds(hover):
-		var wall := choice == "wall"
-		var valid := s.can_place_wall(hover) if wall else s.can_place_tower(hover, choice)
+		var valid := _valid_preview()
 		var box := Rect2(ORIGIN + Vector2(hover) * TILE, Vector2.ONE * TILE)
-		if valid:
+		if valid and not dragging:
 			draw_texture_rect(art[choice], box.grow(-5), false, Color(1, 1, 1, 0.55))
 		draw_rect(
 			box.intersection(Rect2(ORIGIN, Vector2(560, 560))),

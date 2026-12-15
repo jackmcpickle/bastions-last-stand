@@ -2,7 +2,7 @@
 
 ## Navigation
 
-Launch opens **Choose a level**. Click any unlocked row to build. The first unfinished level is highlighted and focused for Enter. Unlocked rows show the best star rating across difficulties. The main route uses Normal. The older faction, story, account, upgrade and difficulty screens are outside this flow. Sound is available on both screens.
+Launch opens **Choose a level**. Open **Codex** beside **Sound** to browse discoveries. Tap or click any unlocked row to build. The first unfinished level is highlighted and focused for Enter. Unlocked rows show the best star rating across difficulties. The main route uses Normal. The older faction, story, account, upgrade and difficulty screens are outside this flow. Sound is available on both screens.
 
 After a win, choose **Next level** or **Retry**. A defeat offers Retry. **Levels** returns to the selector. Escape cancels an active selection first. Otherwise it opens or closes the pause menu during play. Leaving an attempt after building or starting a wave requires confirmation and freezes the battle while the dialog is open. Only completed levels persist.
 
@@ -24,6 +24,7 @@ After a win, choose **Next level** or **Retry**. A defeat offers Retry. **Levels
 ## Playthrough
 
 - On Mac use **Play Demo.command**. It finds the local engine in `.tools`, then Applications or PATH. The engine is excluded from version control.
+- Drag a tower or wall from the left panel onto the board. You can also tap a defense first, then slide your finger across the board to aim. Lift on a green outline to build. A red outline or a drop outside the board costs nothing.
 - Build before or during waves. Each tower or wall takes one tile. Click an empty tile to buy once or hold Shift while clicking to place several. Release Shift to clear the tool. Ground enemies block their current tile. An invalid one lets you try again. Right-click, press Esc or click the same tool to cancel. Gold dots show the current routes. If your defenses seal every route, ground enemies break through the cheapest wall or tower: they walk up to it and attack it in melee. Red crosses show where. Sell towers and walls between waves; anything bought since the last wave started refunds in full.
 - Click **Start wave** below the board or press Space to start. During a wave, the same button and Space pause or resume play. **Pause & settings** also works between waves. Adjust volume, mute sound effects, hide enemy health bars or reduce combat motion without changing the simulation. Preferences persist between sessions. Choose 1×, 2×, 3× or 4× in settings or cycle with Speed. The saved speed applies on resume. Click a tower or wall to choose an upgrade branch, including during combat. Upgrade buttons unlock when you earn enough gold. Tower sales are available between waves. Retry resets the session.
 - A tested Quick play opening uses archers at column 3, row 3 and column 7, row 3, counting from one. Take the first affordable upgrade on each in order. Add a cannon at column 5, row 2 when 120 gold remains. Continue upgrading in placement order.
