@@ -344,6 +344,10 @@ func _tick() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# Buttons intercept GUI motion when a drag leaves the board.
+	if dragging and event is InputEventMouseMotion:
+		hover = _tile_at(make_input_local(event).position)
+		queue_redraw()
 	if not event is InputEventKey or event.echo:
 		return
 	if repeating and event.keycode == KEY_SHIFT and not event.pressed:
