@@ -13,7 +13,7 @@ After a win, choose **Next level** or **Retry**. A defeat offers Retry. **Levels
 ## Campaign tuning to review
 
 - All ten levels use the same 10×10 board and seed 12345. Each now has ten rounds. Quick play keeps its original ten waves with 200 starting gold and 100 shrine HP.
-- Start campaign levels with 200 gold plus 255 for each preceding level. Each stage starts on an empty board. Stage-specific tower damage and shrine health live in [campaign_balance.gd](../game/campaign_balance.gd).
+- Start campaign levels with 200 gold plus 255 for each preceding level. Each stage starts on an empty board. Stage-specific tower damage and shrine health live in [campaign_balance.gd](../simulation/core/campaign_balance.gd).
 - Each level specifies its opening and final spawn intervals, enemy counts and HP multipliers. Interpolate across ten rounds and round counts down to introduce specialists gradually. A boss with a count from zero to one appears only in round ten. Spawned reinforcements use the current round’s health multiplier.
 - Damage ranges from 1× to 4×. The longer campaign gives defenders seven additional opportunities to earn gold and upgrade. The finale uses 4× instead of 6× so the boss remains a threat. Siege ramps up to two siege golems and a 390 ms interval. Three golems and a shorter interval overwhelmed the reference defense.
 - The engine regression suite tests all 100 rounds using seeds 12345, 17, 42, 1009 and 98765. The reference build cleared all 50 level runs and the empty board lost all 50. This preserves the previous automated pass criteria. Human difficulty still needs playtesting.

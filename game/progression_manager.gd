@@ -6,7 +6,7 @@ signal level_unlocked(level_id: String)
 signal level_completed(level_id: String, stars: int, difficulty: String)
 signal chapter_unlocked(chapter_id: String)
 
-const CAMPAIGN := preload("res://game/campaign_balance.gd")
+const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
 const SAVE_PATH = "user://progression.save"
 
 # Progression state

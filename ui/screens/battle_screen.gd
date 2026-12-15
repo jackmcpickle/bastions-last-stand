@@ -1,6 +1,6 @@
 extends Control
 
-const CAMPAIGN := preload("res://game/campaign_balance.gd")
+const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
 const ORIGIN := Vector2(360, 80)
 const TILE := 56
 const GOLD := Color("ffd585")
