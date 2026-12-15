@@ -1,0 +1,85 @@
+class_name DefenseSelection
+extends RefCounted
+
+
+static func create(target: RefCounted) -> PanelData:
+	if target is SimTower:
+		return Tower.new(target)
+	if target is SimWall:
+		return Wall.new(target)
+	return null
+
+
+static func stats(tower: SimTower) -> String:
+	if tower.damage == 0:
+		return "\nAura range  %d" % tower.range_tiles
+	return "\nDirect DPS  %.1f     Range  %d" % [tower.get_dps(), tower.range_tiles]
+
+
+@abstract class PanelData:
+	@abstract func target() -> RefCounted
+
+	func title() -> String:
+		var structure := target()
+		return "%s  •  Tier %d" % [structure.data.id.capitalize(), structure.tier]
+
+	func sellable_tower(_state: GameState) -> SimTower:
+		return null
+
+	func tooltip(option: Resource, _state: GameState) -> String:
+		return option.description
+
+	@abstract func status() -> String
+
+	@abstract func upgrade(state: GameState, id: String) -> bool
+
+
+class Tower:
+	extends PanelData
+	var _tower: SimTower
+
+	func _init(value: SimTower) -> void:
+		_tower = value
+
+	func target() -> RefCounted:
+		return _tower
+
+	func status() -> String:
+		return (
+			"Range %d    Kills %d    DPS %.1f"
+			% [_tower.range_tiles, _tower.kills, _tower.get_dps()]
+		)
+
+	func upgrade(state: GameState, id: String) -> bool:
+		return state.upgrade_tower(_tower, id)
+
+	func sellable_tower(state: GameState) -> SimTower:
+		return null if state.wave_in_progress else _tower
+
+	func tooltip(option: Resource, state: GameState) -> String:
+		var preview := SimTower.new()
+		preview.initialize(
+			_tower.data, _tower.position, state.balance_config.tower_damage_multiplier
+		)
+		preview.damage = _tower.damage
+		preview.range_tiles = _tower.range_tiles
+		preview.attack_speed_ms = _tower.attack_speed_ms
+		preview.apply_upgrade(option)
+		return option.description + DefenseSelection.stats(preview)
+
+
+class Wall:
+	extends PanelData
+	var _wall: SimWall
+
+	func _init(value: SimWall) -> void:
+		_wall = value
+
+	func target() -> RefCounted:
+		return _wall
+
+	func status() -> String:
+		return "HP   %d / %d" % [_wall.hp, _wall.max_hp]
+
+	func upgrade(state: GameState, id: String) -> bool:
+		return state.upgrade_wall(_wall, id)

@@ -24,7 +24,12 @@ var leave_dialog: ConfirmationDialog
 var processor: TickProcessor
 var audio := AudioStreamPlayer.new()
 var choice := ""
-var selected: RefCounted
+var selection: DefenseSelection.PanelData
+var selected: RefCounted:
+	get:
+		return selection.target() if selection else null
+	set(value):
+		selection = DefenseSelection.create(value)
 var repeating := false
 var ended := false
 var paused := false
@@ -75,7 +80,7 @@ func _ready() -> void:
 			preview.initialize(
 				game_state.get_tower_data(key), Vector2i.ZERO, config.tower_damage_multiplier
 			)
-			b.tooltip_text += _stats(preview)
+			b.tooltip_text += DefenseSelection.stats(preview)
 		buttons[key] = b
 		row += 1
 	for i in 3:
@@ -98,12 +103,6 @@ func _ready() -> void:
 	_set_speed(SceneManager.game_speed)
 	add_child(leave_dialog)
 	_choose(choice)
-
-
-func _stats(tower: SimTower) -> String:
-	if tower.damage == 0:
-		return "\nAura range  %d" % tower.range_tiles
-	return "\nDirect DPS  %.1f     Range  %d" % [tower.get_dps(), tower.range_tiles]
 
 
 func _button(pos: Vector2, width: int, caption: String, callback: Callable) -> Button:
@@ -183,21 +182,17 @@ func _action(index: int) -> void:
 	if paused or not selected or ended or leave_dialog.visible:
 		return
 	if index == 2:
-		if not selected is SimTower or game_state.wave_in_progress:
+		var tower := selection.sellable_tower(game_state)
+		if not tower:
 			return
-		game_state.sell_tower(selected)
+		game_state.sell_tower(tower)
 		selected = null
 	else:
 		var options := _options()
 		if index >= options.size():
 			return
 		var id: String = options[index].id
-		var bought := (
-			game_state.upgrade_wall(selected, id)
-			if selected is SimWall
-			else game_state.upgrade_tower(selected, id)
-		)
-		if not bought:
+		if not selection.upgrade(game_state, id):
 			return
 	_cue("build")
 	_refresh()
@@ -211,23 +206,14 @@ func _show_actions() -> void:
 			selected.data.upgrade_cost_t2 if option.tier == 2 else selected.data.upgrade_cost_t3
 		)
 		actions[i].text = "%s   %d g" % [option.display_name, cost]
-		actions[i].tooltip_text = option.description
-		if selected is SimTower:
-			var base := SimTower.new()
-			base.initialize(
-				selected.data, selected.position, game_state.balance_config.tower_damage_multiplier
-			)
-			base.damage = selected.damage
-			base.range_tiles = selected.range_tiles
-			base.attack_speed_ms = selected.attack_speed_ms
-			base.apply_upgrade(option)
-			actions[i].tooltip_text += _stats(base)
+		actions[i].tooltip_text = selection.tooltip(option, game_state)
 		actions[i].disabled = cost > game_state.gold
 		actions[i].show()
-	if selected is SimTower and not game_state.wave_in_progress:
+	var tower := selection.sellable_tower(game_state)
+	if tower:
 		actions[2].text = (
 			"Sell   +%d g"
-			% Economy.get_sell_value(selected, game_state.balance_config.sell_rate_percent)
+			% Economy.get_sell_value(tower, game_state.balance_config.sell_rate_percent)
 		)
 		actions[2].show()
 
@@ -485,21 +471,9 @@ func _draw_status() -> void:
 	draw_rect(Rect2(984, 212, 244, 7), Color("433451"))
 	draw_rect(Rect2(984, 212, 244.0 * maxi(0, s.shrine.hp) / s.shrine.max_hp, 7), MINT)
 	_text(984, 256, "%d gold" % s.gold, 22, GOLD)
-	if selected is SimWall:
-		_text(984, 294, "Wall  •  Tier %d" % selected.tier, 19)
-		_text(984, 319, "HP   %d / %d" % [selected.hp, selected.max_hp], 16, MINT)
-	elif selected is SimTower:
-		_text(984, 294, "%s  •  Tier %d" % [selected.data.id.capitalize(), selected.tier], 19)
-		_text(
-			984,
-			319,
-			(
-				"Range %d    Kills %d    DPS %.1f"
-				% [selected.range_tiles, selected.kills, selected.get_dps()]
-			),
-			16,
-			MINT
-		)
+	if selection:
+		_text(984, 294, selection.title(), 19)
+		_text(984, 319, selection.status(), 16, MINT)
 	else:
 		_text(984, 297, "%d kills     %d leaks" % [s.enemies_killed, s.enemies_leaked])
 		if not ended:
