@@ -83,6 +83,19 @@ func run_single(
 	wall_upgrades: Array = []
 ) -> TickProcessor.GameResult:
 	## Run a single simulation with placements and optional upgrade schedules
+	var game := create_game(seed, tower_placements, wall_placements, tower_upgrades, wall_upgrades)
+	var processor := TickProcessor.new(game)
+	return processor.run_all_waves()
+
+
+func create_game(
+	seed: int,
+	tower_placements: Array[Dictionary],
+	wall_placements: Array[Vector2i] = [],
+	tower_upgrades: Array = [],
+	wall_upgrades: Array = []
+) -> GameState:
+	## Build the game a run would play, before its first wave
 	## tower_placements: [{pos: Vector2i, id: String}, ...]
 	## wall_placements: [Vector2i, ...]
 	## tower_upgrades: [{pos: Vector2i, upgrade_id: String}, ...] applied in order
@@ -115,10 +128,7 @@ func run_single(
 
 	# Apply scheduled upgrades (grant gold so schedules are deterministic)
 	_apply_scheduled_upgrades(game, tower_upgrades, wall_upgrades)
-
-	# Run simulation
-	var processor := TickProcessor.new(game)
-	return processor.run_all_waves()
+	return game
 
 
 func _apply_scheduled_upgrades(
