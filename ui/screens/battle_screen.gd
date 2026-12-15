@@ -389,6 +389,7 @@ func _drag_defense(_point: Vector2, key: String) -> Variant:
 		_choose(key)
 	dragging = true
 	hover = Vector2i(-1, -1)
+	queue_redraw()
 	var preview := TextureRect.new()
 	preview.texture = art[key]
 	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
