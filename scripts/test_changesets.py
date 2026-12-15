@@ -1,5 +1,6 @@
 """Exercise release planning in an isolated Git history."""
 
+import os
 import subprocess
 import sys
 import tempfile
@@ -7,6 +8,12 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().with_name("changesets.py")
+# Ignore the developer's Git config (such as commit signing that needs a prompt)
+# and the GIT_* variables Git sets while running hooks for the real repository.
+GIT_ENV = {
+    key: value for key, value in os.environ.items() if not key.startswith("GIT_")
+}
+GIT_ENV |= {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
 
 
 class ReleaseTest(unittest.TestCase):
@@ -15,7 +22,7 @@ class ReleaseTest(unittest.TestCase):
             root = Path(directory)
 
             def git(*args: str) -> None:
-                subprocess.run(["git", *args], cwd=root, check=True)
+                subprocess.run(["git", *args], cwd=root, check=True, env=GIT_ENV)
 
             def plan(*args: str, valid: bool = True) -> str:
                 result = subprocess.run(
@@ -24,6 +31,7 @@ class ReleaseTest(unittest.TestCase):
                     capture_output=True,
                     text=True,
                     check=False,
+                    env=GIT_ENV,
                 )
                 self.assertEqual(result.returncode, 0 if valid else 1, result.stderr)
                 return result.stdout.strip()
