@@ -285,6 +285,16 @@ static func create_basic_wall_data() -> WallData:
 	return data
 
 
+static func seal_column(state: GameState, x: int, skip: Array = []) -> Array[SimWall]:
+	## Wall across a full column of the 20x20 basic map, except rows in skip
+	state.gold = 100000
+	var walls: Array[SimWall] = []
+	for y in state.map_data.height:
+		if y not in skip:
+			walls.append(state.place_wall(Vector2i(x, y)))
+	return walls
+
+
 static func create_test_game_state() -> GameState:
 	var map := create_basic_map_data()
 	var waves := create_basic_wave_data()

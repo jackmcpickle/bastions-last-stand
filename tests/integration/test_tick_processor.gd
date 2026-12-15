@@ -76,11 +76,7 @@ func test_process_tick_towers_attack() -> void:
 
 
 func _seal_column(x: int) -> Array[SimWall]:
-	_game_state.gold = 100000
-	var walls: Array[SimWall] = []
-	for y in 20:
-		walls.append(_game_state.place_wall(Vector2i(x, y)))
-	return walls
+	return TestHelpers.seal_column(_game_state, x)
 
 
 func test_process_tick_sealed_enemy_walks_to_the_wall_before_attacking() -> void:

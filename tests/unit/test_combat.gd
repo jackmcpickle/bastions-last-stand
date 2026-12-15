@@ -429,12 +429,7 @@ func _create_tower_with_special(special: Dictionary) -> SimTower:
 
 
 func _seal_column(x: int) -> Array[SimWall]:
-	## A wall across the whole 20-tile map between the spawn and the shrine
-	_game_state.gold = 100000
-	var walls: Array[SimWall] = []
-	for y in 20:
-		walls.append(_game_state.place_wall(Vector2i(x, y)))
-	return walls
+	return TestHelpers.seal_column(_game_state, x)
 
 
 func _halted_enemy(pos: Vector2, id := "grunt") -> SimEnemy:
