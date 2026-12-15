@@ -477,19 +477,18 @@ static func process_enemy_leaks(game_state: GameState) -> void:
 			to_remove.append(enemy)
 
 	for enemy in to_remove:
-		# Damage shrine based on config
-		var base_damage := 1
-		if game_state.balance_config:
-			base_damage = game_state.balance_config.enemy_shrine_damage
-
-		# Scale damage for stronger enemies
-		var damage := base_damage
-		if enemy.max_hp > 100:
-			damage = base_damage + enemy.max_hp / 50
-
+		var damage := shrine_damage(enemy, game_state.balance_config)
 		game_state.damage_shrine(damage)
 		game_state.enemy_reached_shrine.emit(enemy, damage)
 		game_state.remove_enemy(enemy, false)
+
+
+static func shrine_damage(enemy: SimEnemy, config: BalanceConfig) -> int:
+	## Damage an enemy deals to the shrine on reaching it; stronger enemies hit harder
+	var damage := config.enemy_shrine_damage if config else 1
+	if enemy.max_hp > 100:
+		damage += enemy.max_hp / 50
+	return damage
 
 
 static func process_status_effects(game_state: GameState, delta_ms: int) -> void:
