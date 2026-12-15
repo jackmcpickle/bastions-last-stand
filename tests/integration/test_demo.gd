@@ -1,6 +1,7 @@
 extends GutTest
 
 const SCREEN = preload("res://ui/screens/battle_screen.tscn")
+var _drag_view: SubViewport
 
 
 func _run_wave(battle) -> void:
@@ -457,3 +458,98 @@ func test_sealed_wave_is_broken_open_by_the_horde() -> void:
 
 	assert_false(wall in state.walls, "The marked wall fell")
 	assert_false(state.pathfinding.is_blocked(breach))
+
+
+func _pointer(point: Vector2, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.position = point
+	event.global_position = point
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = down
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	_drag_view.push_input(event, true)
+
+
+func _move_pointer(start: Vector2, point: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	motion.global_position = point
+	motion.relative = point - start
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	_drag_view.push_input(motion, true)
+
+
+func test_drag_from_build_menu_previews_then_places_once_on_release() -> void:
+	var battle = _drag_battle()
+	var state: GameState = battle.game_state
+	var start: Vector2 = battle.buttons.archer.get_global_rect().get_center()
+	var first: Vector2 = battle._center(Vector2(2, 2))
+	var last: Vector2 = battle._center(Vector2(3, 2))
+	var gold := state.gold
+	_pointer(first, true)
+	_pointer(first, false)
+	var over_menu := start + Vector2(32, 0)
+	_pointer(start, true)
+	_move_pointer(start, over_menu)
+	assert_true(battle.dragging)
+	assert_false(state.map_data.is_in_bounds(battle.hover))
+	_move_pointer(over_menu, first)
+	_move_pointer(first, over_menu)
+	assert_false(state.map_data.is_in_bounds(battle.hover))
+	_move_pointer(over_menu, first)
+	_move_pointer(first, last)
+	assert_eq(battle.hover, Vector2i(3, 2))
+	assert_eq(state.gold, gold)
+	assert_true(state.towers.is_empty())
+	_pointer(last, false)
+	assert_eq(state.towers.size(), 1)
+	assert_not_null(state.structure_at(Vector2i(3, 2)))
+	assert_eq(state.gold, gold - state.get_tower_data("archer").base_cost)
+	assert_eq(battle.choice, "")
+
+
+func test_drag_to_occupied_tile_or_off_board_cancels_without_spending() -> void:
+	var battle = _drag_battle()
+	var state: GameState = battle.game_state
+	battle._choose("archer")
+	battle._build(Vector2i(2, 2))
+	var gold := state.gold
+	var start: Vector2 = battle.buttons.wall.get_global_rect().get_center()
+	for point in [battle._center(Vector2(2, 2)), Vector2(320, 200)]:
+		_pointer(start, true)
+		_move_pointer(start, point)
+		_pointer(point, false)
+		assert_eq(battle.choice, "")
+		assert_null(battle.selected)
+		assert_eq(state.gold, gold)
+		assert_true(state.walls.is_empty())
+
+
+func _drag_battle():
+	_drag_view = add_child_autofree(SubViewport.new())
+	_drag_view.size = Vector2i(1280, 720)
+	var battle = SCREEN.instantiate()
+	_drag_view.add_child(battle)
+	return battle
+
+
+func test_drag_after_tap_uses_final_tile_and_tap_alone_still_builds() -> void:
+	var battle = _drag_battle()
+	var state: GameState = battle.game_state
+	var start: Vector2 = battle.buttons.wall.get_global_rect().get_center()
+	var first: Vector2 = battle._center(Vector2(2, 2))
+	var last: Vector2 = battle._center(Vector2(3, 2))
+	_pointer(start, true)
+	_pointer(start, false)
+	assert_eq(battle.choice, "wall")
+	_pointer(first, true)
+	_move_pointer(first, last)
+	assert_true(state.walls.is_empty())
+	_pointer(last, false)
+	assert_not_null(state.structure_at(Vector2i(3, 2)))
+	assert_null(state.structure_at(Vector2i(2, 2)))
+	_pointer(start, true)
+	_pointer(start, false)
+	_pointer(first, true)
+	_pointer(first, false)
+	assert_eq(state.walls.size(), 2)
