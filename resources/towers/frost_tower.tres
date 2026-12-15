@@ -97,6 +97,7 @@ description = "Kills shatter into AOE damage"
 script = ExtResource("1")
 id = "frost"
 display_name = "Frost Tower"
+description = "A crystal spire that bleeds cold into the air. Whatever it strikes moves as if wading through snow."
 base_cost = 100
 hp = 100
 damage = 8000

@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "battering_ram"
 display_name = "Battering Ram"
+description = "A ram on iron wheels, driven at the gates by hands no one has seen."
 hp = 300
 speed = 600
 armor = 200

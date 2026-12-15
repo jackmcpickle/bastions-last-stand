@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "swarm"
 display_name = "Swarm"
+description = "Tiny, quick and numberless. Best met with fire and shot."
 hp = 15
 speed = 1300
 armor = 0

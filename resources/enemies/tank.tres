@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "tank"
 display_name = "Tank"
+description = "Clad in heavy plate that turns aside a good part of every blow."
 hp = 300
 speed = 600
 armor = 300

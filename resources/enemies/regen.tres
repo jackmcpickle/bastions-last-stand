@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "regen"
 display_name = "Regenerator"
+description = "Its flesh closes as fast as you can cut it."
 hp = 120
 speed = 700
 armor = 0

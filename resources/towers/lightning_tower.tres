@@ -97,6 +97,7 @@ description = "Slow charge, massive AOE burst"
 script = ExtResource("1")
 id = "lightning"
 display_name = "Lightning Tower"
+description = "Calls down a bolt that leaps from one foe to the next."
 base_cost = 140
 hp = 100
 damage = 12000

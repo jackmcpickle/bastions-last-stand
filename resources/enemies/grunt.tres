@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "grunt"
 display_name = "Grunt"
+description = "The common soldier of the horde. Alone it is little threat. It is never alone."
 hp = 60
 speed = 1000
 armor = 0

@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "splitter"
 display_name = "Splitter"
+description = "When it falls, it breaks apart into three smaller foes."
 hp = 80
 speed = 800
 armor = 0

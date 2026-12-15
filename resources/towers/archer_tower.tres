@@ -97,6 +97,7 @@ description = "Arrows pierce through 3 enemies"
 script = ExtResource("1")
 id = "archer"
 display_name = "Archer Tower"
+description = "Steady bowmen who loose arrows at the first foe on the road. Cheap to raise and never out of place."
 base_cost = 80
 hp = 100
 damage = 15000

@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "mini"
 display_name = "Mini"
+description = "Fragments of a splitter. Quick, frail and spiteful."
 hp = 25
 speed = 1200
 armor = 0

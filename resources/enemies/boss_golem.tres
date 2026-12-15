@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "boss_golem"
 display_name = "Stone Golem"
+description = "An ancient guardian of living rock that heals as it walks."
 hp = 1500
 speed = 400
 armor = 400

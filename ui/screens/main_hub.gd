@@ -35,6 +35,7 @@ func _ready() -> void:
 	var demo := _button("Quick play    •    10 waves", Vector2(64, 618), 368, _play.bind(null))
 	demo.name = "QuickPlay"
 	sound = _button("", Vector2(1040, 42), 176, _toggle_sound)
+	_button("Codex", Vector2(848, 42), 176, _open_codex).name = "Codex"
 	_sound_label()
 	if recommended:
 		recommended.grab_focus()
@@ -66,6 +67,10 @@ func _toggle_sound() -> void:
 
 func _sound_label() -> void:
 	sound.text = "Sound off" if SceneManager.sfx_muted else "Sound on"
+
+
+func _open_codex() -> void:
+	get_tree().change_scene_to_file("res://ui/screens/codex.tscn")
 
 
 func _play(level: LevelData) -> void:

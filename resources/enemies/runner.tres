@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "runner"
 display_name = "Runner"
+description = "Light-footed scouts that sprint past slow towers. Strike them early."
 hp = 40
 speed = 2000
 armor = 0
