@@ -9,8 +9,8 @@ display_name = "Speed Threat"
 chapter_id = "chapter_1"
 level_in_chapter = 1
 map_id = "test_map"
-wave_start = 6
-wave_end = 10
+wave_start = 11
+wave_end = 20
 difficulty_modifiers = {
 "easy": {
 "dmg_mult": 0.75,

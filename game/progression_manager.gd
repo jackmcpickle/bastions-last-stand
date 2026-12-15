@@ -6,6 +6,7 @@ signal level_unlocked(level_id: String)
 signal level_completed(level_id: String, stars: int, difficulty: String)
 signal chapter_unlocked(chapter_id: String)
 
+const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
 const SAVE_PATH = "user://progression.save"
 
 # Progression state
@@ -162,8 +163,8 @@ func _load_chapter_data() -> void:
 	var start := 1
 	for level in campaign_levels():
 		level.wave_start = start
-		level.wave_end = start + 2
-		start += 3
+		level.wave_end = start + CAMPAIGN.ROUNDS - 1
+		start += CAMPAIGN.ROUNDS
 
 
 func campaign_levels() -> Array[LevelData]:

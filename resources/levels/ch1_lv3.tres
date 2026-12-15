@@ -9,8 +9,8 @@ display_name = "Rush Defense"
 chapter_id = "chapter_1"
 level_in_chapter = 2
 map_id = "test_map"
-wave_start = 8
-wave_end = 10
+wave_start = 21
+wave_end = 30
 difficulty_modifiers = {
 "easy": {
 "dmg_mult": 0.75,

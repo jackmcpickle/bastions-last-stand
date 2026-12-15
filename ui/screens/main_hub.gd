@@ -91,7 +91,7 @@ func _draw() -> void:
 	_text(171, 88, "Bastion’s Last Stand", 46)
 	draw_rect(Rect2(64, 152, 1152, 58), Color("15182ff5"))
 	_text(84, 189, "Choose a level", 23, GOLD)
-	_text(301, 188, "Survive three waves to unlock the next level.", 18)
+	_text(301, 188, "Survive ten waves to unlock the next level.", 18)
 	_text(1036, 188, "%d / 10 cleared" % cleared, 18, GOLD)
 	for i in ProgressionManager.all_chapters.size():
 		var chapter: ChapterData = ProgressionManager.all_chapters[i]

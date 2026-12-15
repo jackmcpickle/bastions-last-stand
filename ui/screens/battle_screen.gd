@@ -1,6 +1,6 @@
 extends Control
 
-const CAMPAIGN := preload("res://game/campaign_balance.gd")
+const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
 const ORIGIN := Vector2(360, 80)
 const TILE := 56
 const GOLD := Color("ffd585")
@@ -53,10 +53,7 @@ func _ready() -> void:
 	level = ProgressionManager.current_level
 	var config := CAMPAIGN.for_level(level)
 	_register_data_to_state(game_state)
-	var waves := Waves1To10.create()
-	if level:
-		waves = Waves1To10.create_full()
-		waves.waves = waves.waves.slice(level.wave_start - 1, level.wave_end)
+	var waves := CAMPAIGN.waves_for_level(level)
 	game_state.initialize_with_config(TestMap.create(), waves, config, 12345)
 	processor = TickProcessor.new(game_state)
 	effects.bind(game_state, ORIGIN)
@@ -488,7 +485,7 @@ func _draw_status() -> void:
 					1020, 373 + i * step, "%d  %s" % [spawn.count, spawn.enemy_id.capitalize()], 14
 				)
 				var hp := s.balance_config.scaled_enemy_hp(
-					s.get_enemy_data(spawn.enemy_id), data.wave_number
+					s.get_enemy_data(spawn.enemy_id), data.wave_number, data.hp_multiplier
 				)
 				_text(1188, 373 + i * step, str(hp), 14, MINT)
 		else:

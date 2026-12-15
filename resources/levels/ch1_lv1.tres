@@ -10,7 +10,7 @@ chapter_id = "chapter_1"
 level_in_chapter = 0
 map_id = "test_map"
 wave_start = 1
-wave_end = 5
+wave_end = 10
 difficulty_modifiers = {
 "easy": {
 "dmg_mult": 0.75,
