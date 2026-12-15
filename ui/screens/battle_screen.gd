@@ -567,6 +567,8 @@ func _draw_status() -> void:
 			guide = "Shift + click to build repeatedly"
 		elif s.wave_in_progress and not s.enemies.is_empty():
 			guide = "Click an enemy to inspect it"
+		elif not s.wave_in_progress and not _preview_breaches().is_empty():
+			guide = "Sealed  •  red marks show the breach"
 		elif not s.towers.is_empty() or not s.walls.is_empty():
 			guide = "Click a tower or wall to upgrade"
 		_text(604, 50, guide, 16, MINT)
@@ -574,7 +576,27 @@ func _draw_status() -> void:
 	_text(360, 52, level.display_name if level else "Quick play", 24)
 
 
+func _preview_breaches() -> Array[Vector2i]:
+	## Structures the next wave will break through, from each spawn's route
+	var breaches: Array[Vector2i] = []
+	for gate in game_state.map_data.spawn_points:
+		for cell in Siege.route(game_state, gate):
+			if game_state.structure_at(cell) and cell not in breaches:
+				breaches.append(cell)
+	return breaches
+
+
+func _draw_breach(center: Vector2) -> void:
+	var red := Color("ff806c")
+	draw_line(center - Vector2(12, 12), center + Vector2(12, 12), red, 4)
+	draw_line(center + Vector2(-12, 12), center + Vector2(12, -12), red, 4)
+
+
 func _draw_tier(structure: RefCounted, center: Vector2) -> void:
+	if structure.hp < structure.max_hp:
+		var share := clampf(float(structure.hp) / structure.max_hp, 0, 1)
+		draw_rect(Rect2(center + Vector2(-22, 20), Vector2(44, 5)), INK)
+		draw_rect(Rect2(center + Vector2(-22, 20), Vector2(44 * share, 5)), Color("ff806c"))
 	if structure.tier > 1:
 		draw_rect(Rect2(center - Vector2(26, 26), Vector2(16, 18)), INK)
 		_text(int(center.x) - 22, int(center.y) - 12, str(structure.tier), 14, GOLD)
@@ -603,10 +625,9 @@ func _draw_grid() -> void:
 		draw_rect(Rect2(center - Vector2(28, 28), Vector2(55, 55)), Color("893d54"))
 		UiGlyphs.draw_down_arrow(self, Vector2(center.x, 108), 16, GOLD)
 		if not s.wave_in_progress:
-			for cell in s.pathfinding.get_path(gate):
-				if cell == gate:
-					continue
-				draw_rect(Rect2(_center(cell) - Vector2(4, 4), Vector2(8, 8)), GOLD)
+			for cell in Siege.route(s, gate):
+				if cell != gate and not s.structure_at(cell):
+					draw_rect(Rect2(_center(cell) - Vector2(4, 4), Vector2(8, 8)), GOLD)
 	_sprite("keep", _center(s.shrine.position), 64)
 	for wall in s.walls:
 		var point := _center(wall.position)
@@ -622,6 +643,9 @@ func _draw_grid() -> void:
 		_draw_tier(tower, center)
 		if tower == selected:
 			draw_circle(center, tower.range_tiles * TILE, Color("86ffe326"))
+	if not s.wave_in_progress and not ended:
+		for cell in _preview_breaches():
+			_draw_breach(_center(cell))
 	if not choice.is_empty() and not ended and s.map_data.is_in_bounds(hover):
 		var wall := choice == "wall"
 		var valid := s.can_place_wall(hover) if wall else s.can_place_tower(hover, choice)

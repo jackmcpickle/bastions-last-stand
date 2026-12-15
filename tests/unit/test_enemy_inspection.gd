@@ -67,3 +67,10 @@ func test_shrine_damage_scales_with_enemy_health() -> void:
 
 	assert_eq(Combat.shrine_damage(small, _config), 1)
 	assert_eq(Combat.shrine_damage(big, _config), 11)
+
+
+func test_describe_shows_when_the_enemy_is_breaking_through() -> void:
+	var enemy := _enemy(TestHelpers.create_basic_enemy_data())
+	enemy.is_breaching = true
+
+	assert_has(EnemyInspection.describe(enemy, _config), "Breaking through")

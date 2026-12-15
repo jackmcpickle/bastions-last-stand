@@ -55,4 +55,6 @@ static func _effects(enemy: SimEnemy) -> PackedStringArray:
 		effects.append("Marked")
 	if enemy.is_disabled:
 		effects.append("Disabled")
+	if enemy.is_breaching:
+		effects.append("Breaking through")
 	return effects
