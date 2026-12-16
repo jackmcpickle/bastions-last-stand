@@ -24,6 +24,13 @@ static func create_armored_enemy_data(armor: int = 300) -> EnemyData:
 	return data
 
 
+static func create_affinity_enemy_data(light_taken: int, dark_taken: int) -> EnemyData:
+	var data := create_basic_enemy_data("affinity")
+	data.light_taken = light_taken
+	data.dark_taken = dark_taken
+	return data
+
+
 static func create_fast_enemy_data() -> EnemyData:
 	var data := create_basic_enemy_data("runner")
 	data.hp = 40

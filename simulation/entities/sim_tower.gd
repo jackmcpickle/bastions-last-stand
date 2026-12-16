@@ -16,6 +16,10 @@ var aoe_radius: int  # x1000, 0 = single target
 ## Special abilities
 var special: Dictionary = {}
 
+## Affinity: share of each direct hit dealt again as Light or Dark damage
+var affinity_pct: int = 0  # x1000: 100 = +10% of the hit, ignores armor
+var affinity_kind: String = ""  # "light" or "dark"; empty deals none
+
 ## Upgrade state
 var tier: int = 1
 var branch: String = ""  # "A", "B", "A1", etc.

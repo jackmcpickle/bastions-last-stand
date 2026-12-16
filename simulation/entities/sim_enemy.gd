@@ -16,6 +16,8 @@ var max_hp: int
 var speed: int  # x1000: tiles per second
 var armor: int  # x1000: damage reduction
 var gold_value: int
+var light_taken: int = 1000  # x1000: Light affinity damage taken
+var dark_taken: int = 1000  # x1000: Dark affinity damage taken
 
 ## Movement
 var path: Array[Vector2i] = []
@@ -111,6 +113,8 @@ func initialize(p_data: EnemyData, p_spawn_point: Vector2i, pathfinding: SimPath
 	speed = data.speed
 	armor = data.armor
 	gold_value = data.gold_value
+	light_taken = data.light_taken
+	dark_taken = data.dark_taken
 
 	# Parse special flags
 	is_flying = data.special.get("flying", false)
@@ -272,10 +276,10 @@ func process_status_effects(delta_ms: int) -> int:
 	return damage_taken
 
 
-func take_damage(amount: int) -> void:
-	## amount is x1000 fixed-point
-	# Apply armor
-	var effective_damage := amount * (1000 - armor) / 1000
+func take_damage(amount: int, unmitigated: int = 0) -> void:
+	## amount and unmitigated are x1000 fixed-point
+	# Apply armor to amount only; unmitigated (affinity) damage ignores it
+	var effective_damage := amount * (1000 - armor) / 1000 + unmitigated
 	total_damage_taken += effective_damage
 
 	# Convert to actual HP (HP is not fixed-point)
@@ -295,6 +299,16 @@ func take_damage(amount: int) -> void:
 	# Reveal stealth on damage
 	if is_stealth and not is_revealed:
 		is_revealed = true
+
+
+func affinity_taken(kind: String) -> int:
+	## x1000 multiplier for a tower's affinity kind; 0 for no or unknown kind
+	match kind:
+		Affinity.LIGHT:
+			return light_taken
+		Affinity.DARK:
+			return dark_taken
+	return 0
 
 
 func apply_slow(amount: int, duration_ms: int) -> void:

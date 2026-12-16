@@ -14,6 +14,10 @@ extends Resource
 @export var armor: int  # x1000: 300 = 30% damage reduction
 @export var gold_value: int  # Gold awarded on kill
 
+## Affinity damage taken, x1000: 1000 neutral, 500 resist, 1500 weak, 0 immune
+@export var light_taken: int = 1000
+@export var dark_taken: int = 1000
+
 ## Special properties
 @export var special: Dictionary = {}
 # Examples:
