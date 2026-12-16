@@ -11,6 +11,8 @@ hp = 300
 speed = 600
 armor = 200
 gold_value = 40
+light_taken = 1200
+dark_taken = 800
 special = {
 "wall_breaker": true,
 "wall_damage": 40,

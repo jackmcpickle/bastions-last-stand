@@ -74,3 +74,20 @@ func test_describe_shows_when_the_enemy_is_breaking_through() -> void:
 	enemy.is_breaching = true
 
 	assert_has(EnemyInspection.describe(enemy, _config), "Breaking through")
+
+
+func test_describe_words_affinities_of_a_leaning_enemy() -> void:
+	var enemy := _enemy(TestHelpers.create_affinity_enemy_data(1300, 800))
+
+	var lines := EnemyInspection.describe(enemy, _config)
+
+	assert_has(lines, "Weak to Light (+30%)")
+	assert_has(lines, "Resists Dark (-20%)")
+
+
+func test_describe_adds_no_affinity_line_for_a_neutral_enemy() -> void:
+	var enemy := _enemy(TestHelpers.create_basic_enemy_data())
+
+	var lines := EnemyInspection.describe(enemy, _config)
+
+	assert_eq(lines.size(), 4)

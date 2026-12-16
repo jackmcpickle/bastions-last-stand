@@ -22,6 +22,7 @@ const LIVE_SCREENS: Array[String] = [
 	"res://ui/screens/codex.gd",
 	"res://ui/components/star_rating.gd",
 	"res://ui/components/ui_glyphs.gd",
+	"res://ui/components/affinity_text.gd",
 ]
 
 

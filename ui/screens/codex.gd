@@ -221,6 +221,7 @@ func _enemy_lines(enemy: EnemyData) -> Array[String]:
 		"Speed  %.1f tiles/s" % (enemy.speed / 1000.0),
 		"Bounty  %d gold" % enemy.gold_value,
 	]
+	lines.append_array(AffinityText.for_enemy(enemy))
 	var traits := PackedStringArray()
 	var special := enemy.special
 	for key in [

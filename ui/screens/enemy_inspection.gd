@@ -2,7 +2,8 @@ class_name EnemyInspection
 extends RefCounted
 
 ## Readable lines for the enemy panel in battle. The first four lines are fixed:
-## name, health, armor and speed, then leak damage and bounty.
+## name, health, armor and speed, then leak damage and bounty. Shield, affinities,
+## traits and status effects follow when the enemy has them.
 
 
 static func describe(enemy: SimEnemy, config: BalanceConfig) -> Array[String]:
@@ -15,6 +16,7 @@ static func describe(enemy: SimEnemy, config: BalanceConfig) -> Array[String]:
 	]
 	if enemy.max_shield_hp > 0:
 		lines.append("Shield   %d / %d" % [enemy.shield_hp, enemy.max_shield_hp])
+	lines.append_array(AffinityText.lines(enemy.light_taken, enemy.dark_taken))
 	var traits := _traits(enemy)
 	if not traits.is_empty():
 		lines.append("  •  ".join(traits))

@@ -131,6 +131,30 @@ func test_met_enemy_shows_its_stats() -> void:
 	assert_true(_any_line_contains(codex.detail_lines(), "Health  60"))
 
 
+func test_met_leaning_enemy_shows_its_affinities_before_its_traits() -> void:
+	ProgressionManager.codex.record("enemies", "stealth")
+	var codex = add_child_autofree(CODEX.instantiate())
+	codex.open_tab("bestiary")
+	codex.turn_page(codex.ENEMIES.find("stealth"))
+
+	var lines: Array[String] = codex.detail_lines()
+
+	assert_eq(lines[0], "Shadow")
+	assert_has(lines, "Weak to Light (+30%)")
+	assert_has(lines, "Resists Dark (-30%)")
+	assert_eq(lines[-1], "Hidden until revealed")
+
+
+func test_met_neutral_enemy_shows_no_affinity_line() -> void:
+	ProgressionManager.codex.record("enemies", "grunt")
+	var codex = add_child_autofree(CODEX.instantiate())
+
+	codex.open_tab("bestiary")
+
+	assert_false(_any_line_contains(codex.detail_lines(), "Light"))
+	assert_false(_any_line_contains(codex.detail_lines(), "Dark"))
+
+
 func test_turning_pages_wraps_around_the_tab() -> void:
 	var codex = add_child_autofree(CODEX.instantiate())
 	codex.open_tab("bestiary")
