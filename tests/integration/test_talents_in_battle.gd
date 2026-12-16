@@ -42,8 +42,11 @@ const WIRED: Array = [
 	["special_add:burn_dps", "cannon", []],
 ]
 
-## What _short_battle returned on main before talents were wired in (commit 0f67585).
-const MAIN_SHORT_BATTLE := {"shrine": 100, "gold": 2662, "kills": 65, "leaks": 0, "damage": 6711825}
+## What _short_battle returns with no talents. First pinned on main before talents were
+## wired in (commit 0f67585); re-pinned when the campaign economy retuned level 5.
+const MAIN_SHORT_BATTLE := {
+	"shrine": 138, "gold": 2406, "kills": 50, "leaks": 14, "damage": 13152825
+}
 
 
 ## Talents with hand-written modifiers, for stats and sizes the table does not ship.

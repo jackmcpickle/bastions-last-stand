@@ -5,6 +5,8 @@ extends Resource
 
 @export var wave_number: int
 @export var hp_multiplier := 1.0
+## Bosses take this health multiplier instead when it is above 0.
+@export var boss_hp_multiplier := 0.0
 @export var spawns: Array[WaveSpawnData] = []
 @export var spawn_interval_ms: int = 800  # Time between spawns
 @export var is_rush: bool = false  # Rush round (3x enemies, faster spawns)
@@ -16,6 +18,12 @@ func get_total_enemy_count() -> int:
 	for spawn in spawns:
 		total += spawn.count
 	return total
+
+
+func health_multiplier_for(data: EnemyData) -> float:
+	if data.is_boss and boss_hp_multiplier > 0.0:
+		return boss_hp_multiplier
+	return hp_multiplier
 
 
 func get_enemy_types() -> Array[String]:

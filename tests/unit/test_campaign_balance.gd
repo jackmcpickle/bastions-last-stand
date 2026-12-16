@@ -1,0 +1,98 @@
+extends GutTest
+
+## The campaign rules this balance relies on: the late-heavy ramp, boss health, the per-stage
+## leak damage, and quick play staying on its own numbers.
+
+const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
+const LATE_LEVELS: Array[int] = [8, 9, 10]
+
+
+func _level(number: int) -> LevelData:
+	var level := LevelData.new()
+	level.wave_start = (number - 1) * CAMPAIGN.ROUNDS + 1
+	return level
+
+
+func _enemy(id: String, max_hp: int) -> SimEnemy:
+	var enemy := SimEnemy.new()
+	enemy.id = id
+	enemy.max_hp = max_hp
+	return enemy
+
+
+func _final_round_health(number: int, enemy_id: String) -> int:
+	var wave := CAMPAIGN.waves_for_level(_level(number)).get_wave(CAMPAIGN.ROUNDS)
+	var data: EnemyData = load("res://resources/enemies/%s.tres" % enemy_id)
+	var config := CAMPAIGN.for_level(_level(number))
+	return config.scaled_enemy_hp(data, wave.wave_number, wave.health_multiplier_for(data))
+
+
+func test_ramp_starts_at_zero_ends_at_one_and_climbs_fastest_at_the_end() -> void:
+	var first_step := CAMPAIGN.ramp(1.0 / 9.0) - CAMPAIGN.ramp(0.0)
+	var last_step := CAMPAIGN.ramp(1.0) - CAMPAIGN.ramp(8.0 / 9.0)
+
+	assert_eq(CAMPAIGN.ramp(0.0), 0.0)
+	assert_eq(CAMPAIGN.ramp(1.0), 1.0)
+	assert_gt(last_step, first_step * 2.0)
+
+
+func test_health_multiplier_for_gives_bosses_the_boss_multiplier_only_when_set() -> void:
+	var wave := SingleWaveData.new()
+	wave.hp_multiplier = 2.0
+	var boss := EnemyData.new()
+	boss.is_boss = true
+	var grunt := EnemyData.new()
+
+	var unset := wave.health_multiplier_for(boss)
+	wave.boss_hp_multiplier = 3.5
+
+	assert_eq(unset, 2.0)
+	assert_eq(wave.health_multiplier_for(boss), 3.5)
+	assert_eq(wave.health_multiplier_for(grunt), 2.0)
+
+
+func test_final_level_boss_health_ignores_the_round_ramp() -> void:
+	var colossus: EnemyData = load("res://resources/enemies/iron_colossus.tres")
+	var stage: Dictionary = CAMPAIGN.STAGES[9]
+
+	var health := _final_round_health(10, "iron_colossus")
+
+	assert_eq(health, roundi(colossus.hp * stage.boss_health))
+
+
+func test_one_leaked_grunt_costs_three_to_eight_percent_of_a_late_shrine() -> void:
+	for number in LATE_LEVELS:
+		var config := CAMPAIGN.for_level(_level(number))
+		var grunt := _enemy("grunt", _final_round_health(number, "grunt"))
+
+		var share := 100.0 * Combat.shrine_damage(grunt, config) / config.shrine_hp
+
+		assert_between(share, 3.0, 8.0, "level %d" % number)
+
+
+func test_a_leaked_final_boss_costs_over_half_the_shrine() -> void:
+	var config := CAMPAIGN.for_level(_level(10))
+	var colossus := _enemy("iron_colossus", _final_round_health(10, "iron_colossus"))
+
+	var share := 100.0 * Combat.shrine_damage(colossus, config) / config.shrine_hp
+
+	assert_gt(share, 50.0)
+
+
+func test_stage_leak_sets_base_shrine_damage_and_defaults_to_one() -> void:
+	var first := CAMPAIGN.for_level(_level(1))
+	var last := CAMPAIGN.for_level(_level(10))
+
+	assert_eq(first.enemy_shrine_damage, 1)
+	assert_eq(last.enemy_shrine_damage, CAMPAIGN.STAGES[9].leak)
+
+
+func test_quick_play_keeps_its_gold_shrine_leak_and_waves() -> void:
+	var config := CAMPAIGN.for_level(null)
+	var waves := CAMPAIGN.waves_for_level(null)
+
+	assert_eq(config.starting_gold, 200)
+	assert_eq(config.shrine_hp, 100)
+	assert_eq(config.enemy_shrine_damage, 1)
+	assert_eq(waves.get_wave(10).boss_hp_multiplier, 0.0)
+	assert_eq(waves.get_wave(10).hp_multiplier, 1.0)

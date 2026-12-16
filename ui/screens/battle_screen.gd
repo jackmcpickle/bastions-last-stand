@@ -744,10 +744,7 @@ func _draw_status() -> void:
 				_text(
 					924, 373 + i * step, "%d  %s" % [spawn.count, spawn.enemy_id.capitalize()], 14
 				)
-				var hp := s.balance_config.scaled_enemy_hp(
-					s.get_enemy_data(spawn.enemy_id), data.wave_number, data.hp_multiplier
-				)
-				_text(1188, 373 + i * step, str(hp), 14, MINT)
+				_text(1188, 373 + i * step, str(roster_hp(data, spawn.enemy_id)), 14, MINT)
 		else:
 			_text(
 				880, 368, "The shrine fell." if s.is_game_over() else "The shrine stands!", 21, MINT
@@ -812,6 +809,15 @@ func _draw_tier(structure: RefCounted, center: Vector2) -> void:
 		_text(int(center.x) - 22, int(center.y) - 12, str(structure.tier), 14, GOLD)
 	if structure == selected:
 		draw_rect(Rect2(center - Vector2(27, 27), Vector2(54, 54)), MINT, false, 3)
+
+
+## The health an enemy of the roster spawns with, using the same multiplier as the spawn,
+## so a boss shows its own health rather than the round's.
+func roster_hp(wave: SingleWaveData, enemy_id: String) -> int:
+	var enemy := game_state.get_enemy_data(enemy_id)
+	return game_state.balance_config.scaled_enemy_hp(
+		enemy, wave.wave_number, wave.health_multiplier_for(enemy)
+	)
 
 
 func _draw_grid() -> void:
