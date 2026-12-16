@@ -36,6 +36,11 @@ var is_stunned: bool = false
 var stun_duration_ms: int = 0
 var is_disabled: bool = false  # Disruptor effect
 
+## Talent bookkeeping, kept by TalentEffects
+var status_spread_pct: int = 0  # x1000: share of slow and burn time passed on at death
+var burn_source: RefCounted = null  # SimTower that last burned this enemy
+var talent_kill_seen: bool = false  # Its death has been handled for kill talents
+
 ## Tracking
 var total_damage_taken: int = 0  # x1000
 var distance_traveled: float = 0.0

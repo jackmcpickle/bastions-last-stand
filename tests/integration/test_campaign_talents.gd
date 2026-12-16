@@ -33,7 +33,7 @@ func after_each() -> void:
 	ProgressionManager.talents = _original_talents
 
 
-## Every talent of the side at the top rank. Talents whose stats are still pending are inert.
+## Every talent of the side at the top rank.
 func _max_out(side: String) -> void:
 	var ranks := {}
 	for talent_id: String in TalentTable.TALENTS:
