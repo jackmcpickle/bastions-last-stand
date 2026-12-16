@@ -172,13 +172,13 @@ func test_inferno_keeps_the_base_flame_burn() -> void:
 	assert_gte(inferno.special.burn_duration_ms, base.special.burn_duration_ms)
 
 
-func test_dragon_breath_hits_for_60_and_burns_for_10_per_second() -> void:
+func test_dragon_breath_hits_for_45_and_burns_for_10_per_second() -> void:
 	_build("flame", ["flame_focused", "flame_dragon"])
 	var enemy := _spawn(NEAR)
 
 	_fight(100)
 
-	assert_eq(_damage_taken(enemy), 60)
+	assert_eq(_damage_taken(enemy), 45)
 	assert_eq(enemy.burn_dps, 10000)
 	assert_eq(enemy.burn_duration_ms, 3000)
 
@@ -190,7 +190,7 @@ func test_dragon_breath_attacks_five_times_in_two_seconds() -> void:
 	_fight(2000)
 
 	assert_eq(tower.shots_fired, 5)
-	assert_eq(_damage_taken(enemy), 300)
+	assert_eq(_damage_taken(enemy), 225)
 
 
 func test_dragon_breath_reaches_six_tiles_and_no_further() -> void:
@@ -201,7 +201,7 @@ func test_dragon_breath_reaches_six_tiles_and_no_further() -> void:
 	_fight(100)
 
 	assert_eq(dragon.shots_fired, 1)
-	assert_eq(_damage_taken(at_six), 60)
+	assert_eq(_damage_taken(at_six), 45)
 	assert_eq(_damage_taken(at_seven), 0)
 
 
@@ -212,6 +212,141 @@ func test_focused_flame_cannot_reach_what_dragon_breath_reaches() -> void:
 	_fight(100)
 
 	assert_eq(focused.shots_fired, 0)
+
+
+func test_hellfire_burn_is_not_below_inferno() -> void:
+	var inferno := _build("flame", ["flame_inferno"])
+	var hellfire := _build("flame", ["flame_inferno", "flame_hellfire"])
+
+	assert_eq(hellfire.special.burn_dps, 15000)
+	assert_eq(hellfire.special.burn_duration_ms, 4000)
+	assert_gte(hellfire.special.burn_dps, inferno.special.burn_dps)
+	assert_gte(hellfire.special.burn_duration_ms, inferno.special.burn_duration_ms)
+
+
+func test_hellfire_overlapping_pools_burn_a_standing_enemy_as_one() -> void:
+	_build("flame", ["flame_inferno", "flame_hellfire"])
+	var enemy := _spawn(NEAR)
+
+	# Five shots leave five pools under the enemy in two seconds.
+	for _tick in 2000 / TickProcessor.TICK_MS:
+		Combat.process_status_effects(_game_state, TickProcessor.TICK_MS)
+		for pool: SimGroundEffect in _game_state.ground_effects:
+			pool.process(TickProcessor.TICK_MS, _game_state.enemies)
+		Combat.process_tower_attacks(_game_state, TickProcessor.TICK_MS)
+
+	assert_eq(_game_state.ground_effects.size(), 5)
+	# 5 hits of 15, 1.9 s of the 15 per second burn and 3 pool ticks of 7.5.
+	# Stacked, the pools would tick 9 times.
+	assert_eq(enemy.total_damage_taken, 75000 + 28500 + 22500)
+
+
+# ============================================
+# Archer: Rapid Fire, Machine Bow
+# ============================================
+
+
+func test_rapid_fire_hits_for_16_five_times_in_two_seconds() -> void:
+	var tower := _build("archer", ["archer_rapid_fire"])
+	var enemy := _spawn(NEAR)
+
+	_fight(2000)
+
+	assert_eq(tower.shots_fired, 5)
+	assert_eq(_damage_taken(enemy), 80)
+
+
+func test_machine_bow_fires_ten_shots_in_one_second() -> void:
+	var tower := _build("archer", ["archer_rapid_fire", "archer_machine_bow"])
+	var enemy := _spawn(NEAR)
+
+	_fight(1000)
+
+	assert_eq(tower.shots_fired, 10)
+	assert_eq(_damage_taken(enemy), 80)
+
+
+# ============================================
+# Frost: Frostbite
+# ============================================
+
+
+func test_frostbite_doubles_its_10_damage_on_a_slowed_target() -> void:
+	_build("frost", ["frost_blizzard", "frost_frostbite"])
+	var enemy := _spawn(NEAR)
+
+	_fight(100)
+	assert_eq(_damage_taken(enemy), 10, "Not yet slowed by the first hit")
+	_fight(600)
+
+	assert_eq(_damage_taken(enemy), 30)
+
+
+func test_frostbite_out_damages_permafrost_on_a_slowed_target() -> void:
+	var enemy := _spawn(NEAR)
+	enemy.apply_slow(400, 60000)
+	var frostbite := _build("frost", ["frost_blizzard", "frost_frostbite"])
+	_fight(6000)
+	var frostbite_damage := _damage_taken(enemy)
+
+	_game_state.destroy_tower(frostbite)
+	_build("frost", ["frost_blizzard", "frost_permafrost"])
+	_fight(6000)
+	var permafrost_damage := _damage_taken(enemy) - frostbite_damage
+
+	assert_eq(frostbite_damage, 200)
+	assert_eq(permafrost_damage, 80)
+
+
+# ============================================
+# Cannon: Cluster Bomb
+# ============================================
+
+
+func test_cluster_bomblets_land_two_tiles_out_and_miss_the_primary_target() -> void:
+	_build("cannon", ["cannon_mortar", "cannon_cluster"])
+	var enemies: Array[SimEnemy] = [_spawn(NEAR), _spawn(Vector2(8, 5)), _spawn(Vector2(7, 7))]
+
+	_fight(100)
+
+	# The target takes the shell alone, its neighbour the shell and a bomblet,
+	# and the enemy two tiles away a bomblet alone.
+	assert_eq(enemies.map(_damage_taken), [60, 120, 60])
+
+
+func test_cluster_beats_mortar_against_a_column_of_seven() -> void:
+	assert_eq(_volley_damage("cannon_mortar", []), 5 * 60)
+	assert_eq(_volley_damage("cannon_mortar", ["cannon_cluster"]), 9 * 60)
+
+
+func test_mortar_beats_cluster_on_a_lone_tough_target() -> void:
+	var enemy := _spawn(Vector2(8, 5))
+	var cluster := _build("cannon", ["cannon_mortar", "cannon_cluster"])
+	_fight(21000)
+	var cluster_damage := _damage_taken(enemy)
+
+	_game_state.destroy_tower(cluster)
+	_build("cannon", ["cannon_mortar"])
+	_fight(21000)
+	var mortar_damage := _damage_taken(enemy) - cluster_damage
+
+	assert_eq(cluster_damage, 6 * 60)
+	assert_eq(mortar_damage, 7 * 60)
+
+
+func _volley_damage(tier2: String, tier3: Array[String]) -> int:
+	## Damage of one shot at the middle of seven enemies standing a tile apart
+	before_each()
+	var upgrades: Array[String] = [tier2]
+	_build("cannon", upgrades + tier3)
+	var total := 0
+	var column: Array[SimEnemy] = []
+	for y in range(2, 9):
+		column.append(_spawn(Vector2(8, y)))
+	_fight(100)
+	for enemy in column:
+		total += _damage_taken(enemy)
+	return total
 
 
 func _build(tower_id: String, upgrade_ids: Array[String]) -> SimTower:

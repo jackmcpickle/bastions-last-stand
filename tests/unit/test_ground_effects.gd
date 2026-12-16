@@ -104,14 +104,41 @@ func test_ground_effect_multiple_ticks() -> void:
 	var enemies: Array = [enemy]
 	var initial_hp: int = enemy.hp
 
-	# Process 3 tick intervals
-	effect.process(500, enemies)  # First tick
-	effect.process(500, enemies)  # Second tick
-	effect.process(500, enemies)  # Third tick
+	# Process 3 tick intervals; the enemy's own timers run between them
+	for _tick in 3:
+		effect.process(500, enemies)
+		enemy.process_status_effects(500)
 
 	# 20 dps * 500ms * 3 ticks = 30 damage (x1000 = 30000)
 	# Each tick = 10000 damage_per_tick -> 10 HP
 	assert_eq(enemy.hp, initial_hp - 30)
+
+
+func test_overlapping_ground_effects_do_not_double_damage() -> void:
+	var first := _create_ground_effect(Vector2(10, 10), 2.0, 10000, 5000)
+	var second := _create_ground_effect(Vector2(10.5, 10), 2.0, 10000, 5000)
+	var shared := _create_enemy_at(Vector2(10, 10))
+	var only_in_second := _create_enemy_at(Vector2(12.2, 10))
+	var enemies: Array = [shared, only_in_second]
+
+	var dealt := first.process(500, enemies) + second.process(500, enemies)
+
+	assert_eq(shared.total_damage_taken, 5000, "One pool's tick, not two")
+	assert_eq(only_in_second.total_damage_taken, 5000)
+	assert_eq(dealt, 10000, "Only damage that landed is reported")
+
+
+func test_overlapping_ground_effects_burn_again_each_interval() -> void:
+	var first := _create_ground_effect(Vector2(10, 10), 2.0, 10000, 5000)
+	var second := _create_ground_effect(Vector2(10.5, 10), 2.0, 10000, 5000)
+	var enemy := _create_enemy_at(Vector2(10, 10))
+
+	for _tick in 15:
+		enemy.process_status_effects(100)
+		first.process(100, [enemy])
+		second.process(100, [enemy])
+
+	assert_eq(enemy.total_damage_taken, 15000, "Three ticks in 1.5 s, as for one pool")
 
 
 # ============================================

@@ -57,9 +57,9 @@ func test_upgrade_tower_frostbite_slows_area_and_amps_damage_to_slowed() -> void
 	Combat.process_tower_attacks(_game_state, 100)
 
 	assert_eq(_slows(enemies), [400, 400, 400, 0])
-	# The target is slowed only after its hit lands; the pre-slowed one takes +30%.
-	assert_eq(enemies[0].max_hp - enemies[0].hp, 8)
-	assert_eq(tower.total_damage_dealt, 8000 + 10400 + 8000)
+	# The target is slowed only after its hit lands; the pre-slowed one takes double.
+	assert_eq(enemies[0].max_hp - enemies[0].hp, 10)
+	assert_eq(tower.total_damage_dealt, 10000 + 20000 + 10000)
 
 
 func test_upgrade_tower_blizzard_children_are_never_weaker_than_blizzard() -> void:

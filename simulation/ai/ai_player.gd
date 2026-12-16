@@ -223,7 +223,7 @@ func _tower_value(tower: SimTower) -> float:
 	var cycle_ms := _attack_cycle_ms(tower)
 	var targets := _expected_targets(tower)
 	var dps := _hit_damage(tower) * 1000.0 / cycle_ms * targets
-	dps += _burn_dps(special, cycle_ms, targets)
+	dps += _burn_dps(special, targets)
 	var held := _control_share(special, cycle_ms) * targets * STOPPED_ENEMY_VALUE
 	return (dps + held) * tower.range_tiles
 
@@ -266,13 +266,12 @@ func _expected_targets(tower: SimTower) -> float:
 	return 1.0 + extra * EXTRA_TARGET_SHARE
 
 
-func _burn_dps(special: Dictionary, cycle_ms: float, targets: float) -> float:
+func _burn_dps(special: Dictionary, targets: float) -> float:
 	var burn: float = special.get("burn_dps", 0) / 1000.0
 	var total: float = burn * special.get("burn_stacks", 1) * targets
 	if special.get("ground_burn", false):
-		# Every attack leaves a pool, and pools overlap until they expire.
-		var pools := maxf(special.get("burn_duration_ms", 3000) / cycle_ms, 1.0)
-		total += burn * pools * (1.0 + GROUND_BURN_RADIUS * SPLASH_TARGETS_PER_TILE)
+		# Every attack leaves a pool, but overlapping pools burn an enemy only once.
+		total += burn * (1.0 + GROUND_BURN_RADIUS * SPLASH_TARGETS_PER_TILE)
 	return total
 
 

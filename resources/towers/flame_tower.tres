@@ -45,8 +45,8 @@ attack_speed_ms = 400
 range_tiles = 3
 aoe_radius = 0
 hp = 200
-special = {"burn_dps": 10000, "burn_duration_ms": 3000, "ground_burn": true}
-description = "Leaves burning ground"
+special = {"burn_dps": 15000, "burn_duration_ms": 4000, "ground_burn": true}
+description = "Leaves burning ground; pools do not stack"
 
 [sub_resource type="Resource" id="flame_napalm"]
 script = ExtResource("2")
@@ -85,7 +85,7 @@ display_name = "Dragon Breath"
 tier = 3
 branch = "B2"
 parent_branch = "B"
-damage = 60000
+damage = 45000
 attack_speed_ms = 400
 range_tiles = 6
 aoe_radius = 0
