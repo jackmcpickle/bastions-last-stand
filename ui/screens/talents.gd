@@ -194,6 +194,13 @@ func _build_confirmation() -> void:
 	reset.name = "Reset"
 	reset.pressed.connect(confirm_reset)
 	_confirm.add_child(reset)
+	# The dim blocks clicks but not focus, so keys may only move between these two
+	for pair: Array in [[keep, reset], [reset, keep]]:
+		var other: NodePath = pair[0].get_path_to(pair[1])
+		for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			pair[0].set_focus_neighbor(side, other)
+		pair[0].focus_next = other
+		pair[0].focus_previous = other
 
 
 func _label(node_name: String, rect: Rect2, px: int, color: Color) -> Label:

@@ -248,6 +248,25 @@ func test_reset_asks_first_and_cancel_changes_nothing() -> void:
 	assert_eq(ProgressionManager.total_gold, 250)
 
 
+func test_reset_question_keeps_keyboard_focus_on_its_two_buttons() -> void:
+	_start("light", 1, 250)
+	ProgressionManager.buy_talent("purity_radiance", 1)
+	var screen := _open()
+	screen.ask_reset()
+	var keep: Button = screen.get_node("Confirm/Keep")
+	var reset: Button = screen.get_node("Confirm/Reset")
+
+	for pair: Array in [[keep, reset], [reset, keep]]:
+		var from: Button = pair[0]
+		var ways := [from.focus_next, from.focus_previous]
+		for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			ways.append(from.get_focus_neighbor(side))
+		for way: NodePath in ways:
+			assert_eq(from.get_node(way), pair[1], from.name)
+		assert_eq(from.find_next_valid_focus(), pair[1], from.name)
+		assert_eq(from.find_prev_valid_focus(), pair[1], from.name)
+
+
 func test_reset_confirm_refunds_the_points_and_charges_200_gold() -> void:
 	_start("light", 1, 250)
 	ProgressionManager.buy_talent("purity_radiance", 1)
