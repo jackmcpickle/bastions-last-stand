@@ -302,6 +302,7 @@ func _show_actions() -> void:
 		actions[i].text = "Locked" if locked else "%d g" % cost
 		actions[i].icon = art[selected.data.id]
 		wheel.titles[actions[i]] = "%s  •  Tier %d" % [option.display_name, option.tier]
+		wheel.labels[actions[i]] = option.display_name
 		actions[i].tooltip_text = selection.tooltip(option, game_state)
 		actions[i].disabled = locked or cost > game_state.gold
 		actions[i].show()

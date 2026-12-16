@@ -42,6 +42,8 @@ var items := {}
 ## Tooltip heading and hotkey label for each option
 var titles := {}
 var badges := {}
+## Short name drawn just outside an option, for options whose icon alone is ambiguous
+var labels := {}
 ## Returns why a disabled option cannot be chosen
 var explain: Callable
 var options: Array[Button] = []
@@ -376,6 +378,8 @@ func _draw_top() -> void:
 					12,
 					GOLD
 				)
+	if bloom > 0:
+		_draw_labels(font)
 	if opened and highlighted:
 		_draw_tip(font)
 	if _notice_left > 0 and notice:
@@ -418,4 +422,32 @@ func _draw_tip(font: Font) -> void:
 	if lines[2]:
 		_top.draw_string(
 			font, Vector2(at.x, box.end.y - 10), lines[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, CORAL
+		)
+
+
+func _draw_labels(font: Font) -> void:
+	## Each label sits on the outer side of its option, clear of the tile in the middle
+	## and of the hotkey badge on the option's upper right.
+	for button in options:
+		if not button.visible or not labels.has(button) or button.scale.x <= 0.6:
+			continue
+		var spot := button.position + button.size / 2
+		var text: String = labels[button]
+		var extent := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+		extent += Vector2(10, 6)
+		# Above an option in the top half of the ring, below one in the bottom half
+		var up := -1.0 if spot.y <= center.y else 1.0
+		var reach := button.size.y * button.scale.y / 2 + extent.y / 2 + 4
+		var middle := spot + Vector2(0, up * reach)
+		var box := Rect2(middle - extent / 2, extent)
+		box.position = box.position.clamp(VIEW.position, VIEW.end - extent)
+		_top.draw_rect(box, Color(INK, 0.88 * bloom))
+		_top.draw_string(
+			font,
+			box.position + Vector2(5, extent.y - 6),
+			text,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			12,
+			Color(Color.WHITE, bloom)
 		)
