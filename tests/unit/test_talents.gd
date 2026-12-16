@@ -86,7 +86,7 @@ const VALUE_ROWS: Array = [
 	["infernal_furnace", "flame", 5, "ramp_haste_pct", 500],
 	["infernal_furnace", "archer", 5, "ramp_haste_pct", 500],
 	["infernal_blood_price", "cannon", 0, "damage_pct", 0],
-	["infernal_blood_price", "cannon", 5, "damage_pct", 500],
+	["infernal_blood_price", "cannon", 5, "damage_pct", 250],
 	["infernal_blood_price", "wall", 1, "hp_pct", -100],
 	["infernal_blood_price", "wall", 5, "hp_pct", -500],
 	["infernal_pact", "team", 0, "upgrade_cost_pct", 0],
@@ -239,14 +239,14 @@ func test_modifiers_for_sums_across_talents() -> void:
 
 	var mods := Talents.modifiers_for("cannon", ranks)
 
-	assert_eq(mods, {"affinity_pct": 200 + 200, "damage_pct": 300})
+	assert_eq(mods, {"affinity_pct": 200 + 200, "damage_pct": 150})
 
 
 func test_modifiers_for_keeps_stats_separate_per_target() -> void:
 	var ranks := {"purity_hallowed_stone": 5, "infernal_blood_price": 2}
 
 	assert_eq(Talents.modifiers_for("wall", ranks), {"hp_pct": 500 - 200})
-	assert_eq(Talents.modifiers_for("archer", ranks), {"damage_pct": 200})
+	assert_eq(Talents.modifiers_for("archer", ranks), {"damage_pct": 100})
 
 
 func test_modifiers_for_returns_empty_for_no_ranks() -> void:

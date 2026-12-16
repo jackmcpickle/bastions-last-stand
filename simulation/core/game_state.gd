@@ -33,6 +33,9 @@ var enemy_registry: Dictionary = {}  # id -> EnemyData
 var wall_data: WallData  # Shared wall config / upgrade tree
 ## What this battle may build. Survives initialize so a replay keeps its kit.
 var kit := DefenseKit.new()
+## The team talents this battle runs with; none by default. Set it before initialize, which
+## sizes the shrine from it. Survives initialize so a replay keeps its talents.
+var talents := BattleTalents.new()
 
 ## Core systems
 var pathfinding: SimPathfinding
@@ -63,6 +66,7 @@ var spawn_queue: Array[Dictionary] = []  # {enemy_id, spawn_point, delay_remaini
 var wave_gold_earned: int = 0  # Kill gold this wave (bonus base)
 var wave_shrine_damaged: bool = false
 var wave_seconds_early: float = 0.0  # Build time remaining when wave started
+var bounty_carry: int = 0  # x1000: talent bounty below one gold, paid with later kills
 
 ## Balance config (set via initialize_with_config)
 var balance_config: BalanceConfig
@@ -90,8 +94,8 @@ func initialize_with_config(
 
 	shrine = SimShrine.new()
 	shrine.position = shrine_pos
-	shrine.hp = balance_config.shrine_hp
-	shrine.max_hp = balance_config.shrine_hp
+	shrine.max_hp = maxi(1, talents.team_scaled(balance_config.shrine_hp, "shrine_hp_pct"))
+	shrine.hp = shrine.max_hp
 
 	pathfinding.set_shrine_position(shrine_pos)
 
@@ -113,6 +117,7 @@ func initialize_with_config(
 	wave_gold_earned = 0
 	wave_shrine_damaged = false
 	wave_seconds_early = 0.0
+	bounty_carry = 0
 
 
 func register_tower_data(data: TowerData) -> void:
@@ -154,7 +159,7 @@ func place_tower(pos: Vector2i, tower_id: String) -> SimTower:
 
 	var data := get_tower_data(tower_id)
 	var tower := SimTower.new()
-	tower.initialize(data, pos, balance_config.tower_damage_multiplier)
+	tower.initialize(data, pos, balance_config.tower_damage_multiplier, talents)
 
 	gold -= data.base_cost
 	total_gold_spent += data.base_cost
@@ -235,7 +240,7 @@ func place_wall(pos: Vector2i) -> SimWall:
 
 	var wall := SimWall.new()
 	if wall_data:
-		wall.initialize(wall_data, pos)
+		wall.initialize(wall_data, pos, talents)
 	else:
 		wall.position = pos
 		wall.hp = 100
@@ -315,11 +320,7 @@ func _find_upgrade(data: TowerData, upgrade_id: String) -> TowerUpgradeData:
 
 
 func _get_upgrade_cost(tower: SimTower, upgrade: TowerUpgradeData) -> int:
-	if upgrade.tier == 2:
-		return tower.data.upgrade_cost_t2
-	if upgrade.tier == 3:
-		return tower.data.upgrade_cost_t3
-	return 0
+	return Economy.upgrade_price(tower.data, upgrade.tier, talents)
 
 
 ## Wall upgrades
@@ -358,11 +359,7 @@ func _find_wall_upgrade(data: WallData, upgrade_id: String) -> WallUpgradeData:
 
 
 func _get_wall_upgrade_cost(wall: SimWall, upgrade: WallUpgradeData) -> int:
-	if upgrade.tier == 2:
-		return wall.data.upgrade_cost_t2
-	if upgrade.tier == 3:
-		return wall.data.upgrade_cost_t3
-	return 0
+	return Economy.upgrade_price(wall.data, upgrade.tier, talents)
 
 
 ## Wave management

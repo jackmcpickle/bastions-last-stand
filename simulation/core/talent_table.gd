@@ -8,13 +8,14 @@ extends RefCounted
 ## per_rank * rank * weight / 1000, in integers. Percent stats are x1000 (100 = 10%).
 ## Targets are shipped tower ids, "wall" for walls and "team" for bounty, shrine and costs.
 ##
-## Nothing reads this table in battle yet. The PR that wires it in must handle these:
-## - Beam towers skip the damage calculator and apply effects every tick, so on Arc Pylon
-##   and Disruptor an added stun_chance would roll about ten times a second, and added
-##   armor_pen and crit_chance would do nothing.
+## BattleTalents carries a side and its ranks into a battle. Stats without a handler there
+## are listed in STATS below and do nothing yet. How the caveats of the wired stats work:
+## - Beam towers hit every tick and skip the damage roll, so on Arc Pylon and Disruptor an
+##   added stun_chance, freeze_chance or crit_chance is left out. Added armor_pen applies.
 ## - mark_damage_amp is read only on Support towers with mark_enemies (the Tech Relay
-##   branch), so Night Terrors does nothing on the other Support tiers.
-## - Support does not attack, so its affinity_pct needs a meaning, such as passing it on.
+##   branch), so Night Terrors adds it only there.
+## - Support does not attack. Its affinity_pct goes to the towers inside its aura, on top
+##   of their own.
 
 const SIDES: Array[String] = ["light", "dark"]
 
@@ -30,8 +31,8 @@ const SCHOOLS: Dictionary = {
 const COSTS: Array[int] = [1, 2, 3, 4, 5]
 
 # The closed stat vocabulary. "special_pct:<key>" scales and "special_add:<key>" adds to a
-# key that combat already reads from a tower's or wall's special dictionary. The plain
-# names have no handler yet.
+# key that combat already reads from a tower's or wall's special dictionary. Plain names
+# down to upgrade_cost_pct are read in battle; the ones after it have no handler yet.
 const STATS: Array[String] = [
 	"affinity_pct",  # extra damage of the side's affinity
 	"damage_pct",  # extra damage of the tower's own type
@@ -319,7 +320,7 @@ const TALENTS: Dictionary = {
 		[
 			{
 				"stat": "damage_pct",
-				"per_rank": 100,
+				"per_rank": 50,
 				"towers":
 				{"archer": 1000, "cannon": 1000, "flame": 1000, "frost": 1000, "lightning": 1000},
 			},

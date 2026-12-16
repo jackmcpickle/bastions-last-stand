@@ -52,6 +52,10 @@ static func _apply_support_aura(support: SimTower, game_state: GameState, delta_
 		if regen > tower.aura_regen_per_sec:
 			tower.aura_regen_per_sec = regen
 
+		# A support tower never attacks, so its talent affinity share goes to its neighbours
+		if support.affinity_pct > tower.aura_affinity_pct:
+			tower.aura_affinity_pct = support.affinity_pct
+
 	# Enemy mark / EMP / reveal
 	for enemy in game_state.enemies:
 		if enemy.is_dead():
@@ -264,17 +268,26 @@ static func _pierce_armor(tower: SimTower, enemy: SimEnemy, raw: int) -> int:
 		return enemy.hp * 1000 + 1  # Deal enough damage to kill (hp is not x1000)
 	if not tower.special.has("armor_pen"):
 		return raw
+	if enemy.armor >= 1000:
+		return raw  # Full armor blocks the hit on impact, so there is nothing to undo
 	# armor_pen 500 = 50% armor ignored
-	var armor_mult: int = 1000 - enemy.armor * (1000 - tower.special.armor_pen) / 1000
+	var armor_pen := clampi(tower.special.armor_pen, 0, 1000)
+	var armor_mult: int = 1000 - enemy.armor * (1000 - armor_pen) / 1000
 	# Undo normal armor calculation and apply reduced armor
 	return raw * 1000 / (1000 - enemy.armor) * armor_mult / 1000
 
 
-static func _deal_hit(tower: SimTower, enemy: SimEnemy, raw: int, game_state: GameState) -> int:
+static func _deal_hit(
+	tower: SimTower, enemy: SimEnemy, raw: int, game_state: GameState, is_beam := false
+) -> int:
 	## Apply a direct hit plus the tower's Light or Dark share, which ignores armor.
 	## The share comes from the raw hit, so armor penetration and instakills add none.
+	## A beam banks its share and deals it in whole health, so small ticks lose nothing.
 	var damage := _pierce_armor(tower, enemy, raw)
-	var bonus := Affinity.bonus(raw, tower.affinity_pct, enemy.affinity_taken(tower.affinity_kind))
+	var share := tower.affinity_pct + tower.aura_affinity_pct
+	var bonus := Affinity.bonus(raw, share, enemy.affinity_taken(tower.affinity_kind))
+	if is_beam:
+		bonus = tower.whole_affinity(bonus)
 	enemy.take_damage(damage, bonus)
 	tower.record_damage(damage + bonus)
 	game_state.total_damage_dealt += damage + bonus
@@ -296,7 +309,7 @@ static func _process_beam_tower(tower: SimTower, game_state: GameState, delta_ms
 	var tick_damage: int = tower.damage * delta_ms / 1000
 
 	game_state.volley_fired.emit(tower, target, [target])
-	_deal_hit(tower, target, tick_damage, game_state)
+	_deal_hit(tower, target, tick_damage, game_state, true)
 
 	# Apply effects
 	_apply_tower_effects(tower, target, game_state)

@@ -203,7 +203,10 @@ func preview_upgrade(tower: SimTower, upgrade: TowerUpgradeData) -> SimTower:
 	## A copy of the tower as it will be after the upgrade
 	var preview := SimTower.new()
 	preview.initialize(
-		tower.data, tower.position, game_state.balance_config.tower_damage_multiplier
+		tower.data,
+		tower.position,
+		game_state.balance_config.tower_damage_multiplier,
+		game_state.talents
 	)
 	if upgrade.tier == 3:
 		for parent in tower.data.upgrades:
