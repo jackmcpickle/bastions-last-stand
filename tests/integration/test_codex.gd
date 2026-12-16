@@ -180,6 +180,28 @@ func test_zero_damage_upgrade_shows_attack_stats_not_an_aura() -> void:
 	assert_true(_any_line_contains(lines, "Attacks every"))
 
 
+func test_detail_lines_frost_upgrades_show_simulated_damage() -> void:
+	var frost: TowerData = load("res://resources/towers/frost_tower.tres")
+	var paths := {"": ""}
+	for upgrade: TowerUpgradeData in frost.upgrades:
+		if upgrade.tier == 2:
+			paths[upgrade.branch] = upgrade.id
+
+	for upgrade: TowerUpgradeData in frost.upgrades:
+		var state := TestHelpers.create_test_game_state()
+		state.register_tower_data(frost)
+		state.gold = 10000
+		var tower := state.place_tower(Vector2i(5, 5), "frost")
+		if upgrade.tier == 3:
+			state.upgrade_tower(tower, paths[upgrade.parent_branch])
+		assert_true(state.upgrade_tower(tower, upgrade.id), "Bought " + upgrade.id)
+		ProgressionManager.codex.record("upgrades", paths[upgrade.parent_branch])
+
+		var lines: Array[String] = _open_upgrade("frost", upgrade.id).detail_lines()
+
+		assert_has(lines, "Damage  %.1f" % (tower.damage / 1000.0), upgrade.id)
+
+
 func test_upgrade_pages_show_splash_radius() -> void:
 	var codex = _open_upgrade("cannon", "cannon_mortar")
 
