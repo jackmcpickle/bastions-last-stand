@@ -405,71 +405,14 @@ func _run_simulation(args: Array) -> void:
 	var map := TestMap.create()
 	var waves := Waves1To10.create_full()
 
-	# Load all tower data
-	var archer_data: TowerData = load("res://resources/towers/archer_tower.tres")
-	var cannon_data: TowerData = load("res://resources/towers/cannon_tower.tres")
-	var frost_data: TowerData = load("res://resources/towers/frost_tower.tres")
-	var lightning_data: TowerData = load("res://resources/towers/lightning_tower.tres")
-	var flame_data: TowerData = load("res://resources/towers/flame_tower.tres")
-	var support_data: TowerData = load("res://resources/towers/support_tower.tres")
-	var wall_data: WallData = load("res://resources/walls/basic_wall.tres")
-
-	# Load all enemy data
-	var grunt_data: EnemyData = load("res://resources/enemies/grunt.tres")
-	var runner_data: EnemyData = load("res://resources/enemies/runner.tres")
-	var tank_data: EnemyData = load("res://resources/enemies/tank.tres")
-	var flyer_data: EnemyData = load("res://resources/enemies/flyer.tres")
-	var swarm_data: EnemyData = load("res://resources/enemies/swarm.tres")
-	var stealth_data: EnemyData = load("res://resources/enemies/stealth.tres")
-	var breaker_data: EnemyData = load("res://resources/enemies/breaker.tres")
-	var siege_golem_data: EnemyData = load("res://resources/enemies/siege_golem.tres")
-	var battering_ram_data: EnemyData = load("res://resources/enemies/battering_ram.tres")
-	var healer_data: EnemyData = load("res://resources/enemies/healer.tres")
-	var shielded_data: EnemyData = load("res://resources/enemies/shielded.tres")
-	var splitter_data: EnemyData = load("res://resources/enemies/splitter.tres")
-	var regen_data: EnemyData = load("res://resources/enemies/regen.tres")
-	var mini_data: EnemyData = load("res://resources/enemies/mini.tres")
-	var boss_golem_data: EnemyData = load("res://resources/enemies/boss_golem.tres")
-	var swarm_queen_data: EnemyData = load("res://resources/enemies/swarm_queen.tres")
-	var frost_wyrm_data: EnemyData = load("res://resources/enemies/frost_wyrm.tres")
-	var phase_phantom_data: EnemyData = load("res://resources/enemies/phase_phantom.tres")
-	var necromancer_data: EnemyData = load("res://resources/enemies/necromancer.tres")
-	var iron_colossus_data: EnemyData = load("res://resources/enemies/iron_colossus.tres")
-
 	# Setup runner with config
 	var runner := SimulationRunner.new()
 	runner.setup(map, waves, config)
-
-	# Register all towers
-	runner.register_tower(archer_data)
-	runner.register_tower(cannon_data)
-	runner.register_tower(frost_data)
-	runner.register_tower(lightning_data)
-	runner.register_tower(flame_data)
-	runner.register_tower(support_data)
-	runner.register_wall(wall_data)
-
-	# Register all enemies
-	runner.register_enemy(grunt_data)
-	runner.register_enemy(runner_data)
-	runner.register_enemy(tank_data)
-	runner.register_enemy(flyer_data)
-	runner.register_enemy(swarm_data)
-	runner.register_enemy(stealth_data)
-	runner.register_enemy(breaker_data)
-	runner.register_enemy(siege_golem_data)
-	runner.register_enemy(battering_ram_data)
-	runner.register_enemy(healer_data)
-	runner.register_enemy(shielded_data)
-	runner.register_enemy(splitter_data)
-	runner.register_enemy(regen_data)
-	runner.register_enemy(mini_data)
-	runner.register_enemy(boss_golem_data)
-	runner.register_enemy(swarm_queen_data)
-	runner.register_enemy(frost_wyrm_data)
-	runner.register_enemy(phase_phantom_data)
-	runner.register_enemy(necromancer_data)
-	runner.register_enemy(iron_colossus_data)
+	for data in ContentRegistry.towers():
+		runner.register_tower(data)
+	runner.register_wall(ContentRegistry.wall())
+	for data in ContentRegistry.enemies():
+		runner.register_enemy(data)
 
 	var all_strategies := _get_all_strategies()
 	var strategies_to_run: Array[String] = []
