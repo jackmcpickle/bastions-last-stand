@@ -382,5 +382,21 @@ func test_cinders_bursts_when_the_towers_burn_finishes_the_enemy() -> void:
 	assert_eq(_flame_kill_beside_neighbours(null, 8).slice(0, 4), [20, 50, 50, 3])
 
 
+func test_hit_on_an_enemy_that_is_already_dead_is_not_the_towers_kill() -> void:
+	var talents := BattleTalents.of("dark", {"infernal_cinders": 5, "nightmare_soul_siphon": 5})
+	var state := _state(talents)
+	var flame := state.place_tower(TOWER_TILE, "flame")
+	var body := _spawn(state, 100, NEAR)
+	var beside := _spawn(state, 20, Vector2(3, 3), true)
+	body.hp = 0  # Killed by something that earns no kill, and not yet cleared away
+
+	Combat.process_tower_attacks(state, TICK_MS)
+
+	assert_eq(flame.shots_fired, 1, "the tower still fires at the body")
+	assert_eq(beside.hp, 20)
+	assert_false(flame.kill_charge_earned)
+	assert_eq(flame.kill_haste_ms, 0)
+
+
 func test_death_burst_zero_changes_nothing() -> void:
 	_same_with_zero("flame", "death_burst_pct", _flame_kill_beside_neighbours)

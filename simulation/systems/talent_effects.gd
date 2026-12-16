@@ -41,9 +41,13 @@ static func begin_volley(tower: SimTower) -> void:
 
 ## A raw hit with the tower's talent bonuses, which add to each other. Leaves instakills
 ## and empty hits alone. A beam has no volley to charge, so it never spends a kill charge.
+## A body waiting to be cleared away can still be hit; that hit is nobody's kill.
 static func hit_damage(
 	tower: SimTower, enemy: SimEnemy, raw: int, is_primary: bool, is_beam := false
 ) -> int:
+	if enemy.is_dead():
+		enemy.talent_kill_seen = true
+		return raw
 	if raw <= 0 or not tower.has_talents():
 		return raw
 	var pct := 0
