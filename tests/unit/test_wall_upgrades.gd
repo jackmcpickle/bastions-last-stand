@@ -196,6 +196,55 @@ func test_reactive_stuns_with_shorter_duration() -> void:
 	assert_eq(wall.stun_cooldown_remaining_ms, 8000)
 
 
+func test_shock_stun_holds_the_attackers_next_blow_for_a_second() -> void:
+	var wall := _place_upgraded("wall_reactive")
+	_game_state.gold = 200
+	_game_state.upgrade_wall(wall, "wall_shock")
+	_spawn_sieger_beside(wall)
+
+	# The first blow lands at once and triggers the stun. Blows are a second
+	# apart, so without the stun the second would land on tick 11.
+	_siege_ticks(19)
+	assert_eq(wall.hp, 140, "One blow in 1.9 s")
+	_siege_ticks(1)
+
+	assert_eq(wall.hp, 130, "The stun delayed the second blow to tick 20")
+
+
+func test_reactive_stun_holds_the_attackers_next_blow_for_half_a_second() -> void:
+	var wall := _place_upgraded("wall_reactive")
+	_spawn_sieger_beside(wall)
+
+	_siege_ticks(14)
+	assert_eq(wall.hp, 90, "One blow in 1.4 s")
+	_siege_ticks(1)
+
+	assert_eq(wall.hp, 80)
+
+
+func test_plain_wall_takes_a_blow_every_second() -> void:
+	var wall := _game_state.place_wall(Vector2i(5, 5))
+	_spawn_sieger_beside(wall)
+
+	_siege_ticks(11)
+
+	assert_eq(wall.hp, 80)
+
+
+func test_stunned_wall_breaker_does_not_hit_the_wall() -> void:
+	var wall := _game_state.place_wall(Vector2i(5, 5))
+	var breaker := _spawn_breaker_at(Vector2(4, 5))
+	breaker.apply_stun(300)
+
+	for _tick in 3:
+		Combat.process_wall_breaker_attacks(_game_state, 100)
+		Combat.process_status_effects(_game_state, 100)
+	assert_eq(wall.hp, wall.max_hp, "No blow while stunned")
+	Combat.process_wall_breaker_attacks(_game_state, 100)
+
+	assert_lt(wall.hp, wall.max_hp, "It strikes once the stun ends")
+
+
 # ============================================
 # Tar aura
 # ============================================
@@ -249,6 +298,22 @@ func _spawn_enemy_at(pos: Vector2) -> SimEnemy:
 	enemy.grid_pos = pos
 	_game_state.enemies.append(enemy)
 	return enemy
+
+
+func _spawn_sieger_beside(wall: SimWall) -> SimEnemy:
+	## A ground enemy halted one tile left of the wall and breaking it
+	var enemy := _spawn_enemy_at(Vector2(wall.position) - Vector2(1, 0))
+	enemy.path = [enemy.get_current_tile(), wall.position] as Array[Vector2i]
+	enemy.path_index = 1
+	enemy.breach_tiles = {wall.position: true}
+	enemy.is_breaching = true
+	return enemy
+
+
+func _siege_ticks(count: int) -> void:
+	for _tick in count:
+		Combat.process_siege_attacks(_game_state, 100)
+		Combat.process_status_effects(_game_state, 100)
 
 
 func _spawn_breaker_at(pos: Vector2) -> SimEnemy:

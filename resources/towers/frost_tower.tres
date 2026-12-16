@@ -55,13 +55,13 @@ display_name = "Frostbite"
 tier = 3
 branch = "A2"
 parent_branch = "A"
-damage = 0
+damage = 10000
 attack_speed_ms = 600
 range_tiles = 4
 aoe_radius = 1500
 hp = 200
-special = {"slow": 400, "slow_duration_ms": 2500, "slow_damage_amp": 300}
-description = "Area slow; hits slowed enemies for 30% more"
+special = {"slow": 400, "slow_duration_ms": 2500, "slow_damage_amp": 1000}
+description = "Area slow; hits slowed enemies for double damage"
 
 [sub_resource type="Resource" id="frost_cryo_cannon"]
 script = ExtResource("2")

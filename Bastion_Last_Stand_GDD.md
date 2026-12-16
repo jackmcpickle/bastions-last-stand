@@ -115,10 +115,10 @@ Once a branch is chosen, the other is locked. This creates 4 possible final form
 |------|------|-------|---------|
 | 1 | Archer Tower | 15 dmg, 0.8s attack speed, 5 range | Basic arrows |
 | 2A | Marksman | 25 dmg, 1.0s, 7 range | +50% crit chance |
-| 2B | Rapid Fire | 12 dmg, 0.4s, 4.5 range | Double shot speed |
+| 2B | Rapid Fire | 16 dmg, 0.4s, 4 range | Double shot speed |
 | 3A1 | Sniper | 80 dmg, 2.0s, 12 range | Instakill enemies <100 HP |
 | 3A2 | Hunter | 35 dmg, 0.8s, 7 range | +100% dmg to Fast enemies |
-| 3B1 | Machine Bow | 8 dmg, 0.15s, 4 range | Extreme fire rate |
+| 3B1 | Machine Bow | 8 dmg, 0.1s, 4 range | Fires every simulation tick |
 | 3B2 | Splinter Shot | 15 dmg, 0.5s, 5 range | Arrows pierce 3 enemies |
 
 **Upgrade Costs**: T2: 150g | T3: 300g
@@ -136,7 +136,7 @@ Once a branch is chosen, the other is locked. This creates 4 possible final form
 | 2A | Mortar | 60 dmg, 3.0s, 5 range, 2.5 AOE | Larger blast |
 | 2B | Artillery | 45 dmg, 2.5s, 7 range, 1.5 AOE | Extended range |
 | 3A1 | Siege Cannon | 150 dmg, 4.0s, 5 range, 3.5 AOE | Can damage Breakers for 2x |
-| 3A2 | Cluster Bomb | 30×4 dmg, 3.5s, 5 range | 4 mini-explosions |
+| 3A2 | Cluster Bomb | 60 dmg, 3.5s, 5 range, 1.5 AOE | 4 bomblets (60 dmg, 1.5 AOE) land 2 tiles out and miss the primary target |
 | 3B1 | Railgun | 100 dmg, 3.0s, 10 range | Line damage, pierces all |
 | 3B2 | Howitzer | 25 dmg/s, 6 range | Rains shells over 3s in area |
 
@@ -155,7 +155,7 @@ Once a branch is chosen, the other is locked. This creates 4 possible final form
 | 2A | Blizzard | 40% slow, 4.5 range | Larger slow field |
 | 2B | Ice Shard | 40 dmg + 25% slow, 1.5s, 4 range | Adds damage |
 | 3A1 | Permafrost | 50% slow, 5 range | 10% chance to freeze 2s |
-| 3A2 | Frostbite | 40% slow, 4.5 range | Slowed enemies take +30% dmg |
+| 3A2 | Frostbite | 10 dmg + 40% slow, 0.6s, 4 range, 1.5 AOE | Hits slowed enemies for double damage |
 | 3B1 | Cryo Cannon | 45 dmg + 35% slow, 1.2s, 5 range | High damage + slow |
 | 3B2 | Shatter | 60 dmg + 25% slow | Frozen enemies explode for 80 AOE dmg |
 
@@ -192,10 +192,10 @@ Once a branch is chosen, the other is locked. This creates 4 possible final form
 | 1 | Flame Tower | 10 dmg + 8 dps burn (3s), cone | Burn DOT |
 | 2A | Inferno | 15 dmg + 15 dps burn (4s), larger cone | Wider flames |
 | 2B | Focused Flame | 25 dmg + 12 dps burn, single target | Higher damage |
-| 3A1 | Hellfire | 15 dmg, ground burns 5s | Creates fire patches |
+| 3A1 | Hellfire | 15 dmg + 15 dps burn (4s) | Fire patches burn 15 dps for 4s in 1.5 tiles; overlapping patches do not stack |
 | 3A2 | Napalm | 12 dmg + 15 dps burn (5s) | DOT stacks 3x |
 | 3B1 | Plasma Torch | 40 dmg + 8 dps, ignores 50% armor | Melts armor |
-| 3B2 | Dragon Breath | 60 dmg + 10 dps, 6 range | Long range burst |
+| 3B2 | Dragon Breath | 45 dmg + 10 dps, 6 range | Long range burst |
 
 **Upgrade Costs**: T2: 200g | T3: 400g
 
@@ -229,13 +229,15 @@ Once a branch is chosen, the other is locked. This creates 4 possible final form
 |------|------|-------|---------|
 | 1 | Wall | 100 HP | Blocks path |
 | 2A | Reinforced | 250 HP | +Self repair 5 HP/s out of combat |
-| 2B | Reactive | 100 HP | Utility effects |
+| 2B | Reactive | 100 HP | Stuns attackers 0.5s (8s cooldown) |
 | 3A1 | Fortress Wall | 500 HP | +Self repair 10 HP/s always |
 | 3A2 | Thorned Wall | 300 HP | Reflects 20% melee damage |
 | 3B1 | Shock Wall | 150 HP | Stuns attackers 1s (5s cooldown) |
 | 3B2 | Tar Wall | 150 HP | 40% slow in 2 tile radius |
 
 **Upgrade Costs**: T2: 40g | T3: 80g
+
+A stunned enemy neither moves nor attacks structures. Its melee swing timer is held until the stun ends, so a wall or tower stun delays its next blow by the length of the stun.
 
 ---
 

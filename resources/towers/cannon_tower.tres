@@ -55,13 +55,13 @@ display_name = "Cluster Bomb"
 tier = 3
 branch = "A2"
 parent_branch = "A"
-damage = 30000
+damage = 60000
 attack_speed_ms = 3500
 range_tiles = 5
-aoe_radius = 1000
+aoe_radius = 1500
 hp = 200
-special = {"cluster": 4}
-description = "Splits into 4 smaller explosions"
+special = {"cluster": 4, "cluster_spread": 2000}
+description = "Scatters 4 bomblets 2 tiles around the blast"
 
 [sub_resource type="Resource" id="cannon_railgun"]
 script = ExtResource("2")

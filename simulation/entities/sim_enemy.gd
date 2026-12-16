@@ -32,6 +32,7 @@ var slow_duration_ms: int = 0
 var burn_dps: int = 0  # x1000 (legacy single burn)
 var burn_duration_ms: int = 0
 var burn_stacks: Array = []  # [{dps: int, remaining_ms: int}]
+var pool_burn_ms: int = 0  # Time until another ground pool may burn this enemy
 var is_stunned: bool = false
 var stun_duration_ms: int = 0
 var is_disabled: bool = false  # Disruptor effect
@@ -251,6 +252,8 @@ func process_status_effects(delta_ms: int) -> int:
 			expired_stacks.push_front(i)  # Add to front so we remove from back
 	for idx in expired_stacks:
 		burn_stacks.remove_at(idx)
+
+	pool_burn_ms = maxi(pool_burn_ms - delta_ms, 0)
 
 	# Slow decay
 	if slow_duration_ms > 0:

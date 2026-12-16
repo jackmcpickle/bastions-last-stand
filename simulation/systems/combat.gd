@@ -434,11 +434,12 @@ static func _spawn_cluster(tower: SimTower, target_pos: Vector2, game_state: Gam
 	var cluster_count: int = tower.special.cluster
 	var damage: int = tower.damage
 	var sub_radius: float = float(tower.aoe_radius) / 1000.0
+	var spread: float = tower.special.get("cluster_spread", 1000) / 1000.0  # Tiles from impact
 
 	# Spawn smaller explosions around impact point
 	for i in range(cluster_count):
 		var angle := float(i) / float(cluster_count) * TAU
-		var offset := Vector2(cos(angle), sin(angle)) * 1.0  # 1 tile away
+		var offset := Vector2(cos(angle), sin(angle)) * spread
 		var sub_pos := target_pos + offset
 
 		game_state.blast_triggered.emit(sub_pos, sub_radius)
@@ -741,13 +742,13 @@ static func process_siege_attacks(game_state: GameState, delta_ms: int) -> void:
 	var towers_to_remove: Array[SimTower] = []
 
 	for enemy in game_state.enemies:
-		if enemy.breach_tiles.is_empty() or enemy.is_dead():
-			continue
+		if enemy.breach_tiles.is_empty() or enemy.is_dead() or enemy.is_stunned:
+			continue  # A stun also holds the swing timer, so it delays the next blow
 		if enemy.structure_attack_cooldown_ms > 0:
 			enemy.structure_attack_cooldown_ms = maxi(
 				enemy.structure_attack_cooldown_ms - delta_ms, 0
 			)
-		if enemy.is_stunned or enemy.structure_attack_cooldown_ms > 0:
+		if enemy.structure_attack_cooldown_ms > 0:
 			continue
 		var target := Siege.breach_target(game_state, enemy)
 		if not target:
@@ -798,8 +799,8 @@ static func process_wall_breaker_attacks(game_state: GameState, delta_ms: int) -
 	var need_repath := false
 
 	for enemy in game_state.enemies:
-		if not enemy.is_wall_breaker or enemy.is_dead():
-			continue
+		if not enemy.is_wall_breaker or enemy.is_dead() or enemy.is_stunned:
+			continue  # A stun also holds the swing timer, so it delays the next blow
 
 		if enemy.charge_cooldown_remaining_ms > 0:
 			enemy.charge_cooldown_remaining_ms = maxi(

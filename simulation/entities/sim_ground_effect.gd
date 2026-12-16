@@ -49,7 +49,10 @@ func process(delta_ms: int, enemies: Array) -> int:
 		var dy: float = enemy.grid_pos.y - position.y
 		var dist_sq: float = dx * dx + dy * dy
 
-		if dist_sq <= radius_sq:
+		# Overlapping pools cover more ground but do not add up: an enemy
+		# standing in several burns as if it stood in one.
+		if dist_sq <= radius_sq and enemy.pool_burn_ms <= 0:
+			enemy.pool_burn_ms = tick_interval_ms
 			enemy.take_damage(damage_per_tick)
 			total_damage += damage_per_tick
 
