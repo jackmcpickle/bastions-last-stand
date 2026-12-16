@@ -12,12 +12,16 @@ const LIGHT_THEME = preload("res://ui/themes/light_theme.tres")
 const DARK_THEME = preload("res://ui/themes/dark_theme.tres")
 const TITLE_SCENE := "res://ui/screens/splash_screen.tscn"
 const HUB_SCENE := "res://ui/screens/main_hub.tscn"
+const SETTINGS_PATH := "user://settings.cfg"
+## Music starts below full volume. Older settings files saved 1.0 before music existed,
+## so the music preferences use their own section and those values are ignored.
+const DEFAULT_MUSIC_VOLUME := 0.6
 
 var current_faction: Faction = Faction.NONE
 var current_theme: Theme = null
 
 ## Audio settings
-var music_volume: float = 1.0
+var music_volume: float = DEFAULT_MUSIC_VOLUME
 var sfx_volume: float = 1.0
 var music_muted: bool = false
 var sfx_muted: bool = false
@@ -25,6 +29,7 @@ var sfx_muted: bool = false
 var health_bars := true
 var reduced_motion := false
 var game_speed := 1
+var settings_path := SETTINGS_PATH  # Tests point this at a throwaway file
 
 ## Transition state
 var _transition_rect: ColorRect
@@ -149,13 +154,15 @@ func _fade_in(duration: float = 0.3) -> void:
 
 func _load_settings() -> void:
 	var config := ConfigFile.new()
-	if config.load("user://settings.cfg") == OK:
+	music_volume = DEFAULT_MUSIC_VOLUME
+	music_muted = false
+	if config.load(settings_path) == OK:
 		health_bars = config.get_value("display", "health_bars", true)
 		game_speed = clampi(int(config.get_value("game", "speed", 1)), 1, 4)
 		reduced_motion = config.get_value("display", "reduced_motion", false)
-		music_volume = config.get_value("audio", "music_volume", 1.0)
+		music_volume = config.get_value("music", "volume", DEFAULT_MUSIC_VOLUME)
 		sfx_volume = config.get_value("audio", "sfx_volume", 1.0)
-		music_muted = config.get_value("audio", "music_muted", false)
+		music_muted = config.get_value("music", "muted", false)
 		sfx_muted = config.get_value("audio", "sfx_muted", false)
 	_apply_audio_settings()
 
@@ -165,11 +172,11 @@ func save_settings() -> void:
 	config.set_value("display", "health_bars", health_bars)
 	config.set_value("game", "speed", game_speed)
 	config.set_value("display", "reduced_motion", reduced_motion)
-	config.set_value("audio", "music_volume", music_volume)
+	config.set_value("music", "volume", music_volume)
 	config.set_value("audio", "sfx_volume", sfx_volume)
-	config.set_value("audio", "music_muted", music_muted)
+	config.set_value("music", "muted", music_muted)
 	config.set_value("audio", "sfx_muted", sfx_muted)
-	config.save("user://settings.cfg")
+	config.save(settings_path)
 
 
 func _apply_audio_settings() -> void:

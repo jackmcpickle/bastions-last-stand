@@ -1,8 +1,10 @@
 extends GutHookScript
 
-## Keep tests away from the player's save: use a throwaway file and fresh progress.
+## Keep tests away from the player's save and settings: use throwaway files and fresh
+## progress.
 
 const TEST_SAVE := "user://test_progression.save"
+const TEST_SETTINGS := "user://test_settings.cfg"
 
 
 func run() -> void:
@@ -19,3 +21,7 @@ func run() -> void:
 	progression.talents = TalentProgress.new()
 	progression.story_seen.clear()
 	progression.codex = CodexProgress.new()
+	var scenes = Engine.get_main_loop().root.get_node("SceneManager")
+	scenes.settings_path = TEST_SETTINGS
+	if FileAccess.file_exists(TEST_SETTINGS):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SETTINGS))

@@ -92,6 +92,7 @@ func _ready() -> void:
 	for key in KIT.keys() + ["keep"] + game_state.enemy_registry.keys():
 		art[key] = load("res://assets/pixel/%s.png" % key)
 	art["keep"] = CastleArt.texture(game_state.talents.side)
+	MusicPlayer.play_calm(game_state.talents.side)
 	var row := 0
 	var offered := KIT.keys().filter(kit.allows)
 	for key in offered:
@@ -386,6 +387,7 @@ func _launch() -> void:
 	hint = ""
 	elapsed = 0
 	game_state.start_wave(game_state.current_wave + 1)
+	MusicPlayer.play(game_state.talents.side, true)
 	_cue("start")
 	_refresh()
 
@@ -406,6 +408,11 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Menus play the saved side's calm theme, which may differ from quick play's.
+func _exit_tree() -> void:
+	MusicPlayer.play_calm(ProgressionManager.side())
+
+
 func _tick() -> void:
 	var gold_before := game_state.gold
 	var result := processor.process_tick()
@@ -422,6 +429,7 @@ func _tick() -> void:
 		repair_button.disabled = not Economy.can_repair_wall(selected, game_state)
 	if result == TickProcessor.TickResult.ONGOING:
 		return
+	MusicPlayer.play_calm(game_state.talents.side)
 	if (
 		game_state.is_game_over()
 		or game_state.current_wave == game_state.wave_data.get_total_waves()

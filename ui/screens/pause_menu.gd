@@ -10,6 +10,9 @@ var health: Button
 var motion: Button
 var volume: HSlider
 var percent: Label
+var music: Button
+var music_volume: HSlider
+var music_percent: Label
 
 
 func _ready() -> void:
@@ -18,33 +21,31 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var panel := ColorRect.new()
 	panel.color = Color("191e37")
-	panel.position = Vector2(396, 88)
-	panel.size = Vector2(488, 544)
+	panel.position = Vector2(396, 32)
+	panel.size = Vector2(488, 656)
 	add_child(panel)
-	_label("Paused", 432, 112, 31, Color("ffd585"))
-	_label("Sound effects", 432, 209)
-	sound = _button(700, 200, 148, _toggle_sound)
-	volume = HSlider.new()
-	volume.position = Vector2(432, 262)
-	volume.size = Vector2(344, 32)
-	volume.step = 1
-	volume.value = round(SceneManager.sfx_volume * 100)
-	volume.value_changed.connect(_change_volume)
-	add_child(volume)
-	percent = _label("", 792, 265)
-	_label("Enemy health bars", 432, 321)
-	health = _button(700, 310, 148, _toggle_health)
-	_label("Reduced motion", 432, 380)
-	motion = _button(700, 369, 148, _toggle_motion)
-	_label("Game speed", 432, 441)
+	_label("Paused", 432, 52, 31, Color("ffd585"))
+	_label("Sound effects", 432, 131)
+	sound = _button(700, 122, 148, _toggle_sound)
+	volume = _slider(178, SceneManager.sfx_volume, _change_volume)
+	percent = _label("", 792, 181)
+	_label("Music", 432, 237)
+	music = _button(700, 228, 148, _toggle_music)
+	music_volume = _slider(284, SceneManager.music_volume, _change_music_volume)
+	music_percent = _label("", 792, 287)
+	_label("Enemy health bars", 432, 343)
+	health = _button(700, 334, 148, _toggle_health)
+	_label("Reduced motion", 432, 402)
+	motion = _button(700, 393, 148, _toggle_motion)
+	_label("Game speed", 432, 463)
 	for i in 4:
-		var button := _button(580 + i * 68, 430, 64, speed_requested.emit.bind(i + 1))
+		var button := _button(580 + i * 68, 452, 64, speed_requested.emit.bind(i + 1))
 		button.text = "%d×" % (i + 1)
 		button.toggle_mode = true
 		button.get_theme_stylebox("pressed").bg_color = Color("197368")
 		speeds.append(button)
-	_button(432, 498, 416, resume_requested.emit, true).text = "Resume   ·   Esc"
-	_button(432, 554, 416, levels_requested.emit).text = "Back to levels"
+	_button(432, 520, 416, resume_requested.emit, true).text = "Resume   ·   Esc"
+	_button(432, 576, 416, levels_requested.emit).text = "Back to levels"
 	_sync()
 
 
@@ -75,6 +76,17 @@ func _button(x: int, y: int, width: int, callback: Callable, primary := false) -
 	return b
 
 
+func _slider(y: int, value: float, callback: Callable) -> HSlider:
+	var slider := HSlider.new()
+	slider.position = Vector2(432, y)
+	slider.size = Vector2(344, 32)
+	slider.step = 1
+	slider.value = round(value * 100)
+	slider.value_changed.connect(callback)
+	add_child(slider)
+	return slider
+
+
 func show_speed(value: int) -> void:
 	for i in speeds.size():
 		speeds[i].set_pressed_no_signal(i + 1 == value)
@@ -83,6 +95,8 @@ func show_speed(value: int) -> void:
 func _sync() -> void:
 	sound.text = "Off" if SceneManager.sfx_muted else "On"
 	percent.text = "%d%%" % int(volume.value)
+	music.text = "Off" if SceneManager.music_muted else "On"
+	music_percent.text = "%d%%" % int(music_volume.value)
 	health.text = "On" if SceneManager.health_bars else "Off"
 	motion.text = "On" if SceneManager.reduced_motion else "Off"
 
@@ -94,6 +108,16 @@ func _toggle_sound() -> void:
 
 func _change_volume(value: float) -> void:
 	SceneManager.set_sfx_volume(value / 100.0)
+	_sync()
+
+
+func _toggle_music() -> void:
+	SceneManager.toggle_music_mute()
+	_sync()
+
+
+func _change_music_volume(value: float) -> void:
+	SceneManager.set_music_volume(value / 100.0)
 	_sync()
 
 
