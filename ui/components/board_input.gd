@@ -27,8 +27,12 @@ func _init(screen: Control) -> void:
 
 
 func pointer(event: InputEvent) -> void:
-	## Mouse and touch on the board. Touch also arrives as emulated mouse; skip that copy.
-	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
+	## Mouse and touch on the board. The project emulates mouse from touch and touch from
+	## mouse, so each real press also arrives as an emulated copy; skip every copy.
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	# Only the first finger steers the wheel
+	if event is InputEventScreenDrag and event.index != 0:
 		return
 	if event is InputEventMouseMotion or event is InputEventScreenDrag:
 		battle.hover = battle._tile_at(event.position)
@@ -54,7 +58,10 @@ func hotkey(event: InputEventKey) -> bool:
 	## True when the key is a build or upgrade hotkey, even if it was refused
 	if battle.paused or battle.ended:
 		return false
-	var key: String = wheel.build_key(event.keycode)
+	# The digit row by position, so layouts such as AZERTY work without Shift
+	var key: String = wheel.build_key(event.physical_keycode)
+	if not key:
+		key = wheel.build_key(event.keycode)
 	if key:
 		if wheel.opened and not wheel.building:
 			return true

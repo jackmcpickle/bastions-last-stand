@@ -197,6 +197,36 @@ func test_emulated_mouse_from_touch_is_ignored_so_a_tap_counts_once() -> void:
 	assert_eq(battle.game_state.structure_at(MIDDLE), tower)
 
 
+func test_emulated_touch_from_a_mouse_click_is_ignored_so_shift_is_kept() -> void:
+	var battle := _battle()
+	_hold(battle, MIDDLE)
+	var spot := _spot(battle, battle.wheel.items.wall)
+	_move(spot)
+	var copy := InputEventScreenTouch.new()
+	copy.device = InputEvent.DEVICE_ID_EMULATION
+	copy.position = spot
+	copy.pressed = false
+	battle._gui_input(copy)
+	assert_true(battle.wheel.opened, "The emulated release does not choose")
+
+	_mouse(spot, false, true)
+
+	assert_eq(battle.choice, "wall")
+	assert_true(battle.repeating)
+
+
+func test_a_second_finger_does_not_steer_the_wheel() -> void:
+	var battle := _battle()
+	var point: Vector2 = battle._center(MIDDLE)
+	_touch(point, true)
+	var drag := InputEventScreenDrag.new()
+	drag.index = 1
+	drag.position = point + Vector2(60, 0)
+	battle._gui_input(drag)
+
+	assert_false(battle.wheel.opened, "Only the first finger's slide opens it early")
+
+
 func test_escape_and_right_click_cancel_an_open_wheel() -> void:
 	var battle := _battle()
 	var point := _hold(battle, MIDDLE)
@@ -320,6 +350,24 @@ func test_every_build_hotkey_builds_its_defense_on_the_hovered_tile() -> void:
 			assert_eq(built.data.id if built is SimTower else "wall", keys[index])
 		assert_eq(battle.wheel.badges[battle.wheel.items[keys[index]]], str(index + 1))
 	assert_eq(battle.choice, "")
+
+
+func test_build_hotkeys_match_the_digit_row_by_position_and_the_number_pad() -> void:
+	var battle := _battle()
+	var state: GameState = battle.game_state
+	state.gold = 5000
+	var azerty := InputEventKey.new()
+	azerty.physical_keycode = KEY_1
+	azerty.keycode = KEY_AMPERSAND
+	azerty.pressed = true
+	_move(battle._center(Vector2i(0, 8)), false)
+	battle._input(azerty)
+	_move(battle._center(Vector2i(1, 8)), false)
+	_key(battle, KEY_KP_2)
+
+	var first: Array = battle.wheel.items.keys()
+	assert_eq(state.structure_at(Vector2i(0, 8)).data.id, first[0])
+	assert_eq(state.structure_at(Vector2i(1, 8)).data.id, first[1])
 
 
 func test_build_hotkey_on_an_invalid_tile_builds_nothing() -> void:

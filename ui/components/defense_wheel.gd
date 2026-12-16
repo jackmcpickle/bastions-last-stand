@@ -32,6 +32,7 @@ const TIP_WIDTH := 240.0
 const VIEW := Rect2(4, 4, 844, 712)
 const TILE := preload("res://visuals/effects/battle_effects.gd").TILE
 const BUILD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7]
+const PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7]
 const GOLD := Color("ffd585")
 const MINT := Color("82ecd3")
 const CORAL := Color("ff897c")
@@ -119,6 +120,8 @@ func add_item(key: String, button: Button) -> void:
 func build_key(keycode: Key) -> String:
 	## The defense bound to a number key, or "" when the key is not a build hotkey
 	var index := BUILD_KEYS.find(keycode)
+	if index < 0:
+		index = PAD_KEYS.find(keycode)
 	return items.keys()[index] if index >= 0 and index < items.size() else ""
 
 
