@@ -72,7 +72,8 @@ static func _apply_support_aura(support: SimTower, game_state: GameState, delta_
 			if crit > enemy.mark_crit_chance:
 				enemy.mark_crit_chance = crit
 
-		if special.get("reveal_stealth", false) and enemy.is_stealth:
+		# Every Support tower reveals hidden enemies in its aura, whatever its upgrade
+		if enemy.is_stealth:
 			enemy.is_revealed = true
 
 		if special.has("emp_slow"):
@@ -355,12 +356,14 @@ static func _process_capacitor_tower(tower: SimTower, game_state: GameState, del
 	var hit_enemies := Targeting.get_enemies_in_aoe(tower.get_center(), game_state.enemies, radius)
 
 	game_state.volley_fired.emit(tower, null, hit_enemies)
-	var primary: SimEnemy = null  # A discharge has no target: its first hit stands in
+	# A discharge has no target: its first visible hit stands in. Hidden enemies in the
+	# blast are hit too, as secondary hits, which reveals them.
+	var primary: SimEnemy = null
 	for enemy in hit_enemies:
-		if not enemy.is_targetable():
-			continue
-		if not primary:
+		if enemy.is_targetable():
 			primary = enemy
+			break
+	for enemy in hit_enemies:
 		var raw := _raw_damage(tower, enemy, game_state.rng)
 		raw = TalentEffects.hit_damage(tower, enemy, raw, enemy == primary)
 		var damage := _deal_hit(tower, enemy, raw, game_state)

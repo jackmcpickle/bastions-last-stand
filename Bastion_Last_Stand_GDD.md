@@ -208,15 +208,17 @@ Once a branch is chosen, the other is locked. This creates 4 possible final form
 
 | Tier | Name | Stats | Special |
 |------|------|-------|---------|
-| 1 | Support Tower | 3 range aura | +15% damage to nearby towers |
+| 1 | Support Tower | 3 range aura | +15% damage to nearby towers, reveals stealth |
 | 2A | War Banner | 4 range aura | +20% damage, +10% speed |
 | 2B | Tech Relay | 4 range, marks enemies | Marked enemies take +15% dmg |
 | 3A1 | Command Post | 5 range aura | +25% dmg, +15% speed, +1 range |
 | 3A2 | Rally Point | 4 range aura | +20% dmg, towers regen 2 HP/s |
-| 3B1 | Scanner | 5 range | Reveals stealth, +40% crit vs marked |
+| 3B1 | Scanner | 5 range | Marked enemies take +15% dmg and +40% crit |
 | 3B2 | EMP Field | 4 range | -30% enemy speed, disables shields |
 
 **Upgrade Costs**: T2: 250g | T3: 500g
+
+Every Support tower, at every tier, reveals stealth enemies inside its aura.
 
 ---
 
@@ -254,9 +256,11 @@ A stunned enemy neither moves nor attacks structures. Its melee swing timer is h
 | Flyer | 40 | 1.2 | 0 | 12 | Ignores pathing/walls | 100% | 100% |
 | Healer | 60 | 0.8 | 0 | 15 | Heals nearby enemies 5 HP/s | 70% | 130% |
 | Shielded | 80 | 0.9 | 0 | 18 | 50 HP shield regenerates | 80% | 120% |
-| Stealth | 45 | 1.3 | 0 | 15 | Invisible until attacked or at Shrine | 130% | 70% |
+| Stealth | 45 | 1.3 | 0 | 15 | Hidden until damaged or inside a Support aura | 130% | 70% |
 | Splitter | 80 | 0.8 | 0 | 12 | Splits into 3 Minis (25 HP) on death | 100% | 100% |
 | Regen | 120 | 0.7 | 0 | 22 | Regenerates 8 HP/s | 110% | 90% |
+
+**Stealth counters.** No tower can aim at a hidden enemy, but any damage reveals it for good. Area damage aimed at another enemy hits every hidden enemy in the blast: cannon and other splash shots (including the Frost Blizzard branch), the Capacitor discharge, cluster bomblets, howitzer shells, ground fire, Frost shatter and Cinders death bursts. Chain lightning and pierce pick their targets, so they skip hidden enemies. Every Support tower reveals hidden enemies inside its aura. A hidden enemy is drawn faint on the board.
 
 ### 4.2 Smash Round Enemies
 

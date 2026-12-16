@@ -3,7 +3,9 @@ extends RefCounted
 
 ## Readable lines for the enemy panel in battle. The first four lines are fixed:
 ## name, health, armor and speed, then leak damage and bounty. Shield, affinities,
-## traits and status effects follow when the enemy has them.
+## traits and status effects follow when the enemy has them, then a hint while it is hidden.
+
+const HIDDEN_HINT := "Hidden: a blast or a Support tower reveals it"
 
 
 static func describe(enemy: SimEnemy, config: BalanceConfig) -> Array[String]:
@@ -23,6 +25,8 @@ static func describe(enemy: SimEnemy, config: BalanceConfig) -> Array[String]:
 	var effects := _effects(enemy)
 	if not effects.is_empty():
 		lines.append("  •  ".join(effects))
+	if not enemy.is_targetable():
+		lines.append(HIDDEN_HINT)
 	return lines
 
 
