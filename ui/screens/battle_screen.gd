@@ -69,7 +69,7 @@ func _ready() -> void:
 	pause_button = _button(Vector2(1108, 648), 112, "Settings", _toggle_pause)
 	level = ProgressionManager.current_level
 	var config := CAMPAIGN.for_level(level)
-	_register_data_to_state(game_state)
+	ContentRegistry.register(game_state)
 	var waves := CAMPAIGN.waves_for_level(level)
 	game_state.initialize_with_config(TestMap.create(), waves, config, 12345)
 	processor = TickProcessor.new(game_state)
@@ -894,36 +894,3 @@ func _on_game_state_wall_placed(wall: SimWall) -> void:
 
 func _on_game_state_enemy_spawned(enemy: SimEnemy) -> void:
 	ProgressionManager.codex.record("enemies", enemy.data.id)
-
-
-func _register_data_to_state(state: GameState) -> void:
-	# Register all towers
-	state.register_tower_data(load("res://resources/towers/archer_tower.tres"))
-	state.register_tower_data(load("res://resources/towers/cannon_tower.tres"))
-	state.register_tower_data(load("res://resources/towers/frost_tower.tres"))
-	state.register_tower_data(load("res://resources/towers/lightning_tower.tres"))
-	state.register_tower_data(load("res://resources/towers/flame_tower.tres"))
-	state.register_tower_data(load("res://resources/towers/support_tower.tres"))
-	state.register_wall_data(load("res://resources/walls/basic_wall.tres"))
-
-	# Register all enemies
-	state.register_enemy_data(load("res://resources/enemies/grunt.tres"))
-	state.register_enemy_data(load("res://resources/enemies/runner.tres"))
-	state.register_enemy_data(load("res://resources/enemies/tank.tres"))
-	state.register_enemy_data(load("res://resources/enemies/flyer.tres"))
-	state.register_enemy_data(load("res://resources/enemies/swarm.tres"))
-	state.register_enemy_data(load("res://resources/enemies/stealth.tres"))
-	state.register_enemy_data(load("res://resources/enemies/breaker.tres"))
-	state.register_enemy_data(load("res://resources/enemies/siege_golem.tres"))
-	state.register_enemy_data(load("res://resources/enemies/battering_ram.tres"))
-	state.register_enemy_data(load("res://resources/enemies/healer.tres"))
-	state.register_enemy_data(load("res://resources/enemies/shielded.tres"))
-	state.register_enemy_data(load("res://resources/enemies/splitter.tres"))
-	state.register_enemy_data(load("res://resources/enemies/regen.tres"))
-	state.register_enemy_data(load("res://resources/enemies/mini.tres"))
-	state.register_enemy_data(load("res://resources/enemies/boss_golem.tres"))
-	state.register_enemy_data(load("res://resources/enemies/swarm_queen.tres"))
-	state.register_enemy_data(load("res://resources/enemies/frost_wyrm.tres"))
-	state.register_enemy_data(load("res://resources/enemies/phase_phantom.tres"))
-	state.register_enemy_data(load("res://resources/enemies/necromancer.tres"))
-	state.register_enemy_data(load("res://resources/enemies/iron_colossus.tres"))
