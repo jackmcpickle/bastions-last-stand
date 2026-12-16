@@ -8,6 +8,9 @@ extends RefCounted
 ## `story_seen`; the side stays in `current_faction`. Talent points are never stored: they
 ## are derived from `completed_levels`. Stored stars are kept as they are, so a level
 ## cleared at 75% or more under the old scale keeps its three stars.
+##
+## Saves also carry `"format": SaveTransfer.FORMAT`. It is an extra key that older builds
+## ignore, so it did not need a new version. `migrate` keeps it.
 
 const VERSION := 2
 const BACKUP_SUFFIX := ".bak"

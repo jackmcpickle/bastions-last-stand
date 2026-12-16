@@ -380,17 +380,54 @@ func is_chapter_complete(chapter_id: String) -> bool:
 	return true
 
 
-func save_progression() -> void:
+## Everything the save file holds, marked with the save format and version.
+func save_data() -> Dictionary:
 	var data := {
-		"unlocked_levels": unlocked_levels,
-		"completed_levels": completed_levels,
-		"unlocked_chapters": unlocked_chapters,
+		"format": SaveTransfer.FORMAT,
+		"unlocked_levels": unlocked_levels.duplicate(),
+		"completed_levels": completed_levels.duplicate(true),
+		"unlocked_chapters": unlocked_chapters.duplicate(),
 		"total_gold": total_gold,
 		"codex": codex.to_dict(),
-		"story_seen": story_seen,
+		"story_seen": story_seen.duplicate(),
 		"version": SaveMigration.VERSION,
 	}
 	data.merge(talents.to_dict())
+	return data
+
+
+## The current progress as a save code to copy or keep.
+func export_save_code() -> String:
+	return SaveTransfer.export_code(save_data())
+
+
+## Replaces all progress with a save code's. The current save is copied to
+## save_path + SaveTransfer.BACKUP_SUFFIX first. A code that is refused changes nothing.
+func import_save_code(code: String) -> SaveImportResult:
+	var result := SaveTransfer.import_code(code)
+	if not result.ok():
+		return result
+	var backup := save_path + SaveTransfer.BACKUP_SUFFIX
+	if FileAccess.file_exists(save_path) and DirAccess.copy_absolute(save_path, backup) != OK:
+		var failed := SaveImportResult.new()
+		failed.problem = SaveTransfer.Problem.BACKUP_FAILED
+		return failed
+	var before := save_data()
+	_apply(result.data)
+	if not save_progression():
+		# Nothing reached the disk, so keep playing the progress that is stored there
+		_apply(before)
+		var unsaved := SaveImportResult.new()
+		unsaved.problem = SaveTransfer.Problem.SAVE_FAILED
+		return unsaved
+	load_progression()
+	talents_changed.emit()
+	return result
+
+
+## False when the file could not be written, for example when storage is full.
+func save_progression() -> bool:
+	var data := save_data()
 
 	# A newer or unreadable file holds data this version cannot write back
 	if _backup_before_write == save_path:
@@ -398,8 +435,11 @@ func save_progression() -> void:
 	_backup_before_write = ""
 
 	var file = FileAccess.open(save_path, FileAccess.WRITE)
-	if file:
-		file.store_string(JSON.stringify(data))
+	if not file:
+		return false
+	file.store_string(JSON.stringify(data))
+	file.close()
+	return file.get_error() == OK
 
 
 func load_progression() -> void:
@@ -413,8 +453,11 @@ func load_progression() -> void:
 	var json := JSON.new()
 	var saved: Variant = json.data if json.parse(file.get_as_text()) == OK else null
 	_backup_before_write = save_path if SaveMigration.needs_backup(saved) else ""
+	_apply(SaveMigration.migrate(saved))
 
-	var data := SaveMigration.known_fields(SaveMigration.migrate(saved))
+
+func _apply(save: Dictionary) -> void:
+	var data := SaveMigration.known_fields(save)
 	unlocked_levels.assign(data.unlocked_levels)
 	completed_levels = data.completed_levels
 	unlocked_chapters.assign(data.unlocked_chapters)

@@ -2,6 +2,7 @@ extends Control
 
 const STORY_INTRO_SCENE := "res://ui/screens/story_intro.tscn"
 const TALENTS_SCENE := "res://ui/screens/talents.tscn"
+const SETTINGS_SCENE := "res://ui/screens/settings.tscn"
 const ROW := preload("res://ui/screens/level_select.gd")
 const SKY := preload("res://assets/pixel/valley.png")
 const BADGES := [
@@ -46,6 +47,7 @@ func _ready() -> void:
 	music = _button("", Vector2(1081, 96), 135, _toggle_music)
 	music.name = "Music"
 	_button("Codex", Vector2(934, 42), 135, _open_codex).name = "Codex"
+	_button("Settings", Vector2(934, 96), 135, _go.bind(SETTINGS_SCENE)).name = "Settings"
 	var unspent := ProgressionManager.talent_points_available()
 	var caption := "Talents" if unspent <= 0 else "Talents  •  %d" % unspent
 	var talents := _button(caption, Vector2(787, 42), 135, _go.bind(TALENTS_SCENE))
