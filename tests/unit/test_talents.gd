@@ -43,7 +43,7 @@ const VALUE_ROWS: Array = [
 	["righteousness_zeal", "archer", 5, "kill_haste_pct", 500],
 	["righteousness_zeal", "flame", 5, "kill_haste_pct", 500],
 	["righteousness_conviction", "archer", 0, "special_add:crit_chance", 0],
-	["righteousness_conviction", "archer", 5, "special_add:crit_chance", 500],
+	["righteousness_conviction", "archer", 5, "special_add:crit_chance", 250],
 	["righteousness_conviction", "lightning", 2, "special_add:crit_chance", 200],
 	["righteousness_verdict", "cannon", 0, "secondary_hit_damage_pct", 0],
 	["righteousness_verdict", "cannon", 5, "secondary_hit_damage_pct", 500],

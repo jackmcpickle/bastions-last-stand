@@ -7,6 +7,14 @@ extends RefCounted
 ## missing from the weights gets nothing. The value for a tower is
 ## per_rank * rank * weight / 1000, in integers. Percent stats are x1000 (100 = 10%).
 ## Targets are shipped tower ids, "wall" for walls and "team" for bounty, shrine and costs.
+##
+## Nothing reads this table in battle yet. The PR that wires it in must handle these:
+## - Beam towers skip the damage calculator and apply effects every tick, so on Arc Pylon
+##   and Disruptor an added stun_chance would roll about ten times a second, and added
+##   armor_pen and crit_chance would do nothing.
+## - mark_damage_amp is read only on Support towers with mark_enemies (the Tech Relay
+##   branch), so Night Terrors does nothing on the other Support tiers.
+## - Support does not attack, so its affinity_pct needs a meaning, such as passing it on.
 
 const SIDES: Array[String] = ["light", "dark"]
 
@@ -167,7 +175,8 @@ const TALENTS: Dictionary = {
 			{
 				"stat": "special_add:crit_chance",
 				"per_rank": 100,
-				"towers": {"archer": 1000, "lightning": 1000},
+				# Half weight: Marksman already crits half the time and must stay under 100%.
+				"towers": {"archer": 500, "lightning": 1000},
 			},
 		],
 	},
