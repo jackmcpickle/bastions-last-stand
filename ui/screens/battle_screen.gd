@@ -1,8 +1,11 @@
 extends Control
 
 const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
-const ORIGIN := Vector2(360, 80)
-const TILE := 56
+const ORIGIN := Vector2(100, 20)
+const EFFECTS := preload("res://visuals/effects/battle_effects.gd")
+const TILE := EFFECTS.TILE
+const BOARD := Rect2(ORIGIN, Vector2.ONE * TILE * 10)
+const NO_TILE := Vector2i(-1, -1)
 const GOLD := Color("ffd585")
 const MINT := Color("82ecd3")
 const INK := Color("14182f")
@@ -37,7 +40,11 @@ var ended := false
 var paused := false
 var speed := 1
 var elapsed := 0.0
-var effects := preload("res://visuals/effects/battle_effects.gd").new()
+var effects := EFFECTS.new()
+var wheel := preload("res://ui/components/defense_wheel.gd").new()
+var build_tile := NO_TILE
+var add_button: Button
+var adding := false
 var art := {}
 var buttons := {}
 var actions := []
@@ -54,7 +61,12 @@ var inspected: SimEnemy
 
 func _ready() -> void:
 	add_child(audio)
-	pause_button = _button(Vector2(984, 16), 244, "Pause & settings   ·   Esc", _toggle_pause)
+	add_child(wheel)
+	wheel.attach(
+		_button(Vector2.ZERO, 100, "Close", _choose.bind("")), Vector2(0, 32), Vector2(104, 52), 26
+	)
+	add_button = _button(Vector2(880, 171), 340, "+   Add", _toggle_add)
+	pause_button = _button(Vector2(1108, 648), 112, "Settings", _toggle_pause)
 	level = ProgressionManager.current_level
 	var config := CAMPAIGN.for_level(level)
 	_register_data_to_state(game_state)
@@ -71,8 +83,8 @@ func _ready() -> void:
 	for key in KIT:
 		var cost := config.wall_cost if key == "wall" else game_state.get_tower_data(key).base_cost
 		var b := _button(
-			Vector2(52, 173 + row * 60),
-			244,
+			Vector2(880, 226 + row * 51),
+			340,
 			"  %s     %d g" % [key.capitalize(), cost],
 			_choose.bind(key)
 		)
@@ -88,15 +100,25 @@ func _ready() -> void:
 			b.tooltip_text += DefenseSelection.stats(preview)
 		b.set_drag_forwarding(_drag_defense.bind(key), Callable(), Callable())
 		buttons[key] = b
+		var item := _button(
+			Vector2.ZERO, 114, "%s\n%d g" % [key.capitalize(), cost], _buy.bind(key)
+		)
+		item.icon = art[key]
+		item.tooltip_text = b.tooltip_text
+		wheel.add_item(key, item, row, KIT.size())
 		row += 1
 	for i in 3:
-		actions.append(_button(Vector2(984, 336 + i * 55), 244, "", _action.bind(i)))
-	repair_button = _button(Vector2(984, 501), 244, "", _repair_wall)
+		var action := _button(Vector2.ZERO, 172, "", _action.bind(i))
+		actions.append(action)
+		var offset := Vector2(0, 116) if i == 2 else Vector2(-91 + i * 182, -110)
+		wheel.attach(action, offset, Vector2(172, 76), 24)
+	repair_button = _button(Vector2.ZERO, 172, "", _repair_wall)
+	wheel.attach(repair_button, Vector2(-91, 116), Vector2(172, 76), 24)
 	repair_button.tooltip_text = "Restore all HP for the wall price plus its upgrades."
-	launch = _button(Vector2(360, 655), 560, "", _launch)
-	launch.add_theme_font_size_override("font_size", 21)
-	pace = _button(Vector2(984, 574), 244, "Speed   1×", _speed)
-	_button(Vector2(52, 656), 244, "‹   Levels", _levels)
+	launch = _button(Vector2(880, 590), 340, "", _launch)
+	launch.add_theme_font_size_override("font_size", 20)
+	pace = _button(Vector2(990, 648), 110, "Speed   1×", _speed)
+	_button(Vector2(880, 648), 102, "‹ Levels", _levels)
 	leave_dialog = ConfirmationDialog.new()
 	leave_dialog.title = "Leave battle?"
 	leave_dialog.dialog_text = "This attempt will end. Cleared levels stay unlocked."
@@ -173,9 +195,31 @@ func _return_to_levels() -> void:
 	get_tree().change_scene_to_file("res://ui/screens/main_hub.tscn")
 
 
+func _toggle_add() -> void:
+	if paused or ended or leave_dialog.visible:
+		return
+	var opening := not adding
+	_choose("")
+	adding = opening
+	_refresh()
+
+
+func _buy(key: String) -> void:
+	if paused or ended or leave_dialog.visible or build_tile == NO_TILE:
+		return
+	var cell := build_tile
+	if not _can_place(cell, key):
+		return
+	_choose(key)
+	_build(cell)
+
+
 func _choose(key: String) -> void:
 	if paused or ended or leave_dialog.visible:
 		return
+	build_tile = NO_TILE
+	if key.is_empty():
+		adding = false
 	repeating = false
 	choice = "" if choice == key else key
 	selected = null
@@ -223,12 +267,13 @@ func _show_actions() -> void:
 		var cost: int = (
 			selected.data.upgrade_cost_t2 if option.tier == 2 else selected.data.upgrade_cost_t3
 		)
-		actions[i].text = "%s   %d g" % [option.display_name, cost]
+		actions[i].text = "%s\n%d g" % [option.display_name, cost]
 		actions[i].tooltip_text = selection.tooltip(option, game_state)
 		actions[i].disabled = cost > game_state.gold
 		actions[i].show()
 	if selection.can_sell(game_state):
 		actions[2].text = "Sell   +%d g" % selection.sell_value(game_state)
+		actions[2].position.x = 5 if selected is SimWall else -86
 		actions[2].show()
 
 
@@ -236,6 +281,7 @@ func _refresh() -> void:
 	var active := game_state.wave_in_progress
 	for key in buttons:
 		var b: Button = buttons[key]
+		b.visible = adding and not ended
 		b.disabled = ended
 		b.add_theme_color_override(
 			"font_color", MINT if key == choice and not selected else Color.WHITE
@@ -249,8 +295,16 @@ func _refresh() -> void:
 	if selected is SimWall:
 		repair_button.text = "Repair   %d g" % selected.total_cost
 		repair_button.disabled = not Economy.can_repair_wall(selected, game_state)
+	add_button.visible = not ended
+	add_button.text = "Close build list" if adding else "+   Add"
 	if selected:
 		_show_actions()
+		wheel.open_at(_center(selected.position), BOARD, art[selected.data.id])
+	elif build_tile != NO_TILE:
+		wheel.open_at(_center(build_tile), BOARD, null)
+		_update_build_wheel()
+	else:
+		wheel.hide()
 	pause_button.visible = not ended
 	launch.text = "Start wave %d     ·     Space" % (game_state.current_wave + 1)
 	launch.icon = UiGlyphs.icon("play")
@@ -266,6 +320,11 @@ func _refresh() -> void:
 		Color("995836") if active and not ended else Color("197368")
 	)
 	queue_redraw()
+
+
+func _update_build_wheel() -> void:
+	for key in wheel.items:
+		wheel.items[key].disabled = not _can_place(build_tile, key)
 
 
 func _speed() -> void:
@@ -298,6 +357,8 @@ func _launch() -> void:
 	if paused or game_state.wave_in_progress:
 		_toggle_pause()
 		return
+	build_tile = NO_TILE
+	adding = false
 	choice = ""
 	repeating = false
 	selected = null
@@ -327,6 +388,8 @@ func _process(delta: float) -> void:
 func _tick() -> void:
 	var gold_before := game_state.gold
 	var result := processor.process_tick()
+	if build_tile != NO_TILE:
+		_update_build_wheel()
 	if inspected and inspected not in game_state.enemies:
 		inspected = null
 	if selected and game_state.structure_at(selected.position) != selected:
@@ -343,6 +406,8 @@ func _tick() -> void:
 		or game_state.current_wave == game_state.wave_data.get_total_waves()
 	):
 		ended = true
+		build_tile = NO_TILE
+		adding = false
 		selected = null
 		inspected = null
 		choice = ""
@@ -379,7 +444,7 @@ func _input(event: InputEvent) -> void:
 	elif event.keycode == KEY_ESCAPE:
 		if ended:
 			_levels()
-		elif not paused and (selected or inspected or not choice.is_empty()):
+		elif not paused and (wheel.visible or adding or inspected or not choice.is_empty()):
 			_choose("")
 		else:
 			_toggle_pause()
@@ -428,9 +493,13 @@ func _can_drop_data(point: Vector2, data: Variant) -> bool:
 
 
 func _valid_preview() -> bool:
-	if choice == "wall":
-		return game_state.can_place_wall(hover)
-	return game_state.can_place_tower(hover, choice)
+	return _can_place(hover, choice)
+
+
+func _can_place(cell: Vector2i, key: String) -> bool:
+	if key == "wall":
+		return game_state.can_place_wall(cell)
+	return game_state.can_place_tower(cell, key)
 
 
 func _drop_data(point: Vector2, data: Variant) -> void:
@@ -455,29 +524,45 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and not event.canceled:
 		if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			_choose("")
-		elif event.button_index == MOUSE_BUTTON_LEFT and game_state.map_data.is_in_bounds(hover):
-			# Let a selected defense slide to a different tile before committing.
-			var on_press: bool = choice.is_empty() or event.shift_pressed
-			if dragging or event.pressed != on_press:
-				return
-			var enemy := _enemy_at(event.position) if choice.is_empty() else null
-			if enemy:
-				selected = null
-				inspected = enemy
+		elif event.button_index == MOUSE_BUTTON_LEFT and not dragging:
+			_board_input(event)
+
+
+func _board_input(event: InputEventMouseButton) -> void:
+	if not game_state.map_data.is_in_bounds(hover):
+		if event.pressed and wheel.visible:
+			_choose("")
+		return
+	if event.pressed:
+		var enemy := _enemy_at(event.position)
+		if enemy:
+			_choose("")
+			inspected = enemy
+			_refresh()
+			return
+		if choice.is_empty():
+			_choose("")
+			if game_state.structure_at(hover):
+				_build(hover)
+			elif hover != game_state.shrine.position and game_state.map_data.can_build_wall(hover):
+				build_tile = hover
 				_refresh()
-			else:
-				_build(hover, event.shift_pressed)
+			return
+	# Shift builds on press for repeated placement. A normal tap can slide until release.
+	if not choice.is_empty() and event.pressed == event.shift_pressed:
+		_build(hover, event.shift_pressed)
 
 
 func _enemy_at(point: Vector2) -> SimEnemy:
 	## Closest enemy under the pointer, measured from sprite centres
 	var cell := (point - ORIGIN) / TILE - Vector2(0.5, 0.5)
+	var tile := _tile_at(point)
 	var closest: SimEnemy
 	var best := INF
 	for enemy in game_state.enemies:
 		var reach := 0.75 if enemy.data.is_boss else 0.55
 		var distance := cell.distance_to(enemy.grid_pos)
-		if distance <= reach and distance < best:
+		if (enemy.get_current_tile() == tile or distance <= reach) and distance < best:
 			closest = enemy
 			best = distance
 	return closest
@@ -493,6 +578,8 @@ func _build(cell: Vector2i, keep_tool := false) -> void:
 	elif structure or choice.is_empty():
 		choice = ""
 		repeating = false
+		adding = false
+		build_tile = NO_TILE
 		selected = structure
 	else:
 		var placed: RefCounted = (
@@ -541,12 +628,8 @@ func _text(x: int, y: int, caption: String, size_px := 18, color := Color("fff1d
 
 func _draw() -> void:
 	draw_texture_rect(VALLEY, Rect2(0, 0, 1280, 720), false)
-	for x in [32, 964]:
-		draw_rect(Rect2(x, 80, 284, 560), Color("16192ff5"))
-		draw_rect(Rect2(x, 80, 284, 4), GOLD)
-	_text(52, 122, "BASTION’S", 27, GOLD)
-	_text(52, 151, "LAST STAND", 23)
-	_text(54, 620, KIT.get(choice, "Choose a tower or wall" if not ended else ""), 16, MINT)
+	draw_rect(Rect2(852, 14, 396, 692), Color("16192ff7"))
+	draw_rect(Rect2(852, 14, 396, 4), GOLD)
 	_draw_grid()
 	_draw_status()
 	if (
@@ -555,9 +638,9 @@ func _draw() -> void:
 			SceneManager.reduced_motion or (effects.deaths.is_empty() and effects.shots.is_empty())
 		)
 	):
-		draw_rect(Rect2(360, 80, 560, 560), Color("0b102596"))
-		draw_rect(Rect2(400, 280, 480, 160), INK)
-		draw_rect(Rect2(400, 280, 480, 4), GOLD)
+		draw_rect(BOARD, Color("0b102596"))
+		draw_rect(Rect2(200, 280, 480, 160), INK)
+		draw_rect(Rect2(200, 280, 480, 4), GOLD)
 		var banner := "Shrine lost" if game_state.is_game_over() else "Shrine defended"
 		var prompt := "Press Space to retry"
 		if following:
@@ -565,19 +648,36 @@ func _draw() -> void:
 		elif level and ended and not game_state.is_game_over():
 			banner = "Campaign cleared"
 			prompt = "Return to Levels or replay this battle"
-		_text(438, 352, banner, 36, GOLD)
-		_text(438, 397, prompt, 21)
+		_text(238, 352, banner, 36, GOLD)
+		_text(238, 397, prompt, 21)
 
 
 func _draw_inspected() -> void:
 	var lines := EnemyInspection.describe(inspected, game_state.balance_config)
-	_text(984, 294, lines[0], 19)
-	_text(984, 319, lines[1], 16, MINT)
-	draw_rect(Rect2(984, 327, 244, 6), Color("433451"))
+	_text(880, 294, lines[0], 19)
+	_text(880, 319, lines[1], 16, MINT)
+	draw_rect(Rect2(880, 327, 244, 6), Color("433451"))
 	var share := clampf(float(inspected.hp) / inspected.max_hp, 0, 1)
-	draw_rect(Rect2(984, 327, 244 * share, 6), Color("ff806c"))
+	draw_rect(Rect2(880, 327, 244 * share, 6), Color("ff806c"))
 	for i in range(2, lines.size()):
-		_text(984, 333 + (i - 1) * 24, lines[i], 15, GOLD if i >= 4 else Color("fff1d8"))
+		_text(880, 333 + (i - 1) * 24, lines[i], 15, GOLD if i >= 4 else Color("fff1d8"))
+
+
+func _draw_upgrades() -> void:
+	var options := _options()
+	for i in options.size():
+		var y := 360 + i * 98
+		_text(880, y, options[i].display_name, 18, GOLD)
+		draw_multiline_string(
+			ThemeDB.fallback_font,
+			Vector2(880, y + 23),
+			actions[i].tooltip_text,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			340,
+			16,
+			3,
+			Color("fff1d8")
+		)
 
 
 func _draw_status() -> void:
@@ -589,29 +689,36 @@ func _draw_status() -> void:
 		label = "PAUSED" if paused else "IN BATTLE"
 	if ended:
 		label = "DEFEAT" if s.is_game_over() else "VICTORY"
-	_text(984, 123, label, 25, GOLD)
-	_text(984, 160, "Wave   %d / %d" % [wave, s.wave_data.get_total_waves()], 21)
-	_text(984, 200, "Shrine   %d / %d" % [s.shrine.hp, s.shrine.max_hp], 19, MINT)
-	draw_rect(Rect2(984, 212, 244, 7), Color("433451"))
-	draw_rect(Rect2(984, 212, 244.0 * maxi(0, s.shrine.hp) / s.shrine.max_hp, 7), MINT)
-	_text(984, 256, "%d gold" % s.gold, 22, GOLD)
+	_text(880, 51, level.display_name if level else "Quick play", 23)
+	if adding:
+		var message := _placement_hint()
+		label = message if message else "Drag a defense or tap to select"
+	_text(880, 84, label, 16, MINT)
+	_text(880, 114, "Wave   %d / %d" % [wave, s.wave_data.get_total_waves()], 20)
+	_text(1094, 114, "%d gold" % s.gold, 20, GOLD)
+	_text(880, 143, "Shrine   %d / %d" % [s.shrine.hp, s.shrine.max_hp], 17)
+	draw_rect(Rect2(880, 153, 340, 6), Color("433451"))
+	draw_rect(Rect2(880, 153, 340.0 * maxi(0, s.shrine.hp) / s.shrine.max_hp, 6), MINT)
+	if adding:
+		return
 	if selection:
-		_text(984, 294, selection.title(), 19)
-		_text(984, 319, selection.status(), 16, MINT)
+		_text(880, 294, selection.title(), 19)
+		_text(880, 319, selection.status(), 16, MINT)
+		_draw_upgrades()
 	elif inspected:
 		_draw_inspected()
 	else:
-		_text(984, 297, "%d kills     %d leaks" % [s.enemies_killed, s.enemies_leaked])
+		_text(880, 297, "%d kills     %d leaks" % [s.enemies_killed, s.enemies_leaked])
 		if not ended:
 			var data := s.wave_data.get_wave(wave)
-			_text(984, 349, "RUSH" if data.is_rush else "ENEMY ROSTER", 16, GOLD)
+			_text(880, 349, "RUSH" if data.is_rush else "ENEMY ROSTER", 16, GOLD)
 			_text(1188, 349, "HP", 14, GOLD)
 			var step := mini(42, int(152.0 / data.spawns.size()))
 			for i in data.spawns.size():
 				var spawn := data.spawns[i]
-				_sprite(spawn.enemy_id, Vector2(1000, 367 + i * step), mini(32, step))
+				_sprite(spawn.enemy_id, Vector2(900, 367 + i * step), mini(32, step))
 				_text(
-					1020, 373 + i * step, "%d  %s" % [spawn.count, spawn.enemy_id.capitalize()], 14
+					924, 373 + i * step, "%d  %s" % [spawn.count, spawn.enemy_id.capitalize()], 14
 				)
 				var hp := s.balance_config.scaled_enemy_hp(
 					s.get_enemy_data(spawn.enemy_id), data.wave_number, data.hp_multiplier
@@ -619,18 +726,18 @@ func _draw_status() -> void:
 				_text(1188, 373 + i * step, str(hp), 14, MINT)
 		else:
 			_text(
-				984, 368, "The shrine fell." if s.is_game_over() else "The shrine stands!", 21, MINT
+				880, 368, "The shrine fell." if s.is_game_over() else "The shrine stands!", 21, MINT
 			)
 	if selected and actions[0].visible and actions[0].disabled:
 		var cost: int = (
 			selected.data.upgrade_cost_t2 if selected.tier == 1 else selected.data.upgrade_cost_t3
 		)
-		_text(984, 566, "Need %d more gold" % (cost - s.gold), 17, GOLD)
+		_text(880, 566, "Need %d more gold" % (cost - s.gold), 17, GOLD)
 	if ended and level and not s.is_game_over():
 		var stars := ProgressionManager.calculate_stars(s.shrine.hp, s.shrine.max_hp)
-		UiGlyphs.draw_stars(self, Vector2(996, 398), stars, 12, GOLD)
+		UiGlyphs.draw_stars(self, Vector2(892, 398), stars, 12, GOLD)
 		_text(
-			984,
+			880,
 			446,
 			(
 				"+%d campaign gold"
@@ -639,26 +746,18 @@ func _draw_status() -> void:
 			16
 		)
 	if not ended:
-		var guide := "Drag to build or tap a defense first"
+		var guide := "Tap a tile to build or a defense to upgrade"
 		if selected:
-			guide = (
-				"Max tier  •  Esc to deselect"
-				if selected.tier == 3
-				else "Choose an upgrade on the right"
-			)
+			guide = "Max tier" if selected.tier == 3 else "Choose an upgrade"
 		elif inspected:
-			guide = "Esc to stop inspecting"
-		elif not choice.is_empty():
-			guide = "Release to build" if dragging else "Tap a tile  •  Shift + click to repeat"
-		elif s.wave_in_progress and not s.enemies.is_empty():
-			guide = "Tap an enemy to inspect it"
+			guide = "Inspecting enemy"
+		elif build_tile != NO_TILE:
+			guide = "Choose a defense for this tile"
+			if wheel.items.values().all(func(item: Button) -> bool: return item.disabled):
+				guide = "No defenses available on this tile"
 		elif not s.wave_in_progress and not _preview_breaches().is_empty():
 			guide = "Sealed  •  red marks show the breach"
-		elif not s.towers.is_empty() or not s.walls.is_empty():
-			guide = "Tap a tower or wall to upgrade"
-		_text(604, 50, guide, 16, MINT)
-	_text(984, 684, _placement_hint(), 17, GOLD)
-	_text(360, 52, level.display_name if level else "Quick play", 24)
+		_text(880, 253, guide, 16, MINT)
 
 
 func _preview_breaches() -> Array[Vector2i]:
@@ -691,12 +790,12 @@ func _draw_tier(structure: RefCounted, center: Vector2) -> void:
 
 func _draw_grid() -> void:
 	var s := game_state
-	draw_rect(Rect2(352, 72, 576, 576), INK)
+	draw_rect(BOARD.grow(7), INK)
 	for x in 10:
 		for y in 10:
 			var p := ORIGIN + Vector2(x, y) * TILE
 			var shade := Color("36605a") if (x + y) % 2 else Color("3e6960")
-			draw_rect(Rect2(p, Vector2(55, 55)), shade)
+			draw_rect(Rect2(p, Vector2.ONE * (TILE - 1)), shade)
 			for i in 3:
 				var tuft := (
 					p
@@ -707,8 +806,8 @@ func _draw_grid() -> void:
 				draw_rect(Rect2(tuft, Vector2(5, 3)), shade.lightened(0.09))
 	for gate in s.map_data.spawn_points:
 		var center := _center(gate)
-		draw_rect(Rect2(center - Vector2(28, 28), Vector2(55, 55)), Color("893d54"))
-		UiGlyphs.draw_down_arrow(self, Vector2(center.x, 108), 16, GOLD)
+		draw_rect(Rect2(center - Vector2.ONE * TILE / 2, Vector2.ONE * (TILE - 1)), Color("893d54"))
+		UiGlyphs.draw_down_arrow(self, center, 16, GOLD)
 		if not s.wave_in_progress:
 			for cell in Siege.route(s, gate):
 				if cell != gate and not s.structure_at(cell):
@@ -736,12 +835,7 @@ func _draw_grid() -> void:
 		var box := Rect2(ORIGIN + Vector2(hover) * TILE, Vector2.ONE * TILE)
 		if valid and not dragging:
 			draw_texture_rect(art[choice], box.grow(-5), false, Color(1, 1, 1, 0.55))
-		draw_rect(
-			box.intersection(Rect2(ORIGIN, Vector2(560, 560))),
-			MINT if valid else Color("ff897c"),
-			false,
-			3
-		)
+		draw_rect(box.intersection(BOARD), MINT if valid else Color("ff897c"), false, 3)
 	for patch in s.ground_effects:
 		if animate and patch.source_tower_id == "flame" and s.wave_in_progress:
 			effects.draw_ground_burn(self, _center(patch.position), patch.radius)

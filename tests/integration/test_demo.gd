@@ -482,12 +482,14 @@ func _move_pointer(start: Vector2, point: Vector2) -> void:
 func test_drag_from_build_menu_previews_then_places_once_on_release() -> void:
 	var battle = _drag_battle()
 	var state: GameState = battle.game_state
+	battle.add_button.pressed.emit()
 	var start: Vector2 = battle.buttons.archer.get_global_rect().get_center()
 	var first: Vector2 = battle._center(Vector2(2, 2))
 	var last: Vector2 = battle._center(Vector2(3, 2))
 	var gold := state.gold
 	_pointer(first, true)
 	_pointer(first, false)
+	battle.add_button.pressed.emit()
 	var over_menu := start + Vector2(32, 0)
 	_pointer(start, true)
 	_move_pointer(start, over_menu)
@@ -514,8 +516,9 @@ func test_drag_to_occupied_tile_or_off_board_cancels_without_spending() -> void:
 	battle._choose("archer")
 	battle._build(Vector2i(2, 2))
 	var gold := state.gold
+	battle.add_button.pressed.emit()
 	var start: Vector2 = battle.buttons.wall.get_global_rect().get_center()
-	for point in [battle._center(Vector2(2, 2)), Vector2(320, 200)]:
+	for point in [battle._center(Vector2(2, 2)), Vector2(60, 200)]:
 		_pointer(start, true)
 		_move_pointer(start, point)
 		_pointer(point, false)
@@ -536,6 +539,7 @@ func _drag_battle():
 func test_drag_after_tap_uses_final_tile_and_tap_alone_still_builds() -> void:
 	var battle = _drag_battle()
 	var state: GameState = battle.game_state
+	battle.add_button.pressed.emit()
 	var start: Vector2 = battle.buttons.wall.get_global_rect().get_center()
 	var first: Vector2 = battle._center(Vector2(2, 2))
 	var last: Vector2 = battle._center(Vector2(3, 2))
@@ -583,3 +587,108 @@ func test_wall_repair_button_tracks_damage_price_and_gold_during_a_wave() -> voi
 	assert_true(battle.repair_button.disabled)
 	battle._choose("archer")
 	assert_false(battle.repair_button.visible)
+
+
+func _tap_point(point: Vector2) -> void:
+	_pointer(point, true)
+	_pointer(point, false)
+
+
+func test_wheel_builds_at_original_corner_then_upgrades_with_one_tap() -> void:
+	var battle = _drag_battle()
+	var state: GameState = battle.game_state
+	state.gold = 500
+	assert_false(battle.buttons.archer.visible)
+	for tile in [Vector2i.ZERO, Vector2i(9, 0), Vector2i(0, 9), Vector2i(9, 9)]:
+		_tap_point(battle._center(tile))
+		assert_true(battle.wheel.visible)
+		assert_eq(battle.build_tile, tile)
+		assert_eq(battle.wheel.items.size(), 7)
+		for item in battle.wheel.items.values():
+			assert_true(battle.BOARD.encloses(item.get_global_rect()))
+	assert_eq(state.gold, 500)
+	_tap_point(battle.wheel.items.archer.get_global_rect().get_center())
+	var tower := state.structure_at(Vector2i(9, 9))
+	assert_not_null(tower)
+	assert_false(battle.wheel.visible)
+	assert_eq(state.gold, 420)
+	_tap_point(battle._center(Vector2i(9, 9)))
+	assert_eq(battle.selected, tower)
+	assert_true(battle.actions[0].is_visible_in_tree())
+	assert_false(battle.wheel.items.archer.is_visible_in_tree())
+	_tap_point(battle.actions[0].get_global_rect().get_center())
+	assert_eq(tower.tier, 2)
+	assert_eq(state.gold, 270)
+
+
+func test_enemy_owns_entire_tile_even_with_add_tool_or_defense_underneath() -> void:
+	var battle = _drag_battle()
+	var state: GameState = battle.game_state
+	var tile := Vector2i(3, 3)
+	var tower := state.place_tower(tile, "archer")
+	var enemy := state.spawn_enemy_at_position("flyer", Vector2(3.4, 3))
+	assert_not_null(enemy)
+	var edge: Vector2 = battle._center(tile) - Vector2(30, 27)
+	_tap_point(edge)
+	assert_eq(battle.inspected, enemy)
+	assert_null(battle.selected)
+	assert_false(battle.wheel.visible)
+	_tap_point(battle.add_button.get_global_rect().get_center())
+	_tap_point(battle.buttons.wall.get_global_rect().get_center())
+	assert_eq(battle.choice, "wall")
+	_tap_point(edge)
+	assert_eq(battle.inspected, enemy)
+	assert_eq(battle.choice, "")
+	assert_eq(state.structure_at(tile), tower)
+	assert_true(state.walls.is_empty())
+
+
+func test_wheel_rechecks_occupancy_and_gold_and_can_be_cancelled() -> void:
+	var battle = _drag_battle()
+	var state: GameState = battle.game_state
+	battle._launch()
+	state.gold = 10
+	var tile := Vector2i(5, 7)
+	_tap_point(battle._center(tile))
+	assert_true(battle.wheel.items.archer.disabled)
+	assert_false(battle.wheel.items.wall.disabled)
+	var enemy := state.spawn_enemy_at_position("grunt", Vector2(tile))
+	battle._buy("wall")
+	assert_eq(state.gold, 10)
+	assert_true(state.walls.is_empty())
+	battle._tick()
+	assert_true(battle.wheel.items.wall.disabled)
+	state.remove_enemy(enemy, true)
+	battle._tick()
+	assert_false(battle.wheel.items.wall.disabled)
+	_tap_point(battle.add_button.get_global_rect().get_center())
+	assert_false(battle.wheel.visible)
+	assert_true(battle.buttons.wall.is_visible_in_tree())
+	_tap_point(battle.add_button.get_global_rect().get_center())
+	assert_false(battle.buttons.wall.is_visible_in_tree())
+	_tap_point(battle._center(state.shrine.position))
+	assert_false(battle.wheel.visible)
+
+
+func test_wall_wheel_keeps_repair_and_sale_separate_from_upgrades() -> void:
+	var battle = _drag_battle()
+	var state: GameState = battle.game_state
+	var point: Vector2 = battle._center(Vector2(3, 4))
+	_tap_point(point)
+	_tap_point(battle.wheel.items.wall.get_global_rect().get_center())
+	var wall: SimWall = state.structure_at(Vector2i(3, 4))
+	assert_not_null(wall)
+	wall.take_damage(5)
+	_tap_point(point)
+	_tap_point(battle.actions[0].get_global_rect().get_center())
+	assert_eq(wall.hp, 250)
+	assert_eq(state.gold, 150)
+	wall.take_damage(10)
+	battle._refresh()
+	_tap_point(battle.repair_button.get_global_rect().get_center())
+	assert_eq(wall.hp, 250)
+	assert_eq(state.gold, 100)
+	_tap_point(battle.actions[2].get_global_rect().get_center())
+	assert_eq(state.gold, 150)
+	assert_true(state.walls.is_empty())
+	assert_false(battle.wheel.visible)
