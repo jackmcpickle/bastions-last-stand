@@ -33,12 +33,13 @@ func _setup_faction_cards() -> void:
 
 
 func _on_faction_selected(faction: SceneManager.Faction) -> void:
-	SceneManager.select_faction(faction)
-	# Sync to ProgressionManager for visual layer
-	match faction:
-		SceneManager.Faction.LIGHT:
-			ProgressionManager.current_faction = "light"
-		SceneManager.Faction.DARK:
-			ProgressionManager.current_faction = "dark"
+	_apply_side(faction)
 	ProgressionManager.save_progression()
 	SceneManager.change_scene(MAIN_HUB_SCENE)
+
+
+func _apply_side(faction: SceneManager.Faction) -> void:
+	## The saved side is permanent, so the theme follows it and not the tapped card
+	ProgressionManager.choose_side("dark" if faction == SceneManager.Faction.DARK else "light")
+	var dark := ProgressionManager.side() == "dark"
+	SceneManager.select_faction(SceneManager.Faction.DARK if dark else SceneManager.Faction.LIGHT)
