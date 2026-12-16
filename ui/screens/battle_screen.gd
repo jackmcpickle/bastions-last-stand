@@ -73,6 +73,10 @@ func _ready() -> void:
 	if not kit:
 		kit = CAMPAIGN.kit_for(CAMPAIGN.level_number(level))
 	game_state.kit = kit
+	if level:  # Quick play always runs without talents
+		game_state.talents = BattleTalents.of(
+			ProgressionManager.side(), ProgressionManager.talent_ranks()
+		)
 	ContentRegistry.register(game_state)
 	var waves := CAMPAIGN.waves_for_level(level)
 	game_state.initialize_with_config(TestMap.create(), waves, config, 12345)
@@ -98,11 +102,7 @@ func _ready() -> void:
 		b.expand_icon = true
 		b.tooltip_text = KIT[key]
 		if key != "wall":
-			var preview := SimTower.new()
-			preview.initialize(
-				game_state.get_tower_data(key), Vector2i.ZERO, config.tower_damage_multiplier
-			)
-			b.tooltip_text += DefenseSelection.stats(preview)
+			b.tooltip_text += DefenseSelection.stats(_preview(key))
 		b.set_drag_forwarding(_drag_defense.bind(key), Callable(), Callable())
 		buttons[key] = b
 		var item := _button(
@@ -138,6 +138,16 @@ func _ready() -> void:
 	_set_speed(SceneManager.game_speed)
 	add_child(leave_dialog)
 	_choose(choice)
+
+
+func _preview(key: String) -> SimTower:
+	## The tower as it will be once placed, talents included
+	var preview := SimTower.new()
+	var multiplier := game_state.balance_config.tower_damage_multiplier
+	preview.initialize(
+		game_state.get_tower_data(key), Vector2i.ZERO, multiplier, game_state.talents
+	)
+	return preview
 
 
 func _button(pos: Vector2, width: int, caption: String, callback: Callable) -> Button:
@@ -269,9 +279,7 @@ func _show_actions() -> void:
 	var options := _options()
 	for i in options.size():
 		var option = options[i]
-		var cost: int = (
-			selected.data.upgrade_cost_t2 if option.tier == 2 else selected.data.upgrade_cost_t3
-		)
+		var cost := Economy.upgrade_price(selected.data, option.tier, game_state.talents)
 		var locked := not kit.allows_tier(option.tier)
 		actions[i].text = "%s\n%d g" % [option.display_name, cost]
 		if locked:
@@ -741,9 +749,7 @@ func _draw_status() -> void:
 				880, 368, "The shrine fell." if s.is_game_over() else "The shrine stands!", 21, MINT
 			)
 	if selected and actions[0].visible and actions[0].disabled:
-		var cost: int = (
-			selected.data.upgrade_cost_t2 if selected.tier == 1 else selected.data.upgrade_cost_t3
-		)
+		var cost := Economy.upgrade_price(selected.data, selected.tier + 1, s.talents)
 		var need := "Need %d more gold" % (cost - s.gold)
 		if not kit.allows_tier(selected.tier + 1):
 			need = "Tier 3 opens on level %d" % CAMPAIGN.TIER_THREE_LEVEL

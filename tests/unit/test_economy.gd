@@ -325,6 +325,21 @@ func test_can_afford_upgrade_false() -> void:
 	assert_false(Economy.can_afford_upgrade(tower, "A", _game_state))
 
 
+func test_can_afford_upgrade_counts_the_pact_discount() -> void:
+	var data := TestHelpers.create_basic_tower_data()
+	data.upgrade_cost_t2 = 150
+	var tower := SimTower.new()
+	tower.initialize(data, Vector2i.ZERO)
+	tower.tier = 1
+	_game_state.gold = 120
+	assert_false(Economy.can_afford_upgrade(tower, "A", _game_state))
+
+	_game_state.talents = BattleTalents.of("dark", {"infernal_pact": 5})
+
+	assert_eq(Economy.upgrade_price(data, 2, _game_state.talents), 112)
+	assert_true(Economy.can_afford_upgrade(tower, "A", _game_state))
+
+
 # ============================================
 # Constants tests
 # ============================================

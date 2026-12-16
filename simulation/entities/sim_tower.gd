@@ -3,6 +3,12 @@ extends RefCounted
 
 ## Tower entity for headless simulation
 
+## Talent additions a beam leaves out: it hits every tick and skips the damage roll, so a
+## chance would roll ten times a second and a crit would never be rolled.
+const BEAM_SKIPPED := ["stun_chance", "freeze_chance", "crit_chance"]
+## Shares of 1000 that talents must not push past the whole
+const CAPPED := ["armor_pen", "crit_chance"]
+
 var id: String
 var data: TowerData
 var position: Vector2i
@@ -19,6 +25,7 @@ var special: Dictionary = {}
 ## Affinity: share of each direct hit dealt again as Light or Dark damage
 var affinity_pct: int = 0  # x1000: 100 = +10% of the hit, ignores armor
 var affinity_kind: String = ""  # "light" or "dark"; empty deals none
+var affinity_carry: int = 0  # x1000: beam affinity below one health, kept for later ticks
 
 ## Upgrade state
 var tier: int = 1
@@ -41,6 +48,7 @@ var aura_damage_buff: int = 0  # x1000: +% damage
 var aura_speed_buff: int = 0  # x1000: +% attack speed
 var aura_bonus_range: int = 0  # flat tiles
 var aura_regen_per_sec: int = 0  # raw HP/s
+var aura_affinity_pct: int = 0  # x1000: a support tower's affinity share, added to our own
 var regen_accum_ms: int = 0  # accumulates rate*ms for fractional HP/s
 
 ## Tracking
@@ -49,12 +57,25 @@ var kills: int = 0
 var shots_fired: int = 0
 
 var _damage_multiplier: float = 1.0
+## Talent modifiers for this tower id, and the merged specials before they are applied
+var _mods: Dictionary = {}
+var _own_special: Dictionary = {}
 
 
-func initialize(p_data: TowerData, p_position: Vector2i, damage_multiplier: float = 1.0) -> void:
+func initialize(
+	p_data: TowerData,
+	p_position: Vector2i,
+	damage_multiplier: float = 1.0,
+	talents: BattleTalents = null
+) -> void:
 	data = p_data
 	id = data.id
 	position = p_position
+	_mods = talents.mods(id) if talents else {}
+	if talents and talents.side in TalentTable.SIDES:
+		# Set even at a zero share: a support tower's aura can lend this tower one.
+		affinity_kind = talents.side
+		affinity_pct = maxi(0, _mods.get("affinity_pct", 0))
 
 	# Copy base stats
 	_damage_multiplier = maxf(0.0, damage_multiplier)
@@ -63,9 +84,10 @@ func initialize(p_data: TowerData, p_position: Vector2i, damage_multiplier: floa
 	range_tiles = data.range_tiles
 	aoe_radius = data.aoe_radius
 	special = {}
+	_own_special = {}
 	_merge_special(data.special)
-	hp = data.hp
-	max_hp = data.hp
+	max_hp = BattleTalents.scaled_hp(data.hp, _mods)
+	hp = max_hp
 
 	total_cost = data.base_cost
 	tier = 1
@@ -194,6 +216,16 @@ func clear_aura_buffs() -> void:
 	aura_speed_buff = 0
 	aura_bonus_range = 0
 	aura_regen_per_sec = 0
+	aura_affinity_pct = 0
+
+
+## Banks a beam tick's affinity damage and returns the whole health it adds up to (x1000).
+## An enemy drops fractions of a health point, so a small share would otherwise vanish.
+func whole_affinity(bonus: int) -> int:
+	affinity_carry += bonus
+	var whole := affinity_carry / 1000 * 1000
+	affinity_carry -= whole
+	return whole
 
 
 func is_support_tower() -> bool:
@@ -241,17 +273,38 @@ func can_upgrade_to(upgrade: TowerUpgradeData) -> bool:
 	return false
 
 
+## Flat damage after the battle's multiplier and the damage_pct talent stat
 func scaled_damage(base_damage: int) -> int:
-	return roundi(base_damage * _damage_multiplier)
+	var scaled := roundi(base_damage * _damage_multiplier)
+	return BattleTalents.scaled(scaled, _mods.get("damage_pct", 0))
 
 
 # Only scale incoming flat damage. Inherited effects are already scaled.
 func _merge_special(incoming: Dictionary) -> void:
+	# Without talents the live dictionary is merged in place, as it always was.
+	var merged := special if _mods.is_empty() else _own_special
 	for key in incoming:
 		if key in ["burn_dps", "shatter_damage"]:
-			special[key] = scaled_damage(incoming[key])
+			merged[key] = scaled_damage(incoming[key])
 		else:
-			special[key] = incoming[key]
+			merged[key] = incoming[key]
+	if not _mods.is_empty():
+		special = _with_talents(_own_special)
+
+
+# Talents apply to the merged specials as a whole, so an upgrade never applies them twice.
+func _with_talents(own: Dictionary) -> Dictionary:
+	var mods := _mods.duplicate()
+	if own.get("beam", false):
+		for key: String in BEAM_SKIPPED:
+			mods.erase(Talents.ADD_PREFIX + key)
+	if not own.get("mark_enemies", false):
+		mods.erase(Talents.ADD_PREFIX + "mark_damage_amp")
+	var result := Talents.apply_to_special(own, mods)
+	for key: String in CAPPED:
+		if result.get(key) is int:
+			result[key] = mini(result[key], 1000)
+	return result
 
 
 func apply_upgrade(upgrade: TowerUpgradeData) -> void:
@@ -268,7 +321,7 @@ func apply_upgrade(upgrade: TowerUpgradeData) -> void:
 		range_tiles = upgrade.range_tiles
 	aoe_radius = upgrade.aoe_radius
 	if upgrade.hp > 0:
-		max_hp = upgrade.hp
+		max_hp = BattleTalents.scaled_hp(upgrade.hp, _mods)
 		# Keep current HP; only clamp if above new max
 		if hp > max_hp:
 			hp = max_hp

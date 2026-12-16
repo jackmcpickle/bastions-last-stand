@@ -12,13 +12,16 @@ const EARLY_START_BONUS_MAX := 500  # 50% (x1000)
 const PERFECT_WAVE_BONUS := 250  # 25% (x1000)
 
 
-static func calculate_kill_reward(enemy: SimEnemy, _game_state: GameState) -> int:
-	## Calculate gold earned from killing an enemy
+static func calculate_kill_reward(enemy: SimEnemy, game_state: GameState) -> int:
+	## Gold earned from killing an enemy. The bounty_pct talent stat pays whole gold and
+	## keeps the fraction in game_state.bounty_carry for later kills.
 	var base_reward := enemy.gold_value
-
-	# TODO: Add bonuses from upgrades/modifiers
-
-	return base_reward
+	var bounty_pct: int = game_state.talents.mods("team").get("bounty_pct", 0)
+	if bounty_pct == 0:
+		return base_reward
+	var reward := maxi(0, base_reward * (1000 + bounty_pct) + game_state.bounty_carry)
+	game_state.bounty_carry = reward % 1000
+	return reward / 1000
 
 
 static func calculate_wave_bonus(
@@ -63,12 +66,18 @@ static func get_tower_cost(tower_id: String, game_state: GameState) -> int:
 
 
 static func get_upgrade_cost(tower: SimTower, _branch: String) -> int:
-	## Get cost for upgrading tower to specified branch
-	if tower.tier == 1:
-		return tower.data.upgrade_cost_t2
-	if tower.tier == 2:
-		return tower.data.upgrade_cost_t3
-	return 0
+	## Get cost for upgrading tower to specified branch, before talents
+	return upgrade_price(tower.data, tower.tier + 1, null)
+
+
+static func upgrade_price(data: Resource, tier: int, talents: BattleTalents) -> int:
+	## What a tower's or wall's upgrade to `tier` costs in a battle with these talents
+	var price := 0
+	if tier == 2:
+		price = data.upgrade_cost_t2
+	elif tier == 3:
+		price = data.upgrade_cost_t3
+	return talents.team_scaled(price, "upgrade_cost_pct") if talents else price
 
 
 static func get_sell_value(structure: RefCounted, sell_rate_percent: int = SELL_RATE) -> int:
@@ -87,8 +96,9 @@ static func can_afford_wall(game_state: GameState) -> bool:
 	return game_state.gold >= WALL_COST
 
 
-static func can_afford_upgrade(tower: SimTower, branch: String, game_state: GameState) -> bool:
-	return game_state.gold >= get_upgrade_cost(tower, branch)
+static func can_afford_upgrade(tower: SimTower, _branch: String, game_state: GameState) -> bool:
+	## Prices with the battle's talents, as GameState.can_upgrade_tower does
+	return game_state.gold >= upgrade_price(tower.data, tower.tier + 1, game_state.talents)
 
 
 ## Repairs cost the full purchase price but never increase the refund.

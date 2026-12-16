@@ -62,7 +62,10 @@ class Tower:
 	func tooltip(option: Resource, state: GameState) -> String:
 		var preview := SimTower.new()
 		preview.initialize(
-			_tower.data, _tower.position, state.balance_config.tower_damage_multiplier
+			_tower.data,
+			_tower.position,
+			state.balance_config.tower_damage_multiplier,
+			state.talents
 		)
 		preview.damage = _tower.damage
 		preview.range_tiles = _tower.range_tiles
