@@ -58,6 +58,8 @@ var hint := ""
 var dragging := false
 var hover := Vector2i(-1, -1)
 var inspected: SimEnemy
+## "+N talent points" after a campaign win that beat the level's best band, or "".
+var talent_line := ""
 
 
 func _ready() -> void:
@@ -422,24 +424,32 @@ func _tick() -> void:
 		game_state.is_game_over()
 		or game_state.current_wave == game_state.wave_data.get_total_waves()
 	):
-		ended = true
-		build_tile = NO_TILE
-		adding = false
-		selected = null
-		inspected = null
-		choice = ""
-		repeating = false
-		_cue("loss" if game_state.is_game_over() else "win")
-		if level:
-			var summary := _create_result(not game_state.is_game_over())
-			ProgressionManager.last_battle_result = summary
-			if summary.won:
-				ProgressionManager.complete_level(
-					level.id, ProgressionManager.current_difficulty, summary
-				)
-				following = ProgressionManager.next_level(level)
-		ProgressionManager.save_progression()
+		_finish()
 	_refresh()
+
+
+func _finish() -> void:
+	ended = true
+	build_tile = NO_TILE
+	adding = false
+	selected = null
+	inspected = null
+	choice = ""
+	repeating = false
+	_cue("loss" if game_state.is_game_over() else "win")
+	if level:
+		var summary := _create_result(not game_state.is_game_over())
+		ProgressionManager.last_battle_result = summary
+		if summary.won:
+			var before := ProgressionManager.talent_points_earned()
+			ProgressionManager.complete_level(
+				level.id, ProgressionManager.current_difficulty, summary
+			)
+			talent_line = TalentText.points_gained(
+				ProgressionManager.talent_points_earned() - before
+			)
+			following = ProgressionManager.next_level(level)
+	ProgressionManager.save_progression()
 
 
 func _input(event: InputEvent) -> void:
@@ -767,6 +777,7 @@ func _draw_status() -> void:
 			),
 			16
 		)
+		_text(880, 472, talent_line, 16, GOLD)
 	if not ended:
 		var guide := "Tap a tile to build or a defense to upgrade"
 		if selected:
