@@ -8,7 +8,11 @@ from pathlib import Path
 from threading import Thread
 
 from PIL import Image, ImageChops
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Page, sync_playwright
+
+
+def screenshot(page: Page) -> Image.Image:
+    return Image.open(BytesIO(page.screenshot())).convert("RGB")
 
 
 def check(url: str) -> None:
@@ -27,15 +31,26 @@ def check(url: str) -> None:
         page.locator("#status").wait_for(state="detached", timeout=60000)
         page.locator("canvas").wait_for()
         page.wait_for_timeout(2000)
-        menu = Image.open(BytesIO(page.screenshot())).convert("RGB")
-        page.mouse.click(247, 336)  # First Steps at the project's 1280x720 viewport
-        page.wait_for_timeout(3000)
-        game = Image.open(
-            BytesIO(page.screenshot(path="results/web-play.png"))
-        ).convert("RGB")
-        diff = ImageChops.difference(menu, game).convert("L")
-        if sum(diff.histogram()[25:]) < 0.15 * game.width * game.height:
-            errors.append("First Steps did not open the play screen")
+        # A new player goes title -> pick a side -> confirm -> skip intro -> hub.
+        # Clicks are at the project's 1280x720 viewport.
+        steps = [
+            ("The title did not open the side picker", 640, 360),
+            ("The Radiant Order card did not ask for confirmation", 356, 388),
+            ("Confirming the side did not open the story intro", 787, 468),
+            ("Skipping the intro did not open the level list", 640, 658),
+            ("First Steps did not open the play screen", 247, 336),
+        ]
+        before = screenshot(page)
+        for message, x, y in steps:
+            page.mouse.click(x, y)
+            page.wait_for_timeout(1500)
+            after = screenshot(page)
+            diff = ImageChops.difference(before, after).convert("L")
+            if sum(diff.histogram()[25:]) < 0.15 * after.width * after.height:
+                errors.append(message)
+                break
+            before = after
+        before.save("results/web-play.png")
         if errors:
             raise RuntimeError("\n".join(errors))
         browser.close()
