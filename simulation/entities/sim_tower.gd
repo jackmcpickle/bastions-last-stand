@@ -86,7 +86,7 @@ func initialize(
 	special = {}
 	_own_special = {}
 	_merge_special(data.special)
-	max_hp = _talent_hp(data.hp)
+	max_hp = BattleTalents.scaled_hp(data.hp, _mods)
 	hp = max_hp
 
 	total_cost = data.base_cost
@@ -307,10 +307,6 @@ func _with_talents(own: Dictionary) -> Dictionary:
 	return result
 
 
-func _talent_hp(base_hp: int) -> int:
-	return maxi(1, BattleTalents.scaled(base_hp, _mods.get("hp_pct", 0)))
-
-
 func apply_upgrade(upgrade: TowerUpgradeData) -> void:
 	## Applies upgrade stats to tower
 	if not upgrade:
@@ -325,7 +321,7 @@ func apply_upgrade(upgrade: TowerUpgradeData) -> void:
 		range_tiles = upgrade.range_tiles
 	aoe_radius = upgrade.aoe_radius
 	if upgrade.hp > 0:
-		max_hp = _talent_hp(upgrade.hp)
+		max_hp = BattleTalents.scaled_hp(upgrade.hp, _mods)
 		# Keep current HP; only clamp if above new max
 		if hp > max_hp:
 			hp = max_hp

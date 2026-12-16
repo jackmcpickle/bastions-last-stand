@@ -40,3 +40,8 @@ static func scaled(value: int, pct: int) -> int:
 	if pct == 0:
 		return value
 	return maxi(0, value * (1000 + pct) / 1000)
+
+
+## Health of a tower or wall with its `hp_pct` talent stat. Never below one.
+static func scaled_hp(base_hp: int, structure_mods: Dictionary) -> int:
+	return maxi(1, scaled(base_hp, structure_mods.get("hp_pct", 0)))

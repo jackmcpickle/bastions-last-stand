@@ -96,8 +96,9 @@ static func can_afford_wall(game_state: GameState) -> bool:
 	return game_state.gold >= WALL_COST
 
 
-static func can_afford_upgrade(tower: SimTower, branch: String, game_state: GameState) -> bool:
-	return game_state.gold >= get_upgrade_cost(tower, branch)
+static func can_afford_upgrade(tower: SimTower, _branch: String, game_state: GameState) -> bool:
+	## Prices with the battle's talents, as GameState.can_upgrade_tower does
+	return game_state.gold >= upgrade_price(tower.data, tower.tier + 1, game_state.talents)
 
 
 ## Repairs cost the full purchase price but never increase the refund.

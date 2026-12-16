@@ -30,7 +30,7 @@ func initialize(p_data: WallData, p_position: Vector2i, talents: BattleTalents =
 	data = p_data
 	position = p_position
 	_mods = talents.mods("wall") if talents else {}
-	max_hp = _talent_hp(p_data.hp)
+	max_hp = BattleTalents.scaled_hp(p_data.hp, _mods)
 	hp = max_hp
 	_own_special = p_data.special.duplicate()
 	special = Talents.apply_to_special(_own_special, _mods)
@@ -89,7 +89,7 @@ func apply_upgrade(upgrade: WallUpgradeData) -> void:
 	if not upgrade:
 		return
 	if upgrade.hp > 0:
-		max_hp = _talent_hp(upgrade.hp)
+		max_hp = BattleTalents.scaled_hp(upgrade.hp, _mods)
 	restore_health()
 	# Without talents the live dictionary is merged in place, as it always was.
 	var merged := special if _mods.is_empty() else _own_special
@@ -113,7 +113,3 @@ func get_available_upgrades() -> Array[WallUpgradeData]:
 
 func is_out_of_combat(threshold_ms: int = 2000) -> bool:
 	return combat_idle_ms >= threshold_ms
-
-
-func _talent_hp(base_hp: int) -> int:
-	return maxi(1, BattleTalents.scaled(base_hp, _mods.get("hp_pct", 0)))
