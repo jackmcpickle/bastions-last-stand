@@ -4,6 +4,8 @@ extends RefCounted
 ## Combat system - handles damage calculation and application
 
 const SimGroundEffectClass = preload("res://simulation/entities/sim_ground_effect.gd")
+## Raw damage marker for a hit that kills outright; never a real amount
+const INSTAKILL := -1
 
 
 static func process_support_auras(game_state: GameState, delta_ms: int) -> void:
@@ -145,8 +147,8 @@ static func process_tower_attacks(game_state: GameState, delta_ms: int) -> void:
 
 		# Apply damage to each hit enemy
 		for enemy in hit_enemies:
-			var damage := _calculate_damage(tower, enemy, game_state.rng)
-			_deal_hit(tower, enemy, damage, game_state)
+			var raw := _raw_damage(tower, enemy, game_state.rng)
+			var damage := _deal_hit(tower, enemy, raw, game_state)
 
 			# Apply special effects
 			_apply_tower_effects(tower, enemy, game_state)
@@ -214,6 +216,11 @@ static func _apply_tower_effects(tower: SimTower, enemy: SimEnemy, game_state: G
 
 static func _calculate_damage(tower: SimTower, enemy: SimEnemy, rng: RandomManager) -> int:
 	## Calculate damage with all modifiers
+	return _pierce_armor(tower, enemy, _raw_damage(tower, enemy, rng))
+
+
+static func _raw_damage(tower: SimTower, enemy: SimEnemy, rng: RandomManager) -> int:
+	## Damage before armor penetration, or INSTAKILL when the hit kills outright
 	var special := tower.special
 	var damage := tower.get_damage_for_target(enemy)
 
@@ -238,7 +245,7 @@ static func _calculate_damage(tower: SimTower, enemy: SimEnemy, rng: RandomManag
 	# Instakill threshold
 	if special.has("instakill_threshold"):
 		if enemy.hp <= special.instakill_threshold:
-			return enemy.hp * 1000 + 1  # Deal enough damage to kill (hp is not x1000)
+			return INSTAKILL
 
 	# Slow damage amp (frostbite)
 	if special.has("slow_damage_amp") and enemy.slow_amount > 0:
@@ -248,29 +255,30 @@ static func _calculate_damage(tower: SimTower, enemy: SimEnemy, rng: RandomManag
 	if special.has("breaker_bonus") and enemy.is_wall_breaker:
 		damage = damage * (1000 + special.breaker_bonus) / 1000
 
-	# Armor penetration
-	if special.has("armor_pen"):
-		# Reduce effective armor before damage calculation
-		# armor_pen 500 = 50% armor ignored
-		var armor_mult: int = 1000 - enemy.armor * (1000 - special.armor_pen) / 1000
-		# Undo normal armor calculation and apply reduced armor
-		var base_damage: int = damage * 1000 / (1000 - enemy.armor)
-		damage = base_damage * armor_mult / 1000
-
 	return damage
 
 
-static func _deal_hit(tower: SimTower, enemy: SimEnemy, damage: int, game_state: GameState) -> void:
-	## Apply a direct hit plus the tower's Light or Dark share, which ignores armor
-	var bonus := 0
-	# An instakill returns an inflated damage number; it carries no affinity
-	var special := tower.special
-	if not (special.has("instakill_threshold") and enemy.hp <= special.instakill_threshold):
-		var taken := enemy.affinity_taken(tower.affinity_kind)
-		bonus = Affinity.bonus(damage, tower.affinity_pct, taken)
+static func _pierce_armor(tower: SimTower, enemy: SimEnemy, raw: int) -> int:
+	## Inflate a raw hit so armor penetration survives the armor applied on impact
+	if raw == INSTAKILL:
+		return enemy.hp * 1000 + 1  # Deal enough damage to kill (hp is not x1000)
+	if not tower.special.has("armor_pen"):
+		return raw
+	# armor_pen 500 = 50% armor ignored
+	var armor_mult: int = 1000 - enemy.armor * (1000 - tower.special.armor_pen) / 1000
+	# Undo normal armor calculation and apply reduced armor
+	return raw * 1000 / (1000 - enemy.armor) * armor_mult / 1000
+
+
+static func _deal_hit(tower: SimTower, enemy: SimEnemy, raw: int, game_state: GameState) -> int:
+	## Apply a direct hit plus the tower's Light or Dark share, which ignores armor.
+	## The share comes from the raw hit, so armor penetration and instakills add none.
+	var damage := _pierce_armor(tower, enemy, raw)
+	var bonus := Affinity.bonus(raw, tower.affinity_pct, enemy.affinity_taken(tower.affinity_kind))
 	enemy.take_damage(damage, bonus)
 	tower.record_damage(damage + bonus)
 	game_state.total_damage_dealt += damage + bonus
+	return damage
 
 
 static func _process_beam_tower(tower: SimTower, game_state: GameState, delta_ms: int) -> void:
@@ -329,8 +337,8 @@ static func _process_capacitor_tower(tower: SimTower, game_state: GameState, del
 	for enemy in hit_enemies:
 		if not enemy.is_targetable():
 			continue
-		var damage := _calculate_damage(tower, enemy, game_state.rng)
-		_deal_hit(tower, enemy, damage, game_state)
+		var raw := _raw_damage(tower, enemy, game_state.rng)
+		var damage := _deal_hit(tower, enemy, raw, game_state)
 		_apply_tower_effects(tower, enemy, game_state)
 		game_state.tower_attacked.emit(tower, enemy, damage)
 		if enemy.is_dead():

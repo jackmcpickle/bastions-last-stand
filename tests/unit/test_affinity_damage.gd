@@ -189,6 +189,29 @@ func test_direct_hit_above_instakill_threshold_keeps_affinity() -> void:
 	assert_eq(enemy.hp, 100 - 25)
 
 
+func test_direct_hit_armor_pen_does_not_inflate_affinity() -> void:
+	var tower := _place_tower(250, "light")
+	tower.special["armor_pen"] = 500
+	var enemy := _spawn_enemy(TestHelpers.create_armored_enemy_data(500))
+
+	Combat.process_tower_attacks(_game_state, 100)
+
+	assert_eq(enemy.hp, 200 - 20, "15 through half-pierced armor plus 5 Light")
+
+
+func test_beam_hit_under_instakill_threshold_keeps_affinity() -> void:
+	var tower := _place_tower(500, "light")
+	tower.special["beam"] = true
+	tower.special["instakill_threshold"] = 50
+	tower.damage = 10000  # DPS
+	var enemy := _spawn_enemy(TestHelpers.create_basic_enemy_data())
+	enemy.hp = 30
+
+	Combat.process_tower_attacks(_game_state, 1000)
+
+	assert_eq(enemy.hp, 30 - 15, "beams never instakill, so 10 plus 5 Light")
+
+
 func test_beam_hit_adds_affinity() -> void:
 	var tower := _place_tower(500, "light")
 	tower.special["beam"] = true
