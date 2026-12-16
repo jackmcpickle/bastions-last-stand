@@ -28,11 +28,17 @@ func _open(level_number: int, kit: DefenseKit = null) -> Control:
 
 
 func _assert_wheel_spreads_evenly(battle: Control, count: int) -> void:
+	var wheel = battle.wheel
+	wheel.press(battle._center(Vector2i(2, 6)))
+	wheel.advance(1.0)
+	wheel.advance(1.0)
+	assert_eq(wheel.options.size(), count)
 	var index := 0
-	for key in battle.wheel.items:
-		var item: Button = battle.wheel.items[key]
-		var expected := Vector2.UP.rotated(TAU * index / count) * 174
-		assert_almost_eq(item.position + item.size / 2, expected, Vector2.ONE, key)
+	for key in wheel.items:
+		var item: Button = wheel.items[key]
+		var expected: Vector2 = Vector2.UP.rotated(TAU * index / count) * wheel.radius
+		assert_almost_eq(wheel.slots[item], expected, Vector2.ONE, key)
+		assert_almost_eq(item.position + item.size / 2, wheel.center + expected, Vector2.ONE, key)
 		index += 1
 
 
@@ -98,7 +104,7 @@ func test_show_actions_locked_tier_three_tower_option_is_shown_disabled() -> voi
 		assert_true(battle.actions[index].visible, "Option %d stays on the wheel" % index)
 		assert_true(battle.actions[index].disabled)
 		assert_string_contains(battle.actions[index].text, "Locked")
-	assert_string_contains(battle.actions[0].text, "Sniper")
+	assert_string_contains(battle.wheel.titles[battle.actions[0]], "Sniper")
 	battle._action(0)
 	assert_eq(tower.tier, 2)
 

@@ -24,10 +24,24 @@ After a win, choose **Next level** or **Retry**. A win that beats the level’s 
 ## Playthrough
 
 - On Mac use **Play Demo.command**. It finds the local engine in `.tools`, then Applications or PATH. The engine is excluded from version control.
-- Tap an empty tile and choose a defense from the wheel, or open **Add** in the sidebar and drag a tower or wall onto the board. Tap a placed defense for upgrades, repairs and sales. Tapping an enemy’s tile inspects the enemy first. You can also tap a defense first, then slide your finger across the board to aim. Lift on a green outline to build. A red outline or a drop outside the board costs nothing.
-- Upgrading a wall restores its full HP. During or between waves, select a damaged wall and tap **Repair** to restore all HP for the original wall price plus every upgrade. Repair costs do not increase the sell value.
-- Build before or during waves. Each tower or wall takes one tile. Choose a defense in **Add** and hold Shift while clicking to place several. Release Shift to clear the tool. Ground enemies block their current tile. An invalid one lets you try again. Right-click, press Esc or click the same tool to cancel. Gold dots show the current routes. If your defenses seal every route, ground enemies break through the cheapest wall or tower: they walk up to it and attack it in melee. Red crosses show where. Sell towers and walls between waves; anything bought since the last wave started refunds in full.
-- Click **Start wave** in the sidebar or press Space to start. During a wave, the same button and Space pause or resume play. **Settings** also works between waves. Adjust or mute sound effects and music separately, hide enemy health bars or reduce combat motion without changing the simulation. Music starts at 60%. Preferences persist between sessions. Choose 1×, 2×, 3× or 4× in settings or cycle with Speed. The saved speed applies on resume. Click a tower or wall to choose an upgrade branch, including during combat. Upgrade buttons unlock when you earn enough gold. Tower sales are available between waves. Retry resets the session.
+- Press and hold an empty tile for 0.2 seconds to open the build wheel. Slide onto a defense and release to build it. Release in the middle, outside the ring or on a greyed option to cancel; a greyed option says why. A quick tap on an empty tile shows “Hold to build”. Hold a placed defense for its upgrades, repair and sale. A quick tap selects it and shows its range and details. You can also open **Add** in the sidebar and drag a tower or wall onto the board. Tapping an enemy’s tile inspects the enemy first. You can also tap a defense first, then slide your finger across the board to aim. Lift on a green outline to build. A red outline or a drop outside the board costs nothing.
+- Upgrading a wall restores its full HP. During or between waves, hold a damaged wall and release on **Repair**, or select it and press R, to restore all HP for the original wall price plus every upgrade. Repair costs do not increase the sell value.
+- Build before or during waves. Each tower or wall takes one tile. Choose a defense in **Add** and hold Shift while clicking to place several. Holding Shift as you release on a wheel option or press a number key also keeps that defense armed. Release Shift to clear the tool. Ground enemies block their current tile. An invalid one lets you try again. Right-click, press Esc or click the same tool to cancel. Gold dots show the current routes. If your defenses seal every route, ground enemies break through the cheapest wall or tower: they walk up to it and attack it in melee. Red crosses show where. Sell towers and walls between waves; anything bought since the last wave started refunds in full.
+- Click **Start wave** in the sidebar or press Space to start. During a wave, the same button and Space pause or resume play. **Settings** also works between waves. Adjust or mute sound effects and music separately, hide enemy health bars or reduce combat motion without changing the simulation. Music starts at 60%. Preferences persist between sessions. Choose 1×, 2×, 3× or 4× in settings or cycle with Speed. The saved speed applies on resume. Hold a tower or wall, or select it and press Q or E, to choose an upgrade branch, including during combat. Upgrade buttons unlock when you earn enough gold. Tower sales are available between waves. Retry resets the session.
+- The settings menu lists the hotkeys:
+
+  | Key | Action |
+  |---|---|
+  | Space | Start the next wave, or pause and resume during one |
+  | Esc | Close the wheel, clear the selection or tool, then open or close settings |
+  | 1 to 7 | Build the defense in that wheel position on the tile under the pointer, or pick it in an open build wheel. The order follows the level’s unlocked defenses: archer, cannon, frost, flame, lightning, support, wall. |
+  | Q, E | Buy the first or second upgrade of the selected defense |
+  | S | Sell the selected defense between waves |
+  | R | Repair the selected wall |
+  | Shift | Keep the chosen defense armed to place several |
+  | Right-click | Cancel the wheel, selection or tool |
+
+  A hotkey does exactly what releasing on the same option does. It refuses with the same message when the option is unaffordable, locked or blocked.
 - A tested Quick play opening uses archers at column 3, row 3 and column 7, row 3, counting from one. Take the first affordable upgrade on each in order. Add a cannon at column 5, row 2 when 120 gold remains. Continue upgrading in placement order.
 
 ## Decisions to revisit

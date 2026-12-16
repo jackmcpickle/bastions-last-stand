@@ -45,6 +45,7 @@ var speed := 1
 var elapsed := 0.0
 var effects := EFFECTS.new()
 var wheel := preload("res://ui/components/defense_wheel.gd").new()
+var board: BoardInput
 var build_tile := NO_TILE
 var add_button: Button
 var adding := false
@@ -66,10 +67,7 @@ var talent_line := ""
 
 func _ready() -> void:
 	add_child(audio)
-	add_child(wheel)
-	wheel.attach(
-		_button(Vector2.ZERO, 100, "Close", _choose.bind("")), Vector2(0, 32), Vector2(104, 52), 26
-	)
+	board = BoardInput.new(self)
 	add_button = _button(Vector2(880, 171), 340, "+   Add", _toggle_add)
 	pause_button = _button(Vector2(1108, 648), 112, "Settings", _toggle_pause)
 	level = ProgressionManager.current_level
@@ -111,20 +109,20 @@ func _ready() -> void:
 			b.tooltip_text += DefenseSelection.stats(_preview(key))
 		b.set_drag_forwarding(_drag_defense.bind(key), Callable(), Callable())
 		buttons[key] = b
-		var item := _button(
-			Vector2.ZERO, 114, "%s\n%d g" % [key.capitalize(), cost], _buy.bind(key)
-		)
+		var item := _button(Vector2.ZERO, 64, "%d g" % cost, _buy.bind(key))
 		item.icon = art[key]
 		item.tooltip_text = b.tooltip_text
-		wheel.add_item(key, item, row, offered.size())
+		wheel.add_item(key, item)
+		wheel.titles[item] = "%s  •  %d g" % [key.capitalize(), cost]
+		b.tooltip_text += "\nKey  %d" % (row + 1)
 		row += 1
 	for i in 3:
-		var action := _button(Vector2.ZERO, 172, "", _action.bind(i))
-		actions.append(action)
-		var offset := Vector2(0, 116) if i == 2 else Vector2(-91 + i * 182, -110)
-		wheel.attach(action, offset, Vector2(172, 76), 24)
-	repair_button = _button(Vector2.ZERO, 172, "", _repair_wall)
-	wheel.attach(repair_button, Vector2(-91, 116), Vector2(172, 76), 24)
+		actions.append(_button(Vector2.ZERO, 64, "", _action.bind(i)))
+		wheel.adopt(actions[i], wheel.OPTION if i < 2 else wheel.SMALL)
+		wheel.badges[actions[i]] = "QES"[i]
+	repair_button = _button(Vector2.ZERO, 64, "", _repair_wall)
+	wheel.adopt(repair_button, wheel.SMALL)
+	wheel.badges[repair_button] = "R"
 	repair_button.tooltip_text = "Restore all HP for the wall price plus its upgrades."
 	launch = _button(Vector2(880, 590), 340, "", _launch)
 	launch.add_theme_font_size_override("font_size", 20)
@@ -140,6 +138,7 @@ func _ready() -> void:
 	menu.resume_requested.connect(_toggle_pause)
 	menu.levels_requested.connect(_levels)
 	menu.speed_requested.connect(_set_speed)
+	add_child(wheel)
 	add_child(menu)
 	_set_speed(SceneManager.game_speed)
 	add_child(leave_dialog)
@@ -184,6 +183,7 @@ func _toggle_pause() -> void:
 	paused = not paused
 	menu.visible = paused
 	MusicPlayer.ducked = paused
+	wheel.cancel()
 	if paused:
 		audio.stop()
 	_refresh()
@@ -227,16 +227,27 @@ func _toggle_add() -> void:
 
 
 func _buy(key: String) -> void:
-	if paused or ended or leave_dialog.visible or build_tile == NO_TILE:
+	if build_tile != NO_TILE:
+		_buy_at(build_tile, key)
+
+
+func _buy_at(cell: Vector2i, key: String, keep_tool := false) -> void:
+	## Build `key` on `cell` from the wheel or a hotkey; refuse like a disabled option
+	if paused or ended or leave_dialog.visible:
 		return
-	var cell := build_tile
 	if not _can_place(cell, key):
+		wheel.note(_center(cell), board.build_refusal(cell, key))
 		return
-	_choose(key)
-	_build(cell)
+	wheel.cancel()
+	build_tile = NO_TILE
+	selected = null
+	inspected = null
+	choice = key
+	_build(cell, keep_tool)
 
 
 func _choose(key: String) -> void:
+	wheel.cancel()
 	if paused or ended or leave_dialog.visible:
 		return
 	build_tile = NO_TILE
@@ -288,15 +299,16 @@ func _show_actions() -> void:
 		var option = options[i]
 		var cost := Economy.upgrade_price(selected.data, option.tier, game_state.talents)
 		var locked := not kit.allows_tier(option.tier)
-		actions[i].text = "%s\n%d g" % [option.display_name, cost]
-		if locked:
-			actions[i].text = "%s\nLocked" % option.display_name
+		actions[i].text = "Locked" if locked else "%d g" % cost
+		actions[i].icon = art[selected.data.id]
+		wheel.titles[actions[i]] = "%s  •  Tier %d" % [option.display_name, option.tier]
 		actions[i].tooltip_text = selection.tooltip(option, game_state)
 		actions[i].disabled = locked or cost > game_state.gold
 		actions[i].show()
 	if selection.can_sell(game_state):
-		actions[2].text = "Sell   +%d g" % selection.sell_value(game_state)
-		actions[2].position.x = 5 if selected is SimWall else -86
+		actions[2].text = "Sell\n+%d" % selection.sell_value(game_state)
+		wheel.titles[actions[2]] = "Sell  •  +%d g" % selection.sell_value(game_state)
+		actions[2].tooltip_text = "Remove it and take back this gold."
 		actions[2].show()
 
 
@@ -316,18 +328,17 @@ func _refresh() -> void:
 		b.hide()
 	repair_button.visible = selected is SimWall
 	if selected is SimWall:
-		repair_button.text = "Repair   %d g" % selected.total_cost
+		repair_button.text = "Repair\n%d g" % selected.total_cost
+		wheel.titles[repair_button] = "Repair  •  %d g" % selected.total_cost
 		repair_button.disabled = not Economy.can_repair_wall(selected, game_state)
 	add_button.visible = not ended
 	add_button.text = "Close build list" if adding else "+   Add"
 	if selected:
 		_show_actions()
-		wheel.open_at(_center(selected.position), BOARD, art[selected.data.id])
-	elif build_tile != NO_TILE:
-		wheel.open_at(_center(build_tile), BOARD, null)
+	if wheel.opened and (build_tile == NO_TILE if wheel.building else not selected):
+		wheel.close()
+	if build_tile != NO_TILE:
 		_update_build_wheel()
-	else:
-		wheel.hide()
 	pause_button.visible = not ended
 	launch.text = "Start wave %d     ·     Space" % (game_state.current_wave + 1)
 	launch.icon = UiGlyphs.icon("play")
@@ -380,6 +391,7 @@ func _launch() -> void:
 	if paused or game_state.wave_in_progress:
 		_toggle_pause()
 		return
+	wheel.cancel()
 	build_tile = NO_TILE
 	adding = false
 	choice = ""
@@ -469,10 +481,11 @@ func _finish() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	# Buttons intercept GUI motion when a drag leaves the board.
-	if dragging and event is InputEventMouseMotion:
+	# Buttons intercept GUI motion off the board; drags and hotkeys still need the tile.
+	if event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION:
 		hover = _tile_at(make_input_local(event).position)
-		queue_redraw()
+		if dragging:
+			queue_redraw()
 	if not event is InputEventKey or event.echo:
 		return
 	if repeating and event.keycode == KEY_SHIFT and not event.pressed:
@@ -487,11 +500,11 @@ func _input(event: InputEvent) -> void:
 	elif event.keycode == KEY_ESCAPE:
 		if ended:
 			_levels()
-		elif not paused and (wheel.visible or adding or inspected or not choice.is_empty()):
+		elif not paused and (wheel.holding or selected or adding or inspected or choice):
 			_choose("")
 		else:
 			_toggle_pause()
-	else:
+	elif not board.hotkey(event):
 		return
 	get_viewport().set_input_as_handled()
 
@@ -559,45 +572,8 @@ func _notification(what: int) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if paused or ended or leave_dialog.visible:
-		return
-	if event is InputEventMouseMotion or event is InputEventMouseButton:
-		hover = _tile_at(event.position)
-		queue_redraw()
-	if event is InputEventMouseButton and not event.canceled:
-		if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-			_choose("")
-		elif event.button_index == MOUSE_BUTTON_LEFT and not dragging:
-			_board_input(event)
-
-
-func _board_input(event: InputEventMouseButton) -> void:
-	if not game_state.map_data.is_in_bounds(hover):
-		if event.pressed and wheel.visible:
-			_choose("")
-		return
-	if event.pressed:
-		var enemy := _enemy_at(event.position)
-		if enemy:
-			_choose("")
-			inspected = enemy
-			_refresh()
-			return
-		# The disc hides the tiles under it, so a press that misses its buttons only closes it.
-		if wheel.visible and wheel.covers(event.position):
-			_choose("")
-			return
-		if choice.is_empty():
-			_choose("")
-			if game_state.structure_at(hover):
-				_build(hover)
-			elif hover != game_state.shrine.position and game_state.map_data.can_build_wall(hover):
-				build_tile = hover
-				_refresh()
-			return
-	# Shift builds on press for repeated placement. A normal tap can slide until release.
-	if not choice.is_empty() and event.pressed == event.shift_pressed:
-		_build(hover, event.shift_pressed)
+	if not (paused or ended or leave_dialog.visible):
+		board.pointer(event)
 
 
 func _enemy_at(point: Vector2) -> SimEnemy:
@@ -714,7 +690,7 @@ func _draw_upgrades() -> void:
 	var options := _options()
 	for i in options.size():
 		var y := 360 + i * 98
-		_text(880, y, options[i].display_name, 18, GOLD)
+		_text(880, y, "QE"[i] + "   " + options[i].display_name, 18, GOLD)
 		draw_multiline_string(
 			ThemeDB.fallback_font,
 			Vector2(880, y + 23),
@@ -795,13 +771,13 @@ func _draw_status() -> void:
 		)
 		_text(880, 472, talent_line, 16, GOLD)
 	if not ended:
-		var guide := "Tap a tile to build or a defense to upgrade"
+		var guide := "Hold a tile to build or a defense to upgrade"
 		if selected:
-			guide = "Max tier" if selected.tier == 3 else "Choose an upgrade"
+			guide = "Max tier" if selected.tier == 3 else "Hold it, or press Q or E, to upgrade"
 		elif inspected:
 			guide = "Inspecting enemy"
 		elif build_tile != NO_TILE:
-			guide = "Choose a defense for this tile"
+			guide = "Slide to a defense and release"
 			if wheel.items.values().all(func(item: Button) -> bool: return item.disabled):
 				guide = "No defenses available on this tile"
 		elif not s.wave_in_progress and not _preview_breaches().is_empty():
