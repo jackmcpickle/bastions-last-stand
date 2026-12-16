@@ -5,6 +5,8 @@ extends Node
 signal level_unlocked(level_id: String)
 signal level_completed(level_id: String, stars: int, difficulty: String)
 signal chapter_unlocked(chapter_id: String)
+## The side, the ranks or the points earned changed.
+signal talents_changed
 
 const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
 const SAVE_PATH = "user://progression.save"
@@ -14,7 +16,15 @@ var unlocked_levels: Array[String] = ["ch1_lv1"]
 var completed_levels: Dictionary = {}  # {level_id: {difficulty: stars}}
 var unlocked_chapters: Array[String] = ["chapter_1"]
 var total_gold: int = 0
-var current_faction: String = ""  # "light" or "dark"
+## "light", "dark" or "" before the choice. Stored in `talents`; assigning it is the same
+## as calling `talents.choose_side`, so it cannot replace a side that is already set.
+var current_faction: String:
+	get:
+		return talents.side
+	set(value):
+		talents.choose_side(value)
+var talents := TalentProgress.new()
+var story_seen: Array[String] = []
 var codex := CodexProgress.new()
 var save_path := SAVE_PATH  # Tests point this at a throwaway file
 
@@ -25,6 +35,9 @@ var last_battle_result = null
 
 # Chapter/level data cache
 var all_chapters: Array = []
+
+# The save file that must be copied to a backup before it is written over
+var _backup_before_write := ""
 
 
 func _ready() -> void:
@@ -243,16 +256,13 @@ func complete_level(level_id: String, difficulty: String, result) -> void:
 	# Check if this is first completion before modifying state
 	var is_first_completion = level_id not in completed_levels
 
-	if level_id not in completed_levels:
-		completed_levels[level_id] = {}
-
-	# Only update if we got more stars this difficulty
-	var current_stars = completed_levels[level_id].get(difficulty, 0)
-	if stars > current_stars:
-		completed_levels[level_id][difficulty] = stars
+	# Only a better band than the saved one for this difficulty is kept
+	var earned_more := TalentProgress.record(completed_levels, level_id, difficulty, stars)
 
 	total_gold += gold_reward
 	level_completed.emit(level_id, stars, difficulty)
+	if earned_more:
+		talents_changed.emit()
 
 	# Unlock next level if this is the first win at any difficulty
 	if is_first_completion:
@@ -265,13 +275,65 @@ func complete_level(level_id: String, difficulty: String, result) -> void:
 	save_progression()
 
 
+## Stars and talent points share one scale. A win is worth at least one star.
 func calculate_stars(shrine_hp: int, max_hp: int) -> int:
-	var hp_percent = float(shrine_hp) / float(max_hp)
-	if hp_percent >= 0.75:
-		return 3
-	if hp_percent >= 0.5:
-		return 2
-	return 1
+	return maxi(1, TalentProgress.band(shrine_hp, max_hp))
+
+
+func side() -> String:
+	return talents.side
+
+
+## Picks "light" or "dark" for good. Returns false once a side is set.
+func choose_side(new_side: String) -> bool:
+	return _talents_changed_if(talents.choose_side(new_side))
+
+
+func talent_ranks() -> Dictionary:
+	return talents.ranks()
+
+
+func talent_rank(talent_id: String) -> int:
+	return talents.rank_of(talent_id)
+
+
+## Points from the best band of every cleared level. Derived, never saved.
+func talent_points_earned() -> int:
+	return TalentProgress.earned(completed_levels)
+
+
+func talent_points_available() -> int:
+	return talents.available(talent_points_earned())
+
+
+func can_buy_talent(talent_id: String, rank: int) -> bool:
+	return talents.can_buy(talent_id, rank, talent_points_earned())
+
+
+## Buys the next rank of a talent. `rank` must be the current rank plus one.
+func buy_talent(talent_id: String, rank: int) -> bool:
+	return _talents_changed_if(talents.buy(talent_id, rank, talent_points_earned()))
+
+
+## Refunds every rank for TalentProgress.RESPEC_GOLD_COST gold.
+func respec_talents() -> bool:
+	if not talents.respec(total_gold):
+		return false
+	total_gold -= TalentProgress.RESPEC_GOLD_COST
+	return _talents_changed_if(true)
+
+
+## Returns true the first time a story beat is marked.
+func mark_story_seen(story_id: String) -> bool:
+	if story_id == "" or story_id in story_seen:
+		return false
+	story_seen.append(story_id)
+	save_progression()
+	return true
+
+
+func has_seen_story(story_id: String) -> bool:
+	return story_id in story_seen
 
 
 func unlock_next_level(current_level_id: String) -> void:
@@ -319,20 +381,25 @@ func is_chapter_complete(chapter_id: String) -> bool:
 
 
 func save_progression() -> void:
-	var data = {
+	var data := {
 		"unlocked_levels": unlocked_levels,
 		"completed_levels": completed_levels,
 		"unlocked_chapters": unlocked_chapters,
 		"total_gold": total_gold,
-		"current_faction": current_faction,
 		"codex": codex.to_dict(),
-		"version": 1
+		"story_seen": story_seen,
+		"version": SaveMigration.VERSION,
 	}
+	data.merge(talents.to_dict())
 
-	var json_string = JSON.stringify(data)
+	# A newer or unreadable file holds data this version cannot write back
+	if _backup_before_write == save_path:
+		SaveMigration.backup(save_path)
+	_backup_before_write = ""
+
 	var file = FileAccess.open(save_path, FileAccess.WRITE)
 	if file:
-		file.store_string(json_string)
+		file.store_string(JSON.stringify(data))
 
 
 func load_progression() -> void:
@@ -343,19 +410,25 @@ func load_progression() -> void:
 	if not file:
 		return
 
-	var json_string = file.get_as_text()
-	var json = JSON.new()
-	var error = json.parse(json_string)
+	var json := JSON.new()
+	var saved: Variant = json.data if json.parse(file.get_as_text()) == OK else null
+	_backup_before_write = save_path if SaveMigration.needs_backup(saved) else ""
 
-	if error == OK:
-		var data = json.data
-		unlocked_levels.assign(data.get("unlocked_levels", ["ch1_lv1"]))
-		completed_levels = data.get("completed_levels", {})
-		unlocked_chapters.assign(data.get("unlocked_chapters", ["chapter_1"]))
-		total_gold = data.get("total_gold", 0)
-		current_faction = data.get("current_faction", "")
-		var saved_codex = data.get("codex", {})
-		codex = CodexProgress.from_dict(saved_codex if saved_codex is Dictionary else {})
+	var data := SaveMigration.known_fields(SaveMigration.migrate(saved))
+	unlocked_levels.assign(data.unlocked_levels)
+	completed_levels = data.completed_levels
+	unlocked_chapters.assign(data.unlocked_chapters)
+	total_gold = data.total_gold
+	talents = TalentProgress.from_dict(data)
+	story_seen.assign(data.story_seen)
+	codex = CodexProgress.from_dict(data.codex)
+
+
+func _talents_changed_if(changed: bool) -> bool:
+	if changed:
+		save_progression()
+		talents_changed.emit()
+	return changed
 
 
 func _get_level_data(level_id: String):
