@@ -1,7 +1,7 @@
 extends GutTest
 
 ## Each side's calm theme plays on menus and between waves; its action theme plays
-## during a wave. Quick play and players without a side hear the Light pair.
+## during a wave. Quick play uses the saved side; players without a side hear Light.
 
 const BATTLE := preload("res://ui/screens/battle_screen.tscn")
 const PAUSE_MENU := preload("res://ui/screens/pause_menu.gd")
@@ -147,8 +147,16 @@ func test_light_campaign_battle_plays_the_light_pair() -> void:
 	assert_eq(MusicPlayer.current, "light_action")
 
 
-func test_quick_play_uses_the_light_pair_even_for_a_dark_player() -> void:
+func test_quick_play_uses_the_saved_sides_pair() -> void:
 	_pick("dark")
+	var battle := _battle(0)
+	assert_eq(MusicPlayer.current, "dark_calm")
+
+	battle._launch()
+	assert_eq(MusicPlayer.current, "dark_action")
+
+
+func test_quick_play_without_a_side_uses_the_light_pair() -> void:
 	var battle := _battle(0)
 	assert_eq(MusicPlayer.current, "light_calm")
 
@@ -156,21 +164,39 @@ func test_quick_play_uses_the_light_pair_even_for_a_dark_player() -> void:
 	assert_eq(MusicPlayer.current, "light_action")
 
 
-func test_pausing_keeps_the_action_theme() -> void:
+func test_pausing_keeps_the_action_theme_and_ducks_it() -> void:
 	_pick("dark")
 	var battle := _battle(1)
 	battle._launch()
+	var full := MusicPlayer.gain()
 	battle._toggle_pause()
 
 	assert_true(battle.paused)
 	assert_eq(MusicPlayer.current, "dark_action")
+	assert_almost_eq(MusicPlayer.gain(), full * MusicPlayer.DUCK, 0.0001)
+	assert_gt(MusicPlayer.gain(), 0.0, "still audible for the volume slider")
+
+	battle._toggle_pause()
+	assert_almost_eq(MusicPlayer.gain(), full, 0.0001)
+
+
+func test_leaving_a_paused_battle_restores_full_music_volume() -> void:
+	_pick("light")
+	var battle := _battle(1)
+	var full := MusicPlayer.gain()
+	battle._toggle_pause()
+
+	remove_child(battle)
+	battle.free()
+
+	assert_almost_eq(MusicPlayer.gain(), full, 0.0001)
 
 
 func test_leaving_a_battle_returns_to_the_saved_sides_calm_theme() -> void:
 	_pick("dark")
 	var battle := _battle(0)
 	battle._launch()
-	assert_eq(MusicPlayer.current, "light_action")
+	assert_eq(MusicPlayer.current, "dark_action")
 
 	remove_child(battle)
 	battle.free()

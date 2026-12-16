@@ -3,9 +3,10 @@ extends Node
 ## Plays each side's music and crossfades between tracks.
 ##
 ## Calm plays on menus, in the build phase and after a wave; action plays while a wave
-## runs. Quick play and players without a side hear the Light pair. Asking for the track
-## that is already playing changes nothing, so menu screens never restart the calm theme.
-## Pausing a battle keeps the music, so volume changes in the pause menu can be heard.
+## runs. Quick play uses the saved side; players without a side hear the Light pair.
+## Asking for the track that is already playing changes nothing, so menu screens never
+## restart the calm theme. Pausing a battle ducks the music but keeps it audible, so
+## volume changes in the pause menu can still be heard.
 ## Headless runs have no audio device: the crossfade state changes but nothing plays.
 ## The tracks come from `scripts/music.py`.
 
@@ -16,6 +17,8 @@ const FADE_SECONDS := 1.0
 ## Full-volume music sits below the sound effects, which play at 35% of their volume.
 const LEVEL := 0.4
 const SILENT_DB := -80.0
+## Share of the music volume kept while a battle is paused
+const DUCK := 0.4
 
 ## The track playing or fading in, such as "dark_calm".
 var current := ""
@@ -23,6 +26,11 @@ var current := ""
 var tracks := {}
 ## How many times a track started from its beginning. Tests check calm is not restarted.
 var starts := 0
+## Set while a battle is paused
+var ducked := false:
+	set(value):
+		ducked = value
+		_apply_volume()
 
 var _players: Array[AudioStreamPlayer] = []
 var _weights: Array[float] = [0.0, 0.0]
@@ -95,7 +103,9 @@ func advance(delta: float) -> void:
 
 ## The linear volume of a fully faded-in track.
 func gain() -> float:
-	return 0.0 if SceneManager.music_muted else SceneManager.music_volume * LEVEL
+	if SceneManager.music_muted:
+		return 0.0
+	return SceneManager.music_volume * LEVEL * (DUCK if ducked else 1.0)
 
 
 ## How far `key` is faded in, from 0 to 1.

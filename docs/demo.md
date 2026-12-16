@@ -38,7 +38,7 @@ After a win, choose **Next level** or **Retry**. A win that beats the level’s 
 
 ## Music
 
-Each side has two looping themes. The calm theme plays on the title, side choice, story, hub, Talents and Codex screens, before the first wave and between waves. It keeps playing across menu screens. The action theme plays while a wave runs. Each switch crossfades over one second. Pausing keeps the current theme so volume changes can be heard. Quick play and saves without a side use the Light themes.
+Each side has two looping themes. The calm theme plays on the title, side choice, story, hub, Talents and Codex screens, before the first wave and between waves. It keeps playing across menu screens. The action theme plays while a wave runs. Each switch crossfades over one second. Pausing keeps the current theme at 40% of the music volume, so volume changes can still be heard. Quick play uses the saved side’s themes; saves without a side use the Light themes.
 
 - **Lightwell at Dawn** (Light calm): D major, 84 bpm. A bell melody over harp arpeggios, a choir pad and soft bass.
 - **Banner of the Radiant Order** (Light action): C major with flat-six and flat-seven chords, 126 bpm. A brass-like march lead over offbeat stabs, march snare and timpani.
