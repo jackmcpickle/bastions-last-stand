@@ -171,13 +171,21 @@ func _defense_lines(entry: Resource) -> Array[String]:
 		return lines
 	lines.append("Tower  ·  %d gold" % entry.base_cost)
 	lines.append(entry.description)
-	lines.append_array(_attack_lines(entry, entry))
+	lines.append_array(_attack_lines(entry))
 	return lines
 
 
-func _attack_lines(stats: Resource, tower: TowerData) -> Array[String]:
-	## stats is the tower or one of its upgrades; only support towers have an aura
-	if tower.special.get("support_aura", false):
+func _attack_lines(tower: TowerData, upgrade: TowerUpgradeData = null) -> Array[String]:
+	## Shows what the simulated tower has after buying the upgrade and its parent.
+	var stats := SimTower.new()
+	stats.initialize(tower, Vector2i.ZERO)
+	if upgrade:
+		for parent: TowerUpgradeData in tower.upgrades:
+			if upgrade.tier == 3 and parent.tier == 2 and parent.branch == upgrade.parent_branch:
+				stats.apply_upgrade(parent)
+		stats.apply_upgrade(upgrade)
+	# Only support towers have an aura
+	if stats.is_support_tower():
 		return ["Aura range  %d tiles" % stats.range_tiles]
 	var lines: Array[String] = [
 		"Damage  %.1f" % (stats.damage / 1000.0),
@@ -198,7 +206,7 @@ func _upgrade_lines(upgrade: Resource) -> Array[String]:
 		upgrade.description,
 	]
 	if upgrade is TowerUpgradeData:
-		lines.append_array(_attack_lines(upgrade, base))
+		lines.append_array(_attack_lines(base, upgrade))
 	if upgrade.hp > 0:
 		lines.append("Health  %d" % upgrade.hp)
 	return lines

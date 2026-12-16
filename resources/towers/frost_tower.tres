@@ -13,10 +13,10 @@ parent_branch = ""
 damage = 0
 attack_speed_ms = 600
 range_tiles = 4
-aoe_radius = 0
+aoe_radius = 1500
 hp = 150
 special = {"slow": 400, "slow_duration_ms": 2500}
-description = "Pure slow, no damage"
+description = "Slows every enemy within 1.5 tiles of its target"
 
 [sub_resource type="Resource" id="frost_ice_shard"]
 script = ExtResource("2")
@@ -43,10 +43,10 @@ parent_branch = "A"
 damage = 0
 attack_speed_ms = 600
 range_tiles = 5
-aoe_radius = 0
+aoe_radius = 1500
 hp = 200
 special = {"slow": 500, "slow_duration_ms": 3000, "freeze_chance": 100}
-description = "50% slow + 10% freeze chance"
+description = "50% area slow + 10% freeze chance"
 
 [sub_resource type="Resource" id="frost_frostbite"]
 script = ExtResource("2")
@@ -58,10 +58,10 @@ parent_branch = "A"
 damage = 0
 attack_speed_ms = 600
 range_tiles = 4
-aoe_radius = 0
+aoe_radius = 1500
 hp = 200
 special = {"slow": 400, "slow_duration_ms": 2500, "slow_damage_amp": 300}
-description = "Slowed enemies take 30% more damage"
+description = "Area slow; hits slowed enemies for 30% more"
 
 [sub_resource type="Resource" id="frost_cryo_cannon"]
 script = ExtResource("2")
