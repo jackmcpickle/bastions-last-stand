@@ -6,6 +6,13 @@ extends GutTest
 const LIVE_SCREENS: Array[String] = [
 	"res://ui/screens/main_hub.gd",
 	"res://ui/screens/main_hub.tscn",
+	"res://ui/screens/splash_screen.gd",
+	"res://ui/screens/splash_screen.tscn",
+	"res://ui/screens/team_select.gd",
+	"res://ui/screens/team_select.tscn",
+	"res://ui/screens/story_intro.gd",
+	"res://ui/screens/story_intro.tscn",
+	"res://ui/components/faction_card.gd",
 	"res://ui/screens/level_select.gd",
 	"res://ui/screens/battle_screen.gd",
 	"res://ui/screens/battle_screen.tscn",

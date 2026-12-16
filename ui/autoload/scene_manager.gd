@@ -10,6 +10,8 @@ enum Faction { NONE, LIGHT, DARK }
 
 const LIGHT_THEME = preload("res://ui/themes/light_theme.tres")
 const DARK_THEME = preload("res://ui/themes/dark_theme.tres")
+const TITLE_SCENE := "res://ui/screens/splash_screen.tscn"
+const HUB_SCENE := "res://ui/screens/main_hub.tscn"
 
 var current_faction: Faction = Faction.NONE
 var current_theme: Theme = null
@@ -32,7 +34,6 @@ var _is_transitioning: bool = false
 func _ready() -> void:
 	_setup_transition_overlay()
 	_load_settings()
-	_sync_faction_from_progression()
 
 
 func _setup_transition_overlay() -> void:
@@ -80,13 +81,23 @@ func get_shrine_name() -> String:
 			return ""
 
 
-func _sync_faction_from_progression() -> void:
-	## Sync faction from ProgressionManager on startup
-	match ProgressionManager.current_faction:
+## The first scene to show. A player without a side starts at the title and picks one.
+## This autoload is ready before ProgressionManager has read the save, so the saved side
+## is applied here, when the game asks where to start, and not in `_ready`.
+func launch_scene() -> String:
+	apply_side(ProgressionManager.side())
+	return TITLE_SCENE if ProgressionManager.side() == "" else HUB_SCENE
+
+
+## Sets the faction and theme from a saved side: "light", "dark" or "" for none.
+func apply_side(side: String) -> void:
+	match side:
 		"light":
 			select_faction(Faction.LIGHT)
 		"dark":
 			select_faction(Faction.DARK)
+		_:
+			select_faction(Faction.NONE)
 
 
 func change_scene(scene_path: String, with_fade: bool = true) -> void:

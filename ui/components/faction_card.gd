@@ -1,101 +1,161 @@
 class_name FactionCard
-extends Control
+extends Button
 
-## Faction selection card component
+## One side on the side picker. The whole card is the button, so it is a large touch
+## target. The emblem is drawn because the default font has no sun or moon.
 
-signal selected
-
-## Color schemes
-const LIGHT_COLORS := {
-	"bg": Color(0.96, 0.94, 0.9, 1),
-	"accent": Color(0.85, 0.7, 0.2, 1),
-	"text": Color(0.2, 0.15, 0.1, 1),
-	"glow": Color(1, 0.9, 0.4, 0.3)
+const SIDES := {
+	"light":
+	{
+		"title": "The Radiant Order",
+		"tagline": "Guardians of the Lightwell",
+		"about": "Hold the line and keep the Lightwell's holy radiance burning.",
+		"schools": "Talent schools: Purity and Righteousness",
+		"accent": Color("ffd585"),
+	},
+	"dark":
+	{
+		"title": "The Shadow Covenant",
+		"tagline": "Keepers of the Soul Crucible",
+		"about": "Exiles who draw forbidden power from the Soul Crucible.",
+		"schools": "Talent schools: Nightmare and Infernal",
+		"accent": Color("e07a9b"),
+	},
 }
+const CARD_SIZE := Vector2(520, 440)
+const PANEL := Color("14182ff5")
+const WHITE := Color("fff4de")
+const MUTED := Color("a5adc5")
 
-const DARK_COLORS := {
-	"bg": Color(0.15, 0.13, 0.18, 1),
-	"accent": Color(0.6, 0.15, 0.2, 1),
-	"text": Color(0.9, 0.88, 0.85, 1),
-	"glow": Color(0.8, 0.2, 0.3, 0.3)
-}
-
-@export var faction: SceneManager.Faction = SceneManager.Faction.NONE
-@export var faction_name: String = ""
-@export var tagline: String = ""
-@export var emblem_text: String = ""
-
-var _is_hovered: bool = false
-
-@onready var background: ColorRect = %Background
-@onready var emblem_label: Label = %EmblemLabel
-@onready var name_label: Label = %NameLabel
-@onready var tagline_label: Label = %TaglineLabel
-@onready var select_button: Button = %SelectButton
-@onready var glow_effect: ColorRect = %GlowEffect
+var side := ""
+var title := ""
+var tagline := ""
+var about := ""
+var schools := ""
+var accent := WHITE
 
 
-func _ready() -> void:
-	_apply_faction_style()
-	glow_effect.modulate.a = 0.0
-	select_button.pressed.connect(_on_select_pressed)
-	mouse_entered.connect(_on_mouse_entered)
-	mouse_exited.connect(_on_mouse_exited)
+func setup(new_side: String) -> void:
+	var info: Dictionary = SIDES[new_side]
+	side = new_side
+	name = new_side
+	title = info.title
+	tagline = info.tagline
+	about = info.about
+	schools = info.schools
+	accent = info.accent
+	size = CARD_SIZE
+	tooltip_text = "%s. %s" % [title, schools]
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		add_theme_stylebox_override(state, panel_style(accent, state))
 
 
-func setup(p_faction: SceneManager.Faction) -> void:
-	faction = p_faction
-	match faction:
-		SceneManager.Faction.LIGHT:
-			faction_name = "The Radiant Order"
-			tagline = "Guardians of the Lightwell"
-			emblem_text = "☀"
-		SceneManager.Faction.DARK:
-			faction_name = "The Shadow Covenant"
-			tagline = "Keepers of the Soul Crucible"
-			emblem_text = "☽"
-	_apply_faction_style()
+## The navy panel with a coloured edge that the hub and these screens share.
+static func panel_style(edge: Color, state := "normal") -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = PANEL.lightened(0.1) if state in ["hover", "pressed"] else PANEL
+	style.border_color = edge if state != "disabled" else edge.darkened(0.5)
+	style.border_width_top = 4
+	if state == "focus":
+		style.draw_center = false
+		style.set_border_width_all(3)
+	return style
 
 
-func _apply_faction_style() -> void:
-	var colors: Dictionary
-	match faction:
-		SceneManager.Faction.LIGHT:
-			colors = LIGHT_COLORS
-		SceneManager.Faction.DARK:
-			colors = DARK_COLORS
-		_:
-			return
-
-	if background:
-		background.color = colors.bg
-	if emblem_label:
-		emblem_label.text = emblem_text
-		emblem_label.add_theme_color_override("font_color", colors.accent)
-	if name_label:
-		name_label.text = faction_name
-		name_label.add_theme_color_override("font_color", colors.text)
-	if tagline_label:
-		tagline_label.text = tagline
-		tagline_label.add_theme_color_override("font_color", colors.text * 0.7)
-	if glow_effect:
-		glow_effect.color = colors.glow
-	if select_button:
-		select_button.add_theme_color_override("font_color", colors.accent)
-		select_button.add_theme_color_override("font_hover_color", colors.text)
+## A large button in the hub's colours, tall enough for a thumb on a phone.
+static func action_button(caption: String, rect: Rect2, edge: Color) -> Button:
+	var button := Button.new()
+	button.position = rect.position
+	button.size = rect.size
+	button.text = caption
+	button.add_theme_font_size_override("font_size", 22)
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(state, WHITE)
+	for state in ["normal", "hover", "pressed"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("303655") if state == "normal" else Color("455379")
+		style.set_border_width_all(2)
+		style.border_color = edge
+		button.add_theme_stylebox_override(state, style)
+	return button
 
 
-func _on_select_pressed() -> void:
-	selected.emit()
+static func draw_emblem(
+	canvas: CanvasItem, emblem_side: String, center: Vector2, radius: float, color: Color
+) -> void:
+	if emblem_side == "dark":
+		canvas.draw_colored_polygon(moon_points(center, radius), color)
+		return
+	canvas.draw_circle(center, radius * 0.5, color)
+	for i in 8:
+		var out := Vector2.from_angle(i * PI / 4)
+		var across := out.orthogonal() * radius * 0.13
+		var ray := PackedVector2Array(
+			[
+				center + out * radius * 0.66 + across,
+				center + out * radius,
+				center + out * radius * 0.66 - across,
+			]
+		)
+		canvas.draw_colored_polygon(ray, color)
 
 
-func _on_mouse_entered() -> void:
-	_is_hovered = true
-	var tween := create_tween()
-	tween.tween_property(glow_effect, "modulate:a", 1.0, 0.2)
+## A crescent: the part of a disc that a second, offset disc leaves uncovered.
+static func moon_points(center: Vector2, radius: float) -> PackedVector2Array:
+	var bite_offset := 0.45
+	var bite_radius := 0.8
+	var cross := (bite_offset * bite_offset + 1.0 - bite_radius * bite_radius) / (2 * bite_offset)
+	var outer := acos(cross)
+	var inner := atan2(sin(outer), cross - bite_offset)
+	var points := PackedVector2Array()
+	var steps := 20
+	for i in steps + 1:
+		var angle := lerpf(outer, TAU - outer, float(i) / steps)
+		points.append(Vector2.from_angle(angle))
+	for i in range(1, steps):
+		var angle := lerpf(TAU - inner, inner, float(i) / steps)
+		points.append(Vector2(bite_offset, 0) + Vector2.from_angle(angle) * bite_radius)
+	for i in points.size():
+		points[i] = center + points[i].rotated(-0.6) * radius
+	return points
 
 
-func _on_mouse_exited() -> void:
-	_is_hovered = false
-	var tween := create_tween()
-	tween.tween_property(glow_effect, "modulate:a", 0.0, 0.2)
+func _draw() -> void:
+	var font := ThemeDB.fallback_font
+	var faded := 0.45 if disabled else 1.0
+	var width := size.x
+	draw_emblem(self, side, Vector2(width / 2, 92), 52, Color(accent, faded))
+	_line(font, 196, title, 32, Color(WHITE, faded))
+	_line(font, 230, tagline, 20, Color(accent, faded))
+	draw_multiline_string(
+		font,
+		Vector2(40, 280),
+		about,
+		HORIZONTAL_ALIGNMENT_CENTER,
+		width - 80,
+		22,
+		3,
+		Color(WHITE, faded)
+	)
+	_line(font, 364, schools, 20, Color(MUTED, faded))
+	draw_rect(Rect2(width / 2 - 130, 384, 260, 40), Color(accent, 0.16 * faded))
+	_line(font, 411, "Choose this side", 20, Color(accent, faded))
+
+
+func _line(font: Font, y: float, caption: String, px: int, color: Color) -> void:
+	draw_string(font, Vector2(0, y), caption, HORIZONTAL_ALIGNMENT_CENTER, size.x, px, color)
+
+
+## The emblem on its own, for the hub badge and the intro heading.
+class Emblem:
+	extends Control
+
+	var side := ""
+
+	func _init(emblem_side: String, diameter: float) -> void:
+		side = emblem_side
+		size = Vector2(diameter, diameter)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		FactionCard.draw_emblem(self, side, size / 2, size.x / 2, FactionCard.SIDES[side].accent)

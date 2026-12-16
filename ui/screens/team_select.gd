@@ -1,45 +1,149 @@
 extends Control
 
-## Team/Faction selection screen
+## Side picker. The choice is permanent, so tapping a card only asks; the side is
+## saved when the player confirms.
 
-const MAIN_HUB_SCENE = "res://ui/screens/main_hub.tscn"
-const FactionCardScene = preload("res://ui/components/faction_card.tscn")
+const STORY_INTRO_SCENE := "res://ui/screens/story_intro.tscn"
+const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
+const SKY := preload("res://assets/pixel/valley.png")
+const GOLD := Color("ffd585")
+const WHITE := Color("fff4de")
+const SHADOW := Color("14182f")
 
-var _light_card
-var _dark_card
-
-@onready var title_label: Label = %TitleLabel
-@onready var cards_container: HBoxContainer = %CardsContainer
+## The side on the open confirmation, or "" when none is open.
+var pending := ""
+## Tests set this to see where the screen goes without changing scene.
+var navigate := Callable()
+var _cards: Array[FactionCard] = []
+var _confirm: ColorRect
+var _question: Label
+var _detail: Label
+var _join: Button
+var _leaving := false
 
 
 func _ready() -> void:
-	_setup_faction_cards()
+	if ProgressionManager.side() != "":
+		# The pick was already made: never offer it twice
+		SceneManager.apply_side(ProgressionManager.side())
+		_leave.call_deferred()
+		return
+	var x := 96
+	for side: String in ["light", "dark"]:
+		var card := FactionCard.new()
+		card.setup(side)
+		card.position = Vector2(x, 168)
+		card.pressed.connect(pick.bind(side))
+		add_child(card)
+		_cards.append(card)
+		x += 568
+	_build_confirmation()
+	_cards[0].grab_focus()
 
 
-func _setup_faction_cards() -> void:
-	_light_card = FactionCardScene.instantiate()
-	cards_container.add_child(_light_card)
-	_light_card.setup(SceneManager.Faction.LIGHT)
-	_light_card.selected.connect(_on_faction_selected.bind(SceneManager.Faction.LIGHT))
+func pick(side: String) -> void:
+	if _leaving or not _confirm or not FactionCard.SIDES.has(side):
+		return
+	var info: Dictionary = FactionCard.SIDES[side]
+	var short_name: String = info.title.trim_prefix("The ")
+	pending = side
+	_question.text = "Join the %s?" % short_name
+	_detail.text = info.schools
+	_join.text = "Join the %s" % short_name
+	_join.add_theme_stylebox_override("focus", FactionCard.panel_style(info.accent, "focus"))
+	for card in _cards:
+		card.disabled = true
+	_confirm.show()
+	_confirm.get_node("Back").grab_focus()
 
-	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(60, 0)
-	cards_container.add_child(spacer)
 
-	_dark_card = FactionCardScene.instantiate()
-	cards_container.add_child(_dark_card)
-	_dark_card.setup(SceneManager.Faction.DARK)
-	_dark_card.selected.connect(_on_faction_selected.bind(SceneManager.Faction.DARK))
+func cancel() -> void:
+	if _leaving or pending == "":
+		return
+	var card: FactionCard = get_node(pending)
+	pending = ""
+	_confirm.hide()
+	for each in _cards:
+		each.disabled = false
+	card.grab_focus()
 
 
-func _on_faction_selected(faction: SceneManager.Faction) -> void:
-	_apply_side(faction)
-	ProgressionManager.save_progression()
-	SceneManager.change_scene(MAIN_HUB_SCENE)
+func confirm() -> void:
+	if _leaving or pending == "":
+		return
+	_apply_side(SceneManager.Faction.DARK if pending == "dark" else SceneManager.Faction.LIGHT)
+	_leave()
+
+
+func next_scene() -> String:
+	var seen := ProgressionManager.has_seen_story("intro_" + ProgressionManager.side())
+	return MAIN_HUB_SCENE if seen else STORY_INTRO_SCENE
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		cancel()
+
+
+func _leave() -> void:
+	if _leaving:
+		return
+	_leaving = true
+	if navigate.is_valid():
+		navigate.call(next_scene())
+	else:
+		get_tree().change_scene_to_file(next_scene())
 
 
 func _apply_side(faction: SceneManager.Faction) -> void:
 	## The saved side is permanent, so the theme follows it and not the tapped card
 	ProgressionManager.choose_side("dark" if faction == SceneManager.Faction.DARK else "light")
-	var dark := ProgressionManager.side() == "dark"
-	SceneManager.select_faction(SceneManager.Faction.DARK if dark else SceneManager.Faction.LIGHT)
+	SceneManager.apply_side(ProgressionManager.side())
+
+
+func _build_confirmation() -> void:
+	_confirm = ColorRect.new()
+	_confirm.name = "Confirm"
+	_confirm.color = Color(0.03, 0.04, 0.1, 0.82)
+	_confirm.size = Vector2(1280, 720)
+	_confirm.hide()
+	add_child(_confirm)
+	var panel := Panel.new()
+	panel.position = Vector2(290, 176)
+	panel.size = Vector2(700, 368)
+	panel.add_theme_stylebox_override("panel", FactionCard.panel_style(GOLD))
+	_confirm.add_child(panel)
+	_question = _label("Question", 208, 36, WHITE)
+	_label("Warning", 274, 26, GOLD).text = "This cannot be changed."
+	_detail = _label("Detail", 326, 20, FactionCard.MUTED)
+	var back := FactionCard.action_button("Go back", Rect2(322, 424, 270, 88), FactionCard.MUTED)
+	back.name = "Back"
+	back.pressed.connect(cancel)
+	_confirm.add_child(back)
+	_join = FactionCard.action_button("", Rect2(616, 424, 342, 88), GOLD)
+	_join.name = "Join"
+	_join.pressed.connect(confirm)
+	_confirm.add_child(_join)
+
+
+func _label(node_name: String, y: int, px: int, color: Color) -> Label:
+	var label := Label.new()
+	label.name = node_name
+	label.position = Vector2(290, y)
+	label.size = Vector2(700, px + 12)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", px)
+	label.add_theme_color_override("font_color", color)
+	_confirm.add_child(label)
+	return label
+
+
+func _draw() -> void:
+	var font := ThemeDB.fallback_font
+	var centered := HORIZONTAL_ALIGNMENT_CENTER
+	draw_texture_rect(SKY, Rect2(0, 0, 1280, 720), false)
+	draw_rect(Rect2(0, 0, 1280, 720), Color(SHADOW, 0.6))
+	draw_string(font, Vector2(0, 86), "Choose your side", centered, 1280, 44, GOLD)
+	var same := "Both sides build the same towers. Your side sets your talents and your story."
+	draw_string(font, Vector2(0, 132), same, centered, 1280, 21, WHITE)
+	draw_string(font, Vector2(0, 664), "This choice is permanent.", centered, 1280, 22, GOLD)

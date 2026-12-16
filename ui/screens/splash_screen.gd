@@ -1,59 +1,59 @@
 extends Control
 
-## Splash screen with game logo and auto-advance
+## Title screen. A player who has not picked a side sees it first; any tap or key
+## opens the side picker.
 
-const TEAM_SELECT_SCENE = "res://ui/screens/team_select.tscn"
-const SETTINGS_SCENE = "res://ui/screens/settings.tscn"
+const TEAM_SELECT_SCENE := "res://ui/screens/team_select.tscn"
+const SKY := preload("res://assets/pixel/valley.png")
+const KEEP := preload("res://assets/pixel/keep.png")
+const GOLD := Color("ffd585")
+const WHITE := Color("fff4de")
+const SHADOW := Color("14182f")
 
-@export var auto_advance_delay: float = 2.5
-@export var fade_in_duration: float = 0.8
-
-var _can_advance: bool = false
-var _auto_timer: float = 0.0
-
-@onready var title_label: Label = %TitleLabel
-@onready var subtitle_label: Label = %SubtitleLabel
-@onready var prompt_label: Label = %PromptLabel
-@onready var settings_button: Button = %SettingsButton
-@onready var content_container: VBoxContainer = %ContentContainer
+## Tests set this to see where the screen goes without changing scene.
+var navigate := Callable()
+var _leaving := false
+var _pulse := 0.0
 
 
-func _ready() -> void:
-	content_container.modulate.a = 0.0
-	prompt_label.modulate.a = 0.0
-
-	var tween := create_tween()
-	tween.tween_property(content_container, "modulate:a", 1.0, fade_in_duration)
-	tween.tween_callback(_enable_advance)
-	tween.tween_property(prompt_label, "modulate:a", 1.0, 0.5)
-
-
-func _enable_advance() -> void:
-	_can_advance = true
+func advance() -> void:
+	if _leaving:
+		return
+	_leaving = true
+	if navigate.is_valid():
+		navigate.call(TEAM_SELECT_SCENE)
+	else:
+		get_tree().change_scene_to_file(TEAM_SELECT_SCENE)
 
 
 func _process(delta: float) -> void:
-	if not _can_advance:
+	if SceneManager.reduced_motion:
 		return
-
-	_auto_timer += delta
-	if _auto_timer >= auto_advance_delay:
-		_advance_to_team_select()
-		set_process(false)
+	_pulse += delta
+	queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
-	if not _can_advance:
-		return
-
-	if event is InputEventKey or event is InputEventMouseButton or event is InputEventScreenTouch:
-		if event.is_pressed():
-			_advance_to_team_select()
+	# A touch also arrives as a mouse click, so touches need no case of their own
+	var key: bool = event is InputEventKey and event.pressed and not event.echo
+	if key or (event is InputEventMouseButton and event.pressed):
+		advance()
 
 
-func _advance_to_team_select() -> void:
-	SceneManager.change_scene(TEAM_SELECT_SCENE)
+func _draw() -> void:
+	draw_texture_rect(SKY, Rect2(0, 0, 1280, 720), false)
+	draw_rect(Rect2(0, 0, 1280, 720), Color(SHADOW, 0.45))
+	draw_texture_rect(KEEP, Rect2(544, 96, 192, 192), false)
+	_line(382, "Bastion’s Last Stand", 72, WHITE)
+	_line(436, "Defend the Light. Embrace the Shadow.", 26, GOLD)
+	draw_rect(Rect2(400, 548, 480, 68), Color(SHADOW, 0.9))
+	draw_rect(Rect2(400, 548, 480, 4), GOLD)
+	var glow := 0.75 + 0.25 * cos(_pulse * 3.0)
+	_line(592, "Tap or press any key to begin", 24, Color(WHITE, glow))
 
 
-func _on_settings_button_pressed() -> void:
-	SceneManager.change_scene(SETTINGS_SCENE)
+func _line(y: float, caption: String, px: int, color: Color) -> void:
+	var font := ThemeDB.fallback_font
+	var centered := HORIZONTAL_ALIGNMENT_CENTER
+	draw_string(font, Vector2(0, y + 3), caption, centered, 1280, px, SHADOW)
+	draw_string(font, Vector2(0, y), caption, centered, 1280, px, color)

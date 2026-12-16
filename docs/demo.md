@@ -2,7 +2,7 @@
 
 ## Navigation
 
-Launch opens **Choose a level**. Open **Codex** beside **Sound** to browse discoveries. Tap or click any unlocked row to build. The first unfinished level is highlighted and focused for Enter. Unlocked rows show the best star rating across difficulties. The main route uses Normal. The older faction, story, account, upgrade and difficulty screens are outside this flow. Sound is available on both screens.
+The first launch opens the title. Tap or press any key, then choose **The Radiant Order** (Light) or **The Shadow Covenant** (Dark) and confirm. The choice is permanent and is saved with your progress. Both sides build the same towers. The side’s story then types out. A tap or key shows all of it and the next one continues. **Skip** leaves at once. Later launches open **Choose a level** directly, with your side shown under the title. Saves from before the side choice keep their progress and pick a side on the next launch. Open **Story** to read the intro again and **Codex** beside **Sound** to browse discoveries. Tap or click any unlocked row to build. The first unfinished level is highlighted and focused for Enter. Unlocked rows show the best star rating across difficulties. The main route uses Normal. The older settings, account, upgrade, results and difficulty screens are outside this flow. Sound is available on both screens.
 
 After a win, choose **Next level** or **Retry**. A defeat offers Retry. **Levels** returns to the selector. Escape cancels an active selection first. Otherwise it opens or closes the pause menu during play. Leaving an attempt after building or starting a wave requires confirmation and freezes the battle while the dialog is open. Only completed levels persist.
 
