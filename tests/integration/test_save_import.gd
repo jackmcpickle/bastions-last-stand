@@ -151,6 +151,20 @@ func test_failed_import_leaves_the_save_and_progress_untouched() -> void:
 		assert_eq(ProgressionManager.get_level_stars("ch1_lv1", "normal"), 1, code)
 
 
+func test_import_that_cannot_be_saved_reports_failure_and_keeps_current_progress() -> void:
+	var code := _dark_code()
+	ProgressionManager.choose_side("light")
+	ProgressionManager.save_path = "user://no_such_folder/test_import.save"
+
+	var result := ProgressionManager.import_save_code(code)
+	ProgressionManager.save_path = SAVE
+
+	assert_eq(result.problem, SaveTransfer.Problem.SAVE_FAILED)
+	assert_string_contains(result.message(), "could not be saved")
+	assert_eq(ProgressionManager.side(), "light")
+	assert_eq(ProgressionManager.talent_ranks(), {})
+
+
 func test_hub_settings_button_opens_settings_and_keeps_the_level_rows() -> void:
 	ProgressionManager.choose_side("light")
 	var hub: Control = load(HUB).instantiate()

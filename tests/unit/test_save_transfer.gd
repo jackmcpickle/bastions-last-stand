@@ -167,6 +167,15 @@ func test_import_bytes_that_are_not_text_are_corrupt() -> void:
 	_assert_refused(code, SaveTransfer.Problem.CORRUPT, "binary")
 
 
+func test_import_accepts_a_code_whose_text_is_not_ascii() -> void:
+	var data := _progress()
+	var envelope := _envelope(data, {"exported_at_game_version": "1.0 – beta"})
+
+	var result := SaveTransfer.import_code(_code_of(JSON.stringify(envelope)))
+
+	assert_true(result.ok(), result.message())
+
+
 func test_import_bad_json_is_corrupt() -> void:
 	for text: String in ["{", "not json", '{"format": "bastions-last-stand-save",']:
 		_assert_refused(_code_of(text), SaveTransfer.Problem.CORRUPT, text)

@@ -17,6 +17,8 @@ const MESSAGES := {
 	SaveTransfer.Problem.INVALID: "This save code holds impossible progress: %s.",
 	SaveTransfer.Problem.BACKUP_FAILED:
 	"Your current progress could not be backed up, so nothing was changed.",
+	SaveTransfer.Problem.SAVE_FAILED:
+	"The imported progress could not be saved, so nothing was changed.",
 }
 
 var problem := SaveTransfer.Problem.NONE

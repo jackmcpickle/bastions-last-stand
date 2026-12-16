@@ -412,14 +412,21 @@ func import_save_code(code: String) -> SaveImportResult:
 		var failed := SaveImportResult.new()
 		failed.problem = SaveTransfer.Problem.BACKUP_FAILED
 		return failed
+	var before := save_data()
 	_apply(result.data)
-	save_progression()
+	if not save_progression():
+		# Nothing reached the disk, so keep playing the progress that is stored there
+		_apply(before)
+		var unsaved := SaveImportResult.new()
+		unsaved.problem = SaveTransfer.Problem.SAVE_FAILED
+		return unsaved
 	load_progression()
 	talents_changed.emit()
 	return result
 
 
-func save_progression() -> void:
+## False when the file could not be written, for example when storage is full.
+func save_progression() -> bool:
 	var data := save_data()
 
 	# A newer or unreadable file holds data this version cannot write back
@@ -428,8 +435,11 @@ func save_progression() -> void:
 	_backup_before_write = ""
 
 	var file = FileAccess.open(save_path, FileAccess.WRITE)
-	if file:
-		file.store_string(JSON.stringify(data))
+	if not file:
+		return false
+	file.store_string(JSON.stringify(data))
+	file.close()
+	return file.get_error() == OK
 
 
 func load_progression() -> void:

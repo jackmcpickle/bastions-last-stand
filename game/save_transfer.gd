@@ -11,7 +11,9 @@ extends RefCounted
 ## code, refuses newer versions, migrates older ones and rejects impossible progress, so a
 ## result that is `ok()` can be applied as it is.
 
-enum Problem { NONE, NOT_A_CODE, CORRUPT, NEWER_VERSION, MISSING_DATA, INVALID, BACKUP_FAILED }
+enum Problem {
+	NONE, NOT_A_CODE, CORRUPT, NEWER_VERSION, MISSING_DATA, INVALID, BACKUP_FAILED, SAVE_FAILED
+}
 
 const FORMAT := "bastions-last-stand-save"
 const PREFIX := "BLS1:"
@@ -98,7 +100,11 @@ static func _envelope_of(text: String) -> Variant:
 		return Problem.CORRUPT
 	var bytes := Marshalls.base64_to_raw(body)
 	var json := JSON.new()
-	if bytes.is_empty() or _has_non_ascii(bytes) or json.parse(bytes.get_string_from_ascii()):
+	# Export writes UTF-8, so read UTF-8; bytes that do not survive a round trip are not text
+	var text_body := bytes.get_string_from_utf8()
+	if bytes.is_empty() or _has_nul(bytes) or text_body.to_utf8_buffer() != bytes:
+		return Problem.CORRUPT
+	if json.parse(text_body):
 		return Problem.CORRUPT
 	var format: Variant = json.data.get("format") if json.data is Dictionary else null
 	return json.data if format is String and format == FORMAT else Problem.NOT_A_CODE
@@ -120,11 +126,8 @@ static func _is_newer(data: Dictionary) -> bool:
 	return SaveMigration.version_of(data) > SaveMigration.VERSION
 
 
-static func _has_non_ascii(bytes: PackedByteArray) -> bool:
-	for byte in bytes:
-		if byte == 0 or byte > 127:
-			return true
-	return false
+static func _has_nul(bytes: PackedByteArray) -> bool:
+	return bytes.has(0)
 
 
 # The first impossible thing in the save, worded for the player, or ""
