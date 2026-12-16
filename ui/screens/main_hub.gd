@@ -1,6 +1,7 @@
 extends Control
 
 const STORY_INTRO_SCENE := "res://ui/screens/story_intro.tscn"
+const TALENTS_SCENE := "res://ui/screens/talents.tscn"
 const ROW := preload("res://ui/screens/level_select.gd")
 const SKY := preload("res://assets/pixel/valley.png")
 const BADGES := [
@@ -17,7 +18,7 @@ var sound: Button
 var side_name := ""
 ## The saved side's castle, or the original keep before a side is picked.
 var castle := CastleArt.texture("")
-## Tests set this to see where the Story button goes without changing scene.
+## Tests set this to see where the Story and Talents buttons go without changing scene.
 var navigate := Callable()
 
 
@@ -40,8 +41,13 @@ func _ready() -> void:
 				recommended = row
 	var demo := _button("Quick play    •    10 waves", Vector2(64, 618), 368, _play.bind(null))
 	demo.name = "QuickPlay"
-	sound = _button("", Vector2(1040, 42), 176, _toggle_sound)
-	_button("Codex", Vector2(848, 42), 176, _open_codex).name = "Codex"
+	sound = _button("", Vector2(1081, 42), 135, _toggle_sound)
+	_button("Codex", Vector2(934, 42), 135, _open_codex).name = "Codex"
+	var unspent := ProgressionManager.talent_points_available()
+	var caption := "Talents" if unspent <= 0 else "Talents  •  %d" % unspent
+	var talents := _button(caption, Vector2(787, 42), 135, _go.bind(TALENTS_SCENE))
+	talents.name = "Talents"
+	talents.tooltip_text = "Spend the talent points you earn by clearing levels"
 	_sound_label()
 	_show_side()
 	if recommended:
@@ -77,16 +83,16 @@ func _show_side() -> void:
 	badge.name = "SideBadge"
 	badge.position = Vector2(173, 104)
 	add_child(badge)
-	var story := _button("Story", Vector2(656, 42), 176, _replay_story)
+	var story := _button("Story", Vector2(640, 42), 135, _go.bind(STORY_INTRO_SCENE))
 	story.name = "Story"
 	story.tooltip_text = "Read your side's story again"
 
 
-func _replay_story() -> void:
+func _go(scene: String) -> void:
 	if navigate.is_valid():
-		navigate.call(STORY_INTRO_SCENE)
+		navigate.call(scene)
 	else:
-		get_tree().change_scene_to_file(STORY_INTRO_SCENE)
+		get_tree().change_scene_to_file(scene)
 
 
 func _toggle_sound() -> void:
