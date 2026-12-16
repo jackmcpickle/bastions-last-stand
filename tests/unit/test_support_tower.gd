@@ -155,7 +155,6 @@ func test_scanner_reveals_stealth_in_range() -> void:
 			"support_aura": true,
 			"mark_enemies": true,
 			"mark_damage_amp": 150,
-			"reveal_stealth": true,
 			"mark_crit_chance": 400,
 		},
 		Vector2i(5, 5)

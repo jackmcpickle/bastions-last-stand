@@ -9,6 +9,8 @@ const NO_TILE := Vector2i(-1, -1)
 const GOLD := Color("ffd585")
 const MINT := Color("82ecd3")
 const INK := Color("14182f")
+## Tint of a stealth enemy that no tower can aim at yet
+const HIDDEN := Color(1, 1, 1, 0.35)
 const VALLEY := preload("res://assets/pixel/valley.png")
 const KIT := {
 	"archer": "Steady single-target fire",
@@ -646,9 +648,9 @@ func _center(cell: Vector2) -> Vector2:
 	return ORIGIN + (cell + Vector2(0.5, 0.5)) * TILE
 
 
-func _sprite(key: String, point: Vector2, width: int) -> void:
+func _sprite(key: String, point: Vector2, width: int, tint := Color.WHITE) -> void:
 	var side := Vector2.ONE * width
-	draw_texture_rect(art[key], Rect2((point - side / 2).round(), side), false)
+	draw_texture_rect(art[key], Rect2((point - side / 2).round(), side), false, tint)
 
 
 func _text(x: int, y: int, caption: String, size_px := 18, color := Color("fff1d8")) -> void:
@@ -877,7 +879,8 @@ func _draw_grid() -> void:
 		var width := 64 if enemy.data.is_boss else 48
 		if enemy == inspected:
 			draw_arc(point, width / 2.0 + 4, 0, TAU, 32, GOLD, 2.5, true)
-		_sprite(enemy.data.id, point, width)
+		# A hidden stealth enemy is drawn faint until something reveals it
+		_sprite(enemy.data.id, point, width, Color.WHITE if enemy.is_targetable() else HIDDEN)
 		if animate:
 			effects.draw_status(self, enemy, point)
 		if not SceneManager.health_bars:

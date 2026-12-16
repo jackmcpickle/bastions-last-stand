@@ -91,3 +91,15 @@ func test_describe_adds_no_affinity_line_for_a_neutral_enemy() -> void:
 	var lines := EnemyInspection.describe(enemy, _config)
 
 	assert_eq(lines.size(), 4)
+
+
+func test_describe_tells_how_to_reveal_a_hidden_enemy_until_it_is_revealed() -> void:
+	var enemy := _enemy(TestHelpers.create_stealth_enemy_data())
+
+	assert_has(EnemyInspection.describe(enemy, _config), EnemyInspection.HIDDEN_HINT)
+	enemy.is_revealed = true
+	assert_does_not_have(EnemyInspection.describe(enemy, _config), EnemyInspection.HIDDEN_HINT)
+	assert_does_not_have(
+		EnemyInspection.describe(_enemy(TestHelpers.create_basic_enemy_data()), _config),
+		EnemyInspection.HIDDEN_HINT
+	)

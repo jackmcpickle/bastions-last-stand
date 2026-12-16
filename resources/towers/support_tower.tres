@@ -75,8 +75,8 @@ attack_speed_ms = 1000
 range_tiles = 5
 aoe_radius = 0
 hp = 200
-special = {"support_aura": true, "mark_enemies": true, "mark_damage_amp": 150, "reveal_stealth": true, "mark_crit_chance": 400}
-description = "Marks and reveals stealth; +40% crit vs marked"
+special = {"support_aura": true, "mark_enemies": true, "mark_damage_amp": 150, "mark_crit_chance": 400}
+description = "Marks enemies; marked take +15% damage and +40% crit"
 
 [sub_resource type="Resource" id="support_emp_field"]
 script = ExtResource("2")
@@ -97,7 +97,7 @@ description = "-30% enemy speed; disables shields in range"
 script = ExtResource("1")
 id = "support"
 display_name = "Support Tower"
-description = "Raises no weapon of its own, yet every tower beneath its banner fights harder."
+description = "Raises no weapon of its own, yet every tower beneath its banner fights harder. It reveals hidden enemies nearby."
 base_cost = 160
 hp = 100
 damage = 0
