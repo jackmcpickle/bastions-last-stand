@@ -37,11 +37,8 @@ KICK, SNARE, HAT, LOW_TOM, MID_TOM, CRASH = 36, 38, 42, 41, 45, 49
 
 
 def _semitone() -> float:
-    """2 ** (1 / 12) by Newton's method, so tuning never depends on libm."""
-    x = 1.06
-    for _ in range(8):
-        x -= (x**12 - 2) / (12 * x**11)
-    return x
+    """2 ** (1 / 12) as a literal, so tuning never depends on libm's pow."""
+    return 1.0594630943592953
 
 
 def _frequencies() -> list[float]:
