@@ -124,3 +124,20 @@ func test_cleared_level_draws_its_best_score_as_stars() -> void:
 	assert_eq(rating.filled, 2)
 	for label in hub.get_node("ch1_lv1").find_children("*", "Label", true, false):
 		assert_false(label.text.contains("★"), "Stars are drawn, not typed")
+
+
+func test_roster_shows_the_health_each_enemy_spawns_with_bosses_included() -> void:
+	var levels := ProgressionManager.campaign_levels()
+	ProgressionManager.current_level = levels.back()
+	var battle = add_child_autofree(BATTLE.instantiate())
+	var state: GameState = battle.game_state
+	state.current_wave = 10
+	var wave := state.wave_data.get_wave(10)
+
+	var checked_boss := false
+	for spawn in wave.spawns:
+		var enemy := state.spawn_enemy_at_position(spawn.enemy_id, Vector2(5, 0))
+		assert_eq(battle.roster_hp(wave, spawn.enemy_id), enemy.max_hp, spawn.enemy_id)
+		checked_boss = checked_boss or enemy.data.is_boss
+
+	assert_true(checked_boss, "The finale has a boss to check")
