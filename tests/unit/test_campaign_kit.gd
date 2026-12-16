@@ -79,5 +79,7 @@ func test_level_number_counts_campaign_levels_from_one() -> void:
 		assert_eq(CAMPAIGN.level_number(levels[index]), index + 1, levels[index].id)
 
 
-func test_unlocks_cover_exactly_the_seven_defenses() -> void:
-	assert_eq(_sorted(CAMPAIGN.UNLOCKS.keys()), EVERYTHING)
+func test_unlocks_cover_exactly_the_shipped_defenses() -> void:
+	# A defense missing from the schedule would be locked on every level with the gate on
+	var shipped: Array = ContentRegistry.TOWERS + ["wall"]
+	assert_eq(_sorted(CAMPAIGN.UNLOCKS.keys()), _sorted(shipped))
