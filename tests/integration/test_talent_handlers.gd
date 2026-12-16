@@ -286,6 +286,18 @@ func test_soul_siphon_charge_is_not_spent_in_the_volley_that_earned_it() -> void
 	assert_eq(tough.total_damage_taken, 25000 + 35000, "the next shell carries the charge")
 
 
+func test_soul_siphon_charge_is_spent_by_an_instakill_shot() -> void:
+	var state := _state(BattleTalents.of("dark", {"nightmare_soul_siphon": 4}))
+	var archer := state.place_tower(TOWER_TILE, "archer")
+	archer.kill_charge_armed = true
+	var victim := _spawn(state, 100, NEAR)
+
+	var raw := TalentEffects.hit_damage(archer, victim, Combat.INSTAKILL, true)
+
+	assert_eq(raw, Combat.INSTAKILL)
+	assert_false(archer.kill_charge_armed)
+
+
 func test_kill_charge_zero_changes_nothing() -> void:
 	_same_with_zero("archer", "kill_charge_pct", _archer_kill_then_two_shots)
 
@@ -341,6 +353,24 @@ func test_haunting_spreads_what_is_left_on_any_death_within_reach() -> void:
 	Combat.process_enemy_deaths(state)
 
 	assert_eq([heir.slow_amount, heir.slow_duration_ms], [400, 1000], "half of what was left")
+
+
+func test_haunting_adds_burn_stacks_to_an_heir_that_already_burns() -> void:
+	var state := _state(BattleTalents.of("dark", {"nightmare_haunting": 5}))
+	var flame := state.place_tower(TOWER_TILE, "flame")
+	flame.special["burn_stacks"] = 3
+	var dying := _spawn(state, 100, NEAR)
+	var heir := _spawn(state, 100, Vector2(2.5, 3), true)
+	dying.apply_burn(15000, 4000, 3)
+	heir.apply_burn(15000, 4000, 3)
+	dying.burn_source = flame
+	dying.status_spread_pct = 500
+
+	dying.hp = 0
+	Combat.process_enemy_deaths(state)
+
+	assert_eq(heir.burn_stacks.size(), 2, "one of its own and one inherited")
+	assert_eq(heir.burn_stacks[1], {"dps": 15000, "remaining_ms": 2000})
 
 
 func test_status_spread_zero_changes_nothing() -> void:

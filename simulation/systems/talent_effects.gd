@@ -48,15 +48,20 @@ static func hit_damage(
 	if enemy.is_dead():
 		enemy.talent_kill_seen = true
 		return raw
-	if raw <= 0 or not tower.has_talents():
+	if not tower.has_talents():
+		return raw
+	# The aimed hit of a volley spends the charge even when it has no damage to raise
+	var charged := is_primary and tower.kill_charge_armed and not is_beam
+	if charged:
+		tower.kill_charge_armed = false
+	if raw <= 0:
 		return raw
 	var pct := 0
 	if enemy.hp * 1000 > enemy.max_hp * HIGH_HEALTH:
 		pct += tower.talent_stat("high_health_damage_pct")
 	if not is_primary:
 		pct += tower.talent_stat("secondary_hit_damage_pct")
-	elif tower.kill_charge_armed and not is_beam:
-		tower.kill_charge_armed = false
+	elif charged:
 		pct += tower.talent_stat("kill_charge_pct")
 	if pct <= 0:
 		return raw
@@ -133,9 +138,14 @@ static func spread_status(dead: SimEnemy, game_state: GameState) -> void:
 		heir.apply_slow(dead.slow_amount, dead.slow_duration_ms * pct / 1000)
 	if dead.burn_duration_ms > 0:
 		heir.apply_burn(dead.burn_dps, dead.burn_duration_ms * pct / 1000)
+	# Stacks fill the heir up to the burning tower's limit; a full heir keeps its own.
+	var source := dead.burn_source as SimTower
+	var limit: int = dead.burn_stacks.size()
+	if source:
+		limit = maxi(limit, source.special.get("burn_stacks", 1))
 	for stack: Dictionary in dead.burn_stacks:
 		var left: int = stack.remaining_ms * pct / 1000
-		if left > 0 and heir.burn_stacks.size() < dead.burn_stacks.size():
+		if left > 0 and heir.burn_stacks.size() < limit:
 			heir.burn_stacks.append({"dps": stack.dps, "remaining_ms": left})
 	# What was passed on keeps spreading, a shorter time with every death.
 	heir.status_spread_pct = maxi(heir.status_spread_pct, pct)
