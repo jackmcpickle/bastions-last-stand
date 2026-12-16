@@ -150,9 +150,40 @@ const STAGES := [
 	},
 ]
 
+## Switch for the unlock schedule. While off, every battle allows everything.
+const GATE_ON := false
+## First campaign level, counted from 1, that offers each defense.
+const UNLOCKS := {
+	"archer": 1,
+	"wall": 1,
+	"frost": 2,
+	"cannon": 3,
+	"lightning": 4,
+	"flame": 6,
+	"support": 8,
+}
+## Provisional first level that offers tier-3 upgrades.
+const TIER_THREE_LEVEL := 6
+
 
 static func _stage_index(level: LevelData) -> int:
 	return (level.wave_start - 1) / ROUNDS
+
+
+static func level_number(level: LevelData) -> int:
+	## Campaign levels count from 1. Quick play has no level and returns 0.
+	return _stage_index(level) + 1 if level else 0
+
+
+static func kit_for(number: int, gate_on := GATE_ON) -> DefenseKit:
+	## The defenses and tiers a level offers. Quick play and a closed gate offer everything.
+	var kit := DefenseKit.new()
+	kit.limited = gate_on and number > 0
+	for id in UNLOCKS:
+		if not kit.limited or UNLOCKS[id] <= number:
+			kit.defenses.append(id)
+	kit.tier_three = not kit.limited or number >= TIER_THREE_LEVEL
+	return kit
 
 
 static func for_level(level: LevelData) -> BalanceConfig:

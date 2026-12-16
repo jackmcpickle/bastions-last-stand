@@ -31,6 +31,8 @@ var wave_data: WaveData
 var tower_registry: Dictionary = {}  # id -> TowerData
 var enemy_registry: Dictionary = {}  # id -> EnemyData
 var wall_data: WallData  # Shared wall config / upgrade tree
+## What this battle may build. Survives initialize so a replay keeps its kit.
+var kit := DefenseKit.new()
 
 ## Core systems
 var pathfinding: SimPathfinding
@@ -136,7 +138,7 @@ func get_enemy_data(id: String) -> EnemyData:
 ## Tower placement
 func can_place_tower(pos: Vector2i, tower_id: String) -> bool:
 	var data := get_tower_data(tower_id)
-	if not data:
+	if not data or not kit.allows(tower_id):
 		return false
 	if data.base_cost > gold:
 		return false
@@ -209,7 +211,7 @@ func _track_build_phase_cost(structure: RefCounted, cost: int) -> void:
 ## Wall placement
 func can_place_wall(pos: Vector2i) -> bool:
 	var wall_cost := balance_config.wall_cost if balance_config else 10
-	if wall_cost > gold:
+	if wall_cost > gold or not kit.allows("wall"):
 		return false
 	if not map_data.can_build_wall(pos):
 		return false
@@ -282,7 +284,7 @@ func structure_at(pos: Vector2i) -> RefCounted:
 ## Tower upgrades
 func can_upgrade_tower(tower: SimTower, upgrade_id: String) -> bool:
 	var upgrade := _find_upgrade(tower.data, upgrade_id)
-	if not upgrade:
+	if not upgrade or not kit.allows_tier(upgrade.tier):
 		return false
 	var cost := _get_upgrade_cost(tower, upgrade)
 	if cost > gold:
@@ -325,7 +327,7 @@ func can_upgrade_wall(wall: SimWall, upgrade_id: String) -> bool:
 	if wall not in walls or wall.is_destroyed() or not wall.data:
 		return false
 	var upgrade := _find_wall_upgrade(wall.data, upgrade_id)
-	if not upgrade:
+	if not upgrade or not kit.allows_tier(upgrade.tier):
 		return false
 	var cost := _get_wall_upgrade_cost(wall, upgrade)
 	if cost > gold:
