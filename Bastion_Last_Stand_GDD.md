@@ -243,38 +243,48 @@ Once a branch is chosen, the other is locked. This creates 4 possible final form
 
 ### 4.1 Standard Enemies
 
-| Enemy | HP | Speed | Armor | Gold | Special |
-|-------|-----|-------|-------|------|---------|
-| Grunt | 50 | 1.0 | 0 | 5 | None |
-| Runner | 30 | 2.0 | 0 | 8 | Fast movement |
-| Tank | 200 | 0.5 | 30% | 20 | Damage reduction |
-| Swarm | 10 | 1.5 | 0 | 1 | Spawns in groups of 15-25 |
-| Flyer | 40 | 1.2 | 0 | 12 | Ignores pathing/walls |
-| Healer | 60 | 0.8 | 0 | 15 | Heals nearby enemies 5 HP/s |
-| Shielded | 80 | 0.9 | 0 | 18 | 50 HP shield regenerates |
-| Stealth | 45 | 1.3 | 0 | 15 | Invisible until attacked or at Shrine |
-| Splitter | 80 | 0.8 | 0 | 12 | Splits into 3 Minis (25 HP) on death |
-| Regen | 120 | 0.7 | 0 | 22 | Regenerates 8 HP/s |
+| Enemy | HP | Speed | Armor | Gold | Special | Light taken | Dark taken |
+|-------|-----|-------|-------|------|---------|-------------|------------|
+| Grunt | 50 | 1.0 | 0 | 5 | None | 100% | 100% |
+| Runner | 30 | 2.0 | 0 | 8 | Fast movement | 100% | 100% |
+| Tank | 200 | 0.5 | 30% | 20 | Damage reduction | 100% | 100% |
+| Swarm | 10 | 1.5 | 0 | 1 | Spawns in groups of 15-25 | 100% | 100% |
+| Flyer | 40 | 1.2 | 0 | 12 | Ignores pathing/walls | 100% | 100% |
+| Healer | 60 | 0.8 | 0 | 15 | Heals nearby enemies 5 HP/s | 70% | 130% |
+| Shielded | 80 | 0.9 | 0 | 18 | 50 HP shield regenerates | 80% | 120% |
+| Stealth | 45 | 1.3 | 0 | 15 | Invisible until attacked or at Shrine | 130% | 70% |
+| Splitter | 80 | 0.8 | 0 | 12 | Splits into 3 Minis (25 HP) on death | 100% | 100% |
+| Regen | 120 | 0.7 | 0 | 22 | Regenerates 8 HP/s | 110% | 90% |
 
 ### 4.2 Smash Round Enemies
 
-| Enemy | HP | Speed | Armor | Gold | Special |
-|-------|-----|-------|-------|------|---------|
-| Breaker | 400 | 0.4 | 40% | 50 | Ignores pathing, attacks walls for 50 dmg/hit |
-| Siege Golem | 800 | 0.3 | 50% | 100 | Smashes walls in 2 hits, immune to slow |
-| Battering Ram | 300 | 0.6 | 20% | 40 | Charges walls, +200% damage on impact |
+| Enemy | HP | Speed | Armor | Gold | Special | Light taken | Dark taken |
+|-------|-----|-------|-------|------|---------|-------------|------------|
+| Breaker | 400 | 0.4 | 40% | 50 | Ignores pathing, attacks walls for 50 dmg/hit | 100% | 100% |
+| Siege Golem | 800 | 0.3 | 50% | 100 | Smashes walls in 2 hits, immune to slow | 100% | 100% |
+| Battering Ram | 300 | 0.6 | 20% | 40 | Charges walls, +200% damage on impact | 120% | 80% |
 
 ### 4.3 Boss Enemies
 
 Appear every 10 waves.
 
-| Boss | HP | Speed | Gold | Mechanics |
-|------|-----|-------|------|-----------|
-| **Swarm Queen** | 1500 | 0.5 | 200 | Spawns 5 Swarmlings every 3s |
-| **Phase Phantom** | 1000 | 1.0 | 200 | Teleports every 5s, goes stealth 2s after |
-| **Iron Colossus** | 3000 | 0.3 | 250 | 60% armor, immune to CC, slow but devastating |
-| **Frost Wyrm** | 1200 | 0.8 | 200 | Freezes towers in range for 3s |
-| **Necromancer** | 800 | 0.6 | 200 | Resurrects dead enemies at 50% HP |
+| Boss | HP | Speed | Gold | Mechanics | Light taken | Dark taken |
+|------|-----|-------|------|-----------|-------------|------------|
+| **Swarm Queen** | 1500 | 0.5 | 200 | Spawns 5 Swarmlings every 3s | 100% | 100% |
+| **Phase Phantom** | 1000 | 1.0 | 200 | Teleports every 5s, goes stealth 2s after | 110% | 90% |
+| **Iron Colossus** | 3000 | 0.3 | 250 | 60% armor, immune to CC, slow but devastating | 110% | 90% |
+| **Frost Wyrm** | 1200 | 0.8 | 200 | Freezes towers in range for 3s | 100% | 100% |
+| **Necromancer** | 800 | 0.6 | 200 | Resurrects dead enemies at 50% HP | 110% | 90% |
+
+### 4.4 Light and Dark Affinities
+
+Towers of the player's side deal a share of each hit again as Light or Dark damage that ignores armor. Each enemy multiplies that share by its Light taken or Dark taken value. 100% is normal, above 100% is a weakness and below 100% is a resistance.
+
+- Values move in steps of 10% from 50% to 150%. No enemy is immune.
+- Most enemies are normal to both. Shadowy, unseen and undead foes are weak to Light and resist Dark. Warded and consecrated foes are the reverse. Beasts, soldiers and machines are normal.
+- Bosses lean by one step at most. The Stone Golem takes 90% Light and 110% Dark.
+- Over each campaign level the spawned health weighted by Light taken and by Dark taken stays within 15% of each other, and within 5% over the whole campaign. `tests/unit/test_enemy_affinities.gd` enforces the table and both limits.
+- The enemy panel and the Codex bestiary show a lean in words, such as "Weak to Light (+30%)" and "Resists Dark (-30%)". Normal enemies show no extra line.
 
 ---
 
