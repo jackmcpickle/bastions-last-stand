@@ -92,6 +92,18 @@ func test_choose_side_twice_keeps_the_first() -> void:
 	assert_signal_emit_count(ProgressionManager, "talents_changed", 1)
 
 
+func test_team_select_second_pick_keeps_the_saved_side_and_its_theme() -> void:
+	var screen: Control = autofree(load("res://ui/screens/team_select.gd").new())
+	var before: SceneManager.Faction = SceneManager.current_faction
+
+	screen._apply_side(SceneManager.Faction.DARK)
+	screen._apply_side(SceneManager.Faction.LIGHT)
+
+	assert_eq(ProgressionManager.side(), "dark")
+	assert_eq(SceneManager.current_faction, SceneManager.Faction.DARK)
+	SceneManager.select_faction(before)
+
+
 func test_choose_side_unknown_side_is_refused() -> void:
 	assert_false(ProgressionManager.choose_side("grey"))
 
