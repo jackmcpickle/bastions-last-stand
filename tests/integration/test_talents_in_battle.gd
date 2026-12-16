@@ -7,15 +7,16 @@ const TOWER_TILE := Vector2i(2, 2)
 const ENEMY_POS := Vector2(2, 3)
 const ARCHER_HIT := 15000
 
-## Stats the table defines that no battle code reads yet.
-const PENDING: Array[String] = [
-	"high_health_damage_pct",
-	"kill_haste_pct",
-	"ramp_haste_pct",
-	"secondary_hit_damage_pct",
-	"kill_charge_pct",
-	"status_spread_pct",
-	"death_burst_pct",
+## Stat with a combat handler in TalentEffects and a tower of _short_battle that uses it.
+## test_talent_handlers.gd checks the rule of each one.
+const HANDLED: Array = [
+	["high_health_damage_pct", "archer"],
+	["kill_haste_pct", "archer"],
+	["ramp_haste_pct", "flame"],
+	["secondary_hit_damage_pct", "cannon"],
+	["kill_charge_pct", "cannon"],
+	["status_spread_pct", "frost"],
+	["death_burst_pct", "flame"],
 ]
 
 ## Wired stat, the defense that receives it, and the upgrades bought before measuring.
@@ -404,11 +405,12 @@ func test_run_wave_empty_talents_give_the_same_numbers_as_main() -> void:
 	assert_eq(_short_battle(BattleTalents.of("light", other_side)), MAIN_SHORT_BATTLE, "wrong side")
 
 
-func test_stats_every_table_stat_is_either_wired_or_pending() -> void:
+func test_stats_every_table_stat_is_wired_or_has_a_combat_handler() -> void:
 	var wired: Array = WIRED.map(func(row: Array) -> String: return row[0])
+	var handled: Array = HANDLED.map(func(row: Array) -> String: return row[0])
 
 	for stat in TalentTable.STATS:
-		assert_true((stat in wired) != (stat in PENDING), stat + " is wired or pending, not both")
+		assert_true((stat in wired) != (stat in handled), stat + " is read in exactly one place")
 
 
 func test_measure_every_wired_stat_changes_its_defense() -> void:
@@ -421,10 +423,13 @@ func test_measure_every_wired_stat_changes_its_defense() -> void:
 		assert_ne(talented, plain, "%s on %s has no handler" % [row[0], row[1]])
 
 
-func test_measure_pending_stats_change_nothing() -> void:
-	for stat in PENDING:
-		for target: String in ["archer", "cannon", "flame", "frost", "lightning"]:
-			var talents := FixedTalents.new(target, {stat: 200})
+func test_run_wave_every_handled_stat_changes_a_battle_and_zero_changes_nothing() -> void:
+	for row: Array in HANDLED:
+		var with_stat := _short_battle(FixedTalents.new(row[1], {row[0]: 300}))
+		var at_zero := _short_battle(FixedTalents.new(row[1], {row[0]: 0}))
 
-			# The kind is set from the side, so compare the numbers a pending stat could move.
-			assert_eq(_measure(target, [], talents), _measure(target, [], null), stat)
+		assert_ne(with_stat, MAIN_SHORT_BATTLE, "%s on %s has no handler" % [row[0], row[1]])
+		assert_eq(at_zero, MAIN_SHORT_BATTLE, "%s at 0 on %s" % [row[0], row[1]])
+		# A handled stat acts in the fight and leaves the placed defense as it was.
+		var talents := FixedTalents.new(row[1], {row[0]: 300})
+		assert_eq(_measure(row[1], [], talents), _measure(row[1], [], null), row[0])

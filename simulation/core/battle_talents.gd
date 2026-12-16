@@ -4,9 +4,8 @@ extends RefCounted
 ## The side and talent ranks one battle runs with. A new object has neither and changes
 ## nothing. Only talents of `side` count; ranks of the other side are ignored.
 ##
-## Stats read in battle: affinity_pct, damage_pct, hp_pct, shrine_hp_pct, bounty_pct,
-## upgrade_cost_pct and every "special_pct:" and "special_add:" stat. The other stats in
-## TalentTable.STATS wait for their combat handlers.
+## Every stat in TalentTable.STATS is read in battle. Towers and walls take theirs when
+## placed; the seven that act during a fight are handled in TalentEffects.
 
 var side := ""
 var ranks := {}

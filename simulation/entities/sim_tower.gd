@@ -39,6 +39,14 @@ var target_priority: Targeting.Priority = Targeting.Priority.FIRST
 var frozen_ms: int = 0  # Frost Wyrm freeze duration
 var capacitor_charge_ms: int = 0  # Accumulated charge for capacitor special
 
+## Talent combat state, kept by TalentEffects
+var kill_haste_ms: int = 0  # Time left of the attack speed a kill gave
+var ramp_steps: int = 0  # Shots in a row that count toward ramp_haste_pct
+var haste_idle_ms: int = 0  # Time spent ready to fire since the last shot
+var haste_carry_ms: int = 0  # Part of a hasted cooldown a whole tick cut off; zero or less
+var kill_charge_earned: bool = false  # A kill charged the next volley
+var kill_charge_armed: bool = false  # This volley's primary hit spends the charge
+
 ## Durability (raw int, not x1000)
 var hp: int
 var max_hp: int
@@ -226,6 +234,15 @@ func whole_affinity(bonus: int) -> int:
 	var whole := affinity_carry / 1000 * 1000
 	affinity_carry -= whole
 	return whole
+
+
+func has_talents() -> bool:
+	return not _mods.is_empty()
+
+
+## Value of a talent stat for this tower (x1000), or 0 without it.
+func talent_stat(stat: String) -> int:
+	return _mods.get(stat, 0)
 
 
 func is_support_tower() -> bool:

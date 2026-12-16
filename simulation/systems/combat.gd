@@ -117,6 +117,7 @@ static func process_tower_attacks(game_state: GameState, delta_ms: int) -> void:
 
 		# Update cooldown
 		tower.process_cooldown(delta_ms)
+		TalentEffects.tick(tower, delta_ms)
 
 		# Capacitor before beam — Arc Pylon→Capacitor may still have beam:true
 		if tower.special.get("capacitor", false):
@@ -150,8 +151,10 @@ static func process_tower_attacks(game_state: GameState, delta_ms: int) -> void:
 			game_state.volley_fired.emit(tower, target, hit_enemies)
 
 		# Apply damage to each hit enemy
+		TalentEffects.begin_volley(tower)
 		for enemy in hit_enemies:
 			var raw := _raw_damage(tower, enemy, game_state.rng)
+			raw = TalentEffects.hit_damage(tower, enemy, raw, enemy == target)
 			var damage := _deal_hit(tower, enemy, raw, game_state)
 
 			# Apply special effects
@@ -164,6 +167,7 @@ static func process_tower_attacks(game_state: GameState, delta_ms: int) -> void:
 			if enemy.is_dead():
 				tower.record_kill()
 				_handle_kill_effects(tower, enemy, game_state)
+		TalentEffects.after_shot(tower, delta_ms)
 
 		# Handle barrage (schedule delayed damage)
 		if tower.special.has("barrage") and tower.special.barrage:
@@ -216,6 +220,8 @@ static func _apply_tower_effects(tower: SimTower, enemy: SimEnemy, game_state: G
 	# Disable effect (prevents regen, abilities)
 	if special.has("disable") and special.disable:
 		enemy.is_disabled = true
+
+	TalentEffects.on_status(tower, enemy)
 
 
 static func _calculate_damage(tower: SimTower, enemy: SimEnemy, rng: RandomManager) -> int:
@@ -307,6 +313,7 @@ static func _process_beam_tower(tower: SimTower, game_state: GameState, delta_ms
 	# Calculate damage per tick (attack_speed_ms is treated as DPS multiplier for beams)
 	# damage is DPS, delta_ms is tick time
 	var tick_damage: int = tower.damage * delta_ms / 1000
+	tick_damage = TalentEffects.hit_damage(tower, target, tick_damage, true, true)
 
 	game_state.volley_fired.emit(tower, target, [target])
 	_deal_hit(tower, target, tick_damage, game_state, true)
@@ -316,6 +323,7 @@ static func _process_beam_tower(tower: SimTower, game_state: GameState, delta_ms
 
 	if target.is_dead():
 		tower.record_kill()
+		TalentEffects.on_kill(tower, target, game_state)
 
 
 static func _process_capacitor_tower(tower: SimTower, game_state: GameState, delta_ms: int) -> void:
@@ -347,10 +355,14 @@ static func _process_capacitor_tower(tower: SimTower, game_state: GameState, del
 	var hit_enemies := Targeting.get_enemies_in_aoe(tower.get_center(), game_state.enemies, radius)
 
 	game_state.volley_fired.emit(tower, null, hit_enemies)
+	var primary: SimEnemy = null  # A discharge has no target: its first hit stands in
 	for enemy in hit_enemies:
 		if not enemy.is_targetable():
 			continue
+		if not primary:
+			primary = enemy
 		var raw := _raw_damage(tower, enemy, game_state.rng)
+		raw = TalentEffects.hit_damage(tower, enemy, raw, enemy == primary)
 		var damage := _deal_hit(tower, enemy, raw, game_state)
 		_apply_tower_effects(tower, enemy, game_state)
 		game_state.tower_attacked.emit(tower, enemy, damage)
@@ -455,6 +467,7 @@ static func _spawn_ground_burn(tower: SimTower, target_pos: Vector2, game_state:
 static func _handle_kill_effects(tower: SimTower, enemy: SimEnemy, game_state: GameState) -> void:
 	## Handle on-kill effects like shatter
 	var special := tower.special
+	TalentEffects.on_kill(tower, enemy, game_state)
 
 	# Shatter (frost): on kill, deal AOE damage
 	if special.has("shatter_damage"):
@@ -482,6 +495,7 @@ static func process_enemy_deaths(game_state: GameState) -> void:
 			to_remove.append(enemy)
 
 	for enemy in to_remove:
+		TalentEffects.spread_status(enemy, game_state)
 		# Handle splitter spawning before removal
 		if enemy.splits_into != "" and enemy.split_count > 0:
 			for i in range(enemy.split_count):
@@ -522,7 +536,10 @@ static func shrine_damage(enemy: SimEnemy, config: BalanceConfig) -> int:
 static func process_status_effects(game_state: GameState, delta_ms: int) -> void:
 	## Process DOTs and status effect decay
 	for enemy in game_state.enemies:
+		var was_alive := not enemy.is_dead()
 		enemy.process_status_effects(delta_ms)
+		if was_alive and enemy.is_dead():
+			TalentEffects.on_burn_death(enemy, game_state)
 
 
 static func process_healer_effects(game_state: GameState, delta_ms: int) -> void:
