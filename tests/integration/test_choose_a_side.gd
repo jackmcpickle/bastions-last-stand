@@ -255,6 +255,21 @@ func test_intro_tap_reveals_the_text_and_the_next_tap_continues_to_the_hub() -> 
 	assert_true(ProgressionManager.has_seen_story("intro_dark"))
 
 
+func test_intro_ignores_the_scroll_wheel_and_right_click() -> void:
+	ProgressionManager.choose_side("light")
+	var intro := _open(INTRO)
+
+	for button: MouseButton in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_RIGHT]:
+		var event := _click()
+		event.button_index = button
+		intro._input(event)
+		intro._input(event)
+
+	assert_false(intro.is_complete())
+	assert_eq(_visited, [] as Array[String])
+	assert_false(ProgressionManager.has_seen_story("intro_light"))
+
+
 func test_intro_skip_button_leaves_at_once_and_marks_the_story_once() -> void:
 	ProgressionManager.choose_side("light")
 	var intro := _open(INTRO)

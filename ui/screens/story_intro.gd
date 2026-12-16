@@ -126,9 +126,13 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	# A touch also arrives as a mouse click, so touches need no case of their own
+	# A touch also arrives as a left click, so touches need no case of their own.
+	# Wheel steps are button presses too, and one scroll must not end the intro.
 	var key: bool = event is InputEventKey and event.pressed and not event.echo
-	if key or (event is InputEventMouseButton and event.pressed):
+	var click: bool = (
+		event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+	)
+	if key or click:
 		advance()
 
 
