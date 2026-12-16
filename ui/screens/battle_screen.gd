@@ -92,6 +92,7 @@ func _ready() -> void:
 	for key in KIT.keys() + ["keep"] + game_state.enemy_registry.keys():
 		art[key] = load("res://assets/pixel/%s.png" % key)
 	art["keep"] = CastleArt.texture(game_state.talents.side)
+	MusicPlayer.play_calm(_music_side())
 	var row := 0
 	var offered := KIT.keys().filter(kit.allows)
 	for key in offered:
@@ -182,6 +183,7 @@ func _toggle_pause() -> void:
 		return
 	paused = not paused
 	menu.visible = paused
+	MusicPlayer.ducked = paused
 	if paused:
 		audio.stop()
 	_refresh()
@@ -386,6 +388,7 @@ func _launch() -> void:
 	hint = ""
 	elapsed = 0
 	game_state.start_wave(game_state.current_wave + 1)
+	MusicPlayer.play(_music_side(), true)
 	_cue("start")
 	_refresh()
 
@@ -406,6 +409,16 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func _exit_tree() -> void:
+	MusicPlayer.ducked = false
+	MusicPlayer.play_calm(ProgressionManager.side())
+
+
+## The campaign side, or the saved side in quick play, so a player keeps their own music
+func _music_side() -> String:
+	return game_state.talents.side if game_state.talents.side else ProgressionManager.side()
+
+
 func _tick() -> void:
 	var gold_before := game_state.gold
 	var result := processor.process_tick()
@@ -422,6 +435,7 @@ func _tick() -> void:
 		repair_button.disabled = not Economy.can_repair_wall(selected, game_state)
 	if result == TickProcessor.TickResult.ONGOING:
 		return
+	MusicPlayer.play_calm(_music_side())
 	if (
 		game_state.is_game_over()
 		or game_state.current_wave == game_state.wave_data.get_total_waves()

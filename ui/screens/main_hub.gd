@@ -14,6 +14,7 @@ const WHITE := Color("fff4de")
 
 var cleared := 0
 var sound: Button
+var music: Button
 ## The saved side's name, or "" for a player who has not picked one.
 var side_name := ""
 ## The saved side's castle, or the original keep before a side is picked.
@@ -42,6 +43,8 @@ func _ready() -> void:
 	var demo := _button("Quick play    •    10 waves", Vector2(64, 618), 368, _play.bind(null))
 	demo.name = "QuickPlay"
 	sound = _button("", Vector2(1081, 42), 135, _toggle_sound)
+	music = _button("", Vector2(1081, 96), 135, _toggle_music)
+	music.name = "Music"
 	_button("Codex", Vector2(934, 42), 135, _open_codex).name = "Codex"
 	var unspent := ProgressionManager.talent_points_available()
 	var caption := "Talents" if unspent <= 0 else "Talents  •  %d" % unspent
@@ -100,8 +103,14 @@ func _toggle_sound() -> void:
 	_sound_label()
 
 
+func _toggle_music() -> void:
+	SceneManager.toggle_music_mute()
+	_sound_label()
+
+
 func _sound_label() -> void:
 	sound.text = "Sound off" if SceneManager.sfx_muted else "Sound on"
+	music.text = "Music off" if SceneManager.music_muted else "Music on"
 
 
 func _open_codex() -> void:
