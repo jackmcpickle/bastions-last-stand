@@ -146,9 +146,7 @@ static func process_tower_attacks(game_state: GameState, delta_ms: int) -> void:
 		# Apply damage to each hit enemy
 		for enemy in hit_enemies:
 			var damage := _calculate_damage(tower, enemy, game_state.rng)
-			enemy.take_damage(damage)
-			tower.record_damage(damage)
-			game_state.total_damage_dealt += damage
+			_deal_hit(tower, enemy, damage, game_state)
 
 			# Apply special effects
 			_apply_tower_effects(tower, enemy, game_state)
@@ -262,6 +260,19 @@ static func _calculate_damage(tower: SimTower, enemy: SimEnemy, rng: RandomManag
 	return damage
 
 
+static func _deal_hit(tower: SimTower, enemy: SimEnemy, damage: int, game_state: GameState) -> void:
+	## Apply a direct hit plus the tower's Light or Dark share, which ignores armor
+	var bonus := 0
+	# An instakill returns an inflated damage number; it carries no affinity
+	var special := tower.special
+	if not (special.has("instakill_threshold") and enemy.hp <= special.instakill_threshold):
+		var taken := enemy.affinity_taken(tower.affinity_kind)
+		bonus = Affinity.bonus(damage, tower.affinity_pct, taken)
+	enemy.take_damage(damage, bonus)
+	tower.record_damage(damage + bonus)
+	game_state.total_damage_dealt += damage + bonus
+
+
 static func _process_beam_tower(tower: SimTower, game_state: GameState, delta_ms: int) -> void:
 	## Handle continuous beam damage
 	# Beam towers attack every tick (no cooldown)
@@ -277,9 +288,7 @@ static func _process_beam_tower(tower: SimTower, game_state: GameState, delta_ms
 	var tick_damage: int = tower.damage * delta_ms / 1000
 
 	game_state.volley_fired.emit(tower, target, [target])
-	target.take_damage(tick_damage)
-	tower.record_damage(tick_damage)
-	game_state.total_damage_dealt += tick_damage
+	_deal_hit(tower, target, tick_damage, game_state)
 
 	# Apply effects
 	_apply_tower_effects(tower, target, game_state)
@@ -321,9 +330,7 @@ static func _process_capacitor_tower(tower: SimTower, game_state: GameState, del
 		if not enemy.is_targetable():
 			continue
 		var damage := _calculate_damage(tower, enemy, game_state.rng)
-		enemy.take_damage(damage)
-		tower.record_damage(damage)
-		game_state.total_damage_dealt += damage
+		_deal_hit(tower, enemy, damage, game_state)
 		_apply_tower_effects(tower, enemy, game_state)
 		game_state.tower_attacked.emit(tower, enemy, damage)
 		if enemy.is_dead():
