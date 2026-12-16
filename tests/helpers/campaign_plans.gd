@@ -6,29 +6,35 @@ extends RefCounted
 ## A step is [tower id, x, y] to build, ["wall", x, y] or [upgrade id, x, y] for the tower
 ## at that tile. The Planner buys steps in order and saves for the first one it cannot
 ## afford. Ground roads run down columns 2 and 7 and along row 4 into the shrine at (4, 4);
-## every tile used here sits beside them and leaves both roads open. The splash and slow
-## towers go where the two roads meet, in rows 3 and 5.
+## every tile used here sits beside them and leaves both roads open. The core six tiles are
+## (3..5, 3) and (3..5, 5), where the two roads meet.
 
-const PLANS := [
-	# 1 First Steps: grunts only. Splash where the roads meet.
+## Named build orders. Each was the strongest of several sensible mixes on its levels.
+const ORDERS := {
+	# Focused flames and marksmen pierce armor; a cannon and a frost handle the crowd.
+	"focus_fire":
 	[
-		["cannon", 4, 3],
 		["archer", 3, 3],
-		["flame", 5, 3],
-		["cannon_mortar", 4, 3],
-		["flame", 3, 5],
-		["archer", 5, 5],
-		["flame_inferno", 5, 3],
+		["flame", 4, 3],
 		["cannon", 4, 5],
-		["cannon_siege", 4, 3],
-		["cannon_mortar", 4, 5],
+		["flame_focused", 4, 3],
 		["archer_marksman", 3, 3],
-		["flame_inferno", 3, 5],
-		["flame_hellfire", 5, 3],
+		["frost", 5, 5],
+		["flame", 5, 3],
+		["frost_blizzard", 5, 5],
+		["flame_dragon", 4, 3],
+		["flame_focused", 5, 3],
+		["archer_sniper", 3, 3],
+		["cannon_mortar", 4, 5],
+		["flame_dragon", 5, 3],
 		["cannon_siege", 4, 5],
-		["archer_marksman", 5, 5],
+		["lightning", 3, 5],
+		["lightning_tesla", 3, 5],
+		["frost_frostbite", 5, 5],
+		["lightning_storm_spire", 3, 5],
 	],
-	# 2 Speed Threat: runners. Slow them, then burn and blast.
+	# Slow the runners first, then burn and blast them in the slow.
+	"frost_first":
 	[
 		["frost", 4, 3],
 		["archer", 3, 3],
@@ -45,47 +51,30 @@ const PLANS := [
 		["flame_hellfire", 5, 3],
 		["archer_hunter", 3, 3],
 	],
-	# 3 Rush Defense: a runner rush in the finale. Two slows and splash.
+	# Area slow and burning for crowds of fast enemies and rushes.
+	"frost_flame":
 	[
-		["frost", 4, 3],
-		["cannon", 4, 5],
-		["flame", 5, 3],
-		["frost_blizzard", 4, 3],
-		["flame", 3, 3],
-		["cannon_mortar", 4, 5],
-		["flame_inferno", 5, 3],
-		["frost", 5, 5],
-		["flame_inferno", 3, 3],
-		["frost_blizzard", 5, 5],
-		["frost_frostbite", 4, 3],
-		["cannon_siege", 4, 5],
-		["flame_hellfire", 5, 3],
-		["archer", 3, 5],
-		["archer_marksman", 3, 5],
-		["flame_hellfire", 3, 3],
-	],
-	# 4 Heavy Units: armored tanks, flyers and the swarm queen. Marksmen and focused fire.
-	[
-		["cannon", 4, 3],
-		["archer", 3, 3],
-		["flame", 5, 3],
-		["archer_marksman", 3, 3],
-		["cannon_mortar", 4, 3],
+		["flame", 4, 3],
 		["frost", 4, 5],
-		["flame_focused", 5, 3],
+		["flame", 3, 3],
 		["frost_blizzard", 4, 5],
-		["archer", 5, 5],
-		["archer_sniper", 3, 3],
-		["flame_dragon", 5, 3],
-		["archer_marksman", 5, 5],
-		["cannon_siege", 4, 3],
-		["lightning", 3, 5],
-		["lightning_tesla", 3, 5],
-		["archer_hunter", 5, 5],
+		["flame", 5, 3],
+		["flame_inferno", 4, 3],
+		["archer", 3, 5],
+		["cannon", 5, 5],
+		["flame_inferno", 3, 3],
+		["flame_inferno", 5, 3],
+		["cannon_mortar", 5, 5],
 		["frost_frostbite", 4, 5],
-		["lightning_storm_spire", 3, 5],
+		["archer_marksman", 3, 5],
+		["flame_hellfire", 4, 3],
+		["cannon_siege", 5, 5],
+		["flame_hellfire", 3, 3],
+		["flame_hellfire", 5, 3],
+		["archer_hunter", 3, 5],
 	],
-	# 5 Mixed Army: stealth arrives mid-level, so a Support tower goes in before round 6.
+	# A Support tower before round 6 so the stealth enemies of the second half are seen.
+	"support_mid":
 	[
 		["cannon", 4, 3],
 		["archer", 3, 3],
@@ -105,7 +94,8 @@ const PLANS := [
 		["lightning_storm_spire", 3, 5],
 		["support_war_banner", 5, 5],
 	],
-	# 6 Air Raid: flyers and stealth from the start, golems late. Support first.
+	# A Support tower first: stealth and flyers from the opening round.
+	"support_first":
 	[
 		["archer", 3, 3],
 		["support", 4, 3],
@@ -127,49 +117,52 @@ const PLANS := [
 		["archer", 6, 3],
 		["archer_marksman", 6, 3],
 	],
-	# 7 Swarm Onslaught: huge swarms and a rush finale. Splash and area slow.
+	# Chain lightning and splash for swarms.
+	"chain":
 	[
-		["cannon", 4, 3],
-		["flame", 5, 3],
-		["frost", 4, 5],
-		["cannon", 3, 5],
-		["cannon_mortar", 4, 3],
-		["frost_blizzard", 4, 5],
-		["flame_inferno", 5, 3],
-		["cannon_mortar", 3, 5],
+		["flame", 4, 3],
+		["lightning", 4, 5],
 		["flame", 3, 3],
+		["lightning_tesla", 4, 5],
+		["frost", 5, 3],
+		["frost_blizzard", 5, 3],
+		["flame_inferno", 4, 3],
 		["flame_inferno", 3, 3],
-		["cannon_siege", 4, 3],
-		["frost_frostbite", 4, 5],
-		["flame_hellfire", 5, 3],
-		["cannon_howitzer", 3, 5],
+		["cannon", 3, 5],
+		["cannon_mortar", 3, 5],
+		["lightning_storm_spire", 4, 5],
+		["flame_hellfire", 4, 3],
+		["cannon_siege", 3, 5],
+		["flame_hellfire", 3, 3],
+		["frost_frostbite", 5, 3],
 		["lightning", 5, 5],
 		["lightning_tesla", 5, 5],
-		["flame_hellfire", 3, 3],
 		["lightning_storm_spire", 5, 5],
 	],
-	# 8 Shadow Strike: stealth throughout, regenerators and rams. Support first.
+	# A Support tower early, then the focus_fire armor answers.
+	"support_focus":
 	[
-		["support", 4, 3],
-		["cannon", 4, 5],
-		["flame", 5, 3],
+		["flame", 4, 3],
+		["support", 4, 5],
 		["archer", 3, 3],
-		["cannon_mortar", 4, 5],
-		["flame_inferno", 5, 3],
+		["flame_focused", 4, 3],
+		["archer_marksman", 3, 3],
+		["flame", 5, 3],
 		["frost", 5, 5],
 		["frost_blizzard", 5, 5],
-		["archer_marksman", 3, 3],
-		["lightning", 3, 5],
-		["lightning_tesla", 3, 5],
-		["cannon_siege", 4, 5],
-		["flame_hellfire", 5, 3],
-		["support_war_banner", 4, 3],
+		["flame_dragon", 4, 3],
+		["flame_focused", 5, 3],
+		["cannon", 3, 5],
+		["cannon_mortar", 3, 5],
 		["archer_sniper", 3, 3],
-		["lightning_storm_spire", 3, 5],
+		["flame_dragon", 5, 3],
+		["support_war_banner", 4, 5],
+		["cannon_siege", 3, 5],
 		["frost_frostbite", 5, 5],
-		["support_command_post", 4, 3],
+		["support_command_post", 4, 5],
 	],
-	# 9 Siege: breakers, shielded and two siege golems. Heavy hitters and armor answers.
+	# Heavy hitters for breakers, shielded enemies and golems.
+	"siege":
 	[
 		["cannon", 4, 3],
 		["archer", 3, 3],
@@ -190,27 +183,19 @@ const PLANS := [
 		["frost_frostbite", 4, 5],
 		["archer_hunter", 5, 5],
 	],
-	# 10 Boss Battle: tanks, golems and the Iron Colossus. Everything that pierces armor.
-	[
-		["cannon", 4, 3],
-		["archer", 3, 3],
-		["flame", 5, 3],
-		["frost", 4, 5],
-		["archer_marksman", 3, 3],
-		["cannon_mortar", 4, 3],
-		["flame_focused", 5, 3],
-		["frost_blizzard", 4, 5],
-		["lightning", 3, 5],
-		["archer", 5, 5],
-		["archer_sniper", 3, 3],
-		["flame_dragon", 5, 3],
-		["cannon_siege", 4, 3],
-		["lightning_tesla", 3, 5],
-		["archer_marksman", 5, 5],
-		["lightning_storm_spire", 3, 5],
-		["frost_frostbite", 4, 5],
-		["archer_hunter", 5, 5],
-	],
+}
+## The order each level uses, by level number from 1.
+const LEVEL_ORDERS: Array[String] = [
+	"focus_fire",  # 1 First Steps: grunts.
+	"frost_first",  # 2 Speed Threat: runners.
+	"frost_flame",  # 3 Rush Defense: a runner rush.
+	"focus_fire",  # 4 Heavy Units: tanks, flyers and the swarm queen.
+	"support_mid",  # 5 Mixed Army: stealth from round 5.
+	"support_first",  # 6 Air Raid: flyers and stealth throughout.
+	"chain",  # 7 Swarm Onslaught: swarms and a rush.
+	"support_focus",  # 8 Shadow Strike: stealth, regenerators and rams.
+	"siege",  # 9 Siege: breakers, shielded and siege golems.
+	"focus_fire",  # 10 Boss Battle: tanks, golems and the Iron Colossus.
 ]
 
 ## Every level continues with this ring of extra towers outside the core six tiles, so the
@@ -251,4 +236,4 @@ const TAIL := [
 
 
 static func for_level(number: int) -> Array:
-	return PLANS[number - 1] + TAIL
+	return ORDERS[LEVEL_ORDERS[number - 1]] + TAIL

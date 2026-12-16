@@ -224,9 +224,10 @@ class Mazer:
 				upgrade(state, tower, MAZE_UPGRADES[tower.id])
 
 
-## Follows a per-level build order: each round it buys the next steps in order while it can
-## afford them and saves for the first one it cannot. A step is
-## [tower id, x, y] to build, ["wall", x, y], or [upgrade id, x, y] for the tower there.
+## Follows a per-level build order: each round it walks the order from the top, buys every
+## step it can afford and saves for the first one it cannot. A step is [tower id, x, y] to
+## build, ["wall", x, y], or [upgrade id, x, y] for the tower there. Steps already bought
+## are skipped, so a tower that enemies destroyed is bought again with its upgrades.
 ## A lagged Planner spends only what it had left after the previous round's purchases,
 ## so every purchase lands one round late.
 class Planner:
@@ -234,7 +235,6 @@ class Planner:
 
 	var plan: Array = []
 	var lagged := false
-	var _cursor := 0
 	var _carried := 0
 
 	func _init(p_plan: Array, p_lagged := false) -> void:
@@ -247,16 +247,13 @@ class Planner:
 
 	func build(state: GameState, _round: int) -> void:
 		var budget := spendable(state)
-		while _cursor < plan.size():
-			var step: Array = plan[_cursor]
+		for step: Array in plan:
 			var cost := _cost(state, step)
 			if cost < 0:
-				_cursor += 1
 				continue
 			if cost > budget or not _buy(state, step):
 				break
 			budget -= cost
-			_cursor += 1
 		_carried = state.gold
 
 	## Gold the step costs now, or -1 when it can no longer be bought.

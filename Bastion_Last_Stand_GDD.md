@@ -332,6 +332,16 @@ Each level consists of 30 waves with escalating difficulty.
 - Spawn interval: 0.8s base (0.3s during Rush)
 - All enemies must be spawned before wave completion
 
+### 5.4 Campaign Difficulty (shipped)
+
+The shipped campaign has ten levels of ten rounds on the 10×10 board. `simulation/core/campaign_balance.gd` holds each level's numbers.
+
+- Enemy counts and health climb along a curve that is gentle early and steepest over rounds 8 to 10, so the last round is the hardest.
+- Bosses use a fixed health multiplier per level rather than the round's. The Iron Colossus has 3.8× health.
+- A leaking enemy deals the level's base leak damage (1 on levels 1 to 5, then 4, 2, 6, 4 and 8), plus 1 per 50 health for enemies above 100 health. On levels 8 to 10 a leaked grunt costs 3% to 5% of the shrine. A leaked final boss costs more than half.
+- Shrine health is 20, 45, 60, 130, 200, 250, 350, 400, 500 and 400. Starting gold is still 200 plus 255 for each earlier level.
+- A well-spent build wins every level, usually with 40% to 80% of the shrine left. Spending one round late loses. Spamming archers wins only levels 1 to 3. `tests/helpers/campaign_harness_cli.gd` prints the results for each strategy and level.
+
 ---
 
 ## 6. Progression Systems

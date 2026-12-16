@@ -542,7 +542,7 @@ func spawn_enemy_at_position(enemy_id: String, pos: Vector2) -> SimEnemy:
 	var wave := wave_data.get_wave(current_wave) if wave_data else null
 	var wave_number := wave.wave_number if wave and wave.wave_number > 0 else current_wave
 	enemy.max_hp = balance_config.scaled_enemy_hp(
-		data, wave_number, wave.hp_multiplier if wave else 1.0
+		data, wave_number, wave.health_multiplier_for(data) if wave else 1.0
 	)
 	enemy.hp = enemy.max_hp
 

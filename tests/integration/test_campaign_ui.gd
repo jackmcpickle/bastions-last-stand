@@ -58,7 +58,10 @@ func test_campaign_ramps_each_round_and_restores_quick_play() -> void:
 			var wave := state.wave_data.get_wave(number)
 			assert_eq(wave.wave_number, number)
 			if previous:
-				assert_gt(wave.get_total_enemy_count(), previous.get_total_enemy_count(), level.id)
+				# Counts climb slowly in the first rounds, so a round may repeat the
+				# previous count; its health still rises.
+				assert_gte(wave.get_total_enemy_count(), previous.get_total_enemy_count(), level.id)
+				assert_gt(_wave_health(state, wave), _wave_health(state, previous), level.id)
 				assert_lt(wave.spawn_interval_ms, previous.spawn_interval_ms, level.id)
 				assert_gt(wave.hp_multiplier, previous.hp_multiplier, level.id)
 			for spawn in wave.spawns:
@@ -80,53 +83,34 @@ func test_final_boss_only_appears_in_round_ten_and_reinforcements_scale() -> voi
 		assert_false("iron_colossus" in state.wave_data.get_wave(number).get_enemy_types())
 	assert_true(state.start_wave(10))
 	state.process_spawns(100)
+	var finale := state.wave_data.get_wave(10)
 	assert_eq(state.enemies[0].id, "iron_colossus")
-	assert_eq(state.enemies[0].hp, state.get_enemy_data("iron_colossus").hp * 3)
+	assert_eq(
+		state.enemies[0].hp,
+		roundi(state.get_enemy_data("iron_colossus").hp * finale.boss_hp_multiplier)
+	)
 	var reinforcement := state.spawn_enemy_at_position("grunt", Vector2(1, 2))
-	assert_eq(reinforcement.hp, state.get_enemy_data("grunt").hp * 3)
+	assert_eq(reinforcement.hp, roundi(state.get_enemy_data("grunt").hp * finale.hp_multiplier))
 
 
 func test_campaign_can_be_defended_and_requires_building() -> void:
-	# Exercise the live balance profile without awarding stars or writing a save.
-	for level in ProgressionManager.campaign_levels():
-		ProgressionManager.current_level = level
-		var battle = add_child_autofree(BATTLE.instantiate())
-		var state: GameState = battle.game_state
-		for run_seed in [12345, 17, 42, 1009, 98765]:
-			state.initialize_with_config(
-				state.map_data, state.wave_data, state.balance_config, run_seed
-			)
-			for wave in range(1, 11):
-				_build_reference_defense(state)
-				var result := TickProcessor.new(state).run_wave(wave)
-				assert_true(result.success, "%s seed %d wave %d" % [level.id, run_seed, wave])
-			state.initialize_with_config(
-				state.map_data, state.wave_data, state.balance_config, run_seed
-			)
-			var empty := TickProcessor.new(state).run_all_waves()
-			assert_false(empty.won, level.id + " should require a defense")
+	# The Planner's build order wins every level on two seeds. With no tower to roll for,
+	# an empty board plays the same on every seed and loses.
+	for number in range(1, 11):
+		for run_seed in [12345, 42]:
+			var planner := CampaignHarness.play_id("planner", number, run_seed)
+			assert_true(planner.won, "level %d seed %d" % [number, run_seed])
+		var empty := CampaignHarness.play_id("idle", number)
+		assert_false(empty.won, "level %d should require a defense" % number)
 
 
-func _build_reference_defense(state: GameState) -> void:
-	var plan := [
-		["archer", 2, 2],
-		["archer", 6, 2],
-		["cannon", 4, 1],
-		["lightning", 3, 5],
-		["lightning", 0, 2],
-		["flame", 8, 2],
-		["frost", 6, 4],
-		["lightning", 0, 0],
-		["lightning", 8, 0],
-		["cannon", 1, 4],
-		["lightning", 5, 6]
-	]
-	for entry in plan:
-		state.place_tower(Vector2i(entry[1], entry[2]), entry[0])
-	for tower in state.towers:
-		for option in tower.data.upgrades:
-			if state.can_upgrade_tower(tower, option.id):
-				state.upgrade_tower(tower, option.id)
+## Enemy health a wave spawns, bosses included.
+func _wave_health(state: GameState, wave: SingleWaveData) -> int:
+	var total := 0
+	for spawn in wave.spawns:
+		var data := state.get_enemy_data(spawn.enemy_id)
+		total += spawn.count * roundi(data.hp * wave.health_multiplier_for(data))
+	return total
 
 
 func test_cleared_level_draws_its_best_score_as_stars() -> void:

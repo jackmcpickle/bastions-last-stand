@@ -1,140 +1,155 @@
 extends RefCounted
 
 ## A stage starts with no previous towers, walls or earned gold.
-## Interpolate the spawn interval (ms) and each enemy count from round 1 to 10.
-## Round down so a 0-to-1 boss appears only in the finale.
+## Interpolate the spawn interval (ms) from round 1 to 10, and the enemy health multiplier
+## and each enemy count along ramp(), which climbs hardest over the last rounds. Round
+## counts down so a 0-to-1 boss appears only in the finale. Bosses take "boss_health"
+## instead of the round's health. "leak" is the base shrine damage of every enemy that
+## reaches the shrine (1 when absent); stronger enemies add their health / 50 on top.
+## Tuned with tests/helpers/campaign_harness_cli.gd so that a well-spent Planner build wins
+## every level with about 40% to 80% of the shrine and weaker strategies lose late levels.
 const ROUNDS := 10
 const STAGES := [
 	# First Steps
 	{
 		"damage": 1.0,
 		"shrine": 20,
-		"health": Vector2(0.88, 1.05),
+		"health": Vector2(0.95, 1.2),
 		"interval": Vector2i(800, 350),
-		"enemies": {"grunt": Vector2i(5, 19)}
+		"enemies": {"grunt": Vector2i(5, 25)}
 	},
 	# Speed Threat
 	{
 		"damage": 1.0,
-		"shrine": 30,
-		"health": Vector2(1, 1.15),
+		"shrine": 45,
+		"health": Vector2(1.35, 2.2),
 		"interval": Vector2i(760, 310),
-		"enemies": {"grunt": Vector2i(7, 18), "runner": Vector2i(1, 11)}
+		"enemies": {"grunt": Vector2i(7, 23), "runner": Vector2i(1, 14)}
 	},
 	# Rush Defense
 	{
 		"damage": 1.0,
-		"shrine": 50,
-		"health": Vector2(1, 1.2),
+		"shrine": 60,
+		"health": Vector2(1.5, 3.2),
 		"rush": true,
 		"interval": Vector2i(650, 300),
-		"enemies": {"runner": Vector2i(5, 24), "grunt": Vector2i(6, 17)}
+		"enemies": {"runner": Vector2i(5, 31), "grunt": Vector2i(6, 22)}
 	},
 	{
 		"damage": 1.25,
-		"shrine": 80,
-		"health": Vector2(1, 1.5),
+		"shrine": 130,
+		"health": Vector2(1.6, 3.38),
+		"boss_health": 2.0,
 		"interval": Vector2i(670, 380),
 		"enemies":
 		{
 			# Heavy Units
 			"swarm_queen": Vector2i(0, 1),
-			"grunt": Vector2i(10, 22),
-			"runner": Vector2i(3, 12),
-			"tank": Vector2i(1, 6),
-			"flyer": Vector2i(0, 6)
+			"grunt": Vector2i(10, 29),
+			"runner": Vector2i(3, 16),
+			"tank": Vector2i(1, 8),
+			"flyer": Vector2i(0, 8)
 		}
 	},
 	{
 		"damage": 1.5,
-		"shrine": 100,
-		"health": Vector2(1.25, 1.65),
+		"shrine": 200,
+		"health": Vector2(2.74, 6.47),
+		"boss_health": 2.2,
 		"interval": Vector2i(600, 350),
 		"enemies":
 		{
 			# Mixed Army
 			"frost_wyrm": Vector2i(0, 1),
-			"grunt": Vector2i(11, 23),
-			"runner": Vector2i(5, 16),
-			"tank": Vector2i(1, 5),
-			"flyer": Vector2i(2, 8),
+			"grunt": Vector2i(11, 30),
+			"runner": Vector2i(5, 21),
+			"tank": Vector2i(1, 6),
+			"flyer": Vector2i(2, 10),
 			"healer": Vector2i(0, 3),
-			"stealth": Vector2i(0, 6)
+			"stealth": Vector2i(0, 8)
 		}
 	},
 	{
 		"damage": 2.0,
-		"shrine": 150,
-		"health": Vector2(1.3, 1.7),
+		"shrine": 250,
+		"leak": 4,
+		"health": Vector2(3.33, 8.32),
 		"interval": Vector2i(600, 340),
 		"enemies":
 		{
 			# Air Raid
-			"flyer": Vector2i(5, 18),
-			"tank": Vector2i(2, 6),
-			"stealth": Vector2i(2, 7),
-			"shielded": Vector2i(1, 5),
-			"grunt": Vector2i(9, 24),
-			"breaker": Vector2i(0, 6),
+			"flyer": Vector2i(5, 23),
+			"tank": Vector2i(2, 8),
+			"stealth": Vector2i(2, 9),
+			"shielded": Vector2i(1, 6),
+			"grunt": Vector2i(9, 31),
+			"breaker": Vector2i(0, 4),
 			"siege_golem": Vector2i(0, 1)
 		}
 	},
 	{
 		"damage": 2.5,
-		"shrine": 180,
-		"health": Vector2(1.5, 2.5),
+		"shrine": 350,
+		"leak": 2,
+		"health": Vector2(6.26, 17.87),
+		"boss_health": 3.2,
 		"rush": true,
 		"interval": Vector2i(520, 300),
 		"enemies":
 		{
 			# Swarm Onslaught
 			"phase_phantom": Vector2i(0, 1),
-			"swarm": Vector2i(12, 38),
-			"grunt": Vector2i(10, 22),
-			"runner": Vector2i(6, 21),
-			"flyer": Vector2i(2, 8),
-			"splitter": Vector2i(0, 5),
-			"tank": Vector2i(1, 6)
+			"swarm": Vector2i(12, 49),
+			"grunt": Vector2i(10, 29),
+			"runner": Vector2i(6, 27),
+			"flyer": Vector2i(2, 10),
+			"splitter": Vector2i(0, 6),
+			"tank": Vector2i(1, 8)
 		}
 	},
 	{
 		"damage": 3.0,
 		"shrine": 400,
-		"health": Vector2(2.1, 2.5),
+		"leak": 6,
+		"health": Vector2(3.2, 6.45),
 		"interval": Vector2i(540, 330),
 		"enemies":
 		{
 			# Shadow Strike
-			"stealth": Vector2i(4, 14),
-			"grunt": Vector2i(12, 28),
-			"tank": Vector2i(2, 9),
-			"regen": Vector2i(1, 5),
-			"healer": Vector2i(0, 4),
-			"breaker": Vector2i(1, 8),
+			"stealth": Vector2i(4, 18),
+			"grunt": Vector2i(12, 36),
+			"tank": Vector2i(2, 12),
+			"regen": Vector2i(1, 6),
+			"healer": Vector2i(0, 5),
+			"breaker": Vector2i(1, 5),
 			"battering_ram": Vector2i(0, 2)
 		}
 	},
 	{
 		"damage": 4.0,
-		"shrine": 450,
-		"health": Vector2(2.1, 2.65),
+		"shrine": 500,
+		"leak": 4,
+		"health": Vector2(4.65, 10.3),
+		"boss_health": 3.5,
 		"interval": Vector2i(560, 390),
 		"enemies":
 		{
 			# Siege
 			"necromancer": Vector2i(0, 1),
-			"breaker": Vector2i(3, 13),
-			"grunt": Vector2i(13, 29),
-			"tank": Vector2i(2, 10),
-			"splitter": Vector2i(1, 7),
-			"shielded": Vector2i(2, 8),
+			"breaker": Vector2i(3, 10),
+			"grunt": Vector2i(13, 38),
+			"tank": Vector2i(2, 13),
+			"splitter": Vector2i(1, 9),
+			"shielded": Vector2i(2, 10),
 			"siege_golem": Vector2i(0, 2)
 		}
 	},
 	{
 		"damage": 4.0,
-		"shrine": 600,
-		"health": Vector2(2.25, 3.0),
+		"shrine": 400,
+		"leak": 8,
+		"health": Vector2(4.69, 8.83),
+		"boss_health": 3.8,
 		"interval": Vector2i(480, 310),
 		"enemies":
 		{
@@ -142,10 +157,10 @@ const STAGES := [
 			"iron_colossus": Vector2i(0, 1),
 			"boss_golem": Vector2i(0, 3),
 			"siege_golem": Vector2i(0, 2),
-			"tank": Vector2i(3, 15),
-			"breaker": Vector2i(3, 11),
-			"grunt": Vector2i(15, 34),
-			"runner": Vector2i(7, 24)
+			"tank": Vector2i(3, 20),
+			"breaker": Vector2i(3, 7),
+			"grunt": Vector2i(15, 44),
+			"runner": Vector2i(7, 31)
 		}
 	},
 ]
@@ -195,7 +210,14 @@ static func for_level(level: LevelData) -> BalanceConfig:
 		config.starting_gold += index * 255
 		config.shrine_hp = stage.shrine
 		config.tower_damage_multiplier = stage.damage
+		config.enemy_shrine_damage = stage.get("leak", config.enemy_shrine_damage)
 	return config
+
+
+## Share of a health or count range reached at `progress` (0 in round 1, 1 in round 10).
+## It climbs slowly at first and fastest over the last rounds.
+static func ramp(progress: float) -> float:
+	return progress * (1.0 + progress) / 2.0
 
 
 static func waves_for_level(level: LevelData) -> WaveData:
@@ -207,11 +229,12 @@ static func waves_for_level(level: LevelData) -> WaveData:
 		var progress := float(i) / (ROUNDS - 1)
 		var wave := SingleWaveData.new()
 		wave.wave_number = i + 1
-		wave.hp_multiplier = lerpf(stage.health.x, stage.health.y, progress)
+		wave.hp_multiplier = lerpf(stage.health.x, stage.health.y, ramp(progress))
+		wave.boss_hp_multiplier = stage.get("boss_health", 0.0)
 		wave.spawn_interval_ms = roundi(lerpf(stage.interval.x, stage.interval.y, progress))
 		for id in stage.enemies:
 			var counts: Vector2i = stage.enemies[id]
-			var count := floori(lerpf(counts.x, counts.y, progress))
+			var count := floori(lerpf(counts.x, counts.y, ramp(progress)))
 			if count > 0:
 				var group := WaveSpawnData.new()
 				group.enemy_id = id
