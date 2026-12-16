@@ -15,8 +15,8 @@ attack_speed_ms = 400
 range_tiles = 3
 aoe_radius = 0
 hp = 150
-special = {"burn_dps": 10000, "burn_duration_ms": 3000}
-description = "Standard burn damage"
+special = {"burn_dps": 15000, "burn_duration_ms": 4000}
+description = "Hotter, longer burn"
 
 [sub_resource type="Resource" id="flame_focused"]
 script = ExtResource("2")

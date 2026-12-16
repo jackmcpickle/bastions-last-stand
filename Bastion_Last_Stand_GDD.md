@@ -153,11 +153,11 @@ Once a branch is chosen, the other is locked. This creates 4 possible final form
 |------|------|-------|---------|
 | 1 | Frost Tower | 30% slow, 3.5 range | AOE slow field |
 | 2A | Blizzard | 40% slow, 4.5 range | Larger slow field |
-| 2B | Ice Shard | 20 dmg + 25% slow, 1.5s, 4 range | Adds damage |
+| 2B | Ice Shard | 40 dmg + 25% slow, 1.5s, 4 range | Adds damage |
 | 3A1 | Permafrost | 50% slow, 5 range | 10% chance to freeze 2s |
 | 3A2 | Frostbite | 40% slow, 4.5 range | Slowed enemies take +30% dmg |
 | 3B1 | Cryo Cannon | 45 dmg + 35% slow, 1.2s, 5 range | High damage + slow |
-| 3B2 | Shatter | 25 dmg + 25% slow | Frozen enemies explode for 80 AOE dmg |
+| 3B2 | Shatter | 60 dmg + 25% slow | Frozen enemies explode for 80 AOE dmg |
 
 **Upgrade Costs**: T2: 175g | T3: 350g
 
@@ -172,10 +172,10 @@ Once a branch is chosen, the other is locked. This creates 4 possible final form
 |------|------|-------|---------|
 | 1 | Lightning Tower | 25 dmg, 1.2s, 4 range | Chains to 3 enemies |
 | 2A | Tesla Coil | 20 dmg, 1.0s, 5 range | Chains to 5 enemies |
-| 2B | Arc Pylon | 15 dps beam, 4.5 range | Continuous damage |
+| 2B | Arc Pylon | 60 dps beam, 4.5 range | Continuous damage |
 | 3A1 | Storm Spire | 25 dmg, 0.8s, 6 range | Chains to 8, 0.5s stun |
-| 3A2 | Overload | 60 dmg, 1.5s, 4 range | Chains to 2, massive dmg |
-| 3B1 | Disruptor | 12 dps, 5 range | Disables enemy abilities |
+| 3A2 | Overload | 200 dmg, 1.5s, 4 range | Chains to 2, massive dmg |
+| 3B1 | Disruptor | 80 dps, 5 range | Disables enemy abilities |
 | 3B2 | Capacitor | Special, 5 range | Charges 5s, discharges 200 AOE |
 
 **Upgrade Costs**: T2: 225g | T3: 450g
@@ -190,7 +190,7 @@ Once a branch is chosen, the other is locked. This creates 4 possible final form
 | Tier | Name | Stats | Special |
 |------|------|-------|---------|
 | 1 | Flame Tower | 10 dmg + 8 dps burn (3s), cone | Burn DOT |
-| 2A | Inferno | 15 dmg + 10 dps burn, larger cone | Wider flames |
+| 2A | Inferno | 15 dmg + 15 dps burn (4s), larger cone | Wider flames |
 | 2B | Focused Flame | 25 dmg + 12 dps burn, single target | Higher damage |
 | 3A1 | Hellfire | 15 dmg, ground burns 5s | Creates fire patches |
 | 3A2 | Napalm | 12 dmg + 15 dps burn (5s) | DOT stacks 3x |

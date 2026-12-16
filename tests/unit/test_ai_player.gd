@@ -158,3 +158,106 @@ func test_balanced_ai_prefers_covering_uncovered_tiles() -> void:
 		var dist := (t1_center - t2_center).length()
 		# Towers shouldn't be placed right next to each other
 		assert_gt(dist, 2.0)
+
+
+# ============================================
+# Upgrade valuation
+# ============================================
+
+
+func test_get_best_upgrade_for_tower_counts_damage_the_upgrade_inherits() -> void:
+	# The splash mastery leaves damage at 0 and keeps the 20 it already deals.
+	var splash := TestHelpers.create_upgrade_data(3, "A1")
+	splash.damage = 0
+	splash.aoe_radius = 1500
+	var weak := TestHelpers.create_upgrade_data(3, "A2")
+	weak.damage = 5000
+	var tower := _place_tier2_tower([splash, weak])
+
+	var best := BalancedAIClass.new(_game_state).get_best_upgrade_for_tower(tower)
+
+	assert_eq(best.id, splash.id)
+
+
+func test_get_best_upgrade_for_tower_counts_attack_speed() -> void:
+	var slow_heavy := TestHelpers.create_upgrade_data(3, "A1")
+	slow_heavy.damage = 40000
+	slow_heavy.attack_speed_ms = 2000
+	var fast_light := TestHelpers.create_upgrade_data(3, "A2")
+	fast_light.damage = 30000
+	fast_light.attack_speed_ms = 500
+	var tower := _place_tier2_tower([slow_heavy, fast_light])
+
+	var best := BalancedAIClass.new(_game_state).get_best_upgrade_for_tower(tower)
+
+	assert_eq(best.id, fast_light.id)
+
+
+func test_estimate_upgrade_value_rounds_attack_speed_up_to_the_tick() -> void:
+	# Combat fires on 100 ms ticks, so 150 ms between attacks is really 200 ms.
+	var between_ticks := TestHelpers.create_upgrade_data(3, "A1")
+	between_ticks.attack_speed_ms = 150
+	var on_tick := TestHelpers.create_upgrade_data(3, "A2")
+	on_tick.attack_speed_ms = 200
+	var tower := _place_tier2_tower([between_ticks, on_tick])
+	var ai := AIPlayerClass.new(_game_state)
+
+	assert_eq(
+		ai.estimate_upgrade_value(tower, between_ticks), ai.estimate_upgrade_value(tower, on_tick)
+	)
+
+
+func test_preview_upgrade_shipped_permafrost_keeps_frost_damage_and_area() -> void:
+	var frost: TowerData = load("res://resources/towers/frost_tower.tres")
+	_game_state.register_tower_data(frost)
+	_game_state.gold = 10000
+	var tower := _game_state.place_tower(Vector2i(2, 8), "frost")
+	_game_state.upgrade_tower(tower, "frost_blizzard")
+	var ai := AIPlayerClass.new(_game_state)
+	var permafrost: TowerUpgradeData = tower.get_available_upgrades()[0]
+
+	var preview := ai.preview_upgrade(tower, permafrost)
+
+	assert_eq(permafrost.id, "frost_permafrost")
+	assert_eq(permafrost.damage, 0, "The raw field says nothing about its damage")
+	assert_eq(preview.damage, 8000)
+	assert_eq(preview.aoe_radius, 1500)
+	assert_eq(preview.special.freeze_chance, 100)
+	assert_eq(tower.tier, 2, "Previewing leaves the tower as it was")
+
+
+func test_estimate_upgrade_value_is_positive_for_every_shipped_tower_upgrade() -> void:
+	# Nine shipped upgrades leave the raw damage field at 0, support ones included.
+	var ai := AIPlayerClass.new(_game_state)
+	_game_state.gold = 1000000
+	var valued := 0
+	for tower_id in TowerBench.TOWER_IDS:
+		var data := TowerBench.tower_data(tower_id)
+		_game_state.register_tower_data(data)
+		for tier2: TowerUpgradeData in data.upgrades.filter(_is_tier2):
+			var tile := Vector2i(_game_state.towers.size(), 0)
+			var tower := _game_state.place_tower(tile, tower_id)
+			assert_gt(ai.estimate_upgrade_value(tower, tier2), 0.0, tier2.id)
+			_game_state.upgrade_tower(tower, tier2.id)
+			for tier3 in tower.get_available_upgrades():
+				assert_gt(ai.estimate_upgrade_value(tower, tier3), 0.0, tier3.id)
+				valued += 1
+			valued += 1
+
+	assert_eq(valued, 36)
+
+
+func _is_tier2(upgrade: TowerUpgradeData) -> bool:
+	return upgrade.tier == 2
+
+
+func _place_tier2_tower(masteries: Array[TowerUpgradeData]) -> SimTower:
+	var data := TestHelpers.create_basic_tower_data("valued")
+	var tier2 := TestHelpers.create_upgrade_data(2, "A")
+	var upgrades: Array[TowerUpgradeData] = [tier2]
+	data.upgrades = upgrades + masteries
+	_game_state.register_tower_data(data)
+	_game_state.gold = 10000
+	var tower := _game_state.place_tower(Vector2i(2, 8), "valued")
+	_game_state.upgrade_tower(tower, tier2.id)
+	return tower
