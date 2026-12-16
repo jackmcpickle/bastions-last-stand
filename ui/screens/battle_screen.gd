@@ -87,6 +87,7 @@ func _ready() -> void:
 	game_state.enemy_spawned.connect(_on_game_state_enemy_spawned)
 	for key in KIT.keys() + ["keep"] + game_state.enemy_registry.keys():
 		art[key] = load("res://assets/pixel/%s.png" % key)
+	art["keep"] = CastleArt.texture(game_state.talents.side)
 	var row := 0
 	var offered := KIT.keys().filter(kit.allows)
 	for key in offered:

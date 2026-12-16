@@ -89,6 +89,49 @@ kssskkgyygkksssk
 kkkkkkkkkkkkkkkk
 """,
 )
+# Each side's own castle. Same canvas, anchor and single frame as the keep above.
+sprite(
+    "keep_light",
+    """
+.....yyyyyy.....
+....y..tt..y....
+.....yytwyy.....
+......kwwk......
+.....kywwyk.....
+.....kwwwhk.....
+.....kwbwhk.....
+.k...kwbwhk...k.
+kyk.kyyyyyyk.kyk
+kwk.kwwwwwhk.khk
+kwk.kwwbbwhk.khk
+kwhkkwwbbwhkkwhk
+kwhykwwwwwhkywhk
+kwhykwwkkwhkywhk
+kyyyywwkkwhyyyyk
+kkkkkkkkkkkkkkkk
+""",
+)
+sprite(
+    "keep_dark",
+    """
+......yyy.......
+.....yy.........
+.k....yyy.....k.
+.k.....kk.....k.
+kpk...kppk...kpk
+kpk..kppssk..kpk
+kpsk.kprrsk.kpsk
+kpsk.kprrsk.kpsk
+krskkkpssskkkrsk
+kpskpkpssskskpsk
+kpskskprrskskpsk
+kpsskpssssskpssk
+kpssspskkspssssk
+kprsspkrrkssrssk
+kpssspkrrkpssssk
+kkkkkkkkkkkkkkkk
+""",
+)
 base = """
 .khhhhhhhhhhk.
 .kssshhhhsssk.

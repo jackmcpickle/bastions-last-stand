@@ -1,0 +1,1 @@
+Each side now defends its own castle in campaign battles and on the hub: a haloed spire of pale stone for the Light and a crescent-topped gothic castle for the Dark. Quick play keeps the original keep.

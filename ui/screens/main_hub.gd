@@ -3,7 +3,6 @@ extends Control
 const STORY_INTRO_SCENE := "res://ui/screens/story_intro.tscn"
 const ROW := preload("res://ui/screens/level_select.gd")
 const SKY := preload("res://assets/pixel/valley.png")
-const KEEP := preload("res://assets/pixel/keep.png")
 const BADGES := [
 	preload("res://assets/pixel/archer.png"),
 	preload("res://assets/pixel/flame.png"),
@@ -16,6 +15,8 @@ var cleared := 0
 var sound: Button
 ## The saved side's name, or "" for a player who has not picked one.
 var side_name := ""
+## The saved side's castle, or the original keep before a side is picked.
+var castle := CastleArt.texture("")
 ## Tests set this to see where the Story button goes without changing scene.
 var navigate := Callable()
 
@@ -70,6 +71,7 @@ func _show_side() -> void:
 	var side := ProgressionManager.side()
 	if side == "":
 		return
+	castle = CastleArt.texture(side)
 	side_name = FactionCard.SIDES[side].title
 	var badge := FactionCard.Emblem.new(side, 28)
 	badge.name = "SideBadge"
@@ -119,7 +121,7 @@ func _text(x: int, y: int, caption: String, px: int, color := WHITE) -> void:
 
 func _draw() -> void:
 	draw_texture_rect(SKY, Rect2(0, 0, 1280, 720), false)
-	draw_texture_rect(KEEP, Rect2(56, 26, 96, 96), false)
+	draw_texture_rect(castle, Rect2(56, 26, 96, 96), false)
 	_text(171, 88, "Bastion’s Last Stand", 46)
 	if side_name != "":
 		var width := ThemeDB.fallback_font.get_string_size(side_name, 0, -1, 19).x
