@@ -74,13 +74,17 @@ func can_upgrade_to(upgrade: WallUpgradeData) -> bool:
 	return false
 
 
+func restore_health() -> void:
+	hp = max_hp
+	repair_accum_ms = 0
+
+
 func apply_upgrade(upgrade: WallUpgradeData) -> void:
 	if not upgrade:
 		return
 	if upgrade.hp > 0:
 		max_hp = upgrade.hp
-		if hp > max_hp:
-			hp = max_hp
+	restore_health()
 	for key in upgrade.special:
 		special[key] = upgrade.special[key]
 	tier = upgrade.tier

@@ -32,7 +32,7 @@ const COLORS := {
 	"lightning": Color("bc90ff"),
 	"support": Color("75fbd0")
 }
-const TILE := 56
+const TILE := 68
 const IVORY := Color("fffadc")
 const INK := Color("18172b")
 

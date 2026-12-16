@@ -89,3 +89,22 @@ static func can_afford_wall(game_state: GameState) -> bool:
 
 static func can_afford_upgrade(tower: SimTower, branch: String, game_state: GameState) -> bool:
 	return game_state.gold >= get_upgrade_cost(tower, branch)
+
+
+## Repairs cost the full purchase price but never increase the refund.
+static func can_repair_wall(wall: SimWall, state: GameState) -> bool:
+	return (
+		wall in state.walls
+		and not wall.is_destroyed()
+		and wall.hp < wall.max_hp
+		and state.gold >= wall.total_cost
+	)
+
+
+static func repair_wall(wall: SimWall, state: GameState) -> bool:
+	if not can_repair_wall(wall, state):
+		return false
+	state.gold -= wall.total_cost
+	state.total_gold_spent += wall.total_cost
+	wall.restore_health()
+	return true
