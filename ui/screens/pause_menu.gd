@@ -28,8 +28,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var panel := ColorRect.new()
 	panel.color = Color("191e37")
-	panel.position = Vector2(396, 16)
-	panel.size = Vector2(488, 692)
+	panel.position = Vector2(396, 6)
+	panel.size = Vector2(488, 710)
 	add_child(panel)
 	_label("Paused", 432, 52, 31, Color("ffd585"))
 	_label("Sound effects", 432, 131)
@@ -53,7 +53,7 @@ func _ready() -> void:
 		speeds.append(button)
 	_button(432, 520, 416, resume_requested.emit, true).text = "Resume   ·   Esc"
 	_button(432, 576, 416, levels_requested.emit).text = "Back to levels"
-	_label(HOTKEYS, 432, 630, 13, Color("c9cde0"))
+	_label(HOTKEYS, 432, 628, 13, Color("c9cde0"))
 	_sync()
 
 
