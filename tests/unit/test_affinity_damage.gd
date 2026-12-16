@@ -224,6 +224,18 @@ func test_beam_hit_adds_affinity() -> void:
 	assert_eq(tower.total_damage_dealt, 15000)
 
 
+func test_beam_hit_with_armor_pen_pierces_armor() -> void:
+	var tower := _place_tower(0, "")
+	tower.special["beam"] = true
+	tower.special["armor_pen"] = 500
+	tower.damage = 20000  # DPS
+	var enemy := _spawn_enemy(TestHelpers.create_armored_enemy_data(500))
+
+	Combat.process_tower_attacks(_game_state, 1000)
+
+	assert_eq(enemy.hp, 200 - 15, "half of 50% armor is ignored, as on a direct hit")
+
+
 func test_capacitor_discharge_adds_affinity() -> void:
 	var tower := _place_tower(100, "dark")
 	tower.special["capacitor"] = true
