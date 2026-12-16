@@ -138,19 +138,36 @@ static func spread_status(dead: SimEnemy, game_state: GameState) -> void:
 		heir.apply_slow(dead.slow_amount, dead.slow_duration_ms * pct / 1000)
 	if dead.burn_duration_ms > 0:
 		heir.apply_burn(dead.burn_dps, dead.burn_duration_ms * pct / 1000)
-	# Stacks fill the heir up to the burning tower's limit; a full heir keeps its own.
+	# Stacks fill the heir up to the burning tower's limit. Past it, an inherited stack
+	# only replaces the heir's weakest stack when it has more damage left to deal.
 	var source := dead.burn_source as SimTower
 	var limit: int = dead.burn_stacks.size()
 	if source:
 		limit = maxi(limit, source.special.get("burn_stacks", 1))
 	for stack: Dictionary in dead.burn_stacks:
 		var left: int = stack.remaining_ms * pct / 1000
-		if left > 0 and heir.burn_stacks.size() < limit:
-			heir.burn_stacks.append({"dps": stack.dps, "remaining_ms": left})
+		if left > 0:
+			_inherit_stack(heir, {"dps": stack.dps, "remaining_ms": left}, limit)
 	# What was passed on keeps spreading, a shorter time with every death.
 	heir.status_spread_pct = maxi(heir.status_spread_pct, pct)
 	if dead.burn_source and not heir.burn_source:
 		heir.burn_source = dead.burn_source
+
+
+static func _inherit_stack(heir: SimEnemy, stack: Dictionary, limit: int) -> void:
+	if heir.burn_stacks.size() < limit:
+		heir.burn_stacks.append(stack)
+		return
+	var weakest := 0
+	for index in heir.burn_stacks.size():
+		if _burn_left(heir.burn_stacks[index]) < _burn_left(heir.burn_stacks[weakest]):
+			weakest = index
+	if _burn_left(stack) > _burn_left(heir.burn_stacks[weakest]):
+		heir.burn_stacks[weakest] = stack
+
+
+static func _burn_left(stack: Dictionary) -> int:
+	return stack.dps * stack.remaining_ms
 
 
 static func _death_burst(tower: SimTower, dead: SimEnemy, game_state: GameState) -> void:

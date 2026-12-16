@@ -373,6 +373,27 @@ func test_haunting_adds_burn_stacks_to_an_heir_that_already_burns() -> void:
 	assert_eq(heir.burn_stacks[1], {"dps": 15000, "remaining_ms": 2000})
 
 
+func test_haunting_full_heir_swaps_its_weakest_stack_for_a_stronger_one_only() -> void:
+	var state := _state(BattleTalents.of("dark", {"nightmare_haunting": 5}))
+	var flame := state.place_tower(TOWER_TILE, "flame")
+	flame.special["burn_stacks"] = 2
+	var dying := _spawn(state, 100, NEAR)
+	var heir := _spawn(state, 100, Vector2(2.5, 3), true)
+	dying.apply_burn(15000, 4000, 2)
+	dying.apply_burn(15000, 200, 2)
+	heir.apply_burn(15000, 3000, 2)
+	heir.apply_burn(15000, 500, 2)
+	dying.burn_source = flame
+	dying.status_spread_pct = 500
+
+	dying.hp = 0
+	Combat.process_enemy_deaths(state)
+
+	# The 2 s share replaces the 0.5 s stack; the 0.1 s share is weaker than both.
+	assert_eq(heir.burn_stacks[0], {"dps": 15000, "remaining_ms": 3000})
+	assert_eq(heir.burn_stacks[1], {"dps": 15000, "remaining_ms": 2000})
+
+
 func test_status_spread_zero_changes_nothing() -> void:
 	_same_with_zero("frost", "status_spread_pct", _kill_between_neighbours.bind("frost"))
 
