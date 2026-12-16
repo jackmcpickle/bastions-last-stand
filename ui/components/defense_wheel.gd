@@ -58,6 +58,10 @@ func open_at(point: Vector2, bounds: Rect2, icon: Texture2D) -> void:
 	queue_redraw()
 
 
+func covers(point: Vector2) -> bool:
+	return point.distance_to(position) <= RADIUS
+
+
 func _draw() -> void:
 	draw_circle(Vector2.ZERO, RADIUS, Color("111429ee"), true, -1, true)
 	if target.length() > 85:

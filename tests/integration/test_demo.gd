@@ -692,3 +692,22 @@ func test_wall_wheel_keeps_repair_and_sale_separate_from_upgrades() -> void:
 	assert_eq(state.gold, 150)
 	assert_true(state.walls.is_empty())
 	assert_false(battle.wheel.visible)
+
+
+func test_tap_on_wheel_backdrop_closes_it_without_touching_the_hidden_tile() -> void:
+	var battle = _drag_battle()
+	var state: GameState = battle.game_state
+	state.gold = 500
+	state.place_wall(Vector2i(5, 6))
+	_tap_point(battle._center(Vector2i(5, 5)))
+	assert_true(battle.wheel.visible)
+	_tap_point(battle._center(Vector2i(5, 6)))
+	assert_false(battle.wheel.visible)
+	assert_null(battle.selected)
+	assert_eq(battle.build_tile, battle.NO_TILE)
+	_tap_point(battle._center(Vector2i(5, 6)))
+	assert_not_null(battle.selected)
+	_tap_point(battle._center(Vector2i(5, 5)))
+	assert_false(battle.wheel.visible)
+	assert_null(battle.selected)
+	assert_eq(state.gold, 490)

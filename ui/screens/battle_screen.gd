@@ -540,6 +540,10 @@ func _board_input(event: InputEventMouseButton) -> void:
 			inspected = enemy
 			_refresh()
 			return
+		# The disc hides the tiles under it, so a press that misses its buttons only closes it.
+		if wheel.visible and wheel.covers(event.position):
+			_choose("")
+			return
 		if choice.is_empty():
 			_choose("")
 			if game_state.structure_at(hover):
