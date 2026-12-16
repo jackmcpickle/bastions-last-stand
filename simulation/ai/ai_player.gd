@@ -4,6 +4,20 @@ extends RefCounted
 ## Base AI player class for automated balance testing
 ## Subclasses implement different strategies
 
+## Upgrade valuation. The simulation resolves attacks on 100 ms ticks.
+const TICK_MS := 100
+## Enemies assumed to stand in each tile of splash radius around the target
+const SPLASH_TARGETS_PER_TILE := 1.0
+## Share of a chain or pierce that finds another enemy
+const EXTRA_TARGET_SHARE := 0.5
+## Damage per second that keeping one enemy stopped is worth
+const STOPPED_ENEMY_VALUE := 30.0
+## Damage per second of the neighbours an aura is assumed to cover
+const AURA_NEIGHBOUR_DPS := 100.0
+const FREEZE_MS := 2000
+const GROUND_BURN_RADIUS := 1.5
+const BARRAGE_SHELLS := 4
+
 var game_state: GameState
 
 
@@ -153,7 +167,7 @@ func get_upgradeable_towers() -> Array[SimTower]:
 
 
 func get_best_upgrade_for_tower(tower: SimTower) -> TowerUpgradeData:
-	## Prefer branch variety at T2, then highest damage at T3
+	## Prefer branch variety at T2, then the most valuable tower at T3
 	var upgrades := tower.get_available_upgrades()
 	if upgrades.is_empty():
 		return null
@@ -167,12 +181,116 @@ func get_best_upgrade_for_tower(tower: SimTower) -> TowerUpgradeData:
 				return upgrade
 
 	var best: TowerUpgradeData = upgrades[0]
+	var best_value := estimate_upgrade_value(tower, best)
 	for upgrade in upgrades:
-		if upgrade.damage > best.damage:
+		var value := estimate_upgrade_value(tower, upgrade)
+		if value > best_value:
 			best = upgrade
-		elif upgrade.damage == best.damage and upgrade.special.size() > best.special.size():
-			best = upgrade
+			best_value = value
 	return best
+
+
+func estimate_upgrade_value(tower: SimTower, upgrade: TowerUpgradeData) -> float:
+	## Worth of the tower once it has this upgrade: the damage per second it
+	## deals across the enemies it reaches plus the enemies it holds, times its
+	## range. Reads the upgraded tower, so inherited damage and merged specials
+	## count. Bonuses that depend on the enemy (execute, armor penetration,
+	## bonus against fast enemies or breakers, shatter) are not valued.
+	return _tower_value(preview_upgrade(tower, upgrade))
+
+
+func preview_upgrade(tower: SimTower, upgrade: TowerUpgradeData) -> SimTower:
+	## A copy of the tower as it will be after the upgrade
+	var preview := SimTower.new()
+	preview.initialize(
+		tower.data, tower.position, game_state.balance_config.tower_damage_multiplier
+	)
+	if upgrade.tier == 3:
+		for parent in tower.data.upgrades:
+			if parent.tier == 2 and parent.branch == upgrade.parent_branch:
+				preview.apply_upgrade(parent)
+	preview.apply_upgrade(upgrade)
+	return preview
+
+
+func _tower_value(tower: SimTower) -> float:
+	var special := tower.special
+	if tower.is_support_tower():
+		return _aura_value(special) * tower.range_tiles
+	var cycle_ms := _attack_cycle_ms(tower)
+	var targets := _expected_targets(tower)
+	var dps := _hit_damage(tower) * 1000.0 / cycle_ms * targets
+	dps += _burn_dps(special, cycle_ms, targets)
+	var held := _control_share(special, cycle_ms) * targets * STOPPED_ENEMY_VALUE
+	return (dps + held) * tower.range_tiles
+
+
+func _attack_cycle_ms(tower: SimTower) -> float:
+	## Milliseconds per attack as combat resolves it
+	if tower.special.get("capacitor", false):
+		return maxf(tower.special.get("charge_ms", tower.attack_speed_ms), TICK_MS)
+	if tower.special.has("beam"):
+		return 1000.0  # Beam damage is per second
+	return maxf(ceilf(float(tower.attack_speed_ms) / TICK_MS), 1.0) * TICK_MS
+
+
+func _hit_damage(tower: SimTower) -> float:
+	var special := tower.special
+	var damage := tower.damage / 1000.0
+	damage *= 1.0 + special.get("crit_chance", 0) / 1000.0
+	if special.has("slow"):
+		damage *= 1.0 + special.get("slow_damage_amp", 0) / 1000.0
+	if special.get("barrage", false):
+		damage *= 1 + BARRAGE_SHELLS
+	damage *= 1.0 + special.get("cluster", 0) * EXTRA_TARGET_SHARE
+	return damage
+
+
+func _expected_targets(tower: SimTower) -> float:
+	var special := tower.special
+	if special.get("capacitor", false):
+		var radius := float(tower.range_tiles)
+		if tower.aoe_radius > 0:
+			radius = tower.aoe_radius / 1000.0
+		return 1.0 + radius * SPLASH_TARGETS_PER_TILE
+	if special.has("beam"):
+		return 1.0
+	if special.get("pierce_line", false):
+		return 1.0 + EXTRA_TARGET_SHARE * 2.0
+	if tower.aoe_radius > 0:
+		return 1.0 + tower.aoe_radius / 1000.0 * SPLASH_TARGETS_PER_TILE
+	var extra: int = maxi(special.get("chain", 1), special.get("pierce", 1)) - 1
+	return 1.0 + extra * EXTRA_TARGET_SHARE
+
+
+func _burn_dps(special: Dictionary, cycle_ms: float, targets: float) -> float:
+	var burn: float = special.get("burn_dps", 0) / 1000.0
+	var total: float = burn * special.get("burn_stacks", 1) * targets
+	if special.get("ground_burn", false):
+		# Every attack leaves a pool, and pools overlap until they expire.
+		var pools := maxf(special.get("burn_duration_ms", 3000) / cycle_ms, 1.0)
+		total += burn * pools * (1.0 + GROUND_BURN_RADIUS * SPLASH_TARGETS_PER_TILE)
+	return total
+
+
+func _control_share(special: Dictionary, cycle_ms: float) -> float:
+	## Share of an enemy's movement the tower takes away while attacking it
+	var slow: float = special.get("slow", 0) / 1000.0
+	slow *= minf(special.get("slow_duration_ms", 2000) / cycle_ms, 1.0)
+	var stun_ms: float = special.get("stun_ms", 0)
+	stun_ms += special.get("freeze_chance", 0) / 1000.0 * FREEZE_MS
+	stun_ms += special.get("stun_chance", 0) / 1000.0 * special.get("stun_duration_ms", 500)
+	return minf(slow + minf(stun_ms / cycle_ms, 1.0), 1.0)
+
+
+func _aura_value(special: Dictionary) -> float:
+	var buff: int = special.get("aura_damage_buff", 0) + special.get("aura_speed_buff", 0)
+	buff += special.get("mark_damage_amp", 0) + special.get("mark_crit_chance", 0)
+	var value := buff / 1000.0 * AURA_NEIGHBOUR_DPS
+	value += special.get("emp_slow", 0) / 1000.0 * STOPPED_ENEMY_VALUE
+	value += special.get("aura_range_buff", 0) * AURA_NEIGHBOUR_DPS / 10.0
+	value += special.get("aura_tower_regen", 0)
+	return value
 
 
 func get_upgradeable_walls() -> Array[SimWall]:
