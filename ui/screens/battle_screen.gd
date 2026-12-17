@@ -1,11 +1,12 @@
+class_name BattleScreen
 extends Control
 
 const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
-const ORIGIN := Vector2(100, 20)
+const ORIGIN := BoardGeometry.ORIGIN
 const EFFECTS := preload("res://visuals/effects/battle_effects.gd")
-const TILE := EFFECTS.TILE
-const BOARD := Rect2(ORIGIN, Vector2.ONE * TILE * 10)
-const NO_TILE := Vector2i(-1, -1)
+const TILE := BoardGeometry.TILE
+const BOARD := BoardGeometry.BOARD
+const NO_TILE := BoardGeometry.NO_TILE
 const GOLD := Color("ffd585")
 const MINT := Color("82ecd3")
 const INK := Color("14182f")
@@ -99,7 +100,7 @@ func _ready() -> void:
 			Vector2(880, 226 + row * 51),
 			340,
 			"  %s     %d g" % [key.capitalize(), cost],
-			_choose.bind(key)
+			choose.bind(key)
 		)
 		b.icon = art[key]
 		b.add_theme_constant_override("icon_max_width", 32)
@@ -124,7 +125,7 @@ func _ready() -> void:
 	wheel.adopt(repair_button, wheel.SMALL)
 	wheel.badges[repair_button] = "R"
 	repair_button.tooltip_text = "Restore all HP for the wall price plus its upgrades."
-	launch = _button(Vector2(880, 590), 340, "", _launch)
+	launch = _button(Vector2(880, 590), 340, "", press_launch)
 	launch.add_theme_font_size_override("font_size", 20)
 	pace = _button(Vector2(990, 648), 110, "Speed   1×", _speed)
 	_button(Vector2(880, 648), 102, "‹ Levels", _levels)
@@ -142,7 +143,7 @@ func _ready() -> void:
 	add_child(menu)
 	_set_speed(SceneManager.game_speed)
 	add_child(leave_dialog)
-	_choose(choice)
+	choose(choice)
 
 
 func _preview(key: String) -> SimTower:
@@ -221,32 +222,32 @@ func _toggle_add() -> void:
 	if paused or ended or leave_dialog.visible:
 		return
 	var opening := not adding
-	_choose("")
+	choose("")
 	adding = opening
 	_refresh()
 
 
 func _buy(key: String) -> void:
 	if build_tile != NO_TILE:
-		_buy_at(build_tile, key)
+		buy_at(build_tile, key)
 
 
-func _buy_at(cell: Vector2i, key: String, keep_tool := false) -> void:
+func buy_at(cell: Vector2i, key: String, keep_tool := false) -> void:
 	## Build `key` on `cell` from the wheel or a hotkey; refuse like a disabled option
 	if paused or ended or leave_dialog.visible:
 		return
 	if not _can_place(cell, key):
-		wheel.note(_center(cell), board.build_refusal(cell, key))
+		wheel.note(BoardGeometry.center(cell), board.build_refusal(cell, key))
 		return
 	wheel.cancel()
 	build_tile = NO_TILE
 	selected = null
 	inspected = null
 	choice = key
-	_build(cell, keep_tool)
+	build(cell, keep_tool)
 
 
-func _choose(key: String) -> void:
+func choose(key: String) -> void:
 	wheel.cancel()
 	if paused or ended or leave_dialog.visible:
 		return
@@ -383,7 +384,7 @@ func _set_speed(value: int) -> void:
 	pace.text = "Speed   %d×" % speed
 
 
-func _launch() -> void:
+func press_launch() -> void:
 	if leave_dialog.visible:
 		return
 	if ended:
@@ -486,7 +487,7 @@ func _finish() -> void:
 func _input(event: InputEvent) -> void:
 	# Buttons intercept GUI motion off the board; drags and hotkeys still need the tile.
 	if event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION:
-		hover = _tile_at(make_input_local(event).position)
+		hover = BoardGeometry.tile_at(make_input_local(event).position)
 		if dragging:
 			queue_redraw()
 	if not event is InputEventKey or event.echo:
@@ -499,12 +500,12 @@ func _input(event: InputEvent) -> void:
 	if leave_dialog.visible or not event.pressed:
 		return
 	if event.keycode == KEY_SPACE:
-		_launch()
+		press_launch()
 	elif event.keycode == KEY_ESCAPE:
 		if ended:
 			_levels()
 		elif not paused and (wheel.holding or selected or adding or inspected or choice):
-			_choose("")
+			choose("")
 		else:
 			_toggle_pause()
 	elif not board.hotkey(event):
@@ -514,20 +515,20 @@ func _input(event: InputEvent) -> void:
 
 # Touch generates mouse events in project.godot, so both inputs share one drag.
 func _get_drag_data(point: Vector2) -> Variant:
-	if choice.is_empty() or repeating or not game_state.map_data.is_in_bounds(_tile_at(point)):
+	if (
+		choice.is_empty()
+		or repeating
+		or not game_state.map_data.is_in_bounds(BoardGeometry.tile_at(point))
+	):
 		return null
 	return _drag_defense(point, choice)
-
-
-func _tile_at(point: Vector2) -> Vector2i:
-	return Vector2i(((point - ORIGIN) / TILE).floor())
 
 
 func _drag_defense(_point: Vector2, key: String) -> Variant:
 	if paused or ended or leave_dialog.visible:
 		return null
 	if choice != key:
-		_choose(key)
+		choose(key)
 	dragging = true
 	hover = Vector2i(-1, -1)
 	queue_redraw()
@@ -546,7 +547,7 @@ func _drag_defense(_point: Vector2, key: String) -> Variant:
 func _can_drop_data(point: Vector2, data: Variant) -> bool:
 	if not dragging or paused or ended or leave_dialog.visible or data != choice:
 		return false
-	hover = _tile_at(point)
+	hover = BoardGeometry.tile_at(point)
 	queue_redraw()
 	return game_state.map_data.is_in_bounds(hover) and _valid_preview()
 
@@ -561,7 +562,7 @@ func _can_place(cell: Vector2i, key: String) -> bool:
 
 func _drop_data(point: Vector2, data: Variant) -> void:
 	if _can_drop_data(point, data):
-		_build(hover)
+		build(hover)
 
 
 func _notification(what: int) -> void:
@@ -577,10 +578,10 @@ func _gui_input(event: InputEvent) -> void:
 		board.pointer(event)
 
 
-func _enemy_at(point: Vector2) -> SimEnemy:
+func enemy_at(point: Vector2) -> SimEnemy:
 	## Closest enemy under the pointer, measured from sprite centres
 	var cell := (point - ORIGIN) / TILE - Vector2(0.5, 0.5)
-	var tile := _tile_at(point)
+	var tile := BoardGeometry.tile_at(point)
 	var closest: SimEnemy
 	var best := INF
 	for enemy in game_state.enemies:
@@ -592,7 +593,7 @@ func _enemy_at(point: Vector2) -> SimEnemy:
 	return closest
 
 
-func _build(cell: Vector2i, keep_tool := false) -> void:
+func build(cell: Vector2i, keep_tool := false) -> void:
 	if paused or ended or leave_dialog.visible:
 		return
 	hint = ""
@@ -627,10 +628,6 @@ func _placement_hint() -> String:
 		if missing > 0:
 			return RefusalText.of(Purchases.Refusal.new(Purchases.Reason.GOLD, missing))
 	return hint
-
-
-func _center(cell: Vector2) -> Vector2:
-	return ORIGIN + (cell + Vector2(0.5, 0.5)) * TILE
 
 
 func _sprite(key: String, point: Vector2, width: int, tint := Color.WHITE) -> void:
@@ -827,21 +824,23 @@ func _draw_grid() -> void:
 				)
 				draw_rect(Rect2(tuft, Vector2(5, 3)), shade.lightened(0.09))
 	for gate in s.map_data.spawn_points:
-		var center := _center(gate)
+		var center := BoardGeometry.center(gate)
 		draw_rect(Rect2(center - Vector2.ONE * TILE / 2, Vector2.ONE * (TILE - 1)), Color("893d54"))
 		UiGlyphs.draw_down_arrow(self, center, 16, GOLD)
 		if not s.wave_in_progress:
 			for cell in Siege.route(s, gate):
 				if cell != gate and not s.structure_at(cell):
-					draw_rect(Rect2(_center(cell) - Vector2(4, 4), Vector2(8, 8)), GOLD)
-	_sprite("keep", _center(s.shrine.position), 64)
+					draw_rect(
+						Rect2(BoardGeometry.center(cell) - Vector2(4, 4), Vector2(8, 8)), GOLD
+					)
+	_sprite("keep", BoardGeometry.center(s.shrine.position), 64)
 	for wall in s.walls:
-		var point := _center(wall.position)
+		var point := BoardGeometry.center(wall.position)
 		_sprite("wall", point, 48)
 		_draw_tier(wall, point)
 	var animate := not SceneManager.reduced_motion
 	for tower in s.towers:
-		var center := _center(tower.position)
+		var center := BoardGeometry.center(tower.position)
 		draw_rect(Rect2(center - Vector2(27, 27), Vector2(54, 54)), Color("244146"))
 		_sprite(tower.data.id, center + effects.offset(tower) if animate else center, 48)
 		if animate and tower.is_support_tower() and s.wave_in_progress and not ended:
@@ -851,7 +850,7 @@ func _draw_grid() -> void:
 			draw_circle(center, tower.range_tiles * TILE, Color("86ffe326"))
 	if not s.wave_in_progress and not ended:
 		for cell in _preview_breaches():
-			_draw_breach(_center(cell))
+			_draw_breach(BoardGeometry.center(cell))
 	if not choice.is_empty() and not ended and s.map_data.is_in_bounds(hover):
 		var valid := _valid_preview()
 		var box := Rect2(ORIGIN + Vector2(hover) * TILE, Vector2.ONE * TILE)
@@ -860,9 +859,9 @@ func _draw_grid() -> void:
 		draw_rect(box.intersection(BOARD), MINT if valid else Color("ff897c"), false, 3)
 	for patch in s.ground_effects:
 		if animate and patch.source_tower_id == "flame" and s.wave_in_progress:
-			effects.draw_ground_burn(self, _center(patch.position), patch.radius)
+			effects.draw_ground_burn(self, BoardGeometry.center(patch.position), patch.radius)
 	for enemy in s.enemies:
-		var point := _center(enemy.grid_pos)
+		var point := BoardGeometry.center(enemy.grid_pos)
 		var width := 64 if enemy.data.is_boss else 48
 		if enemy == inspected:
 			draw_arc(point, width / 2.0 + 4, 0, TAU, 32, GOLD, 2.5, true)

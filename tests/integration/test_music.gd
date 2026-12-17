@@ -119,7 +119,7 @@ func test_campaign_battle_crossfades_on_wave_start_and_end() -> void:
 	MusicPlayer.advance(MusicPlayer.FADE_SECONDS)
 	assert_eq(MusicPlayer.current, "dark_calm", "Build phase is calm")
 
-	battle._launch()
+	battle.press_launch()
 	assert_eq(MusicPlayer.current, "dark_action")
 	MusicPlayer.advance(MusicPlayer.FADE_SECONDS / 2)
 	assert_almost_eq(MusicPlayer.weight("dark_action"), 0.5, 0.01, "Halfway through the fade")
@@ -143,7 +143,7 @@ func test_light_campaign_battle_plays_the_light_pair() -> void:
 	var battle := _battle(1)
 	assert_eq(MusicPlayer.current, "light_calm")
 
-	battle._launch()
+	battle.press_launch()
 	assert_eq(MusicPlayer.current, "light_action")
 
 
@@ -152,7 +152,7 @@ func test_quick_play_uses_the_saved_sides_pair() -> void:
 	var battle := _battle(0)
 	assert_eq(MusicPlayer.current, "dark_calm")
 
-	battle._launch()
+	battle.press_launch()
 	assert_eq(MusicPlayer.current, "dark_action")
 
 
@@ -160,14 +160,14 @@ func test_quick_play_without_a_side_uses_the_light_pair() -> void:
 	var battle := _battle(0)
 	assert_eq(MusicPlayer.current, "light_calm")
 
-	battle._launch()
+	battle.press_launch()
 	assert_eq(MusicPlayer.current, "light_action")
 
 
 func test_pausing_keeps_the_action_theme_and_ducks_it() -> void:
 	_pick("dark")
 	var battle := _battle(1)
-	battle._launch()
+	battle.press_launch()
 	var full := MusicPlayer.gain()
 	battle._toggle_pause()
 
@@ -195,7 +195,7 @@ func test_leaving_a_paused_battle_restores_full_music_volume() -> void:
 func test_leaving_a_battle_returns_to_the_saved_sides_calm_theme() -> void:
 	_pick("dark")
 	var battle := _battle(0)
-	battle._launch()
+	battle.press_launch()
 	assert_eq(MusicPlayer.current, "dark_action")
 
 	remove_child(battle)

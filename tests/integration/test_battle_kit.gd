@@ -29,7 +29,7 @@ func _open(level_number: int, kit: DefenseKit = null) -> Control:
 
 func _assert_wheel_spreads_evenly(battle: Control, count: int) -> void:
 	var wheel = battle.wheel
-	wheel.press(battle._center(Vector2i(2, 6)))
+	wheel.press(BoardGeometry.center(Vector2i(2, 6)))
 	wheel.advance(1.0)
 	wheel.advance(1.0)
 	assert_eq(wheel.options.size(), count)
@@ -48,7 +48,7 @@ func _select_tier_two(battle: Control, structure: RefCounted, upgrade_id: String
 		assert_true(state.upgrade_tower(structure, upgrade_id))
 	else:
 		assert_true(state.upgrade_wall(structure, upgrade_id))
-	battle._build(structure.position)
+	battle.build(structure.position)
 
 
 func test_ready_restricted_kit_lists_only_allowed_defenses() -> void:
@@ -97,8 +97,8 @@ func test_ready_quick_play_shows_all_seven() -> void:
 func test_build_locked_defense_is_refused_by_the_game_state() -> void:
 	var battle := _open(3, CAMPAIGN.kit_for(3, true))
 
-	battle._choose("flame")
-	battle._build(Vector2i(2, 2))
+	battle.choose("flame")
+	battle.build(Vector2i(2, 2))
 
 	assert_eq(battle.game_state.towers.size(), 0)
 	assert_eq(battle.game_state.gold, 5000)
@@ -146,7 +146,7 @@ func test_show_actions_locked_tier_three_leaves_tier_two_open() -> void:
 	var battle := _open(3, CAMPAIGN.kit_for(3, true))
 	var tower: SimTower = battle.game_state.place_tower(Vector2i(2, 2), "archer")
 
-	battle._build(tower.position)
+	battle.build(tower.position)
 
 	assert_false(battle.actions[0].disabled)
 	assert_string_contains(battle.actions[0].text, "%d g" % tower.data.upgrade_cost_t2)
