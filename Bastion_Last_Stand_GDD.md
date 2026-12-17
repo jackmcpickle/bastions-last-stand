@@ -134,7 +134,7 @@ Once a branch is chosen, the other is locked. This creates 4 possible final form
 |------|------|-------|---------|
 | 1 | Cannon | 40 dmg, 2.0s, 4 range, 1.5 AOE | Splash damage |
 | 2A | Mortar | 60 dmg, 3.0s, 5 range, 2.5 AOE | Larger blast |
-| 2B | Artillery | 45 dmg, 2.5s, 5 range, 1.5 AOE | Extended range |
+| 2B | Artillery | 45 dmg, 2.5s, 6 range, 1.5 AOE | Extended range |
 | 3A1 | Siege Cannon | 150 dmg, 4.0s, 5 range, 3.5 AOE | Can damage Breakers for 2x |
 | 3A2 | Cluster Bomb | 60 dmg, 3.5s, 5 range, 1.5 AOE | 4 bomblets (60 dmg, 1.5 AOE) land 2 tiles out and miss the primary target |
 | 3B1 | Railgun | 100 dmg, 3.0s, 7 range | Line damage, pierces all |

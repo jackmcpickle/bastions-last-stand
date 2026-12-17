@@ -377,10 +377,12 @@ static func _process_capacitor_tower(tower: SimTower, game_state: GameState, del
 static func _get_line_targets(
 	tower: SimTower, primary_target: SimEnemy, all_enemies: Array[SimEnemy]
 ) -> Array[SimEnemy]:
-	## Get all enemies in a line from tower through target (for railgun)
+	## Get all enemies in a line from tower through target (for railgun), out to the
+	## tower's range so a shot never crosses the whole board
 	var result: Array[SimEnemy] = []
 	var tower_pos := tower.get_center()
 	var target_pos := primary_target.grid_pos
+	var reach := float(tower.get_effective_range())
 
 	# Direction vector
 	var dir := (target_pos - tower_pos).normalized()
@@ -395,8 +397,8 @@ static func _get_line_targets(
 		var to_enemy := enemy.grid_pos - tower_pos
 		var proj_length := to_enemy.dot(dir)
 
-		# Must be in front of tower
-		if proj_length < 0:
+		# Must be in front of tower and within its range
+		if proj_length < 0 or to_enemy.length() > reach:
 			continue
 
 		# Check perpendicular distance to line

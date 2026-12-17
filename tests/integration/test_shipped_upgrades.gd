@@ -299,6 +299,38 @@ func test_frostbite_out_damages_permafrost_on_a_slowed_target() -> void:
 
 
 # ============================================
+# All towers: range caps
+# ============================================
+
+
+func test_no_upgrade_grows_range_past_its_cap() -> void:
+	# Tier 2 adds at most one tile and tier 3 two. The range specialists may add one more:
+	# Artillery and the Railgun it leads to, and the Sniper.
+	var specialists := {"cannon_artillery": 2, "cannon_railgun": 3, "archer_sniper": 3}
+	for path in DirAccess.get_files_at("res://resources/towers"):
+		if not path.ends_with(".tres"):
+			continue
+		var data: TowerData = load("res://resources/towers/" + path)
+		for upgrade: TowerUpgradeData in data.upgrades:
+			var allowed: int = specialists.get(upgrade.id, upgrade.tier - 1)
+			var growth := upgrade.range_tiles - data.range_tiles
+
+			assert_lte(growth, allowed, upgrade.id)
+
+
+func test_railgun_line_stops_at_the_railgun_range() -> void:
+	var railgun := _build("cannon", ["cannon_artillery", "cannon_railgun"])
+	var target := _spawn(Vector2(TOWER_POS) + Vector2(2, 0))
+	var behind := _spawn(Vector2(TOWER_POS) + Vector2(6, 0))
+	var past_range := _spawn(Vector2(TOWER_POS) + Vector2(8, 0))
+
+	var hit := Combat._get_line_targets(railgun, target, _game_state.enemies)
+
+	assert_eq(hit, [target, behind] as Array[SimEnemy])
+	assert_false(past_range in hit)
+
+
+# ============================================
 # Cannon: Cluster Bomb
 # ============================================
 
@@ -375,16 +407,3 @@ func _fight(duration_ms: int) -> void:
 
 func _damage_taken(enemy: SimEnemy) -> int:
 	return enemy.total_damage_taken / 1000
-
-
-func test_no_upgrade_grows_range_past_two_tiles_or_three_for_the_long_range_specialists() -> void:
-	var specialists := ["archer_sniper", "cannon_railgun"]
-	for path in DirAccess.get_files_at("res://resources/towers"):
-		if not path.ends_with(".tres"):
-			continue
-		var data: TowerData = load("res://resources/towers/" + path)
-		for upgrade: TowerUpgradeData in data.upgrades:
-			var allowed := 3 if upgrade.id in specialists else upgrade.tier - 1
-			var growth := upgrade.range_tiles - data.range_tiles
-
-			assert_lte(growth, allowed, upgrade.id)
