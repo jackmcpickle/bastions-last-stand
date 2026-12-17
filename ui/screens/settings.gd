@@ -5,6 +5,7 @@ extends Control
 ## The rules live in SaveTransfer and ProgressionManager; this screen only asks and shows.
 
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
+const CREDITS_SCENE := "res://ui/screens/credits.tscn"
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
 const SHADOW := Color("14182f")
@@ -122,6 +123,16 @@ static func summary(result: SaveImportResult) -> String:
 	)
 
 
+func credits() -> void:
+	if _leaving:
+		return
+	_leaving = true
+	if navigate.is_valid():
+		navigate.call(CREDITS_SCENE)
+	else:
+		get_tree().change_scene_to_file(CREDITS_SCENE)
+
+
 func back() -> void:
 	if _leaving:
 		return
@@ -152,6 +163,8 @@ func _build_header() -> void:
 	leave.tooltip_text = "Return to the level list (Esc)"
 	leave.grab_focus()
 	_label("Title", Rect2(180, 34, 400, 40), 30, GOLD).text = "Settings"
+	var credits_button := _button("Credits", Rect2(640, 30, 150, 48), _on_credits_pressed)
+	credits_button.tooltip_text = "Version, engine and licences"
 	var version := _label("Version", Rect2(820, 44, 412, 24), 15, MUTED)
 	version.text = (
 		"Save version %d  •  Game %s" % [SaveMigration.VERSION, SaveTransfer.game_version()]
@@ -263,6 +276,10 @@ func _load_file(path: String) -> void:
 		return
 	_import_box.text = text.strip_edges()
 	ask_import()
+
+
+func _on_credits_pressed() -> void:
+	credits()
 
 
 func _on_back_pressed() -> void:

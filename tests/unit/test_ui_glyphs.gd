@@ -24,6 +24,8 @@ const LIVE_SCREENS: Array[String] = [
 	"res://ui/screens/talents.tscn",
 	"res://ui/screens/settings.gd",
 	"res://ui/screens/settings.tscn",
+	"res://ui/screens/credits.gd",
+	"res://ui/screens/credits.tscn",
 	"res://game/save_import_result.gd",
 	"res://ui/components/talent_row.gd",
 	"res://ui/components/talent_text.gd",

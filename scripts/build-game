@@ -26,6 +26,13 @@ mkdir -p "$data/export_templates"
 mv "$tmp/templates" "$data/export_templates/4.8.stable"
 mkdir "$tmp/game-root" "$tmp/dist" "$tmp/windows"
 cp -R assets game maps resources simulation ui visuals main.* project.godot icon.svg* export_presets.cfg balance_config.json "$tmp/game-root/"
+# Stamp the release version (GAME_VERSION, e.g. 0.24.2) into the exported copy only.
+# Without it the game reports "dev".
+if [[ -n ${GAME_VERSION:-} ]]; then
+    [[ $GAME_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Bad GAME_VERSION $GAME_VERSION" >&2; exit 2; }
+    awk -v line="config/version=\"$GAME_VERSION\"" '{ print } /^\[application\]$/ { print line }' \
+        project.godot > "$tmp/game-root/project.godot"
+fi
 if [[ ${1:-desktop} == web ]]; then
     mkdir -p "$tmp/web"
     cd "$tmp/game-root"
