@@ -66,6 +66,7 @@ var shield_regen_per_sec: int = 0  # x1000
 ## Healer mechanic
 var healer_range: float = 0
 var heal_per_sec: int = 0  # x1000
+var heal_carry: int = 0  # x1000: healing below one HP, kept for the next tick
 
 ## Splitter mechanic
 var splits_into: String = ""

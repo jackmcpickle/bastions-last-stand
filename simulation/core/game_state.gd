@@ -474,9 +474,7 @@ func remove_enemy(enemy: SimEnemy, killed: bool) -> void:
 
 ## Damage shrine
 func damage_shrine(amount: int) -> void:
-	shrine.hp -= amount
-	if shrine.hp < 0:
-		shrine.hp = 0
+	shrine.take_damage(amount)
 	if amount > 0:
 		wave_shrine_damaged = true
 	shrine_damaged.emit(amount, shrine.hp)

@@ -408,6 +408,15 @@ func test_damage_shrine_reduces_hp() -> void:
 	assert_eq(_game_state.shrine.hp, initial_hp - 10)
 
 
+func test_damage_shrine_counts_each_hit_on_the_shrine() -> void:
+	_game_state.damage_shrine(3)
+
+	_game_state.damage_shrine(4)
+
+	assert_eq(_game_state.shrine.total_damage_taken, 7)
+	assert_eq(_game_state.shrine.hits_taken, 2)
+
+
 func test_damage_shrine_ends_game() -> void:
 	_game_state.shrine.hp = 5
 	_game_state.wave_in_progress = true
