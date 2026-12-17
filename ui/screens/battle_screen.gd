@@ -501,9 +501,7 @@ func _input(event: InputEvent) -> void:
 	if not event is InputEventKey or event.echo:
 		return
 	if repeating and event.keycode == KEY_SHIFT and not event.pressed:
-		repeating = false
-		choice = ""
-		hint = ""
+		focus.stop_repeating()
 		_refresh()
 	if leave_dialog.visible or not event.pressed:
 		return
@@ -577,7 +575,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_DRAG_END and dragging:
 		dragging = false
 		hover = Vector2i(-1, -1)
-		choice = ""
+		focus.drop_tool()
 		_refresh()
 
 

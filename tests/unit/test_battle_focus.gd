@@ -38,6 +38,7 @@ func test_selecting_a_structure_stops_inspecting_an_enemy() -> void:
 func test_hold_tool_takes_the_key_and_drops_selection_enemy_and_wheel() -> void:
 	_busy()
 	_focus.selected = _tower
+	_focus.inspected = _enemy
 
 	_focus.hold_tool("frost")
 
@@ -131,3 +132,25 @@ func test_finish_clears_everything_but_the_hint() -> void:
 	assert_false(_focus.repeating)
 	assert_eq(_focus.build_tile, BoardGeometry.NO_TILE)
 	assert_eq(_focus.hint, "Choose an empty tile")
+
+
+func test_stop_repeating_puts_the_tool_down_and_clears_the_hint() -> void:
+	_busy()
+
+	_focus.stop_repeating()
+
+	assert_false(_focus.repeating)
+	assert_eq(_focus.choice, "")
+	assert_eq(_focus.hint, "")
+	assert_true(_focus.adding, "keeps the build list")
+
+
+func test_drop_tool_puts_only_the_tool_down() -> void:
+	_busy()
+
+	_focus.drop_tool()
+
+	assert_eq(_focus.choice, "")
+	assert_true(_focus.repeating)
+	assert_eq(_focus.hint, "Choose an empty tile")
+	assert_eq(_focus.build_tile, TILE)

@@ -68,6 +68,18 @@ func open_wheel(structure: RefCounted, tile: Vector2i) -> void:
 	build_tile = tile
 
 
+## Shift is released after repeated builds: put the tool down and clear the hint.
+func stop_repeating() -> void:
+	repeating = false
+	choice = ""
+	hint = ""
+
+
+## A dragged defense was dropped or the drag was cancelled: put the tool down.
+func drop_tool() -> void:
+	choice = ""
+
+
 ## A wave starts: put everything down but keep watching an inspected enemy.
 func start_wave() -> void:
 	build_tile = BoardGeometry.NO_TILE
