@@ -259,7 +259,7 @@ func test_switching_defenses_updates_previews_and_sale_access() -> void:
 	var wall := state.place_wall(Vector2i(3, 2))
 	battle._build(tower.position)
 	assert_string_contains(battle.actions[0].tooltip_text, "Direct DPS")
-	assert_string_contains(battle.actions[0].tooltip_text, "Range  7")
+	assert_string_contains(battle.actions[0].tooltip_text, "Range  6")
 	assert_eq(battle.selection.title(), "Archer  •  Tier 1")
 	tower.kills += 1
 	assert_string_contains(battle.selection.status(), "Kills 1")

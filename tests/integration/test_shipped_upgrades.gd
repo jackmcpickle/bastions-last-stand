@@ -193,21 +193,21 @@ func test_dragon_breath_attacks_five_times_in_two_seconds() -> void:
 	assert_eq(_damage_taken(enemy), 225)
 
 
-func test_dragon_breath_reaches_six_tiles_and_no_further() -> void:
+func test_dragon_breath_reaches_five_tiles_and_no_further() -> void:
 	var dragon := _build("flame", ["flame_focused", "flame_dragon"])
-	var at_six := _spawn(Vector2(TOWER_POS) + Vector2(6, 0))
-	var at_seven := _spawn(Vector2(TOWER_POS) + Vector2(0, 7))
+	var at_five := _spawn(Vector2(TOWER_POS) + Vector2(5, 0))
+	var at_six := _spawn(Vector2(TOWER_POS) + Vector2(0, 6))
 
 	_fight(100)
 
 	assert_eq(dragon.shots_fired, 1)
-	assert_eq(_damage_taken(at_six), 45)
-	assert_eq(_damage_taken(at_seven), 0)
+	assert_eq(_damage_taken(at_five), 45)
+	assert_eq(_damage_taken(at_six), 0)
 
 
 func test_focused_flame_cannot_reach_what_dragon_breath_reaches() -> void:
 	var focused := _build("flame", ["flame_focused"])
-	_spawn(Vector2(TOWER_POS) + Vector2(6, 0))
+	_spawn(Vector2(TOWER_POS) + Vector2(5, 0))
 
 	_fight(100)
 
@@ -375,3 +375,16 @@ func _fight(duration_ms: int) -> void:
 
 func _damage_taken(enemy: SimEnemy) -> int:
 	return enemy.total_damage_taken / 1000
+
+
+func test_no_upgrade_grows_range_past_two_tiles_or_three_for_the_long_range_specialists() -> void:
+	var specialists := ["archer_sniper", "cannon_railgun"]
+	for path in DirAccess.get_files_at("res://resources/towers"):
+		if not path.ends_with(".tres"):
+			continue
+		var data: TowerData = load("res://resources/towers/" + path)
+		for upgrade: TowerUpgradeData in data.upgrades:
+			var allowed := 3 if upgrade.id in specialists else upgrade.tier - 1
+			var growth := upgrade.range_tiles - data.range_tiles
+
+			assert_lte(growth, allowed, upgrade.id)
