@@ -90,15 +90,16 @@ func test_can_upgrade_wall_short_of_gold_is_refused() -> void:
 func test_sell_after_a_wave_started_refunds_only_the_sell_rate() -> void:
 	var tower := _state.place_tower(TILE, "archer")
 	var wall := _state.place_wall(FAR_TILE)
-	_state.balance_config.sell_rate_percent = 0
 	_state.start_wave(1)
 	_state.complete_wave()
 
 	var tower_refund := _state.sell(tower)
 	var wall_refund := _state.sell(wall)
 
-	assert_eq(tower_refund, 0)
-	assert_eq(wall_refund, 0)
+	assert_eq(tower_refund, tower.total_cost * 90 / 100)
+	assert_eq(wall_refund, wall.total_cost * 90 / 100)
+	assert_false(tower in _state.towers, "the tower was sold")
+	assert_false(wall in _state.walls, "the wall was sold")
 
 
 func test_destroy_tower_not_on_the_board_changes_nothing() -> void:

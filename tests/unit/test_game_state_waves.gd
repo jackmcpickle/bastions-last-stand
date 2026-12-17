@@ -29,7 +29,7 @@ func _wave_data(count: int, spawn_point_index: int, delay_ms := 0) -> WaveData:
 	return data
 
 
-func _numbered_waves(count: int) -> WaveData:
+func _unnumbered_waves(count: int) -> WaveData:
 	var data := WaveData.new()
 	var waves: Array[SingleWaveData] = []
 	for i in range(count):
@@ -101,7 +101,7 @@ func test_spawn_group_on_spawn_point_zero_spawns_every_enemy_there() -> void:
 
 func test_spawn_enemy_in_an_unnumbered_wave_scales_by_its_position() -> void:
 	_state.balance_config.wave_hp_scaling = true
-	_state.wave_data = _numbered_waves(11)
+	_state.wave_data = _unnumbered_waves(11)
 	_state.current_wave = 11
 
 	var enemy := _state.spawn_enemy_at_position("grunt", Vector2(0, 10))
@@ -111,7 +111,7 @@ func test_spawn_enemy_in_an_unnumbered_wave_scales_by_its_position() -> void:
 
 func test_spawn_enemy_in_a_numbered_wave_scales_by_its_own_number() -> void:
 	_state.balance_config.wave_hp_scaling = true
-	_state.wave_data = _numbered_waves(11)
+	_state.wave_data = _unnumbered_waves(11)
 	_state.wave_data.waves[10].wave_number = 1
 	_state.current_wave = 11
 
