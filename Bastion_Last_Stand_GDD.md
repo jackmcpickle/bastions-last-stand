@@ -114,10 +114,10 @@ Once a branch is chosen, the other is locked. This creates 4 possible final form
 | Tier | Name | Stats | Special |
 |------|------|-------|---------|
 | 1 | Archer Tower | 15 dmg, 0.8s attack speed, 5 range | Basic arrows |
-| 2A | Marksman | 25 dmg, 1.0s, 7 range | +50% crit chance |
+| 2A | Marksman | 25 dmg, 1.0s, 6 range | +50% crit chance |
 | 2B | Rapid Fire | 16 dmg, 0.4s, 4 range | Double shot speed |
-| 3A1 | Sniper | 80 dmg, 2.0s, 12 range | Instakill enemies <100 HP |
-| 3A2 | Hunter | 35 dmg, 0.8s, 7 range | +100% dmg to Fast enemies |
+| 3A1 | Sniper | 80 dmg, 2.0s, 8 range | Instakill enemies <100 HP |
+| 3A2 | Hunter | 35 dmg, 0.8s, 6 range | +100% dmg to Fast enemies |
 | 3B1 | Machine Bow | 8 dmg, 0.1s, 4 range | Fires every simulation tick |
 | 3B2 | Splinter Shot | 15 dmg, 0.5s, 5 range | Arrows pierce 3 enemies |
 
@@ -134,10 +134,10 @@ Once a branch is chosen, the other is locked. This creates 4 possible final form
 |------|------|-------|---------|
 | 1 | Cannon | 40 dmg, 2.0s, 4 range, 1.5 AOE | Splash damage |
 | 2A | Mortar | 60 dmg, 3.0s, 5 range, 2.5 AOE | Larger blast |
-| 2B | Artillery | 45 dmg, 2.5s, 7 range, 1.5 AOE | Extended range |
+| 2B | Artillery | 45 dmg, 2.5s, 6 range, 1.5 AOE | Extended range |
 | 3A1 | Siege Cannon | 150 dmg, 4.0s, 5 range, 3.5 AOE | Can damage Breakers for 2x |
 | 3A2 | Cluster Bomb | 60 dmg, 3.5s, 5 range, 1.5 AOE | 4 bomblets (60 dmg, 1.5 AOE) land 2 tiles out and miss the primary target |
-| 3B1 | Railgun | 100 dmg, 3.0s, 10 range | Line damage, pierces all |
+| 3B1 | Railgun | 100 dmg, 3.0s, 7 range | Line damage, pierces all |
 | 3B2 | Howitzer | 25 dmg/s, 6 range | Rains shells over 3s in area |
 
 **Upgrade Costs**: T2: 200g | T3: 400g
@@ -195,7 +195,7 @@ Once a branch is chosen, the other is locked. This creates 4 possible final form
 | 3A1 | Hellfire | 15 dmg + 15 dps burn (4s) | Fire patches burn 15 dps for 4s in 1.5 tiles; overlapping patches do not stack |
 | 3A2 | Napalm | 12 dmg + 15 dps burn (5s) | DOT stacks 3x |
 | 3B1 | Plasma Torch | 40 dmg + 8 dps, ignores 50% armor | Melts armor |
-| 3B2 | Dragon Breath | 45 dmg + 10 dps, 6 range | Long range burst |
+| 3B2 | Dragon Breath | 45 dmg + 10 dps, 5 range | Long range burst |
 
 **Upgrade Costs**: T2: 200g | T3: 400g
 
