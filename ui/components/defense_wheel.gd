@@ -127,6 +127,10 @@ func build_key(keycode: Key) -> String:
 
 func open(point: Vector2, bounds: Rect2, choices: Array, build: bool) -> void:
 	## Bloom the visible choices around `point`, shifted to stay inside `bounds`
+	# The build options belong to the wheel alone. Show them before filtering, because
+	# an upgrade wheel hides them and nothing else would show them again.
+	for key in items:
+		items[key].visible = build
 	var shown: Array[Button] = []
 	for button: Button in choices:
 		if button.visible:
@@ -135,8 +139,6 @@ func open(point: Vector2, bounds: Rect2, choices: Array, build: bool) -> void:
 		return
 	options = shown
 	building = build
-	for key in items:
-		items[key].visible = build
 	_layout(point, bounds)
 	opened = true
 	highlighted = null

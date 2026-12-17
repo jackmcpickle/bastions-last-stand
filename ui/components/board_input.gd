@@ -169,6 +169,8 @@ func _on_wheel_held(point: Vector2) -> void:
 		wheel.open(
 			center, battle.BOARD, [actions[0], actions[1], battle.repair_button, actions[2]], false
 		)
+		if not wheel.opened:
+			wheel.note(center, "Fully upgraded · sell between waves")
 	elif battle.build_tile != battle.NO_TILE:
 		wheel.open(center, battle.BOARD, wheel.items.values(), true)
 
