@@ -585,3 +585,31 @@ func test_reduced_motion_opens_and_closes_instantly() -> void:
 	_mouse(point, false)
 	assert_eq(battle.wheel.bloom, 0.0)
 	assert_false(battle.wheel.items.archer.is_visible_in_tree())
+
+
+func test_build_wheel_opens_after_an_upgrade_wheel_was_shown() -> void:
+	var battle := _battle()
+	battle.game_state.place_tower(MIDDLE, "archer")
+	var upgrade_point := _hold(battle, MIDDLE)
+	assert_true(battle.wheel.opened, "the upgrade wheel opens")
+	_mouse(upgrade_point, false)
+
+	_hold(battle, CORNERS[0])
+
+	assert_true(battle.wheel.opened, "the build wheel opens again")
+	assert_true(battle.wheel.building)
+
+
+func test_hold_on_a_fully_upgraded_tower_during_a_wave_says_why_nothing_opens() -> void:
+	var battle := _battle()
+	var state: GameState = battle.game_state
+	state.gold = 50000
+	var tower: SimTower = state.place_tower(MIDDLE, "archer")
+	state.upgrade_tower(tower, "archer_marksman")
+	state.upgrade_tower(tower, "archer_sniper")
+	battle._launch()
+
+	_hold(battle, MIDDLE)
+
+	assert_false(battle.wheel.opened)
+	assert_eq(battle.wheel.notice, "Fully upgraded · sell between waves")
