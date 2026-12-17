@@ -20,7 +20,8 @@ static func bind(screen: Control, layout: Callable) -> void:
 
 func _ready() -> void:
 	_window = get_window()
-	_window.size_changed.connect(_resize)
+	# Finish the engine’s stretch calculation before changing the reference size.
+	_window.size_changed.connect(_resize, CONNECT_DEFERRED)
 	_resize()
 
 
