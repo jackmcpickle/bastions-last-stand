@@ -121,67 +121,6 @@ const ORDERS := {
 		["frost_frostbite", 5, 5],
 		["lightning_storm_spire", 3, 5],
 	],
-	# Slow the runners first, then burn and blast them in the slow.
-	"frost_first":
-	[
-		["frost", 4, 3],
-		["archer", 3, 3],
-		["flame", 5, 3],
-		["frost_blizzard", 4, 3],
-		["cannon", 4, 5],
-		["flame", 3, 5],
-		["cannon_mortar", 4, 5],
-		["flame_inferno", 5, 3],
-		["archer_marksman", 3, 3],
-		["frost_frostbite", 4, 3],
-		["flame_inferno", 3, 5],
-		["cannon_siege", 4, 5],
-		["flame_hellfire", 5, 3],
-		["archer_hunter", 3, 3],
-	],
-	# Area slow and burning for crowds of fast enemies and rushes.
-	"frost_flame":
-	[
-		["flame", 4, 3],
-		["frost", 4, 5],
-		["flame", 3, 3],
-		["frost_blizzard", 4, 5],
-		["flame", 5, 3],
-		["flame_inferno", 4, 3],
-		["archer", 3, 5],
-		["cannon", 5, 5],
-		["flame_inferno", 3, 3],
-		["flame_inferno", 5, 3],
-		["cannon_mortar", 5, 5],
-		["frost_frostbite", 4, 5],
-		["archer_marksman", 3, 5],
-		["flame_hellfire", 4, 3],
-		["cannon_siege", 5, 5],
-		["flame_hellfire", 3, 3],
-		["flame_hellfire", 5, 3],
-		["archer_hunter", 3, 5],
-	],
-	# A Support tower before round 6 so the stealth enemies of the second half are seen.
-	"support_mid":
-	[
-		["cannon", 4, 3],
-		["archer", 3, 3],
-		["flame", 5, 3],
-		["cannon_mortar", 4, 3],
-		["frost", 4, 5],
-		["frost_blizzard", 4, 5],
-		["support", 5, 5],
-		["archer_marksman", 3, 3],
-		["flame_focused", 5, 3],
-		["cannon_siege", 4, 3],
-		["lightning", 3, 5],
-		["lightning_tesla", 3, 5],
-		["flame_dragon", 5, 3],
-		["archer_sniper", 3, 3],
-		["frost_frostbite", 4, 5],
-		["lightning_storm_spire", 3, 5],
-		["support_war_banner", 5, 5],
-	],
 	# A Support tower first: stealth and flyers from the opening round.
 	"support_first":
 	[
