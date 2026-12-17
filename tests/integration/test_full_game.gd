@@ -297,7 +297,7 @@ func _setup_strong_defense() -> void:
 			_game_state.place_tower(Vector2i(x, y), "tower_%d_%d" % [x, y])
 
 
-func _run_game_with_seed(seed_val: int) -> TickProcessor.GameResult:
+func _run_game_with_seed(seed_val: int) -> GameResult:
 	var map := TestHelpers.create_basic_map_data()
 	var waves := TestHelpers.create_multi_wave_data(5)
 	var state := GameState.new()
