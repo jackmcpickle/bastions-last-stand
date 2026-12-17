@@ -5,9 +5,10 @@ extends RefCounted
 ##
 ## A step is [tower id, x, y] to build, ["wall", x, y] or [upgrade id, x, y] for the tower
 ## at that tile. The Planner buys steps in order and saves for the first one it cannot
-## afford. Ground roads run down columns 2 and 7 and along row 4 into the shrine at (4, 4);
-## every tile used here sits beside them and leaves both roads open. The core six tiles are
-## (3..5, 3) and (3..5, 5), where the two roads meet.
+## afford. The orders were first tuned for the default gates, whose roads run down columns 2
+## and 7 and along row 4 into the shrine at (4, 4). Each level now has its own gates
+## (CampaignBalance.map_for), and the core six tiles (3..5, 3) and (3..5, 5) still ring the
+## shrine that every road ends at.
 
 ## Named build orders. Each was the strongest of several sensible mixes on its levels, and
 ## each uses only the defenses and tiers its level offers (CampaignBalance.UNLOCKS); the

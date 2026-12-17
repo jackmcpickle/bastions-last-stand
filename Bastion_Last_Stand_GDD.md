@@ -327,8 +327,8 @@ Each level consists of 30 waves with escalating difficulty.
 
 ### 5.3 Wave Spawning
 
-- Spawn points marked on map edges
-- Later waves have multiple spawn points
+- Spawn points (gates) are marked on map edges. Each campaign level has its own gates: one on levels 1 and 2, two on levels 3 to 6 and three from level 7, on different sides from level to level. Every gate is 6 to 8 tiles from the shrine zone, so no level has a much shorter road. Quick play keeps the board's two top gates.
+- Enemies in a group take turns between the level's gates.
 - Spawn interval: 0.8s base (0.3s during Rush)
 - All enemies must be spawned before wave completion
 

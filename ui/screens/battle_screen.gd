@@ -110,7 +110,7 @@ func _ready() -> void:
 		)
 	ContentRegistry.register(game_state)
 	var waves := CAMPAIGN.waves_for_level(level)
-	game_state.initialize_with_config(TestMap.create(), waves, config, 12345)
+	game_state.initialize_with_config(CAMPAIGN.map_for(level), waves, config, 12345)
 	processor = TickProcessor.new(game_state)
 	effects.bind(game_state, ORIGIN)
 	game_state.tower_placed.connect(_on_game_state_tower_placed)
@@ -828,7 +828,7 @@ func _draw_grid() -> void:
 	for gate in s.map_data.spawn_points:
 		var center := BoardGeometry.center(gate)
 		draw_rect(Rect2(center - Vector2.ONE * TILE / 2, Vector2.ONE * (TILE - 1)), Color("893d54"))
-		UiGlyphs.draw_down_arrow(self, center, 16, GOLD)
+		UiGlyphs.draw_arrow(self, center, 16, GOLD, BoardGeometry.inward(gate, s.map_data))
 		if not s.wave_in_progress:
 			for cell in Siege.route(s, gate):
 				if cell != gate and not s.structure_at(cell):

@@ -35,16 +35,21 @@ static func draw_stars(
 		draw_star(canvas, origin + Vector2(i * radius * 2.5, 0), radius, color, i < filled)
 
 
-static func draw_down_arrow(canvas: CanvasItem, center: Vector2, size: float, color: Color) -> void:
+## A filled triangle pointing along `direction`.
+static func draw_arrow(
+	canvas: CanvasItem, center: Vector2, size: float, color: Color, direction: Vector2
+) -> void:
+	canvas.draw_colored_polygon(arrow_points(center, size, direction), color)
+
+
+## The corners of an arrow of `size` at `center` pointing along `direction`.
+static func arrow_points(center: Vector2, size: float, direction: Vector2) -> PackedVector2Array:
 	var half := size / 2
-	var points := PackedVector2Array(
-		[
-			center + Vector2(-half, -half * 0.6),
-			center + Vector2(half, -half * 0.6),
-			center + Vector2(0, half * 0.6),
-		]
-	)
-	canvas.draw_colored_polygon(points, color)
+	var turn := Vector2.DOWN.angle_to(direction)
+	var points := PackedVector2Array()
+	for corner in [Vector2(-half, -half * 0.6), Vector2(half, -half * 0.6), Vector2(0, half * 0.6)]:
+		points.append(center + corner.rotated(turn))
+	return points
 
 
 static func icon(kind: String, size := 16) -> Texture2D:
