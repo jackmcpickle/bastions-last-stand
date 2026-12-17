@@ -478,18 +478,16 @@ func _finish() -> void:
 	focus.finish()
 	_cue("loss" if game_state.is_game_over() else "win")
 	if level:
-		var summary := _create_result(not game_state.is_game_over())
-		ProgressionManager.last_battle_result = summary
-		if summary.won:
-			var before := ProgressionManager.talent_points_earned()
-			ProgressionManager.complete_level(
-				level.id, ProgressionManager.current_difficulty, summary
-			)
-			talent_line = TalentText.points_gained(
-				ProgressionManager.talent_points_earned() - before
-			)
-			following = ProgressionManager.next_level(level)
-	ProgressionManager.save_progression()
+		var settlement := ProgressionManager.settle_battle(
+			level,
+			ProgressionManager.current_difficulty,
+			_create_result(not game_state.is_game_over())
+		)
+		talent_line = TalentText.points_gained(settlement.points_gained)
+		following = settlement.following
+	else:
+		# Quick play still saves the codex entries the battle recorded
+		ProgressionManager.save_progression()
 
 
 func _input(event: InputEvent) -> void:

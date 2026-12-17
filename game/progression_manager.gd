@@ -275,6 +275,21 @@ func complete_level(level_id: String, difficulty: String, result) -> void:
 	save_progression()
 
 
+## Records a finished campaign battle on `level`: keeps the result for the results screen,
+## completes the level on a win and saves. Returns the talent points the win added and
+## the next level, if it is open.
+func settle_battle(level: LevelData, difficulty: String, result: GameResult) -> Settlement:
+	var settlement := Settlement.new()
+	last_battle_result = result
+	if result.won:
+		var before := talent_points_earned()
+		complete_level(level.id, difficulty, result)
+		settlement.points_gained = talent_points_earned() - before
+		settlement.following = next_level(level)
+	save_progression()
+	return settlement
+
+
 ## Stars and talent points share one scale. A win is worth at least one star.
 func calculate_stars(shrine_hp: int, max_hp: int) -> int:
 	return maxi(1, TalentProgress.band(shrine_hp, max_hp))
@@ -346,12 +361,14 @@ func unlock_next_level(current_level_id: String) -> void:
 	if not chapter:
 		return
 
-	for i in range(level_data.level_in_chapter, chapter.levels.size()):
-		var next_level = chapter.levels[i]
+	# Only the level straight after this one (level_in_chapter counts from 0), even if
+	# that one is already open
+	var following_index: int = level_data.level_in_chapter + 1
+	if following_index < chapter.levels.size():
+		var next_level = chapter.levels[following_index]
 		if next_level.id not in unlocked_levels:
 			unlocked_levels.append(next_level.id)
 			level_unlocked.emit(next_level.id)
-			break
 
 
 func unlock_next_chapter(current_chapter_id: String) -> void:
@@ -494,3 +511,12 @@ func _get_chapter_index(chapter_id: String) -> int:
 		if all_chapters[i].id == chapter_id:
 			return i
 	return -1
+
+
+## What a finished campaign battle earned
+class Settlement:
+	extends RefCounted
+	## Talent points the win added: 0 unless it beat the level's best band
+	var points_gained := 0
+	## The level after this one when the win left it open, else null
+	var following: LevelData = null
