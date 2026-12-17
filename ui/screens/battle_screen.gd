@@ -94,7 +94,7 @@ func _ready() -> void:
 	var row := 0
 	var offered := KIT.keys().filter(kit.allows)
 	for key in offered:
-		var cost := config.wall_cost if key == "wall" else game_state.get_tower_data(key).base_cost
+		var cost := Purchases.price(game_state, key)
 		var b := _button(
 			Vector2(880, 226 + row * 51),
 			340,
@@ -554,9 +554,7 @@ func _valid_preview() -> bool:
 
 
 func _can_place(cell: Vector2i, key: String) -> bool:
-	if key == "wall":
-		return game_state.can_place_wall(cell)
-	return game_state.can_place_tower(cell, key)
+	return Purchases.can_build(game_state, cell, key)
 
 
 func _drop_data(point: Vector2, data: Variant) -> void:
@@ -606,11 +604,7 @@ func _build(cell: Vector2i, keep_tool := false) -> void:
 		build_tile = NO_TILE
 		selected = structure
 	else:
-		var placed: RefCounted = (
-			game_state.place_wall(cell)
-			if choice == "wall"
-			else game_state.place_tower(cell, choice)
-		)
+		var placed := Purchases.build(game_state, cell, choice)
 		if placed:
 			repeating = keep_tool
 			if not keep_tool:
@@ -622,9 +616,7 @@ func _build(cell: Vector2i, keep_tool := false) -> void:
 
 
 func _placement_cost() -> int:
-	if choice == "wall":
-		return game_state.balance_config.wall_cost
-	return game_state.get_tower_data(choice).base_cost
+	return Purchases.price(game_state, choice)
 
 
 func _placement_hint() -> String:
@@ -750,11 +742,7 @@ func _draw_status() -> void:
 				880, 368, "The shrine fell." if s.is_game_over() else "The shrine stands!", 21, MINT
 			)
 	if selected and actions[0].visible and actions[0].disabled:
-		var cost := Economy.upgrade_price(selected.data, selected.tier + 1, s.talents)
-		var need := "Need %d more gold" % (cost - s.gold)
-		if not kit.allows_tier(selected.tier + 1):
-			need = "Tier 3 opens on level %d" % CAMPAIGN.TIER_THREE_LEVEL
-		_text(880, 566, need, 17, GOLD)
+		_text(880, 566, RefusalText.of(Purchases.upgrade_refusal(s, selected)), 17, GOLD)
 	if ended and level and not s.is_game_over():
 		var stars := ProgressionManager.calculate_stars(s.shrine.hp, s.shrine.max_hp)
 		UiGlyphs.draw_stars(self, Vector2(892, 398), stars, 12, GOLD)

@@ -24,7 +24,7 @@ static func stats(tower: SimTower) -> String:
 		return "%s  •  Tier %d" % [structure.data.id.capitalize(), structure.tier]
 
 	func can_sell(state: GameState) -> bool:
-		return not state.wave_in_progress
+		return Purchases.can_sell(state)
 
 	func sell(state: GameState) -> int:
 		return state.sell(target())
