@@ -62,10 +62,13 @@ var mark_crit_chance: int = 0  # x1000: crit chance vs this enemy
 var shield_hp: int = 0
 var max_shield_hp: int = 0
 var shield_regen_per_sec: int = 0  # x1000
+var regen_carry: int = 0  # x1000: regen below one HP, kept for the next tick
+var shield_regen_carry: int = 0  # x1000: shield regen below one point, kept likewise
 
 ## Healer mechanic
 var healer_range: float = 0
 var heal_per_sec: int = 0  # x1000
+var heal_carry: int = 0  # x1000: healing below one HP, kept for the next tick
 
 ## Splitter mechanic
 var splits_into: String = ""
@@ -267,15 +270,18 @@ func process_status_effects(delta_ms: int) -> int:
 		if stun_duration_ms <= 0:
 			is_stunned = false
 
-	# HP regen (disabled enemies can't regen)
-	if regen_per_sec > 0 and hp < max_hp and not is_disabled:
-		var regen := regen_per_sec * delta_ms / 1000 / 1000  # Convert from x1000 to actual HP
-		hp = mini(hp + regen, max_hp)
+	# HP regen (disabled and dead enemies can't regen). Regen builds up in x1000 HP across
+	# ticks, so a slow rate still regenerates at the 100 ms tick.
+	if regen_per_sec > 0 and hp < max_hp and not is_disabled and not is_dead():
+		regen_carry += regen_per_sec * delta_ms / 1000
+		hp = mini(hp + regen_carry / 1000, max_hp)
+		regen_carry %= 1000
 
-	# Shield regen (disabled enemies can't regen)
-	if shield_regen_per_sec > 0 and shield_hp < max_shield_hp and not is_disabled:
-		var shield_regen := shield_regen_per_sec * delta_ms / 1000 / 1000
-		shield_hp = mini(shield_hp + shield_regen, max_shield_hp)
+	# Shield regen (disabled and dead enemies can't regen)
+	if shield_regen_per_sec > 0 and shield_hp < max_shield_hp and not is_disabled and not is_dead():
+		shield_regen_carry += shield_regen_per_sec * delta_ms / 1000
+		shield_hp = mini(shield_hp + shield_regen_carry / 1000, max_shield_hp)
+		shield_regen_carry %= 1000
 
 	# Apply DOT damage
 	if damage_taken > 0:

@@ -1,0 +1,1 @@
+Healer enemies now actually heal nearby allies (5 HP per second), and regenerating enemies and Stone Golems now regenerate; before, rounding in each game tick made them do nothing. Dead enemies are never healed or regenerated back to life.

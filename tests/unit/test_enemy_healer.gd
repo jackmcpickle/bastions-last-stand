@@ -112,3 +112,37 @@ func test_healer_disabled_doesnt_heal() -> void:
 	EnemyAbilitiesClass.process_healer_effects(_game_state, 1000)
 
 	assert_eq(ally.hp, 50)
+
+
+func _healer_and_hurt_ally() -> SimEnemy:
+	var healer := SimEnemy.new()
+	healer.initialize(
+		TestHelpers.create_healer_enemy_data(), Vector2i(5, 10), _game_state.pathfinding
+	)
+	healer.heal_per_sec = 5000
+	_game_state.enemies.append(healer)
+	var ally := SimEnemy.new()
+	ally.initialize(TestHelpers.create_basic_enemy_data(), Vector2i(6, 10), _game_state.pathfinding)
+	ally.hp = 10
+	_game_state.enemies.append(ally)
+	return ally
+
+
+func test_healer_at_five_hp_per_second_heals_five_over_ten_game_ticks() -> void:
+	var ally := _healer_and_hurt_ally()
+
+	for tick in 10:
+		EnemyAbilitiesClass.process_healer_effects(_game_state, TickProcessor.TICK_MS)
+
+	assert_eq(ally.hp, 15)
+
+
+func test_healer_carries_part_of_a_hit_point_between_ticks() -> void:
+	var ally := _healer_and_hurt_ally()
+
+	EnemyAbilitiesClass.process_healer_effects(_game_state, TickProcessor.TICK_MS)
+	var after_one := ally.hp
+	EnemyAbilitiesClass.process_healer_effects(_game_state, TickProcessor.TICK_MS)
+
+	assert_eq(after_one, 10, "half a point is carried")
+	assert_eq(ally.hp, 11)
