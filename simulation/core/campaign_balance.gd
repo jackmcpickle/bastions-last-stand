@@ -3,8 +3,9 @@ extends RefCounted
 ## A stage starts with no previous towers, walls or earned gold.
 ## Interpolate the spawn interval (ms) from round 1 to 10, and the enemy health multiplier
 ## and each enemy count along ramp(), which climbs hardest over the last rounds. Round
-## counts down so a 0-to-1 boss appears only in the finale. Bosses take "boss_health"
-## instead of the round's health. "leak" is the base shrine damage of every enemy that
+## counts down so a 0-to-1 boss appears only in the finale. The level's own "boss" takes
+## "boss_health" instead of the round's health; every other enemy, boss or not, follows
+## the round. "leak" is the base shrine damage of every enemy that
 ## reaches the shrine (1 when absent); stronger enemies add their health / 50 on top.
 ## Tuned with tests/helpers/campaign_harness_cli.gd so that a well-spent Planner build wins
 ## every level with about 40% to 80% of the shrine and weaker strategies lose late levels.
@@ -22,7 +23,7 @@ const STAGES := [
 	{
 		"damage": 1.0,
 		"shrine": 45,
-		"health": Vector2(1.35, 2.2),
+		"health": Vector2(1.27, 2.07),
 		"interval": Vector2i(760, 310),
 		"enemies": {"grunt": Vector2i(7, 23), "runner": Vector2i(1, 14)}
 	},
@@ -30,7 +31,7 @@ const STAGES := [
 	{
 		"damage": 1.0,
 		"shrine": 60,
-		"health": Vector2(1.5, 3.2),
+		"health": Vector2(1.44, 3.07),
 		"rush": true,
 		"interval": Vector2i(650, 300),
 		"enemies": {"runner": Vector2i(5, 31), "grunt": Vector2i(6, 22)}
@@ -39,6 +40,7 @@ const STAGES := [
 		"damage": 1.25,
 		"shrine": 130,
 		"health": Vector2(1.6, 3.38),
+		"boss": "swarm_queen",
 		"boss_health": 2.0,
 		"interval": Vector2i(670, 380),
 		"enemies":
@@ -55,6 +57,7 @@ const STAGES := [
 		"damage": 1.5,
 		"shrine": 200,
 		"health": Vector2(2.74, 6.47),
+		"boss": "frost_wyrm",
 		"boss_health": 2.2,
 		"interval": Vector2i(600, 350),
 		"enemies":
@@ -92,6 +95,7 @@ const STAGES := [
 		"shrine": 350,
 		"leak": 2,
 		"health": Vector2(6.26, 17.87),
+		"boss": "phase_phantom",
 		"boss_health": 3.2,
 		"rush": true,
 		"interval": Vector2i(520, 300),
@@ -130,6 +134,7 @@ const STAGES := [
 		"shrine": 500,
 		"leak": 4,
 		"health": Vector2(4.65, 10.3),
+		"boss": "necromancer",
 		"boss_health": 3.5,
 		"interval": Vector2i(560, 390),
 		"enemies":
@@ -148,7 +153,8 @@ const STAGES := [
 		"damage": 4.0,
 		"shrine": 400,
 		"leak": 8,
-		"health": Vector2(4.69, 8.83),
+		"health": Vector2(4.78, 9.01),
+		"boss": "iron_colossus",
 		"boss_health": 3.8,
 		"interval": Vector2i(480, 310),
 		"enemies":
@@ -230,6 +236,7 @@ static func waves_for_level(level: LevelData) -> WaveData:
 		var wave := SingleWaveData.new()
 		wave.wave_number = i + 1
 		wave.hp_multiplier = lerpf(stage.health.x, stage.health.y, ramp(progress))
+		wave.boss_id = stage.get("boss", "")
 		wave.boss_hp_multiplier = stage.get("boss_health", 0.0)
 		wave.spawn_interval_ms = roundi(lerpf(stage.interval.x, stage.interval.y, progress))
 		for id in stage.enemies:

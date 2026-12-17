@@ -24,11 +24,12 @@ func _initialize() -> void:
 			if strategy_id == "planner":
 				planners = runs
 		for side: String in TalentTable.SIDES:
-			var runs: Array = []
-			for number in range(1, harness.LEVELS + 1):
-				var talents: BattleTalents = harness.realistic_talents(side, number)
-				runs.append(harness.play_id("planner", number, run_seed, talents))
+			var runs: Array = harness.play_campaign_with_talents(side, run_seed)
 			print(harness.format_row("planner+" + side, runs))
+			var points: Array[String] = []
+			for run: Dictionary in runs:
+				points.append("%-14s" % ("%d pts" % run.points))
+			print("%-14s %s" % ["  points", " ".join(points)])
 		_print_planner_detail(harness, planners)
 	quit()
 

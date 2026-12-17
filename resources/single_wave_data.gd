@@ -5,7 +5,9 @@ extends Resource
 
 @export var wave_number: int
 @export var hp_multiplier := 1.0
-## Bosses take this health multiplier instead when it is above 0.
+## The enemy id of this wave's own boss. It takes boss_hp_multiplier instead of
+## hp_multiplier when that is above 0. Other enemies, bosses or not, take hp_multiplier.
+@export var boss_id := ""
 @export var boss_hp_multiplier := 0.0
 @export var spawns: Array[WaveSpawnData] = []
 @export var spawn_interval_ms: int = 800  # Time between spawns
@@ -21,7 +23,7 @@ func get_total_enemy_count() -> int:
 
 
 func health_multiplier_for(data: EnemyData) -> float:
-	if data.is_boss and boss_hp_multiplier > 0.0:
+	if data.id == boss_id and boss_hp_multiplier > 0.0:
 		return boss_hp_multiplier
 	return hp_multiplier
 
