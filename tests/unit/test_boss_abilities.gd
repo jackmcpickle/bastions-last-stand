@@ -27,7 +27,7 @@ func test_swarm_queen_spawns_enemy() -> void:
 
 	# Process enough time to trigger spawn
 	queen.spawn_timer_ms = 100  # Set low for test
-	CombatClass.process_boss_abilities(_game_state, 200)
+	EnemyAbilities.process_boss_abilities(_game_state, 200)
 
 	assert_eq(_game_state.enemies.size(), 2)
 	assert_eq(queen.spawns_remaining, 4)
@@ -41,7 +41,7 @@ func test_swarm_queen_spawn_limit() -> void:
 	_game_state.enemies.append(queen)
 
 	queen.spawn_timer_ms = 0
-	CombatClass.process_boss_abilities(_game_state, 100)
+	EnemyAbilities.process_boss_abilities(_game_state, 100)
 
 	assert_eq(_game_state.enemies.size(), 1)  # Only queen
 
@@ -54,7 +54,7 @@ func test_swarm_queen_stunned_no_spawn() -> void:
 	queen.spawn_timer_ms = 0
 	_game_state.enemies.append(queen)
 
-	CombatClass.process_boss_abilities(_game_state, 100)
+	EnemyAbilities.process_boss_abilities(_game_state, 100)
 
 	assert_eq(_game_state.enemies.size(), 1)
 
@@ -122,7 +122,7 @@ func test_frost_wyrm_freezes_towers() -> void:
 	wyrm.freeze_timer_ms = 0  # Ready to freeze
 	_game_state.enemies.append(wyrm)
 
-	CombatClass.process_boss_abilities(_game_state, 100)
+	EnemyAbilities.process_boss_abilities(_game_state, 100)
 
 	assert_eq(tower.frozen_ms, 3000)
 

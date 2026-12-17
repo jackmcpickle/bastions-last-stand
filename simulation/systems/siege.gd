@@ -4,7 +4,7 @@ extends RefCounted
 ## Routing for ground enemies when defenses seal every road to the shrine.
 ## They plan the cheapest route through walls and towers, walk up to the first
 ## structure in the way, stop beside it and attack it in melee
-## (Combat.process_siege_attacks). Stronger structures cost more to break, so
+## (SiegeCombat.process_siege_attacks). Stronger structures cost more to break, so
 ## the horde aims for the weakest point within reach.
 
 const HP_PER_STEP := 20  # Crossing a structure costs 1 + HP/20 steps

@@ -36,12 +36,12 @@ func test_siege_golem_destroys_t1_wall_in_two_hits() -> void:
 	golem.grid_pos = Vector2(4, 10)
 	_game_state.enemies.append(golem)
 
-	Combat.process_wall_breaker_attacks(_game_state, 0)
+	SiegeCombat.process_wall_breaker_attacks(_game_state, 0)
 	assert_eq(wall.hp, 50)
 	assert_true(wall in _game_state.walls)
 
 	# Wait out attack interval (1000ms)
-	Combat.process_wall_breaker_attacks(_game_state, 1000)
+	SiegeCombat.process_wall_breaker_attacks(_game_state, 1000)
 	assert_false(wall in _game_state.walls)
 
 
@@ -57,7 +57,7 @@ func test_battering_ram_charge_deals_triple_impact() -> void:
 	ram.grid_pos = Vector2(4, 10)
 	_game_state.enemies.append(ram)
 
-	Combat.process_wall_breaker_attacks(_game_state, 0)
+	SiegeCombat.process_wall_breaker_attacks(_game_state, 0)
 
 	# Charged hit: 40 * 3 = 120
 	assert_eq(wall.hp, 80)
@@ -77,11 +77,11 @@ func test_battering_ram_cooldown_blocks_immediate_recharge() -> void:
 	ram.grid_pos = Vector2(4, 10)
 	_game_state.enemies.append(ram)
 
-	Combat.process_wall_breaker_attacks(_game_state, 0)
+	SiegeCombat.process_wall_breaker_attacks(_game_state, 0)
 	var hp_after_charge := wall.hp
 
 	# Next attack after interval but still on charge cooldown → base 40
-	Combat.process_wall_breaker_attacks(_game_state, 800)
+	SiegeCombat.process_wall_breaker_attacks(_game_state, 800)
 	assert_eq(wall.hp, hp_after_charge - 40)
 	assert_false(ram.is_charging)
 
@@ -98,7 +98,7 @@ func test_wall_breaker_damages_adjacent_tower() -> void:
 	breaker.grid_pos = Vector2(4, 10)
 	_game_state.enemies.append(breaker)
 
-	Combat.process_wall_breaker_attacks(_game_state, 0)
+	SiegeCombat.process_wall_breaker_attacks(_game_state, 0)
 
 	assert_lt(tower.hp, initial_hp)
 
@@ -117,13 +117,13 @@ func test_destroyed_smash_wall_stays_removed() -> void:
 	breaker.grid_pos = Vector2(4, 10)
 	_game_state.enemies.append(breaker)
 
-	Combat.process_wall_breaker_attacks(_game_state, 0)
+	SiegeCombat.process_wall_breaker_attacks(_game_state, 0)
 
 	assert_false(wall in _game_state.walls)
 	assert_false(_pathfinding.is_blocked(Vector2i(5, 10)))
 
 	# Simulate further ticks — wall must not auto-respawn
-	Combat.process_wall_breaker_attacks(_game_state, 1000)
+	SiegeCombat.process_wall_breaker_attacks(_game_state, 1000)
 	assert_eq(_game_state.walls.size(), 0)
 
 
