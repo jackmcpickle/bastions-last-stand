@@ -855,3 +855,13 @@ func _spawn_enemy() -> SimEnemy:
 func _finish_a_wave() -> void:
 	_game_state.start_wave(1)
 	_game_state.complete_wave()
+
+
+func test_initialize_again_forgets_a_wave_in_progress_spawn_queue() -> void:
+	_game_state.start_wave(1)
+	assert_gt(_game_state.spawn_queue.size(), 0)
+
+	_game_state.initialize(_game_state.map_data, _game_state.wave_data, 1)
+
+	assert_eq(_game_state.spawn_queue.size(), 0)
+	assert_eq(_game_state.wave_enemies_remaining, 0)

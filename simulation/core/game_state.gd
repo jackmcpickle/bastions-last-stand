@@ -21,9 +21,6 @@ signal game_over(won: bool)
 
 ## Constants
 const MAX_DEAD_ENEMIES := 20  # Limit tracked dead enemies
-const STARTING_GOLD := 120
-const SHRINE_HP := 100
-const TICK_MS := 100  # 0.1 seconds per tick
 
 ## Configuration
 var map_data: MapData
@@ -102,6 +99,8 @@ func initialize_with_config(
 	# Reset state
 	gold = balance_config.starting_gold
 	current_wave = 0
+	spawn_queue.clear()
+	wave_enemies_remaining = 0
 	towers.clear()
 	walls.clear()
 	enemies.clear()

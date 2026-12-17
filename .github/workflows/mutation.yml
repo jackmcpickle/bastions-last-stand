@@ -14,9 +14,81 @@ concurrency:
 
 jobs:
   mutation:
-    name: mutation
+    name: mutation (${{ matrix.group }})
     runs-on: ubuntu-24.04
     timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      # Four groups of about 450 to 930 mutants each, so every job finishes well inside
+      # the time limit on a 4-core runner. The whole set takes about two hours on 8 cores.
+      # A ratchet: each minimum sits just below the last reached score (or, for a file
+      # with few mutants, just above one more survivor), so a drop means new rules lack
+      # tests. Raise them as tests improve. Campaign tuning numbers are left to the
+      # strategy harness, so its minimum stays low.
+      matrix:
+        include:
+          - group: combat
+            args: >-
+              simulation/systems/combat.gd
+              simulation/systems/siege_combat.gd
+              simulation/systems/enemy_abilities.gd
+              simulation/systems/talent_effects.gd
+              simulation/systems/targeting.gd
+              simulation/systems/affinity.gd
+              simulation/systems/purchases.gd
+              --min-score simulation/systems/combat.gd=92
+              --min-score simulation/systems/siege_combat.gd=94
+              --min-score simulation/systems/enemy_abilities.gd=94
+              --min-score simulation/systems/talent_effects.gd=96
+              --min-score simulation/systems/targeting.gd=95
+              --min-score simulation/systems/affinity.gd=80
+              --min-score simulation/systems/purchases.gd=96
+          - group: entities
+            args: >-
+              simulation/entities/sim_enemy.gd
+              simulation/entities/sim_tower.gd
+              simulation/entities/sim_wall.gd
+              simulation/entities/sim_shrine.gd
+              simulation/entities/sim_ground_effect.gd
+              simulation/systems/pathfinding.gd
+              simulation/systems/siege.gd
+              --min-score simulation/entities/sim_enemy.gd=77
+              --min-score simulation/entities/sim_tower.gd=86
+              --min-score simulation/entities/sim_wall.gd=77
+              --min-score simulation/entities/sim_shrine.gd=89
+              --min-score simulation/entities/sim_ground_effect.gd=93
+              --min-score simulation/systems/pathfinding.gd=89
+              --min-score simulation/systems/siege.gd=78
+          - group: core
+            args: >-
+              simulation/core/game_state.gd
+              simulation/core/campaign_balance.gd
+              simulation/core/tick_processor.gd
+              simulation/systems/economy.gd
+              simulation/core/talents.gd
+              simulation/core/battle_talents.gd
+              simulation/core/defense_kit.gd
+              --min-score simulation/core/game_state.gd=95
+              --min-score simulation/core/campaign_balance.gd=48
+              --min-score simulation/core/tick_processor.gd=94
+              --min-score simulation/systems/economy.gd=96
+              --min-score simulation/core/talents.gd=95
+              --min-score simulation/core/battle_talents.gd=95
+              --min-score simulation/core/defense_kit.gd=90
+          - group: game
+            args: >-
+              game/save_migration.gd
+              game/talent_progress.gd
+              game/save_transfer.gd
+              game/progression_manager.gd
+              game/codex_progress.gd
+              game/save_import_result.gd
+              --min-score game/save_migration.gd=92
+              --min-score game/talent_progress.gd=97
+              --min-score game/save_transfer.gd=93
+              --min-score game/progression_manager.gd=94
+              --min-score game/codex_progress.gd=91
+              --min-score game/save_import_result.gd=93
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,28 +99,17 @@ jobs:
           sha256: 76af7c63ab8c198f9a3e071839b6b3d1b68697d39e99b9af7d3b3c103abefc1d
           install_args: --locked godot python uv
           cache: false
-      # A ratchet: each minimum sits just below the last reached score, so a drop means
-      # new rules lack tests. Raise them as tests improve. Campaign tuning numbers are
-      # left to the strategy harness, so its minimum stays low.
-      - name: Mutate the simulation rules
-        run: >-
-          mise exec -- scripts/verify mutation
-          --min-score simulation/systems/economy.gd=96
-          --min-score simulation/systems/combat.gd=90
-          --min-score simulation/systems/talent_effects.gd=96
-          --min-score simulation/systems/targeting.gd=95
-          --min-score simulation/systems/affinity.gd=80
-          --min-score simulation/core/talents.gd=95
-          --min-score simulation/core/campaign_balance.gd=50
-          --min-score simulation/entities/sim_enemy.gd=77
-          --min-score simulation/entities/sim_tower.gd=86
-          --min-score simulation/entities/sim_wall.gd=77
-          --min-score game/save_migration.gd=92
-          --min-score game/talent_progress.gd=97
+      - name: Mutate the ${{ matrix.group }} rules
+        env:
+          MUTATION_ARGS: ${{ matrix.args }}
+        # The arguments are paths and --min-score flags separated by spaces
+        run: |
+          read -ra args <<< "$MUTATION_ARGS"
+          mise exec -- scripts/verify mutation "${args[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: mutation-report
+          name: mutation-report-${{ matrix.group }}
           path: results/mutation/latest.json
           if-no-files-found: ignore
           retention-days: 30
