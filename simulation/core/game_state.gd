@@ -79,8 +79,6 @@ func initialize_with_config(
 	map_data = p_map_data
 	wave_data = p_wave_data
 	balance_config = config if config else BalanceConfig.new()
-	spawn_queue.clear()
-	wave_enemies_remaining = 0
 	rng = RandomManager.new(seed)
 
 	# Initialize pathfinding
@@ -101,6 +99,8 @@ func initialize_with_config(
 	# Reset state
 	gold = balance_config.starting_gold
 	current_wave = 0
+	spawn_queue.clear()
+	wave_enemies_remaining = 0
 	towers.clear()
 	walls.clear()
 	enemies.clear()

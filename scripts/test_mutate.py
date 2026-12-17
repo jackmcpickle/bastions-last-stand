@@ -245,5 +245,33 @@ class SelectionTest(unittest.TestCase):
             self.assertEqual(lines, sorted(lines))
 
 
+WORKFLOW = (
+    Path(__file__).resolve().parents[1] / ".github" / "workflows" / "mutation.yml"
+)
+
+
+class WeeklyWorkflowTest(unittest.TestCase):
+    """The weekly job's groups must cover DEFAULT_TARGETS exactly, each with a minimum."""
+
+    def setUp(self) -> None:
+        self.paths: list[str] = []
+        self.floors: list[str] = []
+        for line in WORKFLOW.read_text().splitlines():
+            word = line.strip()
+            if word.startswith("--min-score "):
+                self.floors.append(word.removeprefix("--min-score ").split("=")[0])
+            elif word.endswith(".gd"):
+                self.paths.append(word)
+
+    def test_groups_mutate_exactly_the_default_targets(self) -> None:
+        self.assertEqual(sorted(self.paths), sorted(mutate.DEFAULT_TARGETS))
+
+    def test_each_target_appears_in_one_group_only(self) -> None:
+        self.assertEqual(len(self.paths), len(set(self.paths)))
+
+    def test_every_target_has_a_minimum_score(self) -> None:
+        self.assertEqual(sorted(self.floors), sorted(mutate.DEFAULT_TARGETS))
+
+
 if __name__ == "__main__":
     unittest.main()
