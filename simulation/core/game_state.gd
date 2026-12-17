@@ -384,7 +384,7 @@ func start_wave(wave_number: int, seconds_early: float = 0.0) -> bool:
 
 	# Build spawn queue (Rush uses BalanceConfig interval)
 	var spawn_interval_ms := wave.spawn_interval_ms
-	if wave.is_rush and balance_config:
+	if wave.is_rush:
 		spawn_interval_ms = balance_config.wave_spawn_interval_rush_ms
 
 	var spawn_delay := 0
