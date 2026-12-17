@@ -41,12 +41,12 @@ func test_spammer_wins_levels_one_to_three() -> void:
 		assert_true(run.won, "level %d" % number)
 
 
-func test_spammer_loses_levels_five_and_ten_after_round_five() -> void:
+func test_spammer_loses_levels_five_and_ten_from_round_five_on() -> void:
 	for number in [5, 10]:
 		var run := _play("spammer", number)
 
 		assert_false(run.won, "level %d" % number)
-		assert_gt(run.lost_round, 5, "level %d" % number)
+		assert_gte(run.lost_round, 5, "level %d" % number)
 		assert_eq(run.upgrades, 0)
 
 

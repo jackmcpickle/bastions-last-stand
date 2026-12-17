@@ -38,7 +38,6 @@ const TALENT_ORDER := {
 	],
 }
 const MAX_TALENT_RANK := 4
-const POINTS_PER_LEVEL := 3
 
 
 ## A campaign level, counted from 1, as ProgressionManager numbers its rounds.
@@ -67,10 +66,8 @@ static func strategy(strategy_id: String, number: int) -> CampaignStrategies.Str
 	return CampaignStrategies.Strategy.new()
 
 
-## The talents a player could hold on reaching level `number`: three points for each
-## earlier level, spent along TALENT_ORDER for `side`. Level 1 has none.
-static func realistic_talents(side: String, number: int) -> BattleTalents:
-	var points := POINTS_PER_LEVEL * (number - 1)
+## Talents bought with `points` along TALENT_ORDER for `side`, one rank at a time.
+static func realistic_talents(side: String, points: int) -> BattleTalents:
 	var ranks := {}
 	var bought := true
 	while bought:
@@ -82,6 +79,21 @@ static func realistic_talents(side: String, number: int) -> BattleTalents:
 				ranks[talent_id] = rank + 1
 				bought = true
 	return BattleTalents.of(side, ranks)
+
+
+## The Planner through the whole campaign on one side, as a player earns talents: level 1
+## with none, then each level with the points from the bands (TalentProgress.band) the
+## earlier levels earned, spent by realistic_talents. Each run also records `points`.
+static func play_campaign_with_talents(side: String, run_seed := SEED) -> Array[Dictionary]:
+	var runs: Array[Dictionary] = []
+	var points := 0
+	for number in range(1, LEVELS + 1):
+		var run := play_id("planner", number, run_seed, realistic_talents(side, points))
+		run.points = points
+		runs.append(run)
+		if run.won:
+			points += TalentProgress.band(run.shrine, run.shrine_max)
+	return runs
 
 
 static func new_state(number: int, run_seed: int, talents: BattleTalents = null) -> GameState:
@@ -162,17 +174,6 @@ static func play_id(
 	return play(number, strategy(strategy_id, number), run_seed, talents)
 
 
-## The better of the two sides' realistic talents for the Planner on this level.
-static func play_planner_with_talents(number: int, run_seed := SEED) -> Dictionary:
-	var best := {}
-	for side: String in TalentTable.SIDES:
-		var run := play_id("planner", number, run_seed, realistic_talents(side, number))
-		run.side = side
-		if best.is_empty() or _score(run) > _score(best):
-			best = run
-	return best
-
-
 ## Share of the enemy health spawned in rounds 1..last that was killed, in percent.
 static func kill_share(run: Dictionary, last: int) -> int:
 	var spawned := 0
@@ -210,7 +211,3 @@ static func header() -> String:
 	for number in range(1, LEVELS + 1):
 		cells.append("%-14s" % ("L%d" % number))
 	return "%-14s %s" % ["strategy", " ".join(cells)]
-
-
-static func _score(run: Dictionary) -> int:
-	return run.shrine_pct + (1000 if run.won else 10 * run.lost_round)

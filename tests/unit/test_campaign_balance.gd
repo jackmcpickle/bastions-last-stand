@@ -36,19 +36,45 @@ func test_ramp_starts_at_zero_ends_at_one_and_climbs_fastest_at_the_end() -> voi
 	assert_gt(last_step, first_step * 2.0)
 
 
-func test_health_multiplier_for_gives_bosses_the_boss_multiplier_only_when_set() -> void:
+func test_health_multiplier_for_gives_only_the_waves_own_boss_the_boss_multiplier() -> void:
 	var wave := SingleWaveData.new()
 	wave.hp_multiplier = 2.0
-	var boss := EnemyData.new()
-	boss.is_boss = true
-	var grunt := EnemyData.new()
+	wave.boss_id = "iron_colossus"
+	var own_boss := EnemyData.new()
+	own_boss.id = "iron_colossus"
+	own_boss.is_boss = true
+	var other_boss := EnemyData.new()
+	other_boss.id = "boss_golem"
+	other_boss.is_boss = true
 
-	var unset := wave.health_multiplier_for(boss)
+	var unset := wave.health_multiplier_for(own_boss)
 	wave.boss_hp_multiplier = 3.5
 
-	assert_eq(unset, 2.0)
-	assert_eq(wave.health_multiplier_for(boss), 3.5)
-	assert_eq(wave.health_multiplier_for(grunt), 2.0)
+	assert_eq(unset, 2.0, "no boss multiplier set")
+	assert_eq(wave.health_multiplier_for(own_boss), 3.5)
+	assert_eq(wave.health_multiplier_for(other_boss), 2.0)
+
+
+func test_every_named_boss_is_an_enemy_its_level_spawns() -> void:
+	var named := 0
+	for stage: Dictionary in CAMPAIGN.STAGES:
+		if stage.has("boss_health"):
+			assert_true(stage.has("boss"), "boss_health needs a boss")
+		if stage.has("boss"):
+			named += 1
+			assert_has(stage.enemies, stage.boss)
+			assert_true(stage.has("boss_health"), "%s needs boss_health" % stage.boss)
+
+	assert_eq(named, 5, "levels 4, 5, 7, 9 and 10 name their boss")
+
+
+func test_final_level_stone_golems_follow_the_round_curve() -> void:
+	var golem: EnemyData = load("res://resources/enemies/boss_golem.tres")
+	var finale := CAMPAIGN.waves_for_level(_level(10)).get_wave(CAMPAIGN.ROUNDS)
+
+	var health := _final_round_health(10, "boss_golem")
+
+	assert_eq(health, roundi(golem.hp * finale.hp_multiplier))
 
 
 func test_final_level_boss_health_ignores_the_round_ramp() -> void:

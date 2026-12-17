@@ -41,12 +41,12 @@ const ROADSIDE: Array[Vector2i] = [
 ]
 ## Upgrader: few towers, each taken to tier 3 before the next is built.
 const UPGRADER_TOWERS := [
-	["archer", Vector2i(3, 3), ["archer_rapid_fire", "archer_machine_bow"]],
-	["cannon", Vector2i(5, 3), ["cannon_mortar", "cannon_cluster"]],
-	["lightning", Vector2i(4, 5), ["lightning_tesla", "lightning_storm_spire"]],
-	["frost", Vector2i(4, 3), ["frost_blizzard", "frost_frostbite"]],
-	["archer", Vector2i(3, 5), ["archer_marksman", "archer_sniper"]],
-	["cannon", Vector2i(5, 5), ["cannon_mortar", "cannon_siege"]],
+	["cannon", Vector2i(4, 3), ["cannon_mortar", "cannon_siege"]],
+	["flame", Vector2i(3, 3), ["flame_inferno", "flame_hellfire"]],
+	["frost", Vector2i(5, 3), ["frost_blizzard", "frost_frostbite"]],
+	["archer", Vector2i(4, 5), ["archer_marksman", "archer_sniper"]],
+	["lightning", Vector2i(3, 5), ["lightning_tesla", "lightning_storm_spire"]],
+	["flame", Vector2i(5, 5), ["flame_focused", "flame_dragon"]],
 ]
 ## Mazer: a wall ring around the shrine that opens at the bottom, and a row-7 barrier
 ## open only at the edges and under the ring. Ground roads grow from 7 and 8 tiles to
@@ -228,14 +228,16 @@ class Mazer:
 ## step it can afford and saves for the first one it cannot. A step is [tower id, x, y] to
 ## build, ["wall", x, y], or [upgrade id, x, y] for the tower there. Steps already bought
 ## are skipped, so a tower that enemies destroyed is bought again with its upgrades.
-## A lagged Planner spends only what it had left after the previous round's purchases,
-## so every purchase lands one round late.
+## A lagged Planner spends its starting gold before round 1 like the Planner, but after
+## that only what it had left after the previous round's purchases, so the gold each
+## round earns is spent one round later than it could be.
 class Planner:
 	extends Strategy
 
 	var plan: Array = []
 	var lagged := false
 	var _carried := 0
+	var _started := false
 
 	func _init(p_plan: Array, p_lagged := false) -> void:
 		plan = p_plan
@@ -243,7 +245,9 @@ class Planner:
 		label = "planner_lag" if lagged else "planner"
 
 	func spendable(state: GameState) -> int:
-		return mini(state.gold, _carried) if lagged else state.gold
+		if lagged and _started:
+			return mini(state.gold, _carried)
+		return state.gold
 
 	func build(state: GameState, _round: int) -> void:
 		var budget := spendable(state)
@@ -255,6 +259,7 @@ class Planner:
 				break
 			budget -= cost
 		_carried = state.gold
+		_started = true
 
 	## Gold the step costs now, or -1 when it can no longer be bought.
 	func _cost(state: GameState, step: Array) -> int:
