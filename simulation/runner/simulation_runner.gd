@@ -7,6 +7,15 @@ signal simulation_started(index: int, total: int)
 signal simulation_completed(index: int, result: GameResult)
 signal batch_completed(results: Array)
 
+## Towers the balance config tunes, with each special key and the config field it reads
+const TOWER_CONFIG := {
+	"archer": {},
+	"cannon": {},
+	"frost": {"slow": "frost_slow", "slow_duration_ms": "frost_slow_duration_ms"},
+	"lightning": {"chain": "lightning_chain_count", "chain_range": "lightning_chain_range"},
+	"flame": {"burn_dps": "flame_burn_dps", "burn_duration_ms": "flame_burn_duration_ms"},
+}
+
 var _map_data: MapData
 var _wave_data: WaveData
 var _tower_registry: Dictionary = {}
@@ -38,27 +47,26 @@ func get_balance_config() -> BalanceConfig:
 
 
 func _apply_config_to_tower(data: TowerData) -> TowerData:
-	## Apply balance config overrides to tower data (base + upgrade costs)
-	match data.id:
-		"archer":
-			data.base_cost = _balance_config.archer_cost
-			data.damage = _balance_config.archer_damage
-			data.attack_speed_ms = _balance_config.archer_attack_speed_ms
-			data.range_tiles = _balance_config.archer_range
-			data.upgrade_cost_t2 = _balance_config.archer_upgrade_t2
-			data.upgrade_cost_t3 = _balance_config.archer_upgrade_t3
-		"cannon":
-			data.upgrade_cost_t2 = _balance_config.cannon_upgrade_t2
-			data.upgrade_cost_t3 = _balance_config.cannon_upgrade_t3
-		"frost":
-			data.upgrade_cost_t2 = _balance_config.frost_upgrade_t2
-			data.upgrade_cost_t3 = _balance_config.frost_upgrade_t3
-		"lightning":
-			data.upgrade_cost_t2 = _balance_config.lightning_upgrade_t2
-			data.upgrade_cost_t3 = _balance_config.lightning_upgrade_t3
-		"flame":
-			data.upgrade_cost_t2 = _balance_config.flame_upgrade_t2
-			data.upgrade_cost_t3 = _balance_config.flame_upgrade_t3
+	## Apply the balance config to a base tower: cost, damage, attack speed, range, blast,
+	## upgrade costs and its tower-specific specials. The config's defaults match the
+	## shipped towers, so a default config changes nothing.
+	if not data.id in TOWER_CONFIG:
+		return data
+	var config := _balance_config
+	var prefix: String = data.id + "_"
+	data.base_cost = config.get(prefix + "cost")
+	data.damage = config.get(prefix + "damage")
+	data.attack_speed_ms = config.get(prefix + "attack_speed_ms")
+	data.range_tiles = config.get(prefix + "range")
+	data.upgrade_cost_t2 = config.get(prefix + "upgrade_t2")
+	data.upgrade_cost_t3 = config.get(prefix + "upgrade_t3")
+	if prefix + "aoe_radius" in config:
+		data.aoe_radius = config.get(prefix + "aoe_radius")
+	var special := data.special.duplicate()
+	var keys: Dictionary = TOWER_CONFIG[data.id]
+	for key: String in keys:
+		special[key] = config.get(keys[key])
+	data.special = special
 	return data
 
 
