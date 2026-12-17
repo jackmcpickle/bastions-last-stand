@@ -3,7 +3,6 @@ extends RefCounted
 
 ## Economy system - gold tracking, bonuses, interest
 
-const WALL_COST := 10
 const SELL_RATE := 90  # 90% return
 const INTEREST_RATE := 50  # 5% (x1000)
 const INTEREST_CAP := 50  # Max 50 gold per wave
@@ -58,18 +57,6 @@ static func calculate_interest(current_gold: int, has_interest_unlocked: bool) -
 	return mini(interest, INTEREST_CAP)
 
 
-static func get_tower_cost(tower_id: String, game_state: GameState) -> int:
-	var data := game_state.get_tower_data(tower_id)
-	if data:
-		return data.base_cost
-	return 0
-
-
-static func get_upgrade_cost(tower: SimTower, _branch: String) -> int:
-	## Get cost for upgrading tower to specified branch, before talents
-	return upgrade_price(tower.data, tower.tier + 1, null)
-
-
 static func upgrade_price(data: Resource, tier: int, talents: BattleTalents) -> int:
 	## What a tower's or wall's upgrade to `tier` costs in a battle with these talents
 	var price := 0
@@ -86,19 +73,6 @@ static func get_sell_value(structure: RefCounted, sell_rate_percent: int = SELL_
 	var fresh: int = structure.build_phase_cost
 	var settled: int = structure.total_cost - fresh
 	return fresh + settled * sell_rate_percent / 100
-
-
-static func can_afford_tower(tower_id: String, game_state: GameState) -> bool:
-	return game_state.gold >= get_tower_cost(tower_id, game_state)
-
-
-static func can_afford_wall(game_state: GameState) -> bool:
-	return game_state.gold >= WALL_COST
-
-
-static func can_afford_upgrade(tower: SimTower, _branch: String, game_state: GameState) -> bool:
-	## Prices with the battle's talents, as GameState.can_upgrade_tower does
-	return game_state.gold >= upgrade_price(tower.data, tower.tier + 1, game_state.talents)
 
 
 ## Repairs cost the full purchase price but never increase the refund.

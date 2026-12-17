@@ -4,7 +4,6 @@ extends AIPlayer
 ## Balanced AI strategy
 ## Places towers for coverage, upgrades highest-value towers, builds walls when needed
 
-const WALL_COST := 10
 const MIN_GOLD_RESERVE := 20  # Keep some gold for emergencies
 
 
