@@ -33,6 +33,19 @@ Use `mise exec -- scripts/verify CHECK` with a name below or `all`. No API keys 
 | workflows | actionlint, ShellCheck, zizmor auditor findings or a nonconventional PR title |
 | assets | Pixel or audio files that differ from regeneration in a temporary directory |
 | security | Staged snapshot secrets or high and critical Trivy findings, including development dependencies |
+| mutation | Optional and slow, not part of `all`. Fails only below a `--min-score` you pass |
+
+### Mutation testing
+
+Line coverage shows which code ran; mutation testing shows whether a test would notice a bug in it. `scripts/mutate.py` copies the project to temporary directories, makes one small change at a time (a flipped comparison, a swapped operator, a constant off by one, a deleted statement and so on) and runs the GUT tests for that file. Tests that fail kill the mutant. A survivor is a change no test notices.
+
+```sh
+mise exec -- scripts/verify mutation simulation/systems/economy.gd
+mise exec -- scripts/verify mutation --since origin/main --sample 50 --seed 1
+mise exec -- scripts/verify mutation --min-score simulation/systems/economy.gd=90
+```
+
+With no paths it mutates the simulation rules listed in `DEFAULT_TARGETS`. Each file first runs the tests that name it, then the tests that reach it through other scripts. Runs go in parallel with one copy per CPU core. A full run of the default files takes about an hour on eight cores, and one small file takes a minute or two. The table and each survivor print at the end, and the JSON report goes to `results/mutation/`. Mutants that do not compile are reported as invalid and left out of the score. A weekly workflow runs the default files with per-file minimum scores. Raise those scores when tests improve. When you accept a survivor, give the reason in your pull request: either it changes no behaviour or it only affects debug text.
 
 Run `mise exec -- uv run --project balance_ai --locked ruff format balance_ai scripts` and `mise exec -- uv run --project balance_ai --locked gdformat game maps resources simulation tests ui visuals main.gd` to format locally. Review `ruff check --fix` changes before committing.
 
