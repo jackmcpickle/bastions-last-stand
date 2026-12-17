@@ -38,6 +38,9 @@ const TALENT_ORDER := {
 	],
 }
 const MAX_TALENT_RANK := 4
+## Talent points a level earns when the player keeps at least half the shrine
+## (TalentProgress.band), the pace assumed for a skilled player.
+const SKILLED_BAND := 2
 
 
 ## A campaign level, counted from 1, as ProgressionManager numbers its rounds.
@@ -79,6 +82,12 @@ static func realistic_talents(side: String, points: int) -> BattleTalents:
 				ranks[talent_id] = rank + 1
 				bought = true
 	return BattleTalents.of(side, ranks)
+
+
+## Talents of a skilled player on `side` arriving at level `number`: SKILLED_BAND points for
+## each earlier level, spent by realistic_talents.
+static func skilled_talents(side: String, number: int) -> BattleTalents:
+	return realistic_talents(side, SKILLED_BAND * (number - 1))
 
 
 ## The Planner through the whole campaign on one side, as a player earns talents: level 1
