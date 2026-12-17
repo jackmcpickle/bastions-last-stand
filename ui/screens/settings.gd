@@ -126,9 +126,15 @@ static func summary(result: SaveImportResult) -> String:
 ## Opens the credits over this screen, so save codes and status text are still here
 ## when they close.
 func credits() -> Control:
+	# Hidden controls cannot take keyboard focus, so Tab stays inside the credits
+	var hidden: Array[CanvasItem] = []
+	for child in get_children():
+		if child is CanvasItem and child.visible:
+			child.hide()
+			hidden.append(child)
 	var screen: Control = CREDITS.instantiate()
 	screen.name = "CreditsScreen"
-	screen.closed.connect(_on_credits_closed.bind(screen))
+	screen.closed.connect(_on_credits_closed.bind(screen, hidden))
 	add_child(screen)
 	return screen
 
@@ -282,8 +288,10 @@ func _on_credits_pressed() -> void:
 	credits()
 
 
-func _on_credits_closed(screen: Control) -> void:
+func _on_credits_closed(screen: Control, hidden: Array[CanvasItem]) -> void:
 	screen.queue_free()
+	for child in hidden:
+		child.show()
 	(get_node("Credits") as Button).grab_focus()
 
 

@@ -98,6 +98,18 @@ func test_settings_credits_button_opens_the_credits_over_settings() -> void:
 	assert_eq(_went, "", "Settings stays open underneath")
 
 
+func test_credits_hide_the_settings_controls_so_keyboard_focus_stays_in_the_credits() -> void:
+	var settings := _open(SETTINGS)
+
+	var credits: Control = settings.credits()
+
+	assert_false((settings.get_node("ImportBox") as Control).visible)
+	assert_false((settings.get_node("Credits") as Control).visible)
+	assert_true(credits.visible)
+	(credits.get_node("Back") as Button).pressed.emit()
+	assert_true((settings.get_node("ImportBox") as Control).visible, "shown again on close")
+
+
 func test_closing_credits_keeps_the_settings_screen_as_it_was() -> void:
 	var settings := _open(SETTINGS)
 	(settings.get_node("ImportBox") as TextEdit).text = "BLS1:pasted"
