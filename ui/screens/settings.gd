@@ -5,6 +5,7 @@ extends Control
 ## The rules live in SaveTransfer and ProgressionManager; this screen only asks and shows.
 
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
+const CREDITS := preload("res://ui/screens/credits.tscn")
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
 const SHADOW := Color("14182f")
@@ -122,6 +123,22 @@ static func summary(result: SaveImportResult) -> String:
 	)
 
 
+## Opens the credits over this screen, so save codes and status text are still here
+## when they close.
+func credits() -> Control:
+	# Hidden controls cannot take keyboard focus, so Tab stays inside the credits
+	var hidden: Array[CanvasItem] = []
+	for child in get_children():
+		if child is CanvasItem and child.visible:
+			child.hide()
+			hidden.append(child)
+	var screen: Control = CREDITS.instantiate()
+	screen.name = "CreditsScreen"
+	screen.closed.connect(_on_credits_closed.bind(screen, hidden))
+	add_child(screen)
+	return screen
+
+
 func back() -> void:
 	if _leaving:
 		return
@@ -133,7 +150,7 @@ func back() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_cancel"):
+	if not event.is_action_pressed("ui_cancel") or has_node("CreditsScreen"):
 		return
 	if _confirm.visible:
 		cancel_import()
@@ -152,6 +169,8 @@ func _build_header() -> void:
 	leave.tooltip_text = "Return to the level list (Esc)"
 	leave.grab_focus()
 	_label("Title", Rect2(180, 34, 400, 40), 30, GOLD).text = "Settings"
+	var credits_button := _button("Credits", Rect2(640, 30, 150, 48), _on_credits_pressed)
+	credits_button.tooltip_text = "Version, engine and licences"
 	var version := _label("Version", Rect2(820, 44, 412, 24), 15, MUTED)
 	version.text = (
 		"Save version %d  •  Game %s" % [SaveMigration.VERSION, SaveTransfer.game_version()]
@@ -263,6 +282,17 @@ func _load_file(path: String) -> void:
 		return
 	_import_box.text = text.strip_edges()
 	ask_import()
+
+
+func _on_credits_pressed() -> void:
+	credits()
+
+
+func _on_credits_closed(screen: Control, hidden: Array[CanvasItem]) -> void:
+	screen.queue_free()
+	for child in hidden:
+		child.show()
+	(get_node("Credits") as Button).grab_focus()
 
 
 func _on_back_pressed() -> void:

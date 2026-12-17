@@ -34,21 +34,47 @@ def changes(base: str) -> list[tuple[str, str]]:
     return notes
 
 
-def release() -> None:
+def _versions() -> tuple[set[str], list[tuple[int, ...]], str]:
     tags = set(git("tag", "--merged", "HEAD").splitlines())
     versions = [
         tuple(map(int, m.groups())) for tag in tags if (m := TAG.fullmatch(tag))
     ]
-    version = list(max(versions, default=(0, 0, 0)))
-    previous = "v" + ".".join(map(str, version))
+    previous = "v" + ".".join(map(str, max(versions, default=(0, 0, 0))))
+    return tags, versions, previous
+
+
+def _bumped(previous: str, notes: list[tuple[str, str]]) -> str:
+    version = [int(part) for part in previous[1:].split(".")]
+    index = min(BUMPS.index(kind) for kind, _ in notes)
+    version[index] += 1
+    version[index + 1 :] = [0] * (2 - index)
+    return "v" + ".".join(map(str, version))
+
+
+def version() -> None:
+    """Print the version this commit is released as, without the "v", for builds.
+
+    A tagged commit keeps its tag. Otherwise the changesets since the last tag decide
+    the bump; with none (or invalid ones) the last released version is printed.
+    """
+    tags, versions, previous = _versions()
+    if previous in tags and git("rev-list", "-1", previous) == git("rev-parse", "HEAD"):
+        print(previous[1:])
+        return
+    base = previous if versions else git("hash-object", "-t", "tree", "/dev/null")
+    try:
+        print(_bumped(previous, changes(base))[1:])
+    except SystemExit:
+        print(previous[1:])
+
+
+def release() -> None:
+    tags, versions, previous = _versions()
     if previous in tags and git("rev-list", "-1", previous) == git("rev-parse", "HEAD"):
         return
     base = previous if versions else git("hash-object", "-t", "tree", "/dev/null")
     notes = changes(base)
-    index = min(BUMPS.index(kind) for kind, _ in notes)
-    version[index] += 1
-    version[index + 1 :] = [0] * (2 - index)
-    tag = "v" + ".".join(map(str, version))
+    tag = _bumped(previous, notes)
     lines = ["## What changed", ""]
     lines.extend(f"- {note}" for _, note in notes)
     lines += [
@@ -70,7 +96,9 @@ def release() -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 2:
+    if sys.argv[1:] == ["--version"]:
+        version()
+    elif len(sys.argv) == 2:
         changes(git("merge-base", sys.argv[1], "HEAD"))
     else:
         release()

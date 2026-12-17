@@ -76,15 +76,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # Tags and changesets decide the version the builds show
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.12.7
           sha256: 76af7c63ab8c198f9a3e071839b6b3d1b68697d39e99b9af7d3b3c103abefc1d
           install_args: --locked godot python uv
           cache: false
+      - name: Work out the release version
+        id: version
+        # Assigned first so a failing script stops the build instead of shipping "dev"
+        run: |
+          version=$(python3 scripts/changesets.py --version)
+          [[ -n $version ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Export desktop and WebGL builds
         env:
           TEMPLATE_ARCHIVE: ${{ runner.temp }}/templates.tpz
+          GAME_VERSION: ${{ steps.version.outputs.version }}
         run: |
           mise exec -- scripts/build-game desktop
           mise exec -- scripts/build-game web

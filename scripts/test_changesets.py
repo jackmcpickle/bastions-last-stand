@@ -41,6 +41,7 @@ class ReleaseTest(unittest.TestCase):
             git("config", "user.name", "Test")
             git("commit", "-qm", "base", "--allow-empty")
             plan("HEAD", valid=False)
+            self.assertEqual(plan("--version"), "0.0.0")
             folder = root / ".changeset"
             folder.mkdir()
 
@@ -51,10 +52,13 @@ class ReleaseTest(unittest.TestCase):
 
             commit("minor-first.md", "First game")
             plan("HEAD~1")
+            self.assertEqual(plan("--version"), "0.1.0")
             self.assertEqual(plan(), "v0.1.0")
             git("tag", "v0.1.0")
             self.assertEqual(plan(), "")
+            self.assertEqual(plan("--version"), "0.1.0")
             commit("patch-fix.md", "Fix input")
+            self.assertEqual(plan("--version"), "0.1.1")
             self.assertEqual(plan(), "v0.1.1")
             commit("major-next.md", "New saves")
             self.assertEqual(plan(), "v1.0.0")
@@ -64,5 +68,8 @@ class ReleaseTest(unittest.TestCase):
             self.assertNotIn("First game", notes)
             commit("minor-first.md", "Edited")
             plan("HEAD~1", valid=False)
+            self.assertEqual(
+                plan("--version"), "0.1.0", "invalid changesets keep the last release"
+            )
             commit("patch-empty.md", "")
             plan("HEAD~1", valid=False)
