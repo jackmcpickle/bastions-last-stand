@@ -191,7 +191,7 @@ func sell(structure: RefCounted) -> int:
 	if structure not in towers and structure not in walls:
 		return 0
 
-	var sell_rate := balance_config.sell_rate_percent if balance_config else Economy.SELL_RATE
+	var sell_rate := balance_config.sell_rate_percent
 	var refund := Economy.get_sell_value(structure, sell_rate)
 	gold += refund
 	if structure is SimTower:
@@ -215,7 +215,7 @@ func _track_build_phase_cost(structure: RefCounted, cost: int) -> void:
 
 ## Wall placement
 func can_place_wall(pos: Vector2i) -> bool:
-	var wall_cost := balance_config.wall_cost if balance_config else 10
+	var wall_cost := balance_config.wall_cost
 	if wall_cost > gold or not kit.allows("wall"):
 		return false
 	if not map_data.can_build_wall(pos):
@@ -236,7 +236,7 @@ func place_wall(pos: Vector2i) -> SimWall:
 	if not can_place_wall(pos):
 		return null
 
-	var wall_cost := balance_config.wall_cost if balance_config else 10
+	var wall_cost := balance_config.wall_cost
 
 	var wall := SimWall.new()
 	if wall_data:
@@ -384,7 +384,7 @@ func start_wave(wave_number: int, seconds_early: float = 0.0) -> bool:
 
 	# Build spawn queue (Rush uses BalanceConfig interval)
 	var spawn_interval_ms := wave.spawn_interval_ms
-	if wave.is_rush and balance_config:
+	if wave.is_rush:
 		spawn_interval_ms = balance_config.wave_spawn_interval_rush_ms
 
 	var spawn_delay := 0
@@ -503,7 +503,7 @@ func complete_wave() -> void:
 		gold += bonus
 		total_gold_earned += bonus
 
-	var interest_unlocked := balance_config.interest_unlocked if balance_config else false
+	var interest_unlocked := balance_config.interest_unlocked
 	var interest := Economy.calculate_interest(gold, interest_unlocked)
 	if interest > 0:
 		gold += interest

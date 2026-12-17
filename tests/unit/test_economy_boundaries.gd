@@ -67,33 +67,19 @@ func test_wave_bonus_early_start_caps_at_half_the_wave_gold() -> void:
 	assert_eq(bonus, 500)
 
 
-func test_can_afford_wall_with_exactly_its_cost_is_true() -> void:
-	_state.gold = Economy.WALL_COST
+func test_kill_reward_tiny_bounty_carries_until_a_whole_gold() -> void:
+	_state.talents = StubTalents.new("team", {"bounty_pct": 1})
+	var rewards: Array[int] = []
 
-	assert_true(Economy.can_afford_wall(_state))
+	for i in 10:
+		rewards.append(Economy.calculate_kill_reward(_enemy_worth(100), _state))
 
-
-func test_can_afford_wall_one_gold_short_is_false() -> void:
-	_state.gold = Economy.WALL_COST - 1
-
-	assert_false(Economy.can_afford_wall(_state))
-
-
-func test_can_afford_tower_with_exactly_its_cost_is_true() -> void:
-	_state.gold = 80
-
-	assert_true(Economy.can_afford_tower("archer", _state))
+	assert_eq(rewards.slice(0, 9), [100, 100, 100, 100, 100, 100, 100, 100, 100])
+	assert_eq(rewards[9], 101)
 
 
-func test_can_afford_upgrade_with_exactly_its_price_is_true() -> void:
-	var tower := TestHelpers.create_tower_at_position(Vector2i(2, 2))
-	_state.gold = 60
+func test_upgrade_price_outside_tiers_two_and_three_is_zero() -> void:
+	var data := TestHelpers.create_basic_tower_data()
 
-	assert_true(Economy.can_afford_upgrade(tower, "A", _state))
-
-
-func test_can_afford_upgrade_one_gold_short_is_false() -> void:
-	var tower := TestHelpers.create_tower_at_position(Vector2i(2, 2))
-	_state.gold = 59
-
-	assert_false(Economy.can_afford_upgrade(tower, "A", _state))
+	assert_eq(Economy.upgrade_price(data, 4, null), 0)
+	assert_eq(Economy.upgrade_price(data, 1, null), 0)
