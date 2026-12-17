@@ -4,7 +4,7 @@ extends RefCounted
 ## Batch simulation runner for balance testing
 
 signal simulation_started(index: int, total: int)
-signal simulation_completed(index: int, result: TickProcessor.GameResult)
+signal simulation_completed(index: int, result: GameResult)
 signal batch_completed(results: Array)
 
 var _map_data: MapData
@@ -81,7 +81,7 @@ func run_single(
 	wall_placements: Array[Vector2i] = [],
 	tower_upgrades: Array = [],
 	wall_upgrades: Array = []
-) -> TickProcessor.GameResult:
+) -> GameResult:
 	## Run a single simulation with placements and optional upgrade schedules
 	var game := create_game(seed, tower_placements, wall_placements, tower_upgrades, wall_upgrades)
 	var processor := TickProcessor.new(game)
@@ -188,10 +188,10 @@ func run_batch(
 	wall_placements: Array[Vector2i] = [],
 	tower_upgrades: Array = [],
 	wall_upgrades: Array = []
-) -> Array[TickProcessor.GameResult]:
+) -> Array[GameResult]:
 	## Run multiple simulations
 
-	var results: Array[TickProcessor.GameResult] = []
+	var results: Array[GameResult] = []
 
 	for i in range(count):
 		simulation_started.emit(i, count)
@@ -208,12 +208,11 @@ func run_batch(
 	return results
 
 
-func run_batch_with_ai(
-	count: int, base_seed: int, ai_strategy: Callable  # func(game: GameState, wave: int) -> void
-) -> Array[TickProcessor.GameResult]:
-	## Run simulations where AI places towers between waves
+func run_batch_with_ai(count: int, base_seed: int, ai_strategy: Callable) -> Array[GameResult]:
+	## Run simulations where AI places towers between waves.
+	## ai_strategy: func(game: GameState, wave: int) -> void
 
-	var results: Array[TickProcessor.GameResult] = []
+	var results: Array[GameResult] = []
 
 	for i in range(count):
 		simulation_started.emit(i, count)
@@ -228,7 +227,7 @@ func run_batch_with_ai(
 	return results
 
 
-func _run_with_ai(seed: int, ai_strategy: Callable) -> TickProcessor.GameResult:
+func _run_with_ai(seed: int, ai_strategy: Callable) -> GameResult:
 	var game := GameState.new()
 
 	# Register data with same config overrides as run_single
@@ -245,48 +244,13 @@ func _run_with_ai(seed: int, ai_strategy: Callable) -> TickProcessor.GameResult:
 
 	game.initialize_with_config(_map_data, _wave_data, _balance_config, seed)
 
-	var processor := TickProcessor.new(game)
-	var result := TickProcessor.GameResult.new()
-	result.start_time = Time.get_ticks_msec()
-
-	var total_waves := _wave_data.get_total_waves()
-
-	for wave_num in range(1, total_waves + 1):
-		# Let AI make decisions before wave
-		ai_strategy.call(game, wave_num)
-
-		# Run wave
-		var wave_result := processor.run_wave(wave_num)
-		result.wave_results.append(wave_result)
-
-		if not wave_result.success:
-			result.won = false
-			result.final_wave = wave_num
-			break
-
-		result.final_wave = wave_num
-
-	if result.final_wave >= total_waves and game.shrine.hp > 0:
-		result.won = true
-
-	result.end_time = Time.get_ticks_msec()
-	result.final_shrine_hp = game.shrine.hp
-	result.final_gold = game.gold
-	result.total_gold_earned = game.total_gold_earned
-	result.total_gold_spent = game.total_gold_spent
-	result.enemies_killed = game.enemies_killed
-	result.enemies_leaked = game.enemies_leaked
-	result.total_damage_dealt = game.total_damage_dealt
-
-	TickProcessor._fill_result_loadout(result, game)
-
-	return result
+	return TickProcessor.new(game).run_all_waves(ai_strategy)
 
 
 ## Analysis helpers
 
 
-static func analyze_results(results: Array[TickProcessor.GameResult]) -> Dictionary:
+static func analyze_results(results: Array[GameResult]) -> Dictionary:
 	if results.is_empty():
 		return {}
 

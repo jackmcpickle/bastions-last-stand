@@ -116,40 +116,26 @@ func run_wave(wave_number: int) -> WaveResult:
 	return WaveResult.new(false, ticks, game_state.shrine.hp, game_state.gold)
 
 
-func run_all_waves() -> GameResult:
-	## Runs all waves until win or loss
-	var result := GameResult.new()
-	result.start_time = Time.get_ticks_msec()
-
+func run_all_waves(before_wave := Callable()) -> GameResult:
+	## Runs all waves until win or loss. `before_wave`, when given, is called with the game
+	## state and the wave number before each wave, so a player or AI can build.
+	var start := Time.get_ticks_msec()
 	var total_waves := game_state.wave_data.get_total_waves()
-
+	var waves: Array[WaveResult] = []
+	var final_wave := 0
 	for wave_num in range(1, total_waves + 1):
+		if before_wave.is_valid():
+			before_wave.call(game_state, wave_num)
 		var wave_result := run_wave(wave_num)
-		result.wave_results.append(wave_result)
-
+		waves.append(wave_result)
+		final_wave = wave_num
 		if not wave_result.success:
-			result.won = false
-			result.final_wave = wave_num
 			break
-
-		result.final_wave = wave_num
-
-	if result.final_wave >= total_waves and game_state.shrine.hp > 0:
-		result.won = true
-
+	var won := final_wave >= total_waves and game_state.shrine.hp > 0
+	var result := GameResult.capture(game_state, won, final_wave)
+	result.wave_results = waves
+	result.start_time = start
 	result.end_time = Time.get_ticks_msec()
-	result.final_shrine_hp = game_state.shrine.hp
-	result.max_shrine_hp = game_state.shrine.max_hp
-	result.final_gold = game_state.gold
-	result.total_gold_earned = game_state.total_gold_earned
-	result.total_gold_spent = game_state.total_gold_spent
-	result.enemies_killed = game_state.enemies_killed
-	result.enemies_leaked = game_state.enemies_leaked
-	result.total_damage_dealt = game_state.total_damage_dealt
-
-	# Collect tower / upgrade stats
-	_fill_result_loadout(result, game_state)
-
 	return result
 
 
@@ -167,85 +153,6 @@ class WaveResult:
 		ticks = p_ticks
 		shrine_hp = p_shrine_hp
 		gold = p_gold
-
-
-class GameResult:
-	var won: bool = false
-	var final_wave: int = 0
-	var final_shrine_hp: int = 0
-	var max_shrine_hp: int = 100
-	var final_gold: int = 0
-	var start_time: int = 0
-	var end_time: int = 0
-	var total_gold_earned: int = 0
-	var total_gold_spent: int = 0
-	var enemies_killed: int = 0
-	var enemies_leaked: int = 0
-	var total_damage_dealt: int = 0  # x1000
-	var wave_results: Array[WaveResult] = []
-	var tower_stats: Dictionary = {}  # tower_id -> {damage, kills, shots, tier, branch}
-	## Final loadout for upgrade balance reporting
-	var upgrade_loadout: Array = []  # [{kind, id, pos, tier, branch}]
-
-	func get_duration_ms() -> int:
-		return end_time - start_time
-
-	func to_dict() -> Dictionary:
-		return {
-			"won": won,
-			"final_wave": final_wave,
-			"final_shrine_hp": final_shrine_hp,
-			"final_gold": final_gold,
-			"duration_ms": get_duration_ms(),
-			"total_gold_earned": total_gold_earned,
-			"total_gold_spent": total_gold_spent,
-			"enemies_killed": enemies_killed,
-			"enemies_leaked": enemies_leaked,
-			"total_damage_dealt": total_damage_dealt,
-			"tower_stats": tower_stats,
-			"upgrade_loadout": upgrade_loadout,
-		}
-
-
-static func _fill_result_loadout(result: GameResult, game_state: GameState) -> void:
-	for tower in game_state.towers:
-		var key := "%s@%d,%d" % [tower.id, tower.position.x, tower.position.y]
-		result.tower_stats[key] = {
-			"id": tower.id,
-			"damage": tower.total_damage_dealt,
-			"kills": tower.kills,
-			"shots": tower.shots_fired,
-			"tier": tower.tier,
-			"branch": tower.branch,
-			"pos": {"x": tower.position.x, "y": tower.position.y},
-		}
-		(
-			result
-			. upgrade_loadout
-			. append(
-				{
-					"kind": "tower",
-					"id": tower.id,
-					"tier": tower.tier,
-					"branch": tower.branch,
-					"pos": {"x": tower.position.x, "y": tower.position.y},
-				}
-			)
-		)
-	for wall in game_state.walls:
-		(
-			result
-			. upgrade_loadout
-			. append(
-				{
-					"kind": "wall",
-					"id": "wall",
-					"tier": wall.tier,
-					"branch": wall.branch,
-					"pos": {"x": wall.position.x, "y": wall.position.y},
-				}
-			)
-		)
 
 
 func _process_ground_effects(delta_ms: int) -> void:

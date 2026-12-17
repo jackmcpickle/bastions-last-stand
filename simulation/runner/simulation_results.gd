@@ -3,12 +3,12 @@ extends RefCounted
 
 ## Detailed simulation results for analysis and export
 
-var game_results: Array[TickProcessor.GameResult] = []
+var game_results: Array[GameResult] = []
 var analysis: Dictionary = {}
 var config: Dictionary = {}
 
 
-func add_result(result: TickProcessor.GameResult) -> void:
+func add_result(result: GameResult) -> void:
 	game_results.append(result)
 
 

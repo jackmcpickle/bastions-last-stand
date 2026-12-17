@@ -891,26 +891,8 @@ func _draw_grid() -> void:
 		effects.draw(self)
 
 
-func _create_result(won: bool) -> TickProcessor.GameResult:
-	# Create a result object compatible with TickProcessor.GameResult
-	var result := TickProcessor.GameResult.new()
-	result.won = won
-	result.final_wave = game_state.current_wave
-	result.final_shrine_hp = game_state.shrine.hp
-	result.max_shrine_hp = game_state.shrine.max_hp
-	result.final_gold = game_state.gold
-	result.total_gold_earned = game_state.total_gold_earned
-	result.total_gold_spent = game_state.total_gold_spent
-	result.enemies_killed = game_state.enemies_killed
-	result.enemies_leaked = game_state.enemies_leaked
-	result.total_damage_dealt = game_state.total_damage_dealt
-
-	for tower in game_state.towers:
-		result.tower_stats[tower.id] = {
-			"damage": tower.total_damage_dealt, "kills": tower.kills, "shots": tower.shots_fired
-		}
-
-	return result
+func _create_result(won: bool) -> GameResult:
+	return GameResult.capture(game_state, won, game_state.current_wave)
 
 
 func _on_game_state_tower_placed(tower: SimTower) -> void:
