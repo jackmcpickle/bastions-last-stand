@@ -5,7 +5,7 @@ extends Control
 ## The rules live in SaveTransfer and ProgressionManager; this screen only asks and shows.
 
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
-const CREDITS_SCENE := "res://ui/screens/credits.tscn"
+const CREDITS := preload("res://ui/screens/credits.tscn")
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
 const SHADOW := Color("14182f")
@@ -123,14 +123,14 @@ static func summary(result: SaveImportResult) -> String:
 	)
 
 
-func credits() -> void:
-	if _leaving:
-		return
-	_leaving = true
-	if navigate.is_valid():
-		navigate.call(CREDITS_SCENE)
-	else:
-		get_tree().change_scene_to_file(CREDITS_SCENE)
+## Opens the credits over this screen, so save codes and status text are still here
+## when they close.
+func credits() -> Control:
+	var screen: Control = CREDITS.instantiate()
+	screen.name = "CreditsScreen"
+	screen.closed.connect(_on_credits_closed.bind(screen))
+	add_child(screen)
+	return screen
 
 
 func back() -> void:
@@ -144,7 +144,7 @@ func back() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_cancel"):
+	if not event.is_action_pressed("ui_cancel") or has_node("CreditsScreen"):
 		return
 	if _confirm.visible:
 		cancel_import()
@@ -280,6 +280,11 @@ func _load_file(path: String) -> void:
 
 func _on_credits_pressed() -> void:
 	credits()
+
+
+func _on_credits_closed(screen: Control) -> void:
+	screen.queue_free()
+	(get_node("Credits") as Button).grab_focus()
 
 
 func _on_back_pressed() -> void:

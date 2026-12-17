@@ -85,7 +85,11 @@ jobs:
           cache: false
       - name: Work out the release version
         id: version
-        run: echo "version=$(python3 scripts/changesets.py --version)" >> "$GITHUB_OUTPUT"
+        # Assigned first so a failing script stops the build instead of shipping "dev"
+        run: |
+          version=$(python3 scripts/changesets.py --version)
+          [[ -n $version ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Export desktop and WebGL builds
         env:
           TEMPLATE_ARCHIVE: ${{ runner.temp }}/templates.tpz

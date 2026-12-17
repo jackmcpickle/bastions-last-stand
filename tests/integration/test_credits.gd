@@ -4,6 +4,7 @@ extends GutTest
 
 const CREDITS := preload("res://ui/screens/credits.tscn")
 const SETTINGS := preload("res://ui/screens/settings.tscn")
+const CREDITS_SCRIPT := preload("res://ui/screens/credits.gd")
 const VERSION_SETTING := "application/config/version"
 
 var _original_version: Variant
@@ -58,10 +59,12 @@ func test_credits_show_the_godot_engine_licence() -> void:
 func test_credits_licence_keeps_every_word_and_joins_each_paragraph() -> void:
 	var original := Engine.get_license_text()
 
-	var joined: String = load("res://ui/screens/credits.gd").licence_text()
+	var licence: String = CREDITS_SCRIPT.licence_text()
 
-	assert_eq(_words(joined), _words(original))
-	for paragraph in joined.split("\n\n"):
+	var godot := licence.get_slice("Third-party components in Godot Engine", 0)
+	godot = godot.trim_prefix("Godot Engine\n\n").strip_edges()
+	assert_eq(_words(godot), _words(original))
+	for paragraph in godot.split("\n\n"):
 		assert_false(paragraph.contains("\n"), "each paragraph is one line")
 
 
@@ -77,15 +80,38 @@ func test_credits_name_the_engine_version() -> void:
 	assert_eq(_text(screen, "Engine"), "Godot Engine %d.%d" % [info.major, info.minor])
 
 
-func test_settings_credits_button_opens_the_credits() -> void:
+func test_credits_licences_list_the_engines_third_party_components() -> void:
+	var licence: String = CREDITS_SCRIPT.licence_text()
+
+	for component: Dictionary in Engine.get_copyright_info():
+		assert_string_contains(licence, component.name)
+	for licence_name: String in Engine.get_license_info():
+		assert_string_contains(licence, "Licence: " + licence_name)
+
+
+func test_settings_credits_button_opens_the_credits_over_settings() -> void:
 	var settings := _open(SETTINGS)
 
 	(settings.get_node("Credits") as Button).pressed.emit()
 
-	assert_eq(_went, "res://ui/screens/credits.tscn")
+	assert_true(settings.has_node("CreditsScreen"))
+	assert_eq(_went, "", "Settings stays open underneath")
 
 
-func test_credits_back_returns_to_settings() -> void:
+func test_closing_credits_keeps_the_settings_screen_as_it_was() -> void:
+	var settings := _open(SETTINGS)
+	(settings.get_node("ImportBox") as TextEdit).text = "BLS1:pasted"
+	var credits: Control = settings.credits()
+
+	(credits.get_node("Back") as Button).pressed.emit()
+	await wait_process_frames(1)
+
+	assert_false(settings.has_node("CreditsScreen"))
+	assert_eq((settings.get_node("ImportBox") as TextEdit).text, "BLS1:pasted")
+	assert_eq(_went, "")
+
+
+func test_credits_on_their_own_go_back_to_settings() -> void:
 	var screen := _open(CREDITS)
 
 	(screen.get_node("Back") as Button).pressed.emit()

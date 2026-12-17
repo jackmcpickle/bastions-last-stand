@@ -1,7 +1,11 @@
 extends Control
 
-## Credits opened from Settings: the game's version, what it is made with, and the
-## Godot Engine licence, which the engine's MIT licence asks shipped games to include.
+## Credits opened over Settings: the game's version, what it is made with, and the
+## Godot Engine licence with the third-party notices the engine bundles, which Godot's
+## licence terms ask shipped games to include.
+
+## Back or Escape closes the credits. Settings listens to put its own screen back.
+signal closed
 
 const SETTINGS_SCENE := "res://ui/screens/settings.tscn"
 const GOLD := Color("ffd585")
@@ -36,7 +40,7 @@ func _ready() -> void:
 			+ "game’s own scripts."
 		)
 	)
-	_label("LicenceHeading", Rect2(652, 124, 560, 28), 18, GOLD).text = "Godot Engine licence"
+	_label("LicenceHeading", Rect2(652, 124, 560, 28), 18, GOLD).text = "Licences"
 	var licence := TextEdit.new()
 	licence.name = "Licence"
 	licence.position = Vector2(652, 160)
@@ -49,12 +53,32 @@ func _ready() -> void:
 	add_child(licence)
 
 
-## The engine's licence with each paragraph on one line, so it wraps to the box instead
-## of breaking at the original 80 columns.
+## Godot's licence, then every third-party component the engine bundles with its
+## copyright and licence, then each of those licences in full. Paragraphs are joined so
+## the text wraps to the box instead of breaking at the original 80 columns.
 static func licence_text() -> String:
+	var sections: Array[String] = ["Godot Engine", _joined(Engine.get_license_text())]
+	sections.append("Third-party components in Godot Engine")
+	for component: Dictionary in Engine.get_copyright_info():
+		if component.name == "Godot Engine":
+			continue
+		var lines: Array[String] = [component.name]
+		for part: Dictionary in component.parts:
+			for holder: String in part.copyright:
+				lines.append("© " + holder)
+			lines.append("Licence: " + part.license)
+		sections.append("\n".join(lines))
+	var licences: Dictionary = Engine.get_license_info()
+	for licence_name: String in licences:
+		sections.append("Licence: " + licence_name)
+		sections.append(_joined(licences[licence_name]))
+	return "\n\n".join(sections)
+
+
+static func _joined(text: String) -> String:
 	var paragraphs: Array[String] = []
-	for paragraph in Engine.get_license_text().strip_edges().split("\n\n"):
-		paragraphs.append(" ".join(paragraph.split("\n")))
+	for paragraph in text.strip_edges().split("\n\n"):
+		paragraphs.append(" ".join(paragraph.strip_edges().split("\n")))
 	return "\n\n".join(paragraphs)
 
 
@@ -64,11 +88,15 @@ static func version_text() -> String:
 	return "Development build" if version == "dev" else "Version %s" % version
 
 
+## Closes the credits. Opened over Settings, they just close; opened on their own, they
+## go to Settings.
 func back() -> void:
 	if _leaving:
 		return
 	_leaving = true
-	if navigate.is_valid():
+	if not closed.get_connections().is_empty():
+		closed.emit()
+	elif navigate.is_valid():
 		navigate.call(SETTINGS_SCENE)
 	else:
 		get_tree().change_scene_to_file(SETTINGS_SCENE)
@@ -76,6 +104,7 @@ func back() -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
 		back()
 
 
