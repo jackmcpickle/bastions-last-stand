@@ -44,22 +44,22 @@ func process_tick() -> TickResult:
 		enemy.move(TICK_MS)
 
 	# 2.5. Process wall breaker attacks
-	Combat.process_wall_breaker_attacks(game_state, TICK_MS)
+	SiegeCombat.process_wall_breaker_attacks(game_state, TICK_MS)
 
 	# 2.6. Process siege attacks (no-path enemies attack blockers)
-	Combat.process_siege_attacks(game_state, TICK_MS)
+	SiegeCombat.process_siege_attacks(game_state, TICK_MS)
 
 	# 2.7. Wall repair / tar auras (after damage so combat_idle resets apply)
-	Combat.process_wall_effects(game_state, TICK_MS)
+	SiegeCombat.process_wall_effects(game_state, TICK_MS)
 
 	# 3. Process status effects (DOTs, slow decay, etc.)
 	Combat.process_status_effects(game_state, TICK_MS)
 
 	# 3.3 Process healer effects
-	Combat.process_healer_effects(game_state, TICK_MS)
+	EnemyAbilities.process_healer_effects(game_state, TICK_MS)
 
 	# 3.4 Process boss abilities
-	Combat.process_boss_abilities(game_state, TICK_MS)
+	EnemyAbilities.process_boss_abilities(game_state, TICK_MS)
 
 	# 3.5 Process ground effects
 	_process_ground_effects(TICK_MS)

@@ -95,7 +95,7 @@ func test_reinforced_repairs_out_of_combat() -> void:
 	wall.max_hp = 250
 	wall.combat_idle_ms = 3000
 
-	Combat.process_wall_effects(_game_state, 1000)
+	SiegeCombat.process_wall_effects(_game_state, 1000)
 
 	assert_eq(wall.hp, 105)
 
@@ -106,7 +106,7 @@ func test_reinforced_does_not_repair_in_combat() -> void:
 	wall.max_hp = 250
 	wall.combat_idle_ms = 0
 
-	Combat.process_wall_effects(_game_state, 1000)
+	SiegeCombat.process_wall_effects(_game_state, 1000)
 
 	assert_eq(wall.hp, 100)
 
@@ -118,7 +118,7 @@ func test_fortress_repairs_in_combat() -> void:
 	wall.hp = 100
 	wall.combat_idle_ms = 0
 
-	Combat.process_wall_effects(_game_state, 1000)
+	SiegeCombat.process_wall_effects(_game_state, 1000)
 
 	assert_eq(wall.hp, 110)
 
@@ -129,7 +129,7 @@ func test_repair_does_not_exceed_max_hp() -> void:
 	wall.max_hp = 250
 	wall.combat_idle_ms = 5000
 
-	Combat.process_wall_effects(_game_state, 1000)
+	SiegeCombat.process_wall_effects(_game_state, 1000)
 
 	assert_eq(wall.hp, 250)
 
@@ -150,7 +150,7 @@ func test_thorned_reflects_damage_to_attacker() -> void:
 	enemy.hp = 100
 	var enemy_hp_before := enemy.hp
 
-	Combat._damage_wall(wall, 10, enemy, _game_state)
+	SiegeCombat.damage_wall(wall, 10, enemy, _game_state)
 
 	# 20% of 10 = 2 HP => 2000 x1000 damage
 	assert_eq(enemy.hp, enemy_hp_before - 2)
@@ -163,7 +163,7 @@ func test_shock_stuns_attacker() -> void:
 	_game_state.upgrade_wall(wall, "wall_shock")
 
 	var enemy := _spawn_breaker_at(Vector2(5, 5))
-	Combat._damage_wall(wall, 10, enemy, _game_state)
+	SiegeCombat.damage_wall(wall, 10, enemy, _game_state)
 
 	assert_true(enemy.is_stunned)
 	assert_eq(enemy.stun_duration_ms, 1000)
@@ -176,11 +176,11 @@ func test_shock_respects_stun_cooldown() -> void:
 	_game_state.upgrade_wall(wall, "wall_shock")
 
 	var enemy := _spawn_breaker_at(Vector2(5, 5))
-	Combat._damage_wall(wall, 10, enemy, _game_state)
+	SiegeCombat.damage_wall(wall, 10, enemy, _game_state)
 	enemy.is_stunned = false
 	enemy.stun_duration_ms = 0
 
-	Combat._damage_wall(wall, 10, enemy, _game_state)
+	SiegeCombat.damage_wall(wall, 10, enemy, _game_state)
 
 	assert_false(enemy.is_stunned)
 
@@ -189,7 +189,7 @@ func test_reactive_stuns_with_shorter_duration() -> void:
 	var wall := _place_upgraded("wall_reactive")
 	var enemy := _spawn_breaker_at(Vector2(5, 5))
 
-	Combat._damage_wall(wall, 10, enemy, _game_state)
+	SiegeCombat.damage_wall(wall, 10, enemy, _game_state)
 
 	assert_true(enemy.is_stunned)
 	assert_eq(enemy.stun_duration_ms, 500)
@@ -237,10 +237,10 @@ func test_stunned_wall_breaker_does_not_hit_the_wall() -> void:
 	breaker.apply_stun(300)
 
 	for _tick in 3:
-		Combat.process_wall_breaker_attacks(_game_state, 100)
+		SiegeCombat.process_wall_breaker_attacks(_game_state, 100)
 		Combat.process_status_effects(_game_state, 100)
 	assert_eq(wall.hp, wall.max_hp, "No blow while stunned")
-	Combat.process_wall_breaker_attacks(_game_state, 100)
+	SiegeCombat.process_wall_breaker_attacks(_game_state, 100)
 
 	assert_lt(wall.hp, wall.max_hp, "It strikes once the stun ends")
 
@@ -258,7 +258,7 @@ func test_tar_wall_slows_nearby_enemies() -> void:
 	var near := _spawn_enemy_at(Vector2(6, 5))
 	var far := _spawn_enemy_at(Vector2(15, 15))
 
-	Combat.process_wall_effects(_game_state, 100)
+	SiegeCombat.process_wall_effects(_game_state, 100)
 
 	assert_eq(near.slow_amount, 400)
 	assert_eq(far.slow_amount, 0)
@@ -272,7 +272,7 @@ func test_siege_attack_triggers_wall_specials() -> void:
 	enemy.breach_tiles = {Vector2i(5, 5): true}
 	enemy.is_breaching = true
 
-	Combat.process_siege_attacks(_game_state, 100)
+	SiegeCombat.process_siege_attacks(_game_state, 100)
 
 	assert_lt(wall.hp, wall.max_hp)
 	assert_true(enemy.is_stunned)
@@ -312,7 +312,7 @@ func _spawn_sieger_beside(wall: SimWall) -> SimEnemy:
 
 func _siege_ticks(count: int) -> void:
 	for _tick in count:
-		Combat.process_siege_attacks(_game_state, 100)
+		SiegeCombat.process_siege_attacks(_game_state, 100)
 		Combat.process_status_effects(_game_state, 100)
 
 

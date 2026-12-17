@@ -260,7 +260,7 @@ func test_sealed_enemy_far_from_its_breach_damages_nothing() -> void:
 	var enemy := _game_state.spawn_enemy_at_position("grunt", Vector2(2, 10))
 
 	for tick in 30:
-		Combat.process_siege_attacks(_game_state, 100)
+		SiegeCombat.process_siege_attacks(_game_state, 100)
 
 	assert_false(enemy.breach_tiles.is_empty(), "Sealed enemies plan a breach")
 	assert_eq(tower.hp, tower.max_hp, "No attacks on structures off the route")
@@ -273,12 +273,12 @@ func test_enemy_beside_its_breach_hits_it_once_per_interval() -> void:
 	var enemy := _halted_enemy(Vector2(8, 10))
 	var target: SimWall = Siege.breach_target(_game_state, enemy)
 
-	Combat.process_siege_attacks(_game_state, 100)
+	SiegeCombat.process_siege_attacks(_game_state, 100)
 	assert_eq(target.hp, 90)
 	for tick in 9:
-		Combat.process_siege_attacks(_game_state, 100)
+		SiegeCombat.process_siege_attacks(_game_state, 100)
 	assert_eq(target.hp, 90, "Cooling down between blows")
-	Combat.process_siege_attacks(_game_state, 100)
+	SiegeCombat.process_siege_attacks(_game_state, 100)
 
 	assert_eq(target.hp, 80)
 
@@ -292,7 +292,7 @@ func test_siege_damage_uses_the_enemy_wall_damage() -> void:
 	var target: SimWall = Siege.breach_target(_game_state, enemy)
 
 	for tick in 6:
-		Combat.process_siege_attacks(_game_state, 100)
+		SiegeCombat.process_siege_attacks(_game_state, 100)
 
 	assert_eq(target.hp, 50, "Two blows of 25 within 600 ms")
 
@@ -303,7 +303,7 @@ func test_stunned_enemy_does_not_attack() -> void:
 	var target: SimWall = Siege.breach_target(_game_state, enemy)
 	enemy.apply_stun(1000)
 
-	Combat.process_siege_attacks(_game_state, 100)
+	SiegeCombat.process_siege_attacks(_game_state, 100)
 
 	assert_eq(target.hp, target.max_hp)
 
@@ -315,7 +315,7 @@ func test_breaking_a_wall_frees_its_tile_and_reroutes_the_horde() -> void:
 	var target: SimWall = Siege.breach_target(_game_state, enemy)
 	target.hp = 5
 
-	Combat.process_siege_attacks(_game_state, 100)
+	SiegeCombat.process_siege_attacks(_game_state, 100)
 
 	assert_false(_game_state.walls.has(target))
 	assert_false(_pathfinding.is_blocked(target.position))
@@ -337,7 +337,7 @@ func test_siege_breaks_a_tower_that_is_the_weakest_point() -> void:
 	var enemy := _halted_enemy(Vector2(8, 10))
 
 	assert_eq(Siege.breach_target(_game_state, enemy), tower)
-	Combat.process_siege_attacks(_game_state, 100)
+	SiegeCombat.process_siege_attacks(_game_state, 100)
 
 	assert_false(_game_state.towers.has(tower))
 	assert_false(_pathfinding.is_blocked(Vector2i(10, 10)))
@@ -372,7 +372,7 @@ func test_wall_breaker_keeps_direct_path_after_destroying_wall() -> void:
 	var shrine := _pathfinding.get_shrine_position()
 	assert_eq(breaker.path.size(), 2)
 
-	Combat.process_wall_breaker_attacks(_game_state, 100)
+	SiegeCombat.process_wall_breaker_attacks(_game_state, 100)
 
 	assert_eq(breaker.path.size(), 2)
 	assert_eq(breaker.path[0], Vector2i(4, 10))

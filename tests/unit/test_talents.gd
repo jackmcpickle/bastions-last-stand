@@ -4,7 +4,12 @@ extends GutTest
 
 const TOWER_DIR := "res://resources/towers/"
 const WALL_DIR := "res://resources/walls/"
-const COMBAT_PATH := "res://simulation/systems/combat.gd"
+## Every script that reads tower and wall specials in a fight
+const COMBAT_PATHS: Array[String] = [
+	"res://simulation/systems/combat.gd",
+	"res://simulation/systems/siege_combat.gd",
+	"res://simulation/systems/enemy_abilities.gd",
+]
 
 # talent, tower, rank, stat, expected value
 const VALUE_ROWS: Array = [
@@ -211,7 +216,9 @@ func test_every_weighted_target_exists_in_shipped_data() -> void:
 
 
 func test_every_special_key_is_shipped_on_its_tower_or_read_by_combat() -> void:
-	var combat_source := FileAccess.get_file_as_string(COMBAT_PATH)
+	var combat_source := ""
+	for path in COMBAT_PATHS:
+		combat_source += FileAccess.get_file_as_string(path)
 	var shipped := _shipped_special_keys()
 	var checked := 0
 

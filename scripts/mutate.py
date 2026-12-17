@@ -40,6 +40,8 @@ CONFIG_NAME = ".mutation_gutconfig.json"
 DEFAULT_TARGETS = (
     "simulation/systems/economy.gd",
     "simulation/systems/combat.gd",
+    "simulation/systems/siege_combat.gd",
+    "simulation/systems/enemy_abilities.gd",
     "simulation/systems/talent_effects.gd",
     "simulation/systems/targeting.gd",
     "simulation/systems/affinity.gd",

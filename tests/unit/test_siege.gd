@@ -166,7 +166,7 @@ func test_phantom_blinks_up_to_its_breach_but_not_through_it() -> void:
 	var phantom := _phantom_at(Vector2(0, 10))
 	var breach: Vector2i = phantom.breach_tiles.keys()[0]
 
-	Combat.process_boss_abilities(_game_state, 100)
+	EnemyAbilities.process_boss_abilities(_game_state, 100)
 
 	assert_lt(phantom.grid_pos.x, 3.0, "Still on the spawn side of the wall")
 	assert_null(_game_state.structure_at(phantom.get_current_tile()))
@@ -179,7 +179,7 @@ func test_phantom_at_its_breach_does_not_blink() -> void:
 	var phantom := _phantom_at(Vector2(0, 10))
 	var start := phantom.grid_pos
 
-	Combat.process_boss_abilities(_game_state, 100)
+	EnemyAbilities.process_boss_abilities(_game_state, 100)
 
 	assert_eq(phantom.grid_pos, start)
 
