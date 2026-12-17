@@ -11,13 +11,21 @@ const CHAPTER_LEVELS := {
 }
 
 var _sandbox := ProgressionSandbox.new(SAVE)
+## Each chapter's level list, so a test that shortens a shared chapter is undone even if it
+## stops early
+var _chapter_levels: Array = []
 
 
 func before_each() -> void:
 	_sandbox.enter()
+	_chapter_levels = ProgressionManager.all_chapters.map(
+		func(chapter: Resource) -> Array: return chapter.levels
+	)
 
 
 func after_each() -> void:
+	for i in _chapter_levels.size():
+		ProgressionManager.all_chapters[i].levels = _chapter_levels[i]
 	_sandbox.leave()
 
 
@@ -264,15 +272,11 @@ func test_unlock_next_chapter_keeps_an_already_open_first_level_once() -> void:
 func test_unlock_next_chapter_opens_the_only_level_of_a_short_chapter() -> void:
 	var chapter_2 = ProgressionManager.all_chapters[1]
 	var chapter_3 = ProgressionManager.all_chapters[2]
-	var levels_2: Array = chapter_2.levels
-	var levels_3: Array = chapter_3.levels
-	chapter_2.levels = [levels_2[0]]
+	chapter_2.levels = [chapter_2.levels[0]]
 	chapter_3.levels = []
 
 	ProgressionManager.unlock_next_chapter("chapter_1")
 	ProgressionManager.unlock_next_chapter("chapter_2")
-	chapter_2.levels = levels_2
-	chapter_3.levels = levels_3
 
 	assert_eq(ProgressionManager.unlocked_levels, ["ch1_lv1", "ch2_lv1"] as Array[String])
 	assert_true(ProgressionManager.is_chapter_unlocked("chapter_3"))
