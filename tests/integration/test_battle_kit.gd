@@ -68,8 +68,17 @@ func test_ready_restricted_kit_fills_the_wheel_with_only_allowed_defenses() -> v
 	_assert_wheel_spreads_evenly(battle, 4)
 
 
-func test_ready_gate_off_shows_all_seven_on_the_first_level() -> void:
+func test_ready_first_level_offers_only_archers_and_walls() -> void:
 	var battle := _open(1)
+
+	assert_eq(battle.buttons.keys(), ["archer", "wall"])
+	assert_eq(battle.wheel.items.keys(), ["archer", "wall"])
+	_assert_wheel_spreads_evenly(battle, 2)
+	assert_true(battle.game_state.kit.limited)
+
+
+func test_ready_gate_off_shows_all_seven_on_the_first_level() -> void:
+	var battle := _open(1, CAMPAIGN.kit_for(1, false))
 
 	assert_eq(battle.buttons.keys(), ALL_SEVEN)
 	assert_eq(battle.wheel.items.keys(), ALL_SEVEN)

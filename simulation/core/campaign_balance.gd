@@ -8,8 +8,9 @@ extends RefCounted
 ## the round. "leak" is the base shrine damage of every enemy that
 ## reaches the shrine (1 when absent); stronger enemies add their health / 50 on top.
 ## Tuned for a skilled player with tests/helpers/campaign_montecarlo_cli.gd: with the
-## talents earned on the way, 100 skilled players win about 80% to 95% of runs on each level;
-## without talents they win levels 1 to 3 at most 94% of the time and almost never after.
+## talents earned on the way, 100 skilled players win about 80% to 98% of runs on each level;
+## without talents they can win levels 1 to 3 and almost never later ones. Each level is
+## tuned with only the defenses its kit offers (UNLOCKS).
 const ROUNDS := 10
 const STAGES := [
 	# First Steps
@@ -24,7 +25,7 @@ const STAGES := [
 	{
 		"damage": 1.0,
 		"shrine": 45,
-		"health": Vector2(1.34, 2.44),
+		"health": Vector2(1.24, 1.83),
 		"interval": Vector2i(760, 310),
 		"enemies": {"grunt": Vector2i(7, 23), "runner": Vector2i(1, 14)}
 	},
@@ -32,7 +33,7 @@ const STAGES := [
 	{
 		"damage": 1.0,
 		"shrine": 60,
-		"health": Vector2(1.52, 3.65),
+		"health": Vector2(1.61, 4.34),
 		"rush": true,
 		"interval": Vector2i(650, 300),
 		"enemies": {"runner": Vector2i(5, 31), "grunt": Vector2i(6, 22)}
@@ -57,9 +58,9 @@ const STAGES := [
 	{
 		"damage": 1.5,
 		"shrine": 200,
-		"health": Vector2(3.11, 9.38),
+		"health": Vector2(3.08, 9.1),
 		"boss": "frost_wyrm",
-		"boss_health": 3.19,
+		"boss_health": 3.09,
 		"interval": Vector2i(600, 350),
 		"enemies":
 		{
@@ -172,8 +173,9 @@ const STAGES := [
 	},
 ]
 
-## Switch for the unlock schedule. While off, every battle allows everything.
-const GATE_ON := false
+## Switch for the unlock schedule. While off, every battle allows everything. Support opens
+## on level 5, where stealth enemies first appear, because Support towers reveal them.
+const GATE_ON := true
 ## First campaign level, counted from 1, that offers each defense.
 const UNLOCKS := {
 	"archer": 1,
@@ -182,7 +184,7 @@ const UNLOCKS := {
 	"cannon": 3,
 	"lightning": 4,
 	"flame": 6,
-	"support": 8,
+	"support": 5,
 }
 ## Provisional first level that offers tier-3 upgrades.
 const TIER_THREE_LEVEL := 6

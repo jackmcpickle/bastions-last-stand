@@ -368,14 +368,17 @@ Stars unlock new levels and provide currency.
 
 ### 6.3 Unlockables
 
-| Unlock | Requirement |
+Each campaign level offers the defenses and tiers unlocked by then (`CampaignBalance.UNLOCKS`). Quick play offers everything.
+
+| Unlock | First campaign level |
 |--------|-------------|
-| Cannon Tower | Complete Level 3 |
-| Frost Tower | Complete Level 5 |
-| Lightning Tower | Complete Level 8 |
-| Flame Tower | Complete Level 12 |
-| Support Tower | Complete Level 16 |
-| Tier 3 Upgrades | Complete Level 20 |
+| Archer Tower, Wall | 1 |
+| Frost Tower | 2 |
+| Cannon Tower | 3 |
+| Lightning Tower | 4 |
+| Support Tower | 5, where stealth enemies first appear |
+| Flame Tower | 6 |
+| Tier 3 Upgrades | 6 |
 | Endless Mode | 3-star Level 30 |
 
 ---

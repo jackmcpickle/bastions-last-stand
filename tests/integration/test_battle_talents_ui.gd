@@ -5,6 +5,8 @@ extends GutTest
 const SCREEN := preload("res://ui/screens/battle_screen.tscn")
 const TILE := Vector2i(2, 2)
 const DARK_LOADOUT := {"infernal_blood_price": 5, "infernal_pact": 5, "nightmare_dread": 4}
+## The last campaign level offers every defense.
+const LAST_LEVEL := 10
 
 var _original_level: LevelData
 var _original_talents: TalentProgress
@@ -55,7 +57,7 @@ func test_ready_quick_play_ignores_the_players_talents() -> void:
 
 
 func test_preview_build_list_tower_matches_the_placed_tower() -> void:
-	var battle := _open(1)
+	var battle := _open(LAST_LEVEL)
 
 	for key: String in ["archer", "cannon", "frost", "flame", "lightning", "support"]:
 		var preview: SimTower = battle._preview(key)

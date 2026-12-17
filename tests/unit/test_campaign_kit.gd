@@ -12,9 +12,9 @@ const SCHEDULE := [
 	[2, ["archer", "frost", "wall"], false],
 	[3, ["archer", "cannon", "frost", "wall"], false],
 	[4, ["archer", "cannon", "frost", "lightning", "wall"], false],
-	[5, ["archer", "cannon", "frost", "lightning", "wall"], false],
-	[6, ["archer", "cannon", "flame", "frost", "lightning", "wall"], true],
-	[7, ["archer", "cannon", "flame", "frost", "lightning", "wall"], true],
+	[5, ["archer", "cannon", "frost", "lightning", "support", "wall"], false],
+	[6, ["archer", "cannon", "flame", "frost", "lightning", "support", "wall"], true],
+	[7, ["archer", "cannon", "flame", "frost", "lightning", "support", "wall"], true],
 	[8, ["archer", "cannon", "flame", "frost", "lightning", "support", "wall"], true],
 	[9, ["archer", "cannon", "flame", "frost", "lightning", "support", "wall"], true],
 	[10, ["archer", "cannon", "flame", "frost", "lightning", "support", "wall"], true],
@@ -62,13 +62,14 @@ func test_kit_for_quick_play_allows_everything_with_the_gate_on() -> void:
 	assert_false(kit.limited)
 
 
-func test_kit_for_default_gate_is_off() -> void:
-	assert_false(CAMPAIGN.GATE_ON, "A later balance change switches the schedule on")
+func test_kit_for_default_gate_is_on() -> void:
+	assert_true(CAMPAIGN.GATE_ON)
 
 	var kit := CAMPAIGN.kit_for(1)
 
-	assert_eq(_sorted(kit.defenses), EVERYTHING)
-	assert_true(kit.tier_three)
+	assert_eq(_sorted(kit.defenses), ["archer", "wall"])
+	assert_false(kit.tier_three)
+	assert_true(kit.limited)
 
 
 func test_level_number_counts_campaign_levels_from_one() -> void:
