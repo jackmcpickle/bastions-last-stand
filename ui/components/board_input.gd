@@ -145,11 +145,8 @@ func _on_wheel_held(point: Vector2) -> void:
 	if battle.paused or battle.ended or not battle.game_state.map_data.is_in_bounds(tile):
 		return
 	var structure: RefCounted = battle.game_state.structure_at(tile)
-	battle.adding = false
-	battle.hint = ""
-	battle.inspected = null
-	battle.selected = structure
-	battle.build_tile = BoardGeometry.NO_TILE if structure or not _buildable(tile) else tile
+	var wheel_tile := BoardGeometry.NO_TILE if structure or not _buildable(tile) else tile
+	battle.focus.open_wheel(structure, wheel_tile)
 	battle._refresh()
 	var center: Vector2 = BoardGeometry.center(tile)
 	if structure:
