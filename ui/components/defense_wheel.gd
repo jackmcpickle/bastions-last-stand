@@ -39,6 +39,7 @@ const CORAL := Color("ff897c")
 const INK := Color("0f1328")
 
 ## Build options by defense id, in wheel and hotkey order
+var view_bounds := VIEW
 var items := {}
 ## Tooltip heading and hotkey label for each option
 var titles := {}
@@ -265,7 +266,7 @@ func tooltip_rect() -> Rect2:
 	for side: Vector2 in sides:
 		var depth := absf(side.dot(extent)) / 2 + _reach() + 8
 		var rect := Rect2(center + side * depth - extent / 2, extent)
-		rect.position = rect.position.clamp(VIEW.position, VIEW.end - extent)
+		rect.position = rect.position.clamp(view_bounds.position, view_bounds.end - extent)
 		if fallback == Rect2():
 			fallback = rect
 		if rects.all(func(other: Rect2) -> bool: return not other.intersects(rect)):
@@ -393,7 +394,7 @@ func _draw_top() -> void:
 			font.get_string_size(notice, HORIZONTAL_ALIGNMENT_LEFT, -1, 15) + Vector2(22, 12)
 		)
 		var box := Rect2(_notice_at - Vector2(extent.x / 2, TILE / 2.0 + extent.y + 4), extent)
-		box.position = box.position.clamp(VIEW.position, VIEW.end - extent)
+		box.position = box.position.clamp(view_bounds.position, view_bounds.end - extent)
 		_top.draw_rect(box, Color(INK, 0.9 * alpha))
 		_top.draw_rect(box, Color(MINT, 0.7 * alpha), false, 1)
 		_top.draw_string(
@@ -445,7 +446,7 @@ func _draw_labels(font: Font) -> void:
 		var reach := button.size.y * button.scale.y / 2 + extent.y / 2 + 4
 		var middle := spot + Vector2(0, up * reach)
 		var box := Rect2(middle - extent / 2, extent)
-		box.position = box.position.clamp(VIEW.position, VIEW.end - extent)
+		box.position = box.position.clamp(view_bounds.position, view_bounds.end - extent)
 		_top.draw_rect(box, Color(INK, 0.88 * bloom))
 		_top.draw_string(
 			font,

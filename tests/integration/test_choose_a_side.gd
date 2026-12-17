@@ -26,6 +26,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	SceneManager.preview_side = "light"
 	_remove_save()
 	ProgressionManager.save_path = _original_path
 	_reset()
@@ -98,7 +99,13 @@ func test_launch_scene_with_a_saved_side_is_the_hub_in_that_theme() -> void:
 func test_title_advance_on_click_or_key_opens_the_picker_once() -> void:
 	var title := _open(TITLE)
 
-	title._input(_click())
+	var click := _click()
+	click.position = Vector2(640, 490)
+	title._input(click)
+	assert_true(_visited.is_empty())
+	click.position = Vector2(640, 640)
+	title._input(click)
+	assert_eq(_visited, [PICKER] as Array[String])
 	title._input(_key())
 
 	assert_eq(_visited, [PICKER] as Array[String])
@@ -372,3 +379,40 @@ func test_old_save_with_cleared_levels_and_no_side_picks_and_keeps_progress() ->
 	assert_true(ProgressionManager.is_level_unlocked("ch1_lv3"))
 	assert_true(ProgressionManager.codex.knows("towers", "archer"))
 	assert_eq(ProgressionManager.talent_points_earned(), 5)
+
+
+func test_title_preview_is_reversible_and_carries_to_picker() -> void:
+	var title := _open(TITLE)
+	assert_eq(title.castle(), CastleArt.texture("light"))
+	var click := _click()
+	click.position = Vector2(790, 490)
+	title._input(click)
+	assert_eq(title.castle(), CastleArt.texture("dark"))
+	assert_eq(MusicPlayer.current, "dark_calm")
+	var key := _key()
+	key.keycode = KEY_LEFT
+	title._input(key)
+	assert_eq(MusicPlayer.current, "light_calm")
+	key.keycode = KEY_RIGHT
+	title._input(key)
+	assert_true(_visited.is_empty())
+	assert_eq(ProgressionManager.side(), "")
+	assert_false(FileAccess.file_exists(SAVE))
+	title.advance()
+	var picker := _open(PICKER)
+	assert_true(picker.get_node("dark").has_focus())
+	assert_eq(MusicPlayer.current, "dark_calm")
+	assert_eq(picker.pending, "")
+
+
+func test_reduced_motion_preview_switches_without_processing_frames() -> void:
+	var original := SceneManager.reduced_motion
+	SceneManager.reduced_motion = true
+	var title := _open(TITLE)
+	var key := _key()
+	key.keycode = KEY_RIGHT
+	title._input(key)
+	assert_false(title.is_processing())
+	assert_eq(title._night, 1.0)
+	assert_eq(MusicPlayer.current, "dark_calm")
+	SceneManager.reduced_motion = original

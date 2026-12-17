@@ -5,7 +5,6 @@ extends Control
 ## The rules live in SaveTransfer and ProgressionManager; this screen only asks and shows.
 
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
-const SKY := preload("res://assets/pixel/valley.png")
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
 const SHADOW := Color("14182f")
@@ -103,6 +102,7 @@ func confirm_import() -> void:
 		_show_import_status(result.message(), true)
 		return
 	SceneManager.apply_side(ProgressionManager.side())
+	queue_redraw()
 	_import_box.text = ""
 	_export_box.text = ""
 	_copy.disabled = true
@@ -348,5 +348,5 @@ func _text_box(node_name: String, x: int, hint: String) -> TextEdit:
 
 
 func _draw() -> void:
-	draw_texture_rect(SKY, Rect2(0, 0, 1280, 720), false)
+	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(0, 0, 1280, 720), false)
 	draw_rect(Rect2(0, 0, 1280, 720), Color(SHADOW, 0.6))

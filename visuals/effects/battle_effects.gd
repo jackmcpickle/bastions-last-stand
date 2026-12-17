@@ -175,6 +175,16 @@ func draw_ground_burn(canvas: CanvasItem, point: Vector2, radius: float) -> void
 		_dot(canvas, p - Vector2(0, 3), 5 - 4 * t, Color(COLORS.archer, 1 - t))
 
 
+func draw_shrine(canvas: CanvasItem, center: Vector2, tint: Color) -> void:
+	# Three rising glints share the existing combat clock. No particle nodes or timers.
+	for i in 3:
+		var t := fmod(time * 0.55 + i / 3.0, 1.0)
+		var p := center + Vector2(24 if i % 2 else -24, 23 - t * 54).round()
+		var r := roundf(5 * sin(t * PI))
+		canvas.draw_rect(Rect2(p - Vector2(r, 1), Vector2(2 * r, 2)), tint)
+		canvas.draw_rect(Rect2(p - Vector2(1, r), Vector2(2, 2 * r)), IVORY)
+
+
 func draw_aura(canvas: CanvasItem, point: Vector2) -> void:
 	var t := fmod(time, 1.3) / 1.3
 	_ring(canvas, point + Vector2(0, 17), 22 + 38 * t, Color(COLORS.support, 1 - t), 0.5)

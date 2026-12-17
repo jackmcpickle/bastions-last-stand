@@ -4,7 +4,6 @@ const STORY_INTRO_SCENE := "res://ui/screens/story_intro.tscn"
 const TALENTS_SCENE := "res://ui/screens/talents.tscn"
 const SETTINGS_SCENE := "res://ui/screens/settings.tscn"
 const ROW := preload("res://ui/screens/level_select.gd")
-const SKY := preload("res://assets/pixel/valley.png")
 const BADGES := [
 	preload("res://assets/pixel/archer.png"),
 	preload("res://assets/pixel/flame.png"),
@@ -22,6 +21,9 @@ var side_name := ""
 var castle := CastleArt.texture("")
 ## Tests set this to see where the Story and Talents buttons go without changing scene.
 var navigate := Callable()
+var _portrait := false
+var _rows: Array[Button] = []
+var _wide_rows: Array[Vector2] = []
 
 
 func _ready() -> void:
@@ -39,6 +41,8 @@ func _ready() -> void:
 			row.position = Vector2(80 + 384 * i, 306 + 72 * j)
 			row.pressed.connect(_play.bind(level))
 			add_child(row)
+			_rows.append(row)
+			_wide_rows.append(row.position)
 			if not row.disabled and not complete and not recommended:
 				recommended = row
 	var demo := _button("Quick play    •    10 waves", Vector2(64, 618), 368, _play.bind(null))
@@ -59,6 +63,56 @@ func _ready() -> void:
 		recommended.grab_focus()
 	else:
 		demo.grab_focus()
+	PortraitLayout.bind(self, _layout)
+
+
+func _layout(tall: bool) -> void:
+	_portrait = tall
+	for i in _rows.size():
+		var row := _rows[i]
+		row.position = Vector2(44, 232 + 76 * i) if tall else _wide_rows[i]
+		row.scale = Vector2.ONE * (1.14 if tall else 1.0)
+		row.size.x = 590 if tall else 336
+		row.set_status_position(494 if tall else 251)
+	var controls := [
+		get_node_or_null("Story"),
+		get_node("Talents"),
+		get_node("Codex"),
+		sound,
+		music,
+		get_node("Settings"),
+		get_node("QuickPlay")
+	]
+	for i in controls.size():
+		var button: Button = controls[i]
+		if not button:
+			continue
+		if not button.has_meta("wide_rect"):
+			button.set_meta("wide_rect", button.get_rect())
+		var box: Rect2 = button.get_meta("wide_rect")
+		if tall:
+			box = (
+				Rect2(44 + 228 * (i % 3), 1116 + 86 * floori(i / 3.0), 216, 76)
+				if i < 6
+				else Rect2(44, 1008, 672, 80)
+			)
+		button.add_theme_font_size_override("font_size", 22 if tall else 18)
+		button.position = box.position
+		button.size = box.size
+	queue_redraw()
+
+
+func _draw_portrait() -> void:
+	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(Vector2.ZERO, size), false)
+	draw_texture_rect(castle, Rect2(44, 26, 96, 96), false)
+	_text(171, 88, "Bastion’s Last Stand", 42)
+	if side_name != "":
+		draw_rect(Rect2(163, 100, 362, 36), Color("15182ff5"))
+		_text(211, 125, side_name, 19, FactionCard.SIDES[ProgressionManager.side()].accent)
+	draw_rect(Rect2(32, 158, 696, 844), Color("15182ff5"))
+	draw_rect(Rect2(32, 158, 696, 4), GOLD)
+	_text(56, 206, "Choose a level", 28, GOLD)
+	_text(514, 206, "%d / 10 cleared" % cleared, 22)
 
 
 func _button(caption: String, pos: Vector2, width: int, action: Callable) -> Button:
@@ -137,7 +191,10 @@ func _text(x: int, y: int, caption: String, px: int, color := WHITE) -> void:
 
 
 func _draw() -> void:
-	draw_texture_rect(SKY, Rect2(0, 0, 1280, 720), false)
+	if _portrait:
+		_draw_portrait()
+		return
+	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(0, 0, 1280, 720), false)
 	draw_texture_rect(castle, Rect2(56, 26, 96, 96), false)
 	_text(171, 88, "Bastion’s Last Stand", 46)
 	if side_name != "":

@@ -5,7 +5,6 @@ extends Control
 
 const STORY_INTRO_SCENE := "res://ui/screens/story_intro.tscn"
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
-const SKY := preload("res://assets/pixel/valley.png")
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
 const SHADOW := Color("14182f")
@@ -19,6 +18,7 @@ var _confirm: ColorRect
 var _question: Label
 var _detail: Label
 var _join: Button
+var _portrait := false
 var _leaving := false
 
 
@@ -33,12 +33,34 @@ func _ready() -> void:
 		var card := FactionCard.new()
 		card.setup(side)
 		card.position = Vector2(x, 168)
+		card.focus_entered.connect(_preview.bind(side))
 		card.pressed.connect(pick.bind(side))
 		add_child(card)
 		_cards.append(card)
 		x += 568
 	_build_confirmation()
-	_cards[0].grab_focus()
+	PortraitLayout.bind(self, _layout)
+	_cards[1 if SceneManager.preview_side == "dark" else 0].grab_focus()
+
+
+func _layout(tall: bool) -> void:
+	_portrait = tall
+	for i in _cards.size():
+		_cards[i].position = Vector2(68, 170 + 548 * i) if tall else Vector2(96 + 568 * i, 168)
+		_cards[i].scale = Vector2.ONE * (1.2 if tall else 1.0)
+	_confirm.position = Vector2(-260, 0) if tall else Vector2.ZERO
+	_confirm.size.y = 1360 if tall else 720
+	for child: Control in _confirm.get_children():
+		if not child.has_meta("wide_y"):
+			child.set_meta("wide_y", child.position.y)
+		child.position.y = child.get_meta("wide_y") + (320 if tall else 0)
+	queue_redraw()
+
+
+func _preview(side: String) -> void:
+	SceneManager.preview_side = side
+	MusicPlayer.play_calm(side)
+	queue_redraw()
 
 
 func pick(side: String) -> void:
@@ -47,6 +69,7 @@ func pick(side: String) -> void:
 	var info: Dictionary = FactionCard.SIDES[side]
 	var short_name: String = info.title.trim_prefix("The ")
 	pending = side
+	_preview(side)
 	_question.text = "Join the %s?" % short_name
 	_detail.text = info.schools
 	_join.text = "Join the %s" % short_name
@@ -141,9 +164,15 @@ func _label(node_name: String, y: int, px: int, color: Color) -> Label:
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	var centered := HORIZONTAL_ALIGNMENT_CENTER
-	draw_texture_rect(SKY, Rect2(0, 0, 1280, 720), false)
-	draw_rect(Rect2(0, 0, 1280, 720), Color(SHADOW, 0.6))
-	draw_string(font, Vector2(0, 86), "Choose your side", centered, 1280, 44, GOLD)
-	var same := "Both sides build the same towers. Your side sets your talents and your story."
-	draw_string(font, Vector2(0, 132), same, centered, 1280, 21, WHITE)
-	draw_string(font, Vector2(0, 664), "This choice is permanent.", centered, 1280, 22, GOLD)
+	draw_texture_rect(ValleyArt.sky(SceneManager.preview_side), Rect2(Vector2.ZERO, size), false)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(SHADOW, 0.6))
+	draw_string(font, Vector2(0, 86), "Choose your side", centered, size.x, 44, GOLD)
+	var same := (
+		"Your side sets your talents and story."
+		if _portrait
+		else "Both sides build the same towers. Your side sets your talents and your story."
+	)
+	draw_string(font, Vector2(0, 132), same, centered, size.x, 21, WHITE)
+	draw_string(
+		font, Vector2(0, size.y - 56), "This choice is permanent.", centered, size.x, 22, GOLD
+	)

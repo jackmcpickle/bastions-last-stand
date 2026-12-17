@@ -139,3 +139,17 @@ func _toggle_motion() -> void:
 	SceneManager.reduced_motion = not SceneManager.reduced_motion
 	SceneManager.save_settings()
 	_sync()
+
+
+func set_portrait(tall: bool) -> void:
+	# Keep the dimmer over the entire window while centering its 488px panel.
+	var zoom := 1.4 if tall else 1.0
+	var center := Vector2(380, 680) if tall else Vector2(640, 360)
+	for child: Control in get_children():
+		if not child.has_meta("wide_position"):
+			child.set_meta("wide_position", child.position)
+		var original: Vector2 = child.get_meta("wide_position")
+		child.position = center + (original - Vector2(640, 360)) * zoom
+		child.scale = Vector2.ONE * zoom
+	offset_left = 60 if tall else 0
+	offset_top = -120 if tall else 0

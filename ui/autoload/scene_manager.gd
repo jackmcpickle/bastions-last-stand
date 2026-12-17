@@ -17,6 +17,8 @@ const SETTINGS_PATH := "user://settings.cfg"
 ## so the music preferences use their own section and those values are ignored.
 const DEFAULT_MUSIC_VOLUME := 0.6
 
+## Unsaved side for the title and picker artwork, music and initial card focus.
+var preview_side := "light"
 var current_faction: Faction = Faction.NONE
 var current_theme: Theme = null
 

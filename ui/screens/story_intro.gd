@@ -4,7 +4,6 @@ extends Control
 ## text, the next one continues; the button leaves at once. Then the hub.
 
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
-const SKY := preload("res://assets/pixel/valley.png")
 const PAPER := Color("ead9b2")
 const INK := Color("3b2a1a")
 const SHADOW := Color("14182f")
@@ -40,6 +39,8 @@ var _text := ""
 var _shown := 0
 var _clock := 0.0
 var _leaving := false
+var _page := PAGE
+var _emblem: Control
 var _story: Label
 var _button: Button
 
@@ -56,6 +57,7 @@ func _ready() -> void:
 		emblem.position = PAGE.position + Vector2(40, 30)
 		emblem.modulate = INK if _side == "light" else Color.WHITE
 		add_child(emblem)
+		_emblem = emblem
 	_story = Label.new()
 	_story.name = "Story"
 	_story.position = PAGE.position + Vector2(40, 100)
@@ -71,8 +73,20 @@ func _ready() -> void:
 	_button.focus_mode = Control.FOCUS_NONE
 	_button.pressed.connect(finish)
 	add_child(_button)
+	PortraitLayout.bind(self, _layout)
 	if _text == "":
 		reveal()
+
+
+func _layout(tall: bool) -> void:
+	_page = Rect2(32, 108, 696, 970) if tall else PAGE
+	_story.position = _page.position + Vector2(40, 100)
+	_story.size = _page.size - Vector2(80, 120)
+	_story.add_theme_font_size_override("font_size", 27 if tall else 23)
+	if _emblem:
+		_emblem.position = _page.position + Vector2(40, 30)
+	_button.position = Vector2(230, 1140) if tall else Vector2(490, 616)
+	queue_redraw()
 
 
 func story_text() -> String:
@@ -137,14 +151,14 @@ func _input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	draw_texture_rect(SKY, Rect2(0, 0, 1280, 720), false)
-	draw_rect(Rect2(0, 0, 1280, 720), Color(SHADOW, 0.6))
+	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(Vector2.ZERO, size), false)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(SHADOW, 0.6))
 	if _side == "":
 		return
 	var info: Dictionary = FactionCard.SIDES[_side]
 	var light := _side == "light"
-	draw_rect(PAGE, PAPER if light else FactionCard.PANEL)
-	draw_rect(Rect2(PAGE.position, Vector2(PAGE.size.x, 4)), info.accent)
+	draw_rect(_page, PAPER if light else FactionCard.PANEL)
+	draw_rect(Rect2(_page.position, Vector2(_page.size.x, 4)), info.accent)
 	var heading: Color = INK if light else info.accent
-	var at := PAGE.position + Vector2(100, 64)
+	var at := _page.position + Vector2(100, 64)
 	draw_string(ThemeDB.fallback_font, at, info.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, heading)
