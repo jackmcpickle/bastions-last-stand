@@ -6,17 +6,16 @@ extends GutTest
 const SEED := CampaignHarness.SEED
 ## Mean gold left unspent at the start of a round above which the economy is too generous.
 const GENEROUS_UNSPENT := 250
-## Early levels give only a few points, so one level may dip a little below the
-## talent-free run; no level may fall far behind, and the campaign total must rise.
-const TALENT_DIP_ALLOWED := 12
+## Levels a skilled player loses on each side by spending every round's gold a round late.
+const LATE_LOSSES := 3
 
 
 func _planner(number: int, run_seed := SEED, talents: BattleTalents = null) -> Dictionary:
 	return CampaignHarness.play_id("planner", number, run_seed, talents)
 
 
-func _lagged_planner(number: int) -> Dictionary:
-	return CampaignHarness.play_id("planner_lag", number, SEED)
+func _lagged_planner(number: int, talents: BattleTalents) -> Dictionary:
+	return CampaignHarness.play_id("planner_lag", number, SEED, talents)
 
 
 func _starting_gold(number: int) -> int:
@@ -58,40 +57,43 @@ func test_planner_leaves_under_250_gold_unspent_per_round_on_levels_one_five_and
 		assert_lt(unspent, GENEROUS_UNSPENT, "level %d" % number)
 
 
-func test_planner_kills_over_90_percent_of_enemy_health_by_round_5_and_round_10() -> void:
-	for number in [1, 5, 10]:
-		var run := _planner(number)
+func test_planner_with_earned_talents_kills_over_90_percent_of_enemy_health() -> void:
+	var runs := CampaignHarness.play_campaign_with_talents("light", SEED)
 
+	for number in [1, 5, 10]:
+		var run: Dictionary = runs[number - 1]
 		assert_gt(CampaignHarness.kill_share(run, 5), 90, "level %d by round 5" % number)
 		assert_gt(CampaignHarness.kill_share(run, 10), 90, "level %d by round 10" % number)
 
 
-func test_planner_spending_a_round_late_wins_early_levels_and_loses_mid_ones() -> void:
-	for number in [1, 2, 5, 6, 9]:
-		var on_time := _planner(number)
+func test_planner_spending_a_round_late_loses_levels_it_wins_on_time() -> void:
+	for side: String in TalentTable.SIDES:
+		var losses := 0
+		var on_time_total := 0
+		var late_total := 0
+		for on_time in CampaignHarness.play_campaign_with_talents(side, SEED):
+			var talents := CampaignHarness.realistic_talents(side, on_time.points)
 
-		var late := _lagged_planner(number)
+			var late := _lagged_planner(on_time.level, talents)
 
-		assert_true(on_time.won, "level %d on time" % number)
-		assert_eq(late.won, number <= 2, "level %d one round late" % number)
-		assert_lt(late.shrine_pct, on_time.shrine_pct, "level %d one round late" % number)
+			assert_true(on_time.won, "%s level %d" % [side, on_time.level])
+			losses += int(not late.won)
+			on_time_total += on_time.shrine_pct
+			late_total += late.shrine_pct
+		assert_gte(losses, LATE_LOSSES, side)
+		assert_lt(late_total, on_time_total, side)
 
 
-func test_planner_with_talents_from_earned_bands_wins_every_level_with_more_shrine() -> void:
-	var without: Array[int] = []
-	for number in range(1, CampaignHarness.LEVELS + 1):
-		without.append(_planner(number).shrine_pct)
-
+func test_planner_needs_earned_talents_to_win_from_level_four() -> void:
 	for side: String in TalentTable.SIDES:
 		var talented := CampaignHarness.play_campaign_with_talents(side, SEED)
 
-		var with_total := 0
 		for run in talented:
+			var without := _planner(run.level)
 			var label := "%s level %d" % [side, run.level]
 			assert_true(run.won, label)
-			assert_gte(run.shrine_pct, without[run.level - 1] - TALENT_DIP_ALLOWED, label)
-			with_total += run.shrine_pct
-		assert_gt(with_total, without.reduce(func(a: int, b: int) -> int: return a + b), side)
+			assert_eq(without.won, run.level <= 3, label)
+			assert_gte(run.shrine_pct, without.shrine_pct, label)
 
 
 func test_talent_points_add_the_band_each_earlier_level_earned() -> void:

@@ -337,10 +337,10 @@ Each level consists of 30 waves with escalating difficulty.
 The shipped campaign has ten levels of ten rounds on the 10×10 board. `simulation/core/campaign_balance.gd` holds each level's numbers.
 
 - Enemy counts and health climb along a curve that is gentle early and steepest over rounds 8 to 10, so the last round is the hardest.
-- Each level names its own boss, which uses a fixed health multiplier instead of the round's: Swarm Queen 2.0×, Frost Wyrm 2.2×, Phase Phantom 3.2×, Necromancer 3.5× and Iron Colossus 3.8×. Every other enemy follows the round curve, including the Stone Golems escorting the Colossus.
-- A leaking enemy deals the level's base leak damage (1 on levels 1 to 5, then 4, 2, 6, 4 and 8), plus 1 per 50 health for enemies above 100 health. On levels 8 to 10 a leaked grunt costs 3% to 5% of the shrine. A leaked final boss costs more than half.
+- Each level names its own boss, which uses a fixed health multiplier instead of the round's: Swarm Queen 2.68×, Frost Wyrm 3.19×, Phase Phantom 4.96×, Necromancer 5.36× and Iron Colossus 5.74×. Every other enemy follows the round curve, including the Stone Golems escorting the Colossus.
+- A leaking enemy deals the level's base leak damage (1 on levels 1 to 5, then 4, 2, 6, 4 and 8), plus 1 per 50 health for enemies above 100 health. On levels 8 to 10 a leaked grunt costs 4% to 6% of the shrine. A leaked final boss costs more than half.
 - Shrine health is 20, 45, 60, 130, 200, 250, 350, 400, 500 and 400. Starting gold is still 200 plus 255 for each earlier level.
-- A well-spent build wins every level, with about 85% to 90% of the shrine left on levels 1 to 3 and usually 40% to 80% later. A build that spends each round's earnings one round late wins only about four levels in ten. Spamming archers wins only levels 1 to 3. `tests/helpers/campaign_harness_cli.gd` prints the results for each strategy and level.
+- The campaign assumes a skilled player and makes talents matter. A skilled player with the talents earned on the way wins about 80% to 95% of runs on each level. Without talents they can win levels 1 to 3 but almost never later ones. `tests/helpers/campaign_montecarlo_cli.gd` prints the win rates over 100 skilled players per level, and `tests/helpers/campaign_harness_cli.gd` prints scripted strategies.
 
 ---
 

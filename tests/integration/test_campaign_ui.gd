@@ -94,12 +94,14 @@ func test_final_boss_only_appears_in_round_ten_and_reinforcements_scale() -> voi
 
 
 func test_campaign_can_be_defended_and_requires_building() -> void:
-	# The Planner's build order wins every level on two seeds. With no tower to roll for,
-	# an empty board plays the same on every seed and loses.
-	for number in range(1, 11):
+	# The Planner's build order, with the talents it earns on the way, wins every level on
+	# two seeds and both sides. With no tower to roll for, an empty board plays the same
+	# on every seed and loses.
+	for side: String in TalentTable.SIDES:
 		for run_seed in [12345, 42]:
-			var planner := CampaignHarness.play_id("planner", number, run_seed)
-			assert_true(planner.won, "level %d seed %d" % [number, run_seed])
+			for planner in CampaignHarness.play_campaign_with_talents(side, run_seed):
+				assert_true(planner.won, "%s level %d seed %d" % [side, planner.level, run_seed])
+	for number in range(1, 11):
 		var empty := CampaignHarness.play_id("idle", number)
 		assert_false(empty.won, "level %d should require a defense" % number)
 
