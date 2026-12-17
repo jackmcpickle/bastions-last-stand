@@ -30,16 +30,28 @@ var kit: DefenseKit
 var leave_dialog: ConfirmationDialog
 var processor: TickProcessor
 var audio := AudioStreamPlayer.new()
-var choice := ""
-var selection: DefenseSelection.PanelData
+## The tool in hand, selection, inspected enemy and open wheel tile (BattleFocus)
+var focus := BattleFocus.new()
+var choice: String:
+	get:
+		return focus.choice
+	set(value):
+		focus.choice = value
+var selection: DefenseSelection.PanelData:
+	get:
+		return focus.selection
+	set(value):
+		focus.selection = value
 var selected: RefCounted:
 	get:
-		return selection.target() if selection else null
+		return focus.selected
 	set(value):
-		selection = DefenseSelection.create(value)
-		if value:
-			inspected = null
-var repeating := false
+		focus.selected = value
+var repeating: bool:
+	get:
+		return focus.repeating
+	set(value):
+		focus.repeating = value
 var ended := false
 var paused := false
 var speed := 1
@@ -47,9 +59,17 @@ var elapsed := 0.0
 var effects := EFFECTS.new()
 var wheel := preload("res://ui/components/defense_wheel.gd").new()
 var board: BoardInput
-var build_tile := NO_TILE
+var build_tile: Vector2i:
+	get:
+		return focus.build_tile
+	set(value):
+		focus.build_tile = value
 var add_button: Button
-var adding := false
+var adding: bool:
+	get:
+		return focus.adding
+	set(value):
+		focus.adding = value
 var art := {}
 var buttons := {}
 var actions := []
@@ -58,10 +78,18 @@ var pause_button: Button
 var menu := preload("res://ui/screens/pause_menu.gd").new()
 var launch: Button
 var pace: Button
-var hint := ""
+var hint: String:
+	get:
+		return focus.hint
+	set(value):
+		focus.hint = value
 var dragging := false
 var hover := Vector2i(-1, -1)
-var inspected: SimEnemy
+var inspected: SimEnemy:
+	get:
+		return focus.inspected
+	set(value):
+		focus.inspected = value
 ## "+N talent points" after a campaign win that beat the level's best band, or "".
 var talent_line := ""
 
@@ -240,10 +268,7 @@ func buy_at(cell: Vector2i, key: String, keep_tool := false) -> void:
 		wheel.note(BoardGeometry.center(cell), board.build_refusal(cell, key))
 		return
 	wheel.cancel()
-	build_tile = NO_TILE
-	selected = null
-	inspected = null
-	choice = key
+	focus.hold_tool(key)
 	build(cell, keep_tool)
 
 
@@ -251,14 +276,7 @@ func choose(key: String) -> void:
 	wheel.cancel()
 	if paused or ended or leave_dialog.visible:
 		return
-	build_tile = NO_TILE
-	if key.is_empty():
-		adding = false
-	repeating = false
-	choice = "" if choice == key else key
-	selected = null
-	inspected = null
-	hint = ""
+	focus.toggle_tool(key)
 	_refresh()
 
 
@@ -396,12 +414,7 @@ func press_launch() -> void:
 		_toggle_pause()
 		return
 	wheel.cancel()
-	build_tile = NO_TILE
-	adding = false
-	choice = ""
-	repeating = false
-	selected = null
-	hint = ""
+	focus.start_wave()
 	elapsed = 0
 	game_state.start_wave(game_state.current_wave + 1)
 	MusicPlayer.play(_music_side(), true)
@@ -462,12 +475,7 @@ func _tick() -> void:
 
 func _finish() -> void:
 	ended = true
-	build_tile = NO_TILE
-	adding = false
-	selected = null
-	inspected = null
-	choice = ""
-	repeating = false
+	focus.finish()
 	_cue("loss" if game_state.is_game_over() else "win")
 	if level:
 		var summary := _create_result(not game_state.is_game_over())
@@ -601,11 +609,7 @@ func build(cell: Vector2i, keep_tool := false) -> void:
 	if structure and keep_tool and not choice.is_empty():
 		hint = RefusalText.of(Purchases.Refusal.new(Purchases.Reason.OCCUPIED))
 	elif structure or choice.is_empty():
-		choice = ""
-		repeating = false
-		adding = false
-		build_tile = NO_TILE
-		selected = structure
+		focus.select(structure)
 	else:
 		var placed := Purchases.build(game_state, cell, choice)
 		if placed:
