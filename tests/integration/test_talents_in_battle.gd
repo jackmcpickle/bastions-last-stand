@@ -49,19 +49,6 @@ const MAIN_SHORT_BATTLE := {
 }
 
 
-## Talents with hand-written modifiers, for stats and sizes the table does not ship.
-class FixedTalents:
-	extends BattleTalents
-	var fixed := {}
-
-	func _init(target: String, target_mods: Dictionary) -> void:
-		side = "light"
-		fixed[target] = target_mods
-
-	func mods(target: String) -> Dictionary:
-		return fixed.get(target, {})
-
-
 func _state(talents: BattleTalents = null) -> GameState:
 	var state := GameState.new()
 	if talents:
@@ -286,8 +273,8 @@ func test_upgrade_tower_hex_armor_pen_survives_upgrades() -> void:
 
 
 func test_upgrade_tower_combined_armor_pen_and_crit_chance_cap_at_1000() -> void:
-	var pen := _state(FixedTalents.new("flame", {"special_add:armor_pen": 800}))
-	var crit := _state(FixedTalents.new("archer", {"special_add:crit_chance": 800}))
+	var pen := _state(StubTalents.new("flame", {"special_add:armor_pen": 800}))
+	var crit := _state(StubTalents.new("archer", {"special_add:crit_chance": 800}))
 	var flame := pen.place_tower(TOWER_TILE, "flame")
 	var archer := crit.place_tower(TOWER_TILE, "archer")
 
@@ -418,7 +405,7 @@ func test_stats_every_table_stat_is_wired_or_has_a_combat_handler() -> void:
 
 func test_measure_every_wired_stat_changes_its_defense() -> void:
 	for row: Array in WIRED:
-		var talents := FixedTalents.new(row[1], {row[0]: 200})
+		var talents := StubTalents.new(row[1], {row[0]: 200})
 
 		var plain := _measure(row[1], row[2], null)
 		var talented := _measure(row[1], row[2], talents)
@@ -428,11 +415,11 @@ func test_measure_every_wired_stat_changes_its_defense() -> void:
 
 func test_run_wave_every_handled_stat_changes_a_battle_and_zero_changes_nothing() -> void:
 	for row: Array in HANDLED:
-		var with_stat := _short_battle(FixedTalents.new(row[1], {row[0]: 300}))
-		var at_zero := _short_battle(FixedTalents.new(row[1], {row[0]: 0}))
+		var with_stat := _short_battle(StubTalents.new(row[1], {row[0]: 300}))
+		var at_zero := _short_battle(StubTalents.new(row[1], {row[0]: 0}))
 
 		assert_ne(with_stat, MAIN_SHORT_BATTLE, "%s on %s has no handler" % [row[0], row[1]])
 		assert_eq(at_zero, MAIN_SHORT_BATTLE, "%s at 0 on %s" % [row[0], row[1]])
 		# A handled stat acts in the fight and leaves the placed defense as it was.
-		var talents := FixedTalents.new(row[1], {row[0]: 300})
+		var talents := StubTalents.new(row[1], {row[0]: 300})
 		assert_eq(_measure(row[1], [], talents), _measure(row[1], [], null), row[0])

@@ -8,19 +8,6 @@ const NEAR := Vector2(2, 3)
 const TICK_MS := 100
 
 
-## Talents with hand-written modifiers, for stats and sizes the table does not ship.
-class FixedTalents:
-	extends BattleTalents
-	var fixed := {}
-
-	func _init(target: String, target_mods: Dictionary) -> void:
-		side = "light"
-		fixed[target] = target_mods
-
-	func mods(target: String) -> Dictionary:
-		return fixed.get(target, {})
-
-
 func _state(talents: BattleTalents = null) -> GameState:
 	var state := GameState.new()
 	if talents:
@@ -69,8 +56,8 @@ func _run_until_shots(state: GameState, tower: SimTower, shots: int) -> void:
 
 func _same_with_zero(target: String, stat: String, scenario: Callable) -> void:
 	var plain: Variant = scenario.call(null)
-	assert_eq(scenario.call(FixedTalents.new(target, {stat: 0})), plain, stat + " at 0")
-	assert_ne(scenario.call(FixedTalents.new(target, {stat: 300})), plain, stat + " at 300")
+	assert_eq(scenario.call(StubTalents.new(target, {stat: 0})), plain, stat + " at 0")
+	assert_ne(scenario.call(StubTalents.new(target, {stat: 300})), plain, stat + " at 300")
 
 
 # --- high_health_damage_pct (Judgment) ---
@@ -104,7 +91,7 @@ func test_judgment_exactly_80_percent_health_gets_no_bonus() -> void:
 
 
 func test_judgment_applies_to_each_beam_tick() -> void:
-	var state := _state(FixedTalents.new("lightning", {"high_health_damage_pct": 500}))
+	var state := _state(StubTalents.new("lightning", {"high_health_damage_pct": 500}))
 	var pylon := state.place_tower(TOWER_TILE, "lightning")
 	assert_true(state.upgrade_tower(pylon, "lightning_arc_pylon"))
 	var enemy := _spawn(state, 100, NEAR)

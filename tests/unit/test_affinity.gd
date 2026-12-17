@@ -20,6 +20,9 @@ func test_bonus_table_returns_expected_fixed_point_damage() -> void:
 		["zero damage", 0, 100, 1000, 0],
 		["negative percentage", 20000, -100, 1000, 0],
 		["negative taken", 20000, 100, -500, 0],
+		["smallest damage still counts", 1, 1000, 1000, 1],
+		["smallest percentage still counts", 1000, 1, 1000, 1],
+		["smallest taken still counts", 1000, 1000, 1, 1],
 	]
 
 	for row in cases:

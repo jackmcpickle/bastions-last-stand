@@ -32,6 +32,13 @@ case "${1:-all}" in
     python-tests)
         (cd balance_ai && uv run --locked pytest -q --cov --cov-report=term --cov-report=json --cov-fail-under=90)
         "${py[@]}" python scripts/check_complexity.py
+        "${py[@]}" python -m unittest scripts/test_mutate.py
+        ;;
+    mutation)
+        # Slow and optional: pass files and options such as --min-score after the name.
+        scripts/install-gut
+        shift
+        "${py[@]}" python scripts/mutate.py "$@"
         ;;
     workflows)
         actionlint

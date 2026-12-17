@@ -197,3 +197,28 @@ func test_backup_copies_the_file_beside_itself() -> void:
 func test_backup_missing_file_returns_false() -> void:
 	assert_false(SaveMigration.backup(BACKUP_SOURCE))
 	assert_false(FileAccess.file_exists(BACKUP_SOURCE + ".bak"))
+
+
+func test_version_of_missing_or_unreadable_version_is_1() -> void:
+	for data: Dictionary in [{}, {"version": "2"}, {"version": 0}, {"version": -3}]:
+		assert_eq(SaveMigration.version_of(data), 1, str(data))
+	assert_eq(SaveMigration.version_of({"version": 2.0}), 2)
+
+
+func test_known_fields_leaves_out_the_version() -> void:
+	var fields := SaveMigration.known_fields({"version": 7, "total_gold": 3})
+
+	assert_false(fields.has("version"))
+	assert_eq(fields.total_gold, 3)
+
+
+func test_migrate_result_shares_no_nested_data_with_its_input() -> void:
+	var input := V1.duplicate(true)
+	input["mod_data"] = {"flags": {"seen": true}}
+
+	var migrated := SaveMigration.migrate(input)
+	migrated.completed_levels.ch1_lv1.normal = 1
+	migrated.mod_data.flags.seen = false
+
+	assert_eq(input.completed_levels.ch1_lv1.normal, 3)
+	assert_eq(input.mod_data.flags.seen, true)
