@@ -10,7 +10,7 @@ static func process_healer_effects(game_state: GameState, delta_ms: int) -> void
 	for enemy in game_state.enemies:
 		if enemy.healer_range <= 0 or enemy.heal_per_sec <= 0:
 			continue
-		if enemy.is_disabled or enemy.is_stunned:
+		if enemy.is_disabled or enemy.is_stunned or enemy.is_dead():
 			continue
 
 		# Healing builds up in x1000 HP across ticks, so a slow healer still heals at 100 ms
@@ -22,7 +22,7 @@ static func process_healer_effects(game_state: GameState, delta_ms: int) -> void
 		var range_sq := enemy.healer_range * enemy.healer_range
 
 		for ally in game_state.enemies:
-			if ally == enemy:
+			if ally == enemy or ally.is_dead():
 				continue
 			if ally.hp >= ally.max_hp:
 				continue
