@@ -6,8 +6,9 @@ extends GutTest
 const SEED := CampaignHarness.SEED
 ## Mean gold left unspent at the start of a round above which the economy is too generous.
 const GENEROUS_UNSPENT := 250
-## Levels a skilled player loses on each side by spending every round's gold a round late.
-const LATE_LOSSES := 3
+## Share of the on-time campaign's shrine, in percent, that spending every round's gold a
+## round late may keep at most.
+const LATE_SHRINE_SHARE := 85
 
 
 func _planner(number: int, run_seed := SEED, talents: BattleTalents = null) -> Dictionary:
@@ -66,9 +67,8 @@ func test_planner_with_earned_talents_kills_over_90_percent_of_enemy_health() ->
 		assert_gt(CampaignHarness.kill_share(run, 10), 90, "level %d by round 10" % number)
 
 
-func test_planner_spending_a_round_late_loses_levels_it_wins_on_time() -> void:
+func test_planner_spending_a_round_late_keeps_much_less_shrine_over_the_campaign() -> void:
 	for side: String in TalentTable.SIDES:
-		var losses := 0
 		var on_time_total := 0
 		var late_total := 0
 		for on_time in CampaignHarness.play_campaign_with_talents(side, SEED):
@@ -77,11 +77,9 @@ func test_planner_spending_a_round_late_loses_levels_it_wins_on_time() -> void:
 			var late := _lagged_planner(on_time.level, talents)
 
 			assert_true(on_time.won, "%s level %d" % [side, on_time.level])
-			losses += int(not late.won)
 			on_time_total += on_time.shrine_pct
 			late_total += late.shrine_pct
-		assert_gte(losses, LATE_LOSSES, side)
-		assert_lt(late_total, on_time_total, side)
+		assert_lt(late_total * 100, on_time_total * LATE_SHRINE_SHARE, side)
 
 
 func test_planner_needs_earned_talents_to_win_from_level_four() -> void:

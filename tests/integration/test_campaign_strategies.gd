@@ -51,13 +51,12 @@ func test_spammer_loses_levels_five_and_ten_from_round_five_on() -> void:
 		assert_eq(run.upgrades, 0)
 
 
-func test_mazer_wins_level_two_and_loses_level_ten() -> void:
-	var early := _play("mazer", 2)
-	var late := _play("mazer", 10)
+func test_mazer_builds_its_walls_and_loses_levels_two_and_ten() -> void:
+	for number in [2, 10]:
+		var run := _play("mazer", number)
 
-	assert_true(early.won)
-	assert_false(late.won)
-	assert_gt(early.walls, 0)
+		assert_false(run.won, "level %d" % number)
+		assert_gt(run.walls, 0, "level %d" % number)
 
 
 func test_upgrader_loses_level_ten() -> void:

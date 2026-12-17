@@ -227,7 +227,8 @@ class Mazer:
 ## Follows a per-level build order: each round it walks the order from the top, buys every
 ## step it can afford and saves for the first one it cannot. A step is [tower id, x, y] to
 ## build, ["wall", x, y], or [upgrade id, x, y] for the tower there. Steps already bought
-## are skipped, so a tower that enemies destroyed is bought again with its upgrades.
+## are skipped, and so are steps the level's kit does not offer yet. A tower that enemies
+## destroyed is bought again with its upgrades.
 ## A lagged Planner spends its starting gold before round 1 like the Planner, but after
 ## that only what it had left after the previous round's purchases, so the gold each
 ## round earns is spent one round later than it could be.
@@ -269,12 +270,15 @@ class Planner:
 		if kind == "wall":
 			return -1 if standing else state.balance_config.wall_cost
 		if state.tower_registry.has(kind):
-			return -1 if standing else state.get_tower_data(kind).base_cost
+			if standing or not state.kit.allows(kind):
+				return -1
+			return state.get_tower_data(kind).base_cost
 		var tower := standing as SimTower
 		if tower == null:
 			return -1
 		for option: TowerUpgradeData in tower.data.upgrades:
-			if option.id == kind and tower.can_upgrade_to(option):
+			var open := state.kit.allows_tier(option.tier)
+			if option.id == kind and open and tower.can_upgrade_to(option):
 				return Economy.upgrade_price(tower.data, option.tier, state.talents)
 		return -1
 
