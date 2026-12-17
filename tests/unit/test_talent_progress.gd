@@ -37,6 +37,8 @@ func test_band_follows_shrine_health_at_the_end() -> void:
 		["one short of an upgraded shrine", 149, 150, 2],
 		["a full upgraded shrine", 150, 150, 3],
 		["no maximum", 10, 0, 0],
+		["the smallest shrine at full health", 1, 1, 3],
+		["one point under half of 101", 50, 101, 1],
 	]
 	for row: Array in rows:
 		assert_eq(TalentProgress.band(row[1], row[2]), row[3], row[0])
@@ -90,6 +92,14 @@ func test_record_first_win_returns_true_and_earns_its_band() -> void:
 	assert_true(TalentProgress.record(completed, "ch1_lv1", "normal", 1))
 
 	assert_eq(TalentProgress.earned(completed), 1)
+
+
+func test_record_a_loss_stores_nothing_and_returns_false() -> void:
+	var completed := {}
+
+	assert_false(TalentProgress.record(completed, "ch1_lv1", "normal", 0))
+
+	assert_eq(completed, {})
 
 
 func test_choose_side_accepts_a_known_side_once() -> void:
