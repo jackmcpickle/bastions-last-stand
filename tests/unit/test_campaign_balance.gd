@@ -55,6 +55,19 @@ func test_health_multiplier_for_gives_only_the_waves_own_boss_the_boss_multiplie
 	assert_eq(wave.health_multiplier_for(other_boss), 2.0)
 
 
+func test_every_named_boss_is_an_enemy_its_level_spawns() -> void:
+	var named := 0
+	for stage: Dictionary in CAMPAIGN.STAGES:
+		if stage.has("boss_health"):
+			assert_true(stage.has("boss"), "boss_health needs a boss")
+		if stage.has("boss"):
+			named += 1
+			assert_has(stage.enemies, stage.boss)
+			assert_true(stage.has("boss_health"), "%s needs boss_health" % stage.boss)
+
+	assert_eq(named, 5, "levels 4, 5, 7, 9 and 10 name their boss")
+
+
 func test_final_level_stone_golems_follow_the_round_curve() -> void:
 	var golem: EnemyData = load("res://resources/enemies/boss_golem.tres")
 	var finale := CAMPAIGN.waves_for_level(_level(10)).get_wave(CAMPAIGN.ROUNDS)

@@ -6,6 +6,9 @@ extends GutTest
 const SEED := CampaignHarness.SEED
 ## Mean gold left unspent at the start of a round above which the economy is too generous.
 const GENEROUS_UNSPENT := 250
+## Early levels give only a few points, so one level may dip a little below the
+## talent-free run; no level may fall far behind, and the campaign total must rise.
+const TALENT_DIP_ALLOWED := 12
 
 
 func _planner(number: int, run_seed := SEED, talents: BattleTalents = null) -> Dictionary:
@@ -75,18 +78,20 @@ func test_planner_spending_a_round_late_wins_early_levels_and_loses_mid_ones() -
 
 
 func test_planner_with_talents_from_earned_bands_wins_every_level_with_more_shrine() -> void:
-	var without_total := 0
+	var without: Array[int] = []
 	for number in range(1, CampaignHarness.LEVELS + 1):
-		without_total += _planner(number).shrine_pct
+		without.append(_planner(number).shrine_pct)
 
 	for side: String in TalentTable.SIDES:
 		var talented := CampaignHarness.play_campaign_with_talents(side, SEED)
 
 		var with_total := 0
 		for run in talented:
-			assert_true(run.won, "%s level %d" % [side, run.level])
+			var label := "%s level %d" % [side, run.level]
+			assert_true(run.won, label)
+			assert_gte(run.shrine_pct, without[run.level - 1] - TALENT_DIP_ALLOWED, label)
 			with_total += run.shrine_pct
-		assert_gt(with_total, without_total, side)
+		assert_gt(with_total, without.reduce(func(a: int, b: int) -> int: return a + b), side)
 
 
 func test_talent_points_add_the_band_each_earlier_level_earned() -> void:

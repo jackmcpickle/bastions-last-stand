@@ -211,7 +211,3 @@ static func header() -> String:
 	for number in range(1, LEVELS + 1):
 		cells.append("%-14s" % ("L%d" % number))
 	return "%-14s %s" % ["strategy", " ".join(cells)]
-
-
-static func _score(run: Dictionary) -> int:
-	return run.shrine_pct + (1000 if run.won else 10 * run.lost_round)
