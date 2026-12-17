@@ -295,16 +295,18 @@ func _repair_wall() -> void:
 
 func _show_actions() -> void:
 	var options := _options()
+	# Every option is the next tier, so one refusal covers them all
+	var refusal := Purchases.upgrade_refusal(game_state, selected)
+	var locked := refusal.reason == Purchases.Reason.TIER_LOCKED
 	for i in options.size():
 		var option = options[i]
 		var cost := Economy.upgrade_price(selected.data, option.tier, game_state.talents)
-		var locked := not kit.allows_tier(option.tier)
 		actions[i].text = "Locked" if locked else "%d g" % cost
 		actions[i].icon = art[selected.data.id]
 		wheel.titles[actions[i]] = "%s  •  Tier %d" % [option.display_name, option.tier]
 		wheel.labels[actions[i]] = option.display_name
 		actions[i].tooltip_text = selection.tooltip(option, game_state)
-		actions[i].disabled = locked or cost > game_state.gold
+		actions[i].disabled = refusal.refused()
 		actions[i].show()
 	if selection.can_sell(game_state):
 		actions[2].text = "Sell\n+%d" % selection.sell_value(game_state)
@@ -596,7 +598,7 @@ func _build(cell: Vector2i, keep_tool := false) -> void:
 	hint = ""
 	var structure := game_state.structure_at(cell)
 	if structure and keep_tool and not choice.is_empty():
-		hint = "Tile occupied"
+		hint = RefusalText.of(Purchases.Refusal.new(Purchases.Reason.OCCUPIED))
 	elif structure or choice.is_empty():
 		choice = ""
 		repeating = false
@@ -623,7 +625,7 @@ func _placement_hint() -> String:
 	if not choice.is_empty() and not ended:
 		var missing := _placement_cost() - game_state.gold
 		if missing > 0:
-			return "Need %d more gold" % missing
+			return RefusalText.of(Purchases.Refusal.new(Purchases.Reason.GOLD, missing))
 	return hint
 
 
