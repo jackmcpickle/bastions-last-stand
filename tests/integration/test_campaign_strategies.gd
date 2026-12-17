@@ -6,7 +6,8 @@ extends GutTest
 const SEED := CampaignHarness.SEED
 const LEVELS: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
-## The Planner on every level, played once for the suite and only read by the tests.
+## The Planner without talents on every level, played once for the suite and only read by
+## the tests.
 var _planner: Array[Dictionary] = []
 
 
@@ -65,36 +66,26 @@ func test_upgrader_loses_level_ten() -> void:
 	assert_false(run.won)
 
 
-func test_planner_wins_every_level_and_keeps_30_to_90_percent_on_most() -> void:
-	var runs := _planner
-
-	var in_band := 0
-	for run in runs:
-		assert_true(run.won, "level %d" % run.level)
-		in_band += int(run.shrine_pct >= 30 and run.shrine_pct <= 90)
-
-	assert_gte(in_band, 8)
-
-
-func test_planner_ends_lower_on_the_last_three_levels_than_the_first_three() -> void:
-	var runs := _planner
-
-	var first: int = runs[0].shrine_pct + runs[1].shrine_pct + runs[2].shrine_pct
-	var last: int = runs[7].shrine_pct + runs[8].shrine_pct + runs[9].shrine_pct
-
-	assert_lt(last, first)
-
-
-func test_planner_loses_no_more_shrine_in_rounds_1_to_5_than_in_rounds_6_to_10() -> void:
+func test_planner_without_talents_wins_levels_one_to_three_and_loses_the_rest() -> void:
 	var runs := _planner
 
 	for run in runs:
-		var lost: Array = run.shrine_lost
-		var early := 0
-		var late := 0
-		for i in lost.size():
-			if i < 5:
-				early += lost[i]
-			else:
-				late += lost[i]
-		assert_true(late >= early, "level %d: %d early, %d late" % [run.level, early, late])
+		assert_eq(run.won, run.level <= 3, "level %d" % run.level)
+
+
+func test_planner_with_earned_talents_loses_more_shrine_late_than_early_on_most_levels() -> void:
+	for side: String in TalentTable.SIDES:
+		var runs := CampaignHarness.play_campaign_with_talents(side, SEED)
+
+		var back_loaded := 0
+		for run in runs:
+			var lost: Array = run.shrine_lost
+			var early := 0
+			var late := 0
+			for i in lost.size():
+				if i < 5:
+					early += lost[i]
+				else:
+					late += lost[i]
+			back_loaded += int(late >= early)
+		assert_gte(back_loaded, 9, side)
