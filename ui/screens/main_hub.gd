@@ -4,7 +4,6 @@ const STORY_INTRO_SCENE := "res://ui/screens/story_intro.tscn"
 const TALENTS_SCENE := "res://ui/screens/talents.tscn"
 const SETTINGS_SCENE := "res://ui/screens/settings.tscn"
 const ROW := preload("res://ui/screens/level_select.gd")
-const SKY := preload("res://assets/pixel/valley.png")
 const BADGES := [
 	preload("res://assets/pixel/archer.png"),
 	preload("res://assets/pixel/flame.png"),
@@ -137,7 +136,7 @@ func _text(x: int, y: int, caption: String, px: int, color := WHITE) -> void:
 
 
 func _draw() -> void:
-	draw_texture_rect(SKY, Rect2(0, 0, 1280, 720), false)
+	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(0, 0, 1280, 720), false)
 	draw_texture_rect(castle, Rect2(56, 26, 96, 96), false)
 	_text(171, 88, "Bastion’s Last Stand", 46)
 	if side_name != "":

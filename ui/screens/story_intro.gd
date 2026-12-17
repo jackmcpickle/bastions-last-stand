@@ -4,7 +4,6 @@ extends Control
 ## text, the next one continues; the button leaves at once. Then the hub.
 
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
-const SKY := preload("res://assets/pixel/valley.png")
 const PAPER := Color("ead9b2")
 const INK := Color("3b2a1a")
 const SHADOW := Color("14182f")
@@ -137,7 +136,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	draw_texture_rect(SKY, Rect2(0, 0, 1280, 720), false)
+	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(0, 0, 1280, 720), false)
 	draw_rect(Rect2(0, 0, 1280, 720), Color(SHADOW, 0.6))
 	if _side == "":
 		return

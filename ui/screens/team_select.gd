@@ -5,7 +5,6 @@ extends Control
 
 const STORY_INTRO_SCENE := "res://ui/screens/story_intro.tscn"
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
-const SKY := preload("res://assets/pixel/valley.png")
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
 const SHADOW := Color("14182f")
@@ -33,12 +32,19 @@ func _ready() -> void:
 		var card := FactionCard.new()
 		card.setup(side)
 		card.position = Vector2(x, 168)
+		card.focus_entered.connect(_preview.bind(side))
 		card.pressed.connect(pick.bind(side))
 		add_child(card)
 		_cards.append(card)
 		x += 568
 	_build_confirmation()
-	_cards[0].grab_focus()
+	_cards[1 if SceneManager.preview_side == "dark" else 0].grab_focus()
+
+
+func _preview(side: String) -> void:
+	SceneManager.preview_side = side
+	MusicPlayer.play_calm(side)
+	queue_redraw()
 
 
 func pick(side: String) -> void:
@@ -47,6 +53,7 @@ func pick(side: String) -> void:
 	var info: Dictionary = FactionCard.SIDES[side]
 	var short_name: String = info.title.trim_prefix("The ")
 	pending = side
+	_preview(side)
 	_question.text = "Join the %s?" % short_name
 	_detail.text = info.schools
 	_join.text = "Join the %s" % short_name
@@ -141,7 +148,7 @@ func _label(node_name: String, y: int, px: int, color: Color) -> Label:
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	var centered := HORIZONTAL_ALIGNMENT_CENTER
-	draw_texture_rect(SKY, Rect2(0, 0, 1280, 720), false)
+	draw_texture_rect(ValleyArt.sky(SceneManager.preview_side), Rect2(0, 0, 1280, 720), false)
 	draw_rect(Rect2(0, 0, 1280, 720), Color(SHADOW, 0.6))
 	draw_string(font, Vector2(0, 86), "Choose your side", centered, 1280, 44, GOLD)
 	var same := "Both sides build the same towers. Your side sets your talents and your story."

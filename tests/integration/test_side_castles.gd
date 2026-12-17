@@ -148,11 +148,10 @@ func test_hub_shows_the_saved_sides_castle() -> void:
 	assert_eq(hub.castle, CastleArt.texture("light"))
 
 
-func test_title_shows_the_saved_sides_castle_and_the_original_before_a_pick() -> void:
+func test_title_opens_with_the_saved_castle() -> void:
+	_load_save_with("dark")
 	var title: Control = load("res://ui/screens/splash_screen.tscn").instantiate()
 	add_child_autofree(title)
-	assert_eq(title.castle(), KEEP)
-
-	_load_save_with("dark")
-
 	assert_eq(title.castle(), CastleArt.texture("dark"))
+	SceneManager.preview_side = "light"
+	MusicPlayer.play_calm("light")

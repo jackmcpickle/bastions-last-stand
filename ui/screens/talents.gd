@@ -4,7 +4,6 @@ extends Control
 ## side. Every rule lives in ProgressionManager; this screen only asks and shows.
 
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
-const SKY := preload("res://assets/pixel/valley.png")
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
 const SHADOW := Color("14182f")
@@ -210,5 +209,5 @@ func _label(node_name: String, rect: Rect2, px: int, color: Color) -> Label:
 
 
 func _draw() -> void:
-	draw_texture_rect(SKY, Rect2(0, 0, 1280, 720), false)
+	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(0, 0, 1280, 720), false)
 	draw_rect(Rect2(0, 0, 1280, 720), Color(SHADOW, 0.6))

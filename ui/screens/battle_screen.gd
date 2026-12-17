@@ -12,7 +12,6 @@ const MINT := Color("82ecd3")
 const INK := Color("14182f")
 ## Tint of a stealth enemy that no tower can aim at yet
 const HIDDEN := Color(1, 1, 1, 0.35)
-const VALLEY := preload("res://assets/pixel/valley.png")
 const KIT := {
 	"archer": "Steady single-target fire",
 	"cannon": "Splash damage",
@@ -642,7 +641,7 @@ func _text(x: int, y: int, caption: String, size_px := 18, color := Color("fff1d
 
 
 func _draw() -> void:
-	draw_texture_rect(VALLEY, Rect2(0, 0, 1280, 720), false)
+	draw_texture_rect(ValleyArt.sky(_music_side()), Rect2(0, 0, 1280, 720), false)
 	draw_rect(Rect2(852, 14, 396, 692), Color("16192ff7"))
 	draw_rect(Rect2(852, 14, 396, 4), GOLD)
 	_draw_grid()
@@ -810,19 +809,7 @@ func roster_hp(wave: SingleWaveData, enemy_id: String) -> int:
 func _draw_grid() -> void:
 	var s := game_state
 	draw_rect(BOARD.grow(7), INK)
-	for x in 10:
-		for y in 10:
-			var p := ORIGIN + Vector2(x, y) * TILE
-			var shade := Color("36605a") if (x + y) % 2 else Color("3e6960")
-			draw_rect(Rect2(p, Vector2.ONE * (TILE - 1)), shade)
-			for i in 3:
-				var tuft := (
-					p
-					+ Vector2(
-						5 + (x * 19 + y * 7 + i * 12) % 41, 6 + (x * 9 + y * 21 + i * 19) % 40
-					)
-				)
-				draw_rect(Rect2(tuft, Vector2(5, 3)), shade.lightened(0.09))
+	draw_texture_rect(ValleyArt.ground(_music_side()), BOARD, false)
 	for gate in s.map_data.spawn_points:
 		var center := BoardGeometry.center(gate)
 		draw_rect(Rect2(center - Vector2.ONE * TILE / 2, Vector2.ONE * (TILE - 1)), Color("893d54"))
@@ -830,10 +817,11 @@ func _draw_grid() -> void:
 		if not s.wave_in_progress:
 			for cell in Siege.route(s, gate):
 				if cell != gate and not s.structure_at(cell):
-					draw_rect(
-						Rect2(BoardGeometry.center(cell) - Vector2(4, 4), Vector2(8, 8)), GOLD
-					)
+					draw_rect(Rect2(BoardGeometry.center(cell) - Vector2(4, 4), Vector2(8, 8)), GOLD)
 	_sprite("keep", BoardGeometry.center(s.shrine.position), 64)
+	if s.wave_in_progress and not ended and not SceneManager.reduced_motion:
+		var tint := Color("f79dd5") if _music_side() == "dark" else GOLD
+		effects.draw_shrine(self, BoardGeometry.center(s.shrine.position), tint)
 	for wall in s.walls:
 		var point := BoardGeometry.center(wall.position)
 		_sprite("wall", point, 48)

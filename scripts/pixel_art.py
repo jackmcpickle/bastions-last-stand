@@ -4,37 +4,86 @@ from random import Random
 
 from PIL import Image, ImageDraw
 
-rng = Random(43)
 out = "assets/pixel/"
-sky = Image.new("RGB", (320, 180))
-d = ImageDraw.Draw(sky)
-for y in range(180):
-    t = min(1, (y // 3) * 3 / 94)
-    d.line(
-        (0, y, 319, y),
-        tuple(
-            int(a + (b - a) * t)
-            for a, b in zip((34, 30, 70), (255, 148, 104), strict=True)
-        ),
+
+
+def landscape(dark: bool) -> None:
+    rng = Random(43)
+    sky = Image.new("RGB", (320, 180))
+    d = ImageDraw.Draw(sky, "RGBA")
+    zenith, horizon = (
+        ((12, 15, 47), (179, 68, 124)) if dark else ((30, 40, 86), (255, 163, 95))
     )
-for _ in range(100):
-    d.point((rng.randrange(320), rng.randrange(54)), "#fed9b1")
-d.ellipse((21, 23, 54, 56), "#ffe1a0")
-for _ in range(42):
-    x, y = rng.randrange(320), rng.randrange(35, 77)
-    d.rectangle((x, y, x + rng.randrange(5, 38), y + 1), "#ee9285")
-for i, c in enumerate(["#985679", "#653f69", "#41355d", "#242744", "#12192f"]):
-    y = 78 + i * 20
-    for x in range(0, 320, 2):
-        y = min(97 + i * 20, max(51 + i * 20, y + rng.randint(-2, 2)))
-        d.rectangle((x, y, x + 1, 179), c)
-        if i > 1 and rng.random() < 0.55:
-            h = rng.randrange(8, 34)
-            for j in range(3):
-                w = 2 + j
-                top = y - h + j * h // 4
-                d.polygon([(x, top), (x - w, top + h // 2), (x + w, top + h // 2)], c)
-sky.save(out + "valley.png")
+    glow = "#ad98ff" if dark else "#ffdb83"
+    for y in range(180):
+        t = min(1, (y // 2) * 2 / 88)
+        d.line(
+            (0, y, 319, y),
+            tuple(int(a + (b - a) * t) for a, b in zip(zenith, horizon, strict=True)),
+        )
+    for _ in range(160):
+        d.point((rng.randrange(320), rng.randrange(64)), "#fff3d8aa")
+    for radius in range(76, 23, -4):
+        d.circle((160, 43), radius, glow + "0d")
+    d.circle((160, 43), 32, outline=glow + "90")
+    d.circle((160, 43), 26, "#efe1ff" if dark else "#fff3b7")
+    if dark:
+        d.circle((167, 38), 23, "#392753")
+    for _ in range(42):
+        x, y = rng.randrange(-20, 320), rng.randrange(34, 83)
+        width = rng.randrange(8, 43)
+        d.rectangle((x, y, x + width, y + 1), glow + "40")
+        d.line((x + 6, y - 1, x + width // 2 + 6, y - 1), glow + "54")
+    layers = (
+        ["#703967", "#462955", "#2c214a", "#191934", "#0d1025"]
+        if dark
+        else ["#af6076", "#794970", "#48365d", "#252744", "#10182e"]
+    )
+    for i, c in enumerate(layers):
+        ridge = 0
+        for x in range(0, 320, 2):
+            ridge = max(-13, min(13, ridge + rng.randint(-2, 2)))
+            y = 89 + i * 19 - abs(x - 160) // 6 + ridge
+            d.rectangle((x, y, x + 1, 179), c)
+            if i >= 2 and rng.random() < 0.47:
+                h = rng.randrange(10, 10 + i * 7)
+                for j in range(3):
+                    w = 2 + j
+                    top = y - h + j * h // 4
+                    d.polygon(
+                        [(x, top), (x - w, top + h // 2), (x + w, top + h // 2)], c
+                    )
+        if i == 1:
+            for x in [32, 42, 50, 262, 277, 286]:
+                y = rng.randrange(46, 70)
+                d.rectangle((x - 4, y, x + 4, 105), c)
+                d.polygon([(x - 6, y), (x, y - 15), (x + 6, y)], c)
+                for k in range(3):
+                    d.rectangle((x - 1, y + 3 + k * 6, x, y + 5 + k * 6), glow)
+    sky.save(out + ("night.png" if dark else "valley.png"))
+
+
+def battlefield(dark: bool) -> None:
+    # One static texture replaces hundreds of per-frame grass and tile draws.
+    rng = Random(52)
+    board = Image.new("RGB", (680, 680), "#18172b")
+    d = ImageDraw.Draw(board, "RGBA")
+    shades = ("#39435c", "#414b65") if dark else ("#325953", "#3b6359")
+    for x in range(0, 680, 68):
+        for y in range(0, 680, 68):
+            d.rectangle((x, y, x + 66, y + 66), shades[((x + y) // 68) % 2])
+            d.line((x, y, x + 66, y), "#ffefcc28", 2)
+            d.rectangle((x, y + 63, x + 66, y + 66), "#10132844")
+            for _ in range(5):
+                a, b = x + rng.randrange(6, 59), y + rng.randrange(8, 59)
+                d.rectangle((a - 3, b, a + 4, b + 1), "#10132839")
+                d.line([(a - 2, b - 3), (a, b), (a + 3, b - 5)], "#fffab729", 2)
+    board.save(out + ("slate.png" if dark else "meadow.png"))
+
+
+for night in (False, True):
+    landscape(night)
+    battlefield(night)
 
 palette = dict(
     zip(

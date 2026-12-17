@@ -1,18 +1,37 @@
 extends Control
 
-## Title screen. A player who has not picked a side sees it first; any tap or key
-## opens the side picker.
-
+## Preview a side without changing progression. Only the picker can commit a choice.
 const TEAM_SELECT_SCENE := "res://ui/screens/team_select.tscn"
-const SKY := preload("res://assets/pixel/valley.png")
-const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
-const SHADOW := Color("14182f")
+const SHADOW := Color("101328")
+const LIGHT := Rect2(336, 452, 296, 76)
+const DARK := Rect2(648, 452, 296, 76)
+const SCREEN := Rect2(0, 0, 1280, 720)
 
-## Tests set this to see where the screen goes without changing scene.
 var navigate := Callable()
 var _leaving := false
 var _pulse := 0.0
+var _elapsed := 0.0
+var _night := 0.0
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_preview("dark" if ProgressionManager.side() == "dark" else "light")
+	_night = _target()
+
+
+func _target() -> float:
+	return 1.0 if SceneManager.preview_side == "dark" else 0.0
+
+
+func _preview(side: String) -> void:
+	SceneManager.preview_side = side
+	MusicPlayer.play_calm(side)
+	if SceneManager.reduced_motion:
+		_night = _target()
+		set_process(false)
+	queue_redraw()
 
 
 func advance() -> void:
@@ -26,34 +45,107 @@ func advance() -> void:
 
 
 func _process(delta: float) -> void:
-	if SceneManager.reduced_motion:
+	_elapsed += delta
+	if _elapsed < 1.0 / 30.0:
 		return
-	_pulse += delta
+	_pulse += _elapsed
+	_night = move_toward(_night, _target(), _elapsed * 1.6)
+	_elapsed = 0.0
 	queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
-	# A touch also arrives as a mouse click, so touches need no case of their own
-	var key: bool = event is InputEventKey and event.pressed and not event.echo
-	if key or (event is InputEventMouseButton and event.pressed):
-		advance()
+	if _leaving:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_LEFT:
+				_preview("light")
+			KEY_RIGHT:
+				_preview("dark")
+			_:
+				advance()
+	elif (
+		event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
+	):
+		if LIGHT.has_point(event.position):
+			_preview("light")
+		elif DARK.has_point(event.position):
+			_preview("dark")
+		else:
+			advance()
 
 
-## The saved side's castle, or the original keep before a side is picked.
 func castle() -> Texture2D:
-	return CastleArt.texture(ProgressionManager.side())
+	return CastleArt.texture(SceneManager.preview_side)
 
 
 func _draw() -> void:
-	draw_texture_rect(SKY, Rect2(0, 0, 1280, 720), false)
-	draw_rect(Rect2(0, 0, 1280, 720), Color(SHADOW, 0.45))
-	draw_texture_rect(castle(), Rect2(544, 96, 192, 192), false)
-	_line(382, "Bastion’s Last Stand", 72, WHITE)
-	_line(436, "Defend the Light. Embrace the Shadow.", 26, GOLD)
-	draw_rect(Rect2(400, 548, 480, 68), Color(SHADOW, 0.9))
-	draw_rect(Rect2(400, 548, 480, 4), GOLD)
-	var glow := 0.75 + 0.25 * cos(_pulse * 3.0)
-	_line(592, "Tap or press any key to begin", 24, Color(WHITE, glow))
+	var side := SceneManager.preview_side
+	var accent: Color = FactionCard.SIDES[side].accent
+	if _night < 1.0:
+		draw_texture_rect(ValleyArt.DAWN, SCREEN, false)
+	if _night > 0.0:
+		var edge := 1280.0 * (1.0 - smoothstep(0.0, 1.0, _night))
+		var reveal := Rect2(edge, 0, 1280 - edge, 720)
+		draw_texture_rect_region(
+			ValleyArt.NIGHT, reveal, Rect2(reveal.position / 4, reveal.size / 4)
+		)
+		if edge > 0:
+			draw_rect(Rect2(edge, 0, 4, 720), WHITE)
+	draw_texture_rect(castle(), Rect2(544, 84, 192, 192), false)
+	if not SceneManager.reduced_motion:
+		_flares(accent)
+	draw_rect(Rect2(0, 292, 1280, 140), Color(SHADOW, 0.82))
+	_line(366, "Bastion’s Last Stand", 68, WHITE)
+	_line(410, FactionCard.SIDES[side].title, 25, accent)
+	_option(LIGHT, "light", "Light")
+	_option(DARK, "dark", "Dark")
+	_line(580, "Tap a side or use the left and right arrows", 20, WHITE)
+	draw_rect(Rect2(464, 606, 352, 68), accent)
+	draw_string(
+		ThemeDB.fallback_font,
+		Vector2(464, 650),
+		"Choose your side",
+		HORIZONTAL_ALIGNMENT_CENTER,
+		352,
+		26,
+		SHADOW
+	)
+
+
+func _option(box: Rect2, side: String, caption: String) -> void:
+	var active := side == SceneManager.preview_side
+	var tint: Color = FactionCard.SIDES[side].accent
+	var ink := SHADOW if active else tint
+	draw_rect(box, tint if active else SHADOW)
+	draw_rect(box, tint, false, 3)
+	var center := box.position + Vector2(76, 38)
+	draw_circle(center, 15, ink)
+	if side == "dark":
+		draw_circle(center + Vector2(6, -4), 13, tint if active else SHADOW)
+	else:
+		for i in 8:
+			var ray := Vector2.RIGHT.rotated(i * PI / 4)
+			draw_line(center + ray * 19, center + ray * 24, ink, 3)
+	draw_string(
+		ThemeDB.fallback_font,
+		box.position + Vector2(116, 49),
+		caption,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		150,
+		30,
+		ink
+	)
+
+
+func _flares(tint: Color) -> void:
+	for i in 16:
+		var phase := fposmod(i * 0.38197 + _pulse * 0.17, 1.0)
+		var p := Vector2(48 + i * 79 + sin(_pulse + i) * 10, 285 - phase * 264).round()
+		var radius := roundf(7 * sin(phase * PI))
+		draw_rect(Rect2(p - Vector2(radius, 1), Vector2(radius * 2, 2)), tint)
+		draw_rect(Rect2(p - Vector2(1, radius), Vector2(2, radius * 2)), WHITE)
 
 
 func _line(y: float, caption: String, px: int, color: Color) -> void:
