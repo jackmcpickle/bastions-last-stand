@@ -102,6 +102,7 @@ func confirm_import() -> void:
 		_show_import_status(result.message(), true)
 		return
 	SceneManager.apply_side(ProgressionManager.side())
+	queue_redraw()
 	_import_box.text = ""
 	_export_box.text = ""
 	_copy.disabled = true

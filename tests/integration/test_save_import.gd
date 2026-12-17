@@ -236,8 +236,12 @@ func test_settings_import_confirm_applies_the_side_theme_and_says_so() -> void:
 	var screen := _open_settings()
 	screen.get_node("ImportBox").text = code
 	screen.get_node("Import").pressed.emit()
+	await wait_process_frames(2)
+	watch_signals(screen)
 
 	screen.get_node("Confirm/Replace").pressed.emit()
+	await wait_process_frames(2)
+	assert_signal_emitted(screen, "draw")
 
 	assert_false(screen.get_node("Confirm").visible)
 	assert_eq(ProgressionManager.side(), "dark")
