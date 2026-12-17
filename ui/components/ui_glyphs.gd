@@ -35,10 +35,6 @@ static func draw_stars(
 		draw_star(canvas, origin + Vector2(i * radius * 2.5, 0), radius, color, i < filled)
 
 
-static func draw_down_arrow(canvas: CanvasItem, center: Vector2, size: float, color: Color) -> void:
-	draw_arrow(canvas, center, size, color, Vector2.DOWN)
-
-
 ## A filled triangle pointing along `direction`.
 static func draw_arrow(
 	canvas: CanvasItem, center: Vector2, size: float, color: Color, direction: Vector2
