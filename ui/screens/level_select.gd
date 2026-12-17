@@ -4,6 +4,8 @@ extends Button
 const GOLD := Color("ffd585")
 const MINT := Color("83ead0")
 
+var _status: Control
+
 
 func setup(level: LevelData, number: int, recommended: bool) -> void:
 	name = level.id
@@ -20,6 +22,7 @@ func setup(level: LevelData, number: int, recommended: bool) -> void:
 		rating.position = Vector2(251, 0)
 		rating.size = Vector2(rating.custom_minimum_size.x, 59)
 		add_child(rating)
+		_status = rating
 		tooltip_text = "Replay • Best score %d / 3" % stars
 	else:
 		tooltip_text = "Defend the shrine for ten waves"
@@ -35,10 +38,15 @@ func setup(level: LevelData, number: int, recommended: bool) -> void:
 	var muted := Color("a5adc5")
 	_label("%02d" % number, 16, 17, muted if disabled else MINT)
 	_label(level.display_name, 56, 18, muted if disabled else Color("fff4de"))
-	_label(status, 251, 16, muted if disabled else GOLD)
+	if status:
+		_status = _label(status, 251, 16, muted if disabled else GOLD)
 
 
-func _label(caption: String, x: int, font_size: int, color: Color) -> void:
+func set_status_position(x: int) -> void:
+	_status.position.x = x
+
+
+func _label(caption: String, x: int, font_size: int, color: Color) -> Label:
 	var label := Label.new()
 	label.position = Vector2(x, 0)
 	label.size.y = 59
@@ -48,3 +56,4 @@ func _label(caption: String, x: int, font_size: int, color: Color) -> void:
 	label.add_theme_color_override("font_color", color)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(label)
+	return label

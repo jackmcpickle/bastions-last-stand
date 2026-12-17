@@ -51,6 +51,19 @@ def check(url: str) -> None:
                 break
             before = after
         before.save("results/web-play.png")
+        # Rotate during play. Opening Add should reveal the build list below the board.
+        page.set_viewport_size({"width": 380, "height": 680})
+        page.wait_for_timeout(1000)
+        panel = (15, 510, 365, 650)
+        closed = screenshot(page).crop(panel)
+        page.mouse.click(80, 445)
+        page.wait_for_timeout(500)
+        portrait = screenshot(page)
+        portrait.save("results/web-portrait.png")
+        opened = portrait.crop(panel)
+        diff = ImageChops.difference(closed, opened).convert("L")
+        if sum(diff.histogram()[15:]) < 1000:
+            errors.append("Portrait Add did not open the build list below the board")
         if errors:
             raise RuntimeError("\n".join(errors))
         browser.close()

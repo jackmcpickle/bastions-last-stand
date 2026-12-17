@@ -82,6 +82,8 @@ var hint: String:
 		return focus.hint
 	set(value):
 		focus.hint = value
+var levels_button: Button
+var portrait := false
 var dragging := false
 var hover := Vector2i(-1, -1)
 var inspected: SimEnemy:
@@ -155,7 +157,7 @@ func _ready() -> void:
 	launch = _button(Vector2(880, 590), 340, "", press_launch)
 	launch.add_theme_font_size_override("font_size", 20)
 	pace = _button(Vector2(990, 648), 110, "Speed   1×", _speed)
-	_button(Vector2(880, 648), 102, "‹ Levels", _levels)
+	levels_button = _button(Vector2(880, 648), 102, "‹ Levels", _levels)
 	leave_dialog = ConfirmationDialog.new()
 	leave_dialog.title = "Leave battle?"
 	leave_dialog.dialog_text = "This attempt will end. Cleared levels stay unlocked."
@@ -171,6 +173,60 @@ func _ready() -> void:
 	_set_speed(SceneManager.game_speed)
 	add_child(leave_dialog)
 	choose(choice)
+	PortraitLayout.bind(self, _layout)
+
+
+func _layout(tall: bool) -> void:
+	portrait = tall
+	# Move the whole board so local tile positions, gestures and effects agree.
+	offset_left = -60 if tall else 0
+	offset_top = 120 if tall else 0
+	wheel.view_bounds = Rect2(72, 4, 736, 712) if tall else wheel.VIEW
+	PortraitLayout.battle_controls(
+		tall, [add_button, launch, levels_button, pace, pause_button], buttons.values()
+	)
+	menu.set_portrait(tall)
+	_refresh()
+
+
+func _draw_mobile() -> void:
+	var s := game_state
+	var wave := s.current_wave + int(not s.wave_in_progress and not ended)
+	draw_rect(Rect2(60, -120, 760, 126), Color("11162bea"))
+	_text(100, -72, level.display_name if level else "Quick play", 28)
+	_text(560, -72, "%d gold" % s.gold, 27, GOLD)
+	_text(100, -29, "Wave  %d / %d" % [wave, s.wave_data.get_total_waves()], 23, MINT)
+	_text(410, -29, "Shrine  %d / %d" % [s.shrine.hp, s.shrine.max_hp], 22)
+	draw_rect(Rect2(100, -17, 680, 7), Color("433451"))
+	draw_rect(Rect2(100, -17, 680.0 * maxi(0, s.shrine.hp) / s.shrine.max_hp, 7), MINT)
+	draw_rect(Rect2(60, 711, 760, 529), Color("11162bf5"))
+	if adding:
+		var message := _placement_hint()
+		_text(100, 930, message if message else "Tap a defense, then tap a tile", 21, MINT)
+		return
+	draw_set_transform(Vector2(-782, 646))
+	_draw_details(wave)
+	draw_set_transform(Vector2.ZERO)
+	_text(464, 953, "BATTLE REPORT" if ended else "FIELD GUIDE", 20, GOLD)
+	_text(464, 999, "%d kills   •   %d leaks" % [s.enemies_killed, s.enemies_leaked], 21)
+	if not ended:
+		var guide := "Hold a tile to build.\nHold a defense to upgrade."
+		if selected:
+			guide = "Hold the defense and slide\nto an upgrade or sale."
+		elif inspected:
+			guide = "Tap a tile to return\nto the wave roster."
+		elif not s.wave_in_progress and not _preview_breaches().is_empty():
+			guide = "Route sealed. Red marks\nshow the breach."
+		draw_multiline_string(
+			ThemeDB.fallback_font,
+			Vector2(464, 1050),
+			guide,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			316,
+			21,
+			-1,
+			MINT
+		)
 
 
 func _preview(key: String) -> SimTower:
@@ -361,11 +417,15 @@ func _refresh() -> void:
 	if build_tile != NO_TILE:
 		_update_build_wheel()
 	pause_button.visible = not ended
+	if portrait and adding:
+		add_button.text = "Close list"
 	launch.text = "Start wave %d     ·     Space" % (game_state.current_wave + 1)
 	launch.icon = UiGlyphs.icon("play")
 	if active:
 		launch.text = "Resume" if paused else "Pause     ·     Space"
 		launch.icon = UiGlyphs.icon("play" if paused else "pause")
+	if portrait:
+		launch.text = launch.text.trim_suffix("     ·     Space")
 	if ended:
 		launch.text = "Next level" if following else "Retry"
 		launch.icon = null
@@ -641,11 +701,17 @@ func _text(x: int, y: int, caption: String, size_px := 18, color := Color("fff1d
 
 
 func _draw() -> void:
-	draw_texture_rect(ValleyArt.sky(_music_side()), Rect2(0, 0, 1280, 720), false)
-	draw_rect(Rect2(852, 14, 396, 692), Color("16192ff7"))
-	draw_rect(Rect2(852, 14, 396, 4), GOLD)
+	var canvas := Rect2(
+		-position, Vector2(PortraitLayout.TALL if portrait else PortraitLayout.WIDE)
+	)
+	draw_texture_rect(ValleyArt.sky(_music_side()), canvas, false)
 	_draw_grid()
-	_draw_status()
+	if portrait:
+		_draw_mobile()
+	else:
+		draw_rect(Rect2(852, 14, 396, 692), Color("16192ff7"))
+		draw_rect(Rect2(852, 14, 396, 4), GOLD)
+		_draw_status()
 	if (
 		ended
 		and (
@@ -656,7 +722,7 @@ func _draw() -> void:
 		draw_rect(Rect2(200, 280, 480, 160), INK)
 		draw_rect(Rect2(200, 280, 480, 4), GOLD)
 		var banner := "Shrine lost" if game_state.is_game_over() else "Shrine defended"
-		var prompt := "Press Space to retry"
+		var prompt := "Tap Retry to play again" if portrait else "Press Space to retry"
 		if following:
 			prompt = "Next   •   " + following.display_name
 		elif level and ended and not game_state.is_game_over():
@@ -715,6 +781,24 @@ func _draw_status() -> void:
 	draw_rect(Rect2(880, 153, 340.0 * maxi(0, s.shrine.hp) / s.shrine.max_hp, 6), MINT)
 	if adding:
 		return
+	_draw_details(wave)
+	if not ended:
+		var guide := "Hold a tile to build or a defense to upgrade"
+		if selected:
+			guide = "Max tier" if selected.tier == 3 else "Hold it, or press Q or E, to upgrade"
+		elif inspected:
+			guide = "Inspecting enemy"
+		elif build_tile != NO_TILE:
+			guide = "Slide to a defense and release"
+			if wheel.items.values().all(func(item: Button) -> bool: return item.disabled):
+				guide = "No defenses available on this tile"
+		elif not s.wave_in_progress and not _preview_breaches().is_empty():
+			guide = "Sealed  •  red marks show the breach"
+		_text(880, 253, guide, 16, MINT)
+
+
+func _draw_details(wave: int) -> void:
+	var s := game_state
 	if selection:
 		_text(880, 294, selection.title(), 19)
 		_text(880, 319, selection.status(), 16, MINT)
@@ -722,7 +806,8 @@ func _draw_status() -> void:
 	elif inspected:
 		_draw_inspected()
 	else:
-		_text(880, 297, "%d kills     %d leaks" % [s.enemies_killed, s.enemies_leaked])
+		if not portrait:
+			_text(880, 297, "%d kills     %d leaks" % [s.enemies_killed, s.enemies_leaked])
 		if not ended:
 			var data := s.wave_data.get_wave(wave)
 			_text(880, 349, "RUSH" if data.is_rush else "ENEMY ROSTER", 16, GOLD)
@@ -754,19 +839,6 @@ func _draw_status() -> void:
 			16
 		)
 		_text(880, 472, talent_line, 16, GOLD)
-	if not ended:
-		var guide := "Hold a tile to build or a defense to upgrade"
-		if selected:
-			guide = "Max tier" if selected.tier == 3 else "Hold it, or press Q or E, to upgrade"
-		elif inspected:
-			guide = "Inspecting enemy"
-		elif build_tile != NO_TILE:
-			guide = "Slide to a defense and release"
-			if wheel.items.values().all(func(item: Button) -> bool: return item.disabled):
-				guide = "No defenses available on this tile"
-		elif not s.wave_in_progress and not _preview_breaches().is_empty():
-			guide = "Sealed  •  red marks show the breach"
-		_text(880, 253, guide, 16, MINT)
 
 
 func _preview_breaches() -> Array[Vector2i]:

@@ -10,6 +10,7 @@ const CONTINUE_BOX := Rect2(464, 606, 352, 68)
 const SCREEN := Rect2(0, 0, 1280, 720)
 
 var navigate := Callable()
+var _portrait := false
 var _leaving := false
 var _pulse := 0.0
 var _elapsed := 0.0
@@ -17,9 +18,19 @@ var _night := 0.0
 
 
 func _ready() -> void:
+	PortraitLayout.bind(self, _layout)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_preview("dark" if ProgressionManager.side() == "dark" else "light")
 	_night = _target()
+
+
+func _layout(tall: bool) -> void:
+	_portrait = tall
+	queue_redraw()
+
+
+func _controls_offset() -> Vector2:
+	return Vector2(-260, 418) if _portrait else Vector2.ZERO
 
 
 func _target() -> float:
@@ -69,11 +80,11 @@ func _input(event: InputEvent) -> void:
 	elif (
 		event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	):
-		if LIGHT.has_point(event.position):
+		if LIGHT.has_point(event.position - _controls_offset()):
 			_preview("light")
-		elif DARK.has_point(event.position):
+		elif DARK.has_point(event.position - _controls_offset()):
 			_preview("dark")
-		elif CONTINUE_BOX.has_point(event.position):
+		elif CONTINUE_BOX.has_point(event.position - _controls_offset()):
 			advance()
 
 
@@ -84,6 +95,8 @@ func castle() -> Texture2D:
 func _draw() -> void:
 	var side := SceneManager.preview_side
 	var accent: Color = FactionCard.SIDES[side].accent
+	if _portrait:
+		draw_set_transform(Vector2(-830, 0), 0, Vector2.ONE * 1.89)
 	if _night < 1.0:
 		draw_texture_rect(ValleyArt.DAWN, SCREEN, false)
 	if _night > 0.0:
@@ -94,15 +107,25 @@ func _draw() -> void:
 		)
 		if edge > 0:
 			draw_rect(Rect2(edge, 0, 4, 720), WHITE)
+	if _portrait:
+		draw_set_transform(Vector2(-260, 150))
 	draw_texture_rect(castle(), Rect2(544, 84, 192, 192), false)
 	if not SceneManager.reduced_motion:
 		_flares(accent)
+	if _portrait:
+		draw_set_transform(Vector2(-260, 280))
 	draw_rect(Rect2(0, 292, 1280, 140), Color(SHADOW, 0.82))
-	_line(366, "Bastion’s Last Stand", 68, WHITE)
+	_line(366, "Bastion’s Last Stand", 60 if _portrait else 68, WHITE)
 	_line(410, FactionCard.SIDES[side].title, 25, accent)
+	draw_set_transform(_controls_offset())
 	_option(LIGHT, "light", "Light")
 	_option(DARK, "dark", "Dark")
-	_line(580, "Tap a side or use the left and right arrows", 20, WHITE)
+	_line(
+		580,
+		"Tap a side to preview" if _portrait else "Tap a side or use the left and right arrows",
+		23 if _portrait else 20,
+		WHITE
+	)
 	draw_rect(CONTINUE_BOX, accent)
 	draw_string(
 		ThemeDB.fallback_font,
