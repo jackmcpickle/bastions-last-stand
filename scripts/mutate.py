@@ -14,6 +14,7 @@ imported once, and each workspace runs one mutant at a time in parallel.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -494,6 +495,20 @@ class Workspace:
         return env
 
 
+# Godot runs in its own session so a timeout can kill its whole group; that also keeps
+# Ctrl-C from reaching it, so main stops these itself.
+_LIVE: set[int] = set()
+_LIVE_LOCK = threading.Lock()
+
+
+def stop_live_runs() -> None:
+    with _LIVE_LOCK:
+        groups = list(_LIVE)
+    for group in groups:
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(group, signal.SIGKILL)
+
+
 def run_godot(
     godot: str, workspace: Workspace, args: list[str], timeout: float
 ) -> tuple[int, str, bool, float]:
@@ -508,6 +523,8 @@ def run_godot(
         errors="replace",
         start_new_session=True,
     )
+    with _LIVE_LOCK:
+        _LIVE.add(process.pid)
     try:
         output, _ = process.communicate(timeout=timeout)
         timed_out = False
@@ -515,6 +532,9 @@ def run_godot(
         os.killpg(process.pid, signal.SIGKILL)
         output, _ = process.communicate()
         timed_out = True
+    finally:
+        with _LIVE_LOCK:
+            _LIVE.discard(process.pid)
     return process.returncode, output, timed_out, time.monotonic() - start
 
 
@@ -645,11 +665,16 @@ def build_plans(args: argparse.Namespace, files: list[str]) -> list[Plan]:
             stages = [sorted(p for p in texts if is_test(p) and p.endswith(".gd"))]
         plans.append(Plan(source, stages, mutants))
     if args.sample:
-        pool = [(plan, m) for plan in plans for m in plan.mutants]
-        chosen = set(random.Random(args.seed).sample(pool, min(args.sample, len(pool))))
-        for plan in plans:
-            plan.mutants = [m for m in plan.mutants if (plan, m) in chosen]
+        sample_mutants(plans, args.sample, args.seed)
     return plans
+
+
+def sample_mutants(plans: list[Plan], count: int, seed: int) -> None:
+    """Keep a seeded random `count` of the plans' mutants, in their original order."""
+    pool = [m for plan in plans for m in plan.mutants]
+    chosen = set(random.Random(seed).sample(pool, min(count, len(pool))))
+    for plan in plans:
+        plan.mutants = [m for m in plan.mutants if m in chosen]
 
 
 def expand_targets(paths: list[str]) -> list[str]:
@@ -780,7 +805,12 @@ def check_thresholds(thresholds: list[str], results: list[Result]) -> list[str]:
         path, _, value = item.rpartition("=")
         mine = [r for r in results if not path or r.mutant.path == path]
         reached = score(mine)
-        if reached is not None and reached < float(value):
+        if reached is None:
+            # A misspelled path or an all-invalid file must not switch its floor off
+            failures.append(
+                f"{path or 'Total'} has no scored mutants, so {value}% is unmet"
+            )
+        elif reached < float(value):
             failures.append(f"{path or 'Total'} scored {reached:.1f}%, below {value}%")
     return failures
 
@@ -873,7 +903,8 @@ def main(argv: list[str]) -> int:
     try:
         runner = Runner(godot, prepare_workspaces(godot, jobs, parent), args)
         cache = Baselines(tree_digest(files))
-        with ThreadPoolExecutor(jobs) as pool:
+        pool = ThreadPoolExecutor(jobs)
+        try:
             selections = {tuple(s) for plan in plans for s in plan.stages}
             done = dict(
                 zip(
@@ -897,6 +928,13 @@ def main(argv: list[str]) -> int:
                     f"[{index}/{len(futures)}] {result.status:8} {m.path}:{m.line} {m.operator}",
                     file=sys.stderr,
                 )
+        except KeyboardInterrupt:
+            # Drop queued mutants and kill running Godot processes, then stop
+            pool.shutdown(wait=False, cancel_futures=True)
+            stop_live_runs()
+            print("Interrupted; stopped the running mutants.", file=sys.stderr)
+            return 130
+        pool.shutdown()
     finally:
         shutil.rmtree(parent, ignore_errors=True)
     elapsed = time.monotonic() - started

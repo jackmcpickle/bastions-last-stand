@@ -6,23 +6,10 @@ extends GutTest
 const TICK_MS := 100
 
 
-## Talents with hand-written modifiers for the archer, so each stat can be set exactly.
-class FixedTalents:
-	extends BattleTalents
-	var fixed := {}
-
-	func _init(archer_mods: Dictionary) -> void:
-		side = "light"
-		fixed = archer_mods
-
-	func mods(target: String) -> Dictionary:
-		return fixed if target == "archer" else {}
-
-
 func _tower(mods: Dictionary) -> SimTower:
 	var tower := SimTower.new()
 	tower.initialize(
-		TestHelpers.create_basic_tower_data(), Vector2i(2, 2), 1.0, FixedTalents.new(mods)
+		TestHelpers.create_basic_tower_data(), Vector2i(2, 2), 1.0, StubTalents.new("archer", mods)
 	)
 	return tower
 

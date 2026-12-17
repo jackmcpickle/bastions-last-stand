@@ -205,6 +205,45 @@ class SelectionTest(unittest.TestCase):
             ["b.gd scored 0.0%, below 10%"],
         )
 
+    def test_thresholds_fail_when_a_path_has_no_scored_mutants(self) -> None:
+        results = [
+            mutate.Result(
+                mutate.Mutant("a.gd", 1, 0, "integer", "a", "b"), "invalid", "", 0
+            )
+        ]
+        self.assertEqual(
+            mutate.check_thresholds(["a.gd=50", "typo.gd=50"], results),
+            [
+                "a.gd has no scored mutants, so 50% is unmet",
+                "typo.gd has no scored mutants, so 50% is unmet",
+            ],
+        )
+
+    def test_sample_keeps_a_seeded_subset_across_plans_in_order(self) -> None:
+        def plans():
+            return [
+                mutate.Plan(
+                    path,
+                    [],
+                    [
+                        mutate.Mutant(path, line, 0, "integer", "1", "2")
+                        for line in range(10)
+                    ],
+                )
+                for path in ("a.gd", "b.gd")
+            ]
+
+        first, again = plans(), plans()
+        mutate.sample_mutants(first, 5, 1)
+        mutate.sample_mutants(again, 5, 1)
+
+        kept = [m for plan in first for m in plan.mutants]
+        self.assertEqual(len(kept), 5)
+        self.assertEqual(kept, [m for plan in again for m in plan.mutants])
+        for plan in first:
+            lines = [m.line for m in plan.mutants]
+            self.assertEqual(lines, sorted(lines))
+
 
 if __name__ == "__main__":
     unittest.main()

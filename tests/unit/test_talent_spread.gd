@@ -5,20 +5,6 @@ extends GutTest
 
 const DEAD_AT := Vector2(5, 5)
 
-
-## Talents with hand-written modifiers for the flame tower.
-class FixedTalents:
-	extends BattleTalents
-	var fixed := {}
-
-	func _init(flame_mods: Dictionary) -> void:
-		side = "dark"
-		fixed = flame_mods
-
-	func mods(target: String) -> Dictionary:
-		return fixed if target == "flame" else {}
-
-
 var _state: GameState
 
 
@@ -31,7 +17,7 @@ func _flame(mods: Dictionary, burn_stacks := 0) -> SimTower:
 	if burn_stacks > 0:
 		data.special["burn_stacks"] = burn_stacks
 	var tower := SimTower.new()
-	tower.initialize(data, Vector2i(2, 2), 1.0, FixedTalents.new(mods))
+	tower.initialize(data, Vector2i(2, 2), 1.0, StubTalents.new("flame", mods))
 	_state.towers.append(tower)
 	return tower
 

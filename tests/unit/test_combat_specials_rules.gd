@@ -5,20 +5,6 @@ extends GutTest
 
 const TOWER_AT := Vector2i(5, 5)
 
-
-## Talents with hand-written modifiers for the archer.
-class FixedTalents:
-	extends BattleTalents
-	var fixed := {}
-
-	func _init(archer_mods: Dictionary) -> void:
-		side = "light"
-		fixed = archer_mods
-
-	func mods(target: String) -> Dictionary:
-		return fixed if target == "archer" else {}
-
-
 var _state: GameState
 
 
@@ -31,7 +17,7 @@ func _tower(special: Dictionary, mods := {}, aoe := 0, multiplier := 1.0) -> Sim
 	data.special = special
 	data.aoe_radius = aoe
 	var tower := SimTower.new()
-	tower.initialize(data, TOWER_AT, multiplier, FixedTalents.new(mods) if mods else null)
+	tower.initialize(data, TOWER_AT, multiplier, StubTalents.new("archer", mods) if mods else null)
 	_state.towers.append(tower)
 	return tower
 
