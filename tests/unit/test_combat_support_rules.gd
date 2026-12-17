@@ -123,7 +123,7 @@ func test_regen_carries_partial_health_between_ticks() -> void:
 func test_regen_without_an_aura_drops_the_partial_health() -> void:
 	var archer := _archer()
 	archer.hp = 50
-	archer.regen_accum_ms = 500
+	archer.regen_accum_ms = 200
 
 	Combat.process_support_auras(_state, 100)
 
@@ -133,6 +133,7 @@ func test_regen_without_an_aura_drops_the_partial_health() -> void:
 func test_regen_at_full_health_banks_nothing() -> void:
 	var archer := _regen_archer(3)
 	archer.hp = archer.max_hp
+	archer.regen_accum_ms = 200
 
 	Combat.process_support_auras(_state, 500)
 

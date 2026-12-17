@@ -123,6 +123,18 @@ func test_damage_armor_pen_keeps_precision_near_full_armor() -> void:
 	assert_eq(_damage(_tower({"armor_pen": 1}), _enemy(100, 999)), BASE * 2)
 
 
+func test_tower_attack_reports_each_hit_with_its_damage() -> void:
+	var tower := _tower()
+	_state.towers.append(tower)
+	var enemy := _enemy()
+	_state.enemies.append(enemy)
+	watch_signals(_state)
+
+	Combat.process_tower_attacks(_state, 100)
+
+	assert_signal_emitted_with_parameters(_state, "tower_attacked", [tower, enemy, BASE])
+
+
 func test_effects_slow_without_duration_lasts_two_seconds() -> void:
 	var enemy := _enemy()
 

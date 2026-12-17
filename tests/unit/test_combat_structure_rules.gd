@@ -109,6 +109,7 @@ func test_wall_self_repair_carries_partial_health_between_ticks() -> void:
 
 func test_wall_at_full_health_banks_no_repair() -> void:
 	var wall := _wall(Vector2i(3, 3), {"self_repair": 3})
+	wall.repair_accum_ms = 200
 
 	Combat.process_wall_effects(_state, 500)
 
@@ -231,11 +232,12 @@ func test_breaker_hits_the_nearer_of_a_wall_and_a_tower() -> void:
 
 func test_breaker_without_wall_damage_hits_for_ten() -> void:
 	var wall := _wall(Vector2i(11, 10))
-	_breaker(HERE, {"wall_breaker": true})
+	var breaker := _breaker(HERE, {"wall_breaker": true})
 
 	Combat.process_wall_breaker_attacks(_state, 100)
 
 	assert_eq(wall.hp, wall.max_hp - 10)
+	assert_eq(breaker.structure_attack_cooldown_ms, breaker.structure_attack_interval_ms)
 
 
 func test_breaker_charged_impact_adds_its_bonus() -> void:
@@ -335,14 +337,21 @@ func test_breaker_charge_range_is_a_square_around_it() -> void:
 
 
 func test_breaker_reaches_only_structures_touching_its_tile() -> void:
-	var far_x := _wall(Vector2i(12, 10))
-	var far_y := _wall(Vector2i(10, 12))
-	var diagonal := _wall(Vector2i(11, 11))
-	_breaker()
+	# [wall tile, hit]
+	var rows: Array = [
+		[Vector2i(12, 10), false],
+		[Vector2i(10, 12), false],
+		[Vector2i(12, 11), false],
+		[Vector2i(11, 11), true],
+	]
+	for row: Array in rows:
+		before_each()
+		var wall := _wall(row[0])
+		_breaker()
 
-	Combat.process_wall_breaker_attacks(_state, 100)
+		Combat.process_wall_breaker_attacks(_state, 100)
 
-	assert_eq([far_x.hp, far_y.hp, diagonal.hp], [100, 100, 75])
+		assert_eq(wall.hp < wall.max_hp, row[1], str(row[0]))
 
 
 func test_breaker_picks_the_nearest_wall_and_the_first_of_a_tie() -> void:

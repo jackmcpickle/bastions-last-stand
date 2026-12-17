@@ -188,6 +188,27 @@ func test_apply_burn_full_stacks_replace_the_one_with_least_damage_left() -> voi
 	assert_eq(enemy.burn_stacks[1], {"dps": 9000, "remaining_ms": 9000})
 
 
+func test_apply_burn_full_stacks_compare_damage_left_not_strength() -> void:
+	var enemy := _enemy()
+	enemy.apply_burn(4000, 1000, 2)  # 4 damage left
+	enemy.apply_burn(1000, 3000, 2)  # 3 damage left
+
+	enemy.apply_burn(9000, 9000, 2)
+
+	assert_eq(enemy.burn_stacks[0], {"dps": 4000, "remaining_ms": 1000})
+
+
+func test_apply_burn_full_stacks_find_the_weakest_of_many() -> void:
+	var enemy := _enemy()
+	enemy.apply_burn(5000, 1000, 3)  # 5 damage left
+	enemy.apply_burn(2000, 1000, 3)  # 2 damage left
+	enemy.apply_burn(3000, 1000, 3)  # 3 damage left
+
+	enemy.apply_burn(9000, 9000, 3)
+
+	assert_eq(enemy.burn_stacks[1], {"dps": 9000, "remaining_ms": 9000})
+
+
 func test_apply_burn_full_stacks_tie_replaces_the_first() -> void:
 	var enemy := _enemy()
 	enemy.apply_burn(1000, 1000, 2)

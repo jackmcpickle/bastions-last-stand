@@ -84,7 +84,7 @@ func test_tick_reaching_the_reset_time_exactly_loses_the_ramp() -> void:
 	var tower := _tower({"ramp_haste_pct": 100})
 	tower.ramp_steps = 3
 	tower.haste_carry_ms = -30
-	tower.haste_idle_ms = TalentEffects.RAMP_RESET_MS - TICK_MS
+	tower.haste_idle_ms = 1900  # The ramp resets after 2 s ready without firing
 
 	TalentEffects.tick(tower, TICK_MS)
 
