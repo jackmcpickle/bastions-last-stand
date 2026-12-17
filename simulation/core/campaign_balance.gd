@@ -10,8 +10,8 @@ extends RefCounted
 ## "spawns" lists the level's enemy gates: one on levels 1 and 2, two on 3 to 6 and three
 ## from level 7, each 6 to 8 tiles from the shrine zone so no level has a much shorter road.
 ## Tuned for a skilled player with tests/helpers/campaign_montecarlo_cli.gd: with the
-## talents earned on the way, 100 skilled players win about 80% to 98% of runs on each level;
-## without talents they can win levels 1 to 3 and almost never later ones. Each level is
+## talents earned on the way, 100 skilled players win about 77% to 100% of runs on each
+## level; without talents they can win levels 1 and 2 and almost never later ones. Each level is
 ## tuned with only the defenses its kit offers (UNLOCKS).
 const ROUNDS := 10
 const STAGES := [

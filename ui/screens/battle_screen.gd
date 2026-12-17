@@ -828,7 +828,7 @@ func _draw_grid() -> void:
 	for gate in s.map_data.spawn_points:
 		var center := BoardGeometry.center(gate)
 		draw_rect(Rect2(center - Vector2.ONE * TILE / 2, Vector2.ONE * (TILE - 1)), Color("893d54"))
-		UiGlyphs.draw_down_arrow(self, center, 16, GOLD)
+		UiGlyphs.draw_arrow(self, center, 16, GOLD, BoardGeometry.inward(gate, s.map_data))
 		if not s.wave_in_progress:
 			for cell in Siege.route(s, gate):
 				if cell != gate and not s.structure_at(cell):

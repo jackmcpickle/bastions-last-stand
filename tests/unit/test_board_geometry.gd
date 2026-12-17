@@ -31,3 +31,24 @@ func test_tile_at_a_point_left_of_the_board_is_off_the_board() -> void:
 
 func test_board_covers_ten_by_ten_tiles() -> void:
 	assert_eq(BoardGeometry.BOARD.size, Vector2.ONE * BoardGeometry.TILE * 10)
+
+
+func test_inward_points_each_edge_gate_into_the_board() -> void:
+	var map := TestMap.create()
+
+	assert_eq(BoardGeometry.inward(Vector2i(2, 0), map), Vector2.DOWN)
+	assert_eq(BoardGeometry.inward(Vector2i(7, 9), map), Vector2.UP)
+	assert_eq(BoardGeometry.inward(Vector2i(0, 7), map), Vector2.RIGHT)
+	assert_eq(BoardGeometry.inward(Vector2i(9, 2), map), Vector2.LEFT)
+
+
+func test_inward_from_a_corner_points_diagonally_into_the_board() -> void:
+	var map := TestMap.create()
+
+	var direction := BoardGeometry.inward(Vector2i(9, 9), map)
+
+	assert_almost_eq(direction, Vector2(-1, -1).normalized(), Vector2.ONE * 0.001)
+
+
+func test_inward_off_the_edge_points_down() -> void:
+	assert_eq(BoardGeometry.inward(Vector2i(4, 4), TestMap.create()), Vector2.DOWN)
