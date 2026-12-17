@@ -35,7 +35,7 @@ func test_buying_an_upgrade_records_it() -> void:
 	var state: GameState = battle.game_state
 	state.gold = 500
 	var tower := state.place_tower(Vector2i(2, 2), "archer")
-	battle._build(tower.position)
+	battle.build(tower.position)
 
 	battle.actions[0].pressed.emit()
 

@@ -80,7 +80,7 @@ func test_show_actions_upgrade_tooltip_and_price_match_the_upgraded_tower() -> v
 	var state: GameState = battle.game_state
 	var archer := state.place_tower(TILE, "archer")
 
-	battle._build(TILE)
+	battle.build(TILE)
 	var tooltip: String = battle.actions[0].tooltip_text
 	var caption: String = battle.actions[0].text
 	var gold_before := state.gold

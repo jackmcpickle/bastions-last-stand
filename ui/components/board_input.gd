@@ -10,12 +10,11 @@ extends RefCounted
 
 const UPGRADE_KEYS := {KEY_Q: 0, KEY_E: 1, KEY_S: 2, KEY_R: 3}
 
-## The battle screen. Untyped because the screen script has no class name.
-var battle
+var battle: BattleScreen
 var wheel
 
 
-func _init(screen: Control) -> void:
+func _init(screen: BattleScreen) -> void:
 	battle = screen
 	wheel = screen.wheel
 	wheel.tapped.connect(_on_wheel_tapped)
@@ -35,17 +34,17 @@ func pointer(event: InputEvent) -> void:
 	if event is InputEventScreenDrag and event.index != 0:
 		return
 	if event is InputEventMouseMotion or event is InputEventScreenDrag:
-		battle.hover = battle._tile_at(event.position)
+		battle.hover = BoardGeometry.tile_at(event.position)
 		wheel.drag(event.position)
 		battle.queue_redraw()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		if event.pressed:
-			battle._choose("")
+			battle.choose("")
 	elif (
 		event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT
 		or event is InputEventScreenTouch and event.index == 0
 	):
-		battle.hover = battle._tile_at(event.position)
+		battle.hover = BoardGeometry.tile_at(event.position)
 		battle.queue_redraw()
 		if event.canceled:
 			wheel.cancel()
@@ -67,7 +66,7 @@ func hotkey(event: InputEventKey) -> bool:
 			return true
 		var cell: Vector2i = battle.build_tile if wheel.opened else battle.hover
 		if battle.game_state.map_data.is_in_bounds(cell):
-			battle._buy_at(cell, key, event.shift_pressed)
+			battle.buy_at(cell, key, event.shift_pressed)
 		return true
 	var selected: RefCounted = battle.selected
 	if not selected or not UPGRADE_KEYS.has(event.keycode):
@@ -77,9 +76,9 @@ func hotkey(event: InputEventKey) -> bool:
 		wheel.cancel()
 		option.pressed.emit()
 	elif option.visible:
-		wheel.note(battle._center(selected.position), explain(option))
+		wheel.note(BoardGeometry.center(selected.position), explain(option))
 	elif option == battle.actions[2]:
-		wheel.note(battle._center(selected.position), "Sell between waves")
+		wheel.note(BoardGeometry.center(selected.position), "Sell between waves")
 	return true
 
 
@@ -108,12 +107,12 @@ func _press(pressed: bool, point: Vector2, shift: bool) -> void:
 		return
 	if not battle.game_state.map_data.is_in_bounds(tile):
 		if pressed and battle.selected:
-			battle._choose("")
+			battle.choose("")
 		return
 	if pressed:
-		var enemy: SimEnemy = battle._enemy_at(point)
+		var enemy: SimEnemy = battle.enemy_at(point)
 		if enemy:
-			battle._choose("")
+			battle.choose("")
 			battle.inspected = enemy
 			battle._refresh()
 			return
@@ -122,7 +121,7 @@ func _press(pressed: bool, point: Vector2, shift: bool) -> void:
 			return
 	# Shift builds on press for repeated placement. A normal tap can slide until release.
 	if not battle.choice.is_empty() and pressed == shift:
-		battle._build(tile, shift)
+		battle.build(tile, shift)
 
 
 func _buildable(tile: Vector2i) -> bool:
@@ -132,17 +131,17 @@ func _buildable(tile: Vector2i) -> bool:
 
 func _on_wheel_tapped(point: Vector2) -> void:
 	## A quick tap selects a defense; on an empty tile it explains how to build
-	var tile: Vector2i = battle._tile_at(point)
+	var tile: Vector2i = BoardGeometry.tile_at(point)
 	if battle.game_state.structure_at(tile):
-		battle._build(tile)
+		battle.build(tile)
 		return
-	battle._choose("")
+	battle.choose("")
 	if _buildable(tile):
-		wheel.note(battle._center(tile), "Hold to build")
+		wheel.note(BoardGeometry.center(tile), "Hold to build")
 
 
 func _on_wheel_held(point: Vector2) -> void:
-	var tile: Vector2i = battle._tile_at(point)
+	var tile: Vector2i = BoardGeometry.tile_at(point)
 	if battle.paused or battle.ended or not battle.game_state.map_data.is_in_bounds(tile):
 		return
 	var structure: RefCounted = battle.game_state.structure_at(tile)
@@ -150,24 +149,27 @@ func _on_wheel_held(point: Vector2) -> void:
 	battle.hint = ""
 	battle.inspected = null
 	battle.selected = structure
-	battle.build_tile = battle.NO_TILE if structure or not _buildable(tile) else tile
+	battle.build_tile = BoardGeometry.NO_TILE if structure or not _buildable(tile) else tile
 	battle._refresh()
-	var center: Vector2 = battle._center(tile)
+	var center: Vector2 = BoardGeometry.center(tile)
 	if structure:
 		var actions: Array = battle.actions
 		wheel.open(
-			center, battle.BOARD, [actions[0], actions[1], battle.repair_button, actions[2]], false
+			center,
+			BoardGeometry.BOARD,
+			[actions[0], actions[1], battle.repair_button, actions[2]],
+			false
 		)
 		if not wheel.opened:
 			wheel.note(center, "Fully upgraded · sell between waves")
-	elif battle.build_tile != battle.NO_TILE:
-		wheel.open(center, battle.BOARD, wheel.items.values(), true)
+	elif battle.build_tile != BoardGeometry.NO_TILE:
+		wheel.open(center, BoardGeometry.BOARD, wheel.items.values(), true)
 
 
 func _on_wheel_chosen(option: Button, keep_tool: bool) -> void:
 	var key = wheel.items.find_key(option)
 	if key != null:
-		battle._buy_at(battle.build_tile, key, keep_tool)
+		battle.buy_at(battle.build_tile, key, keep_tool)
 	else:
 		option.pressed.emit()
 
@@ -177,6 +179,6 @@ func _on_wheel_refused(option: Button) -> void:
 
 
 func _on_wheel_dismissed() -> void:
-	if battle.build_tile != battle.NO_TILE:
-		battle.build_tile = battle.NO_TILE
+	if battle.build_tile != BoardGeometry.NO_TILE:
+		battle.build_tile = BoardGeometry.NO_TILE
 		battle._refresh()

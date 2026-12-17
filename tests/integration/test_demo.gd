@@ -5,7 +5,7 @@ var _drag_view: SubViewport
 
 
 func _run_wave(battle) -> void:
-	battle._launch()
+	battle.press_launch()
 	for tick in 3000:
 		battle._tick()
 		if battle.ended or not battle.game_state.wave_in_progress:
@@ -26,13 +26,13 @@ func test_undefended_loss() -> void:
 func test_build_and_survive() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
 	var state: GameState = battle.game_state
-	battle._choose("archer")
-	battle._build(Vector2i(2, 2))
-	battle._choose("archer")
-	battle._build(Vector2i(6, 2))
+	battle.choose("archer")
+	battle.build(Vector2i(2, 2))
+	battle.choose("archer")
+	battle.build(Vector2i(6, 2))
 	assert_eq(state.gold, 40)
-	battle._launch()
-	battle._launch()
+	battle.press_launch()
+	battle.press_launch()
 	battle._process(1.0)
 	assert_eq(state.enemies.size(), 0)
 	assert_true(battle.paused)
@@ -41,12 +41,12 @@ func test_build_and_survive() -> void:
 		if battle.ended:
 			break
 		for tower in state.towers:
-			battle._build(tower.position)
+			battle.build(tower.position)
 			if battle._options().size() and not battle.actions[0].disabled:
 				battle._action(0)
 		if state.gold >= 120 and state.towers.size() == 2:
-			battle._choose("cannon")
-			battle._build(Vector2i(4, 1))
+			battle.choose("cannon")
+			battle.build(Vector2i(4, 1))
 	assert_true(battle.ended)
 	assert_eq(state.current_wave, 10)
 	assert_gt(state.shrine.hp, 0)
@@ -55,38 +55,38 @@ func test_build_and_survive() -> void:
 func test_build_limits_and_sale() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
 	var state: GameState = battle.game_state
-	battle._choose("archer")
-	battle._build(state.shrine.position)
-	battle._build(state.map_data.spawn_points[0])
+	battle.choose("archer")
+	battle.build(state.shrine.position)
+	battle.build(state.map_data.spawn_points[0])
 	assert_eq(state.gold, 200)
-	battle._build(Vector2i(2, 2))
-	battle._build(Vector2i(2, 2))
+	battle.build(Vector2i(2, 2))
+	battle.build(Vector2i(2, 2))
 	assert_eq(battle.selected, state.towers[0])
 	battle._action(2)
 	assert_eq(state.towers.size(), 0)
 	assert_gt(state.gold, 120)
-	battle._choose("wall")
-	battle._build(Vector2i(2, 2))
+	battle.choose("wall")
+	battle.build(Vector2i(2, 2))
 	assert_eq(state.walls.size(), 1)
-	battle._launch()
-	battle._build(Vector2i(3, 2))
+	battle.press_launch()
+	battle.build(Vector2i(3, 2))
 	assert_eq(state.walls.size(), 1)
 
 
 func test_build_choice_clears_after_one_valid_placement() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
-	battle._build(Vector2i(2, 2))
+	battle.build(Vector2i(2, 2))
 	assert_true(battle.game_state.towers.is_empty())
-	battle._choose("archer")
-	battle._build(battle.game_state.shrine.position)
+	battle.choose("archer")
+	battle.build(battle.game_state.shrine.position)
 	assert_eq(battle.choice, "archer")
-	battle._build(Vector2i(2, 2))
+	battle.build(Vector2i(2, 2))
 	assert_eq(battle.choice, "")
-	battle._build(Vector2i(6, 2))
+	battle.build(Vector2i(6, 2))
 	assert_eq(battle.game_state.towers.size(), 1)
-	battle._choose("wall")
-	battle._build(Vector2i(6, 2))
-	battle._build(Vector2i(6, 3))
+	battle.choose("wall")
+	battle.build(Vector2i(6, 2))
+	battle.build(Vector2i(6, 3))
 	assert_eq(battle.game_state.walls.size(), 1)
 	assert_true(battle.launch.visible)
 	assert_string_contains(battle.launch.text, "Start wave")
@@ -95,12 +95,12 @@ func test_build_choice_clears_after_one_valid_placement() -> void:
 
 func test_settings_pause_blocks_build_and_speed_and_resumes_same_wave() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
-	battle._choose("archer")
+	battle.choose("archer")
 	var original_speed: int = battle.speed
 	battle.pause_button.pressed.emit()
 	assert_true(battle.menu.visible)
 	battle._speed()
-	battle._build(Vector2i(2, 2))
+	battle.build(Vector2i(2, 2))
 	assert_eq(battle.speed, original_speed)
 	assert_eq(battle.game_state.gold, 200)
 	battle.menu.resume_requested.emit()
@@ -125,17 +125,17 @@ func test_buy_and_upgrade_both_structures_in_combat() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
 	var state: GameState = battle.game_state
 	state.gold = 280
-	battle._launch()
-	battle._choose("archer")
-	battle._build(Vector2i(8, 9))
-	battle._build(Vector2i(8, 9))
+	battle.press_launch()
+	battle.choose("archer")
+	battle.build(Vector2i(8, 9))
+	battle.build(Vector2i(8, 9))
 	assert_true(battle.actions[0].visible)
 	assert_false(battle.actions[2].visible)
 	battle.actions[0].pressed.emit()
 	assert_eq(state.towers[0].tier, 2)
-	battle._choose("wall")
-	battle._build(Vector2i(9, 9))
-	battle._build(Vector2i(9, 9))
+	battle.choose("wall")
+	battle.build(Vector2i(9, 9))
+	battle.build(Vector2i(9, 9))
 	assert_eq(battle.selected, state.walls[0])
 	assert_string_contains(battle.wheel.titles[battle.actions[0]], "Reinforced")
 	battle.actions[0].pressed.emit()
@@ -144,7 +144,7 @@ func test_buy_and_upgrade_both_structures_in_combat() -> void:
 	assert_true(battle.actions[0].disabled)
 	assert_true(state.wave_in_progress)
 	state.gold = 80
-	battle._build(Vector2i(9, 9))
+	battle.build(Vector2i(9, 9))
 	battle._action(1)
 	assert_eq(state.walls[0].tier, 3)
 	assert_false(battle.actions[0].visible)
@@ -153,7 +153,7 @@ func test_buy_and_upgrade_both_structures_in_combat() -> void:
 
 func test_shift_click_repeats_until_release_for_walls_and_towers() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
-	battle._launch()
+	battle.press_launch()
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
@@ -161,9 +161,9 @@ func test_shift_click_repeats_until_release_for_walls_and_towers() -> void:
 	var release := InputEventKey.new()
 	release.keycode = KEY_SHIFT
 	for key in ["wall", "archer"]:
-		battle._choose(key)
+		battle.choose(key)
 		for x in [0, 0, 1]:
-			click.position = battle._center(Vector2(x, 2 if key == "wall" else 3))
+			click.position = BoardGeometry.center(Vector2(x, 2 if key == "wall" else 3))
 			battle._gui_input(click)
 			assert_eq(battle.choice, key)
 		battle._input(release)
@@ -175,10 +175,10 @@ func test_shift_click_repeats_until_release_for_walls_and_towers() -> void:
 
 func test_destroyed_selection_closes_during_combat() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
-	battle._launch()
-	battle._choose("archer")
-	battle._build(Vector2i(0, 1))
-	battle._build(Vector2i(0, 1))
+	battle.press_launch()
+	battle.choose("archer")
+	battle.build(Vector2i(0, 1))
+	battle.build(Vector2i(0, 1))
 	battle.game_state.destroy_tower(battle.selected)
 	battle._tick()
 	assert_null(battle.selected)
@@ -188,7 +188,7 @@ func test_destroyed_selection_closes_during_combat() -> void:
 func test_settings_speed_syncs_without_advancing_paused_wave() -> void:
 	var original := SceneManager.game_speed
 	var battle = add_child_autofree(SCREEN.instantiate())
-	battle._launch()
+	battle.press_launch()
 	battle._toggle_pause()
 	for i in 4:
 		battle.menu.speeds[i].pressed.emit()
@@ -208,7 +208,7 @@ func test_settings_speed_syncs_without_advancing_paused_wave() -> void:
 func test_ground_enemy_prevents_building_under_it() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
 	var state: GameState = battle.game_state
-	battle._launch()
+	battle.press_launch()
 	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4, 1))
 	var tile := enemy.get_current_tile()
 	assert_null(state.place_wall(tile))
@@ -220,7 +220,7 @@ func test_ground_enemy_prevents_building_under_it() -> void:
 func test_placing_defenses_preserves_motion_unless_the_next_tile_is_blocked() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
 	var state: GameState = battle.game_state
-	battle._launch()
+	battle.press_launch()
 	for step in 4:
 		battle._tick()
 	var enemy := state.enemies[0]
@@ -239,16 +239,16 @@ func test_placing_defenses_preserves_motion_unless_the_next_tile_is_blocked() ->
 func test_placement_shortfall_clears_on_kill_without_reselecting() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
 	var state: GameState = battle.game_state
-	battle._launch()
+	battle.press_launch()
 	state.gold = 5
-	battle._choose("wall")
-	battle._build(Vector2i(9, 9))
+	battle.choose("wall")
+	battle.build(Vector2i(9, 9))
 	assert_eq(battle._placement_hint(), "Need 5 more gold")
 	var enemy := state.spawn_enemy_at_position("grunt", Vector2(3, 1))
 	state.remove_enemy(enemy, true)
 	battle._tick()
 	assert_eq(battle._placement_hint(), "")
-	battle._build(Vector2i(9, 9))
+	battle.build(Vector2i(9, 9))
 	assert_eq(state.walls.size(), 1)
 
 
@@ -257,7 +257,7 @@ func test_switching_defenses_updates_previews_and_sale_access() -> void:
 	var state: GameState = battle.game_state
 	var tower := state.place_tower(Vector2i(2, 2), "archer")
 	var wall := state.place_wall(Vector2i(3, 2))
-	battle._build(tower.position)
+	battle.build(tower.position)
 	assert_string_contains(battle.actions[0].tooltip_text, "Direct DPS")
 	assert_string_contains(battle.actions[0].tooltip_text, "Range  6")
 	assert_eq(battle.selection.title(), "Archer  •  Tier 1")
@@ -266,7 +266,7 @@ func test_switching_defenses_updates_previews_and_sale_access() -> void:
 	assert_eq(tower.tier, 1)
 	assert_true(battle.actions[2].visible)
 
-	battle._build(wall.position)
+	battle.build(wall.position)
 	assert_string_contains(battle.actions[0].tooltip_text, "Restores full HP.")
 	assert_true(battle.actions[2].visible)
 	assert_eq(battle.selected, wall)
@@ -275,8 +275,8 @@ func test_switching_defenses_updates_previews_and_sale_access() -> void:
 	assert_eq(battle.selection.status(), "HP   99 / 100")
 	assert_eq(state.walls.size(), 1)
 
-	battle._launch()
-	battle._build(tower.position)
+	battle.press_launch()
+	battle.build(tower.position)
 	assert_false(battle.actions[2].visible)
 	battle._action(2)
 	assert_eq(battle.selected, tower)
@@ -287,9 +287,9 @@ func test_buying_and_selling_between_waves_costs_nothing() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
 	var state: GameState = battle.game_state
 	var gold_before := state.gold
-	battle._choose("archer")
-	battle._build(Vector2i(8, 9))
-	battle._build(Vector2i(8, 9))
+	battle.choose("archer")
+	battle.build(Vector2i(8, 9))
+	battle.build(Vector2i(8, 9))
 	assert_eq(battle.actions[2].text, "Sell\n+%d" % (gold_before - state.gold))
 
 	battle.actions[2].pressed.emit()
@@ -303,7 +303,7 @@ func test_selling_a_wall_frees_its_tile() -> void:
 	var state: GameState = battle.game_state
 	var gold_before := state.gold
 	var wall := state.place_wall(Vector2i(9, 9))
-	battle._build(wall.position)
+	battle.build(wall.position)
 
 	battle.actions[2].pressed.emit()
 
@@ -317,8 +317,8 @@ func test_selling_is_unavailable_during_a_wave() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
 	var state: GameState = battle.game_state
 	var wall := state.place_wall(Vector2i(9, 9))
-	battle._launch()
-	battle._build(wall.position)
+	battle.press_launch()
+	battle.build(wall.position)
 
 	assert_false(battle.actions[2].visible)
 	battle._action(2)
@@ -329,7 +329,7 @@ func _click(battle, point: Vector2) -> void:
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = true
-	event.position = battle._center(point)
+	event.position = BoardGeometry.center(point)
 	battle._gui_input(event)
 	event.pressed = false
 	battle._gui_input(event)
@@ -338,7 +338,7 @@ func _click(battle, point: Vector2) -> void:
 func test_clicking_an_enemy_during_a_wave_shows_its_live_health() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
 	var state: GameState = battle.game_state
-	battle._launch()
+	battle.press_launch()
 	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4.2, 3))
 
 	_click(battle, enemy.grid_pos)
@@ -355,7 +355,7 @@ func test_clicking_an_enemy_during_a_wave_shows_its_live_health() -> void:
 func test_inspection_clears_when_the_enemy_dies() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
 	var state: GameState = battle.game_state
-	battle._launch()
+	battle.press_launch()
 	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4, 3))
 	_click(battle, enemy.grid_pos)
 
@@ -369,7 +369,7 @@ func test_selecting_a_defense_replaces_the_enemy_inspection() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
 	var state: GameState = battle.game_state
 	var tower := state.place_tower(Vector2i(2, 2), "archer")
-	battle._launch()
+	battle.press_launch()
 	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4, 3))
 	_click(battle, enemy.grid_pos)
 
@@ -385,7 +385,7 @@ func test_selecting_a_defense_replaces_the_enemy_inspection() -> void:
 func test_escape_key_clears_the_enemy_inspection_without_pausing() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
 	var state: GameState = battle.game_state
-	battle._launch()
+	battle.press_launch()
 	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4, 3))
 	_click(battle, enemy.grid_pos)
 	var escape := InputEventKey.new()
@@ -404,7 +404,7 @@ func test_escape_key_clears_the_enemy_inspection_without_pausing() -> void:
 func test_losing_the_battle_clears_the_enemy_inspection() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
 	var state: GameState = battle.game_state
-	battle._launch()
+	battle.press_launch()
 	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4, 3))
 	_click(battle, enemy.grid_pos)
 
@@ -451,7 +451,7 @@ func test_sealed_wave_is_broken_open_by_the_horde() -> void:
 	_ring_the_shrine(state)
 	var breach: Vector2i = battle._preview_breaches()[0]
 	var wall: SimWall = state.structure_at(breach)
-	battle._launch()
+	battle.press_launch()
 
 	for tick in 2000:
 		battle._tick()
@@ -486,8 +486,8 @@ func test_drag_from_build_menu_previews_then_places_once_on_release() -> void:
 	var state: GameState = battle.game_state
 	battle.add_button.pressed.emit()
 	var start: Vector2 = battle.buttons.archer.get_global_rect().get_center()
-	var first: Vector2 = battle._center(Vector2(2, 2))
-	var last: Vector2 = battle._center(Vector2(3, 2))
+	var first: Vector2 = BoardGeometry.center(Vector2(2, 2))
+	var last: Vector2 = BoardGeometry.center(Vector2(3, 2))
 	var gold := state.gold
 	_pointer(first, true)
 	_pointer(first, false)
@@ -515,12 +515,12 @@ func test_drag_from_build_menu_previews_then_places_once_on_release() -> void:
 func test_drag_to_occupied_tile_or_off_board_cancels_without_spending() -> void:
 	var battle = _drag_battle()
 	var state: GameState = battle.game_state
-	battle._choose("archer")
-	battle._build(Vector2i(2, 2))
+	battle.choose("archer")
+	battle.build(Vector2i(2, 2))
 	var gold := state.gold
 	battle.add_button.pressed.emit()
 	var start: Vector2 = battle.buttons.wall.get_global_rect().get_center()
-	for point in [battle._center(Vector2(2, 2)), Vector2(60, 200)]:
+	for point in [BoardGeometry.center(Vector2(2, 2)), Vector2(60, 200)]:
 		_pointer(start, true)
 		_move_pointer(start, point)
 		_pointer(point, false)
@@ -543,8 +543,8 @@ func test_drag_after_tap_uses_final_tile_and_tap_alone_still_builds() -> void:
 	var state: GameState = battle.game_state
 	battle.add_button.pressed.emit()
 	var start: Vector2 = battle.buttons.wall.get_global_rect().get_center()
-	var first: Vector2 = battle._center(Vector2(2, 2))
-	var last: Vector2 = battle._center(Vector2(3, 2))
+	var first: Vector2 = BoardGeometry.center(Vector2(2, 2))
+	var last: Vector2 = BoardGeometry.center(Vector2(3, 2))
 	_pointer(start, true)
 	_pointer(start, false)
 	assert_eq(battle.choice, "wall")
@@ -565,8 +565,8 @@ func test_wall_repair_button_tracks_damage_price_and_gold_during_a_wave() -> voi
 	var battle = add_child_autofree(SCREEN.instantiate())
 	var state: GameState = battle.game_state
 	var wall := state.place_wall(Vector2i(9, 9))
-	battle._launch()
-	battle._build(wall.position)
+	battle.press_launch()
+	battle.build(wall.position)
 	assert_true(battle.repair_button.visible)
 	assert_true(battle.repair_button.disabled)
 	wall.take_damage(25)
@@ -587,7 +587,7 @@ func test_wall_repair_button_tracks_damage_price_and_gold_during_a_wave() -> voi
 	assert_eq(state.gold, 0)
 	assert_eq(wall.hp, 250)
 	assert_true(battle.repair_button.disabled)
-	battle._choose("archer")
+	battle.choose("archer")
 	assert_false(battle.repair_button.visible)
 
 
@@ -613,21 +613,21 @@ func test_wheel_builds_at_original_corner_then_upgrades_with_one_hold() -> void:
 	state.gold = 500
 	assert_false(battle.buttons.archer.visible)
 	for tile in [Vector2i.ZERO, Vector2i(9, 0), Vector2i(0, 9), Vector2i(9, 9)]:
-		_hold_point(battle, battle._center(tile))
+		_hold_point(battle, BoardGeometry.center(tile))
 		assert_true(battle.wheel.opened)
 		assert_eq(battle.build_tile, tile)
 		assert_eq(battle.wheel.items.size(), 7)
 		for rect: Rect2 in battle.wheel.option_rects():
-			assert_true(battle.BOARD.encloses(rect))
+			assert_true(BoardGeometry.BOARD.encloses(rect))
 		if tile != Vector2i(9, 9):
-			_pointer(battle._center(tile), false)
+			_pointer(BoardGeometry.center(tile), false)
 	assert_eq(state.gold, 500)
 	_release_on(battle, battle.wheel.items.archer)
 	var tower := state.structure_at(Vector2i(9, 9))
 	assert_not_null(tower)
 	assert_false(battle.wheel.opened)
 	assert_eq(state.gold, 420)
-	_hold_point(battle, battle._center(Vector2i(9, 9)))
+	_hold_point(battle, BoardGeometry.center(Vector2i(9, 9)))
 	assert_eq(battle.selected, tower)
 	battle.wheel.advance(1.0)
 	assert_true(battle.actions[0].is_visible_in_tree())
@@ -644,7 +644,7 @@ func test_enemy_owns_entire_tile_even_with_add_tool_or_defense_underneath() -> v
 	var tower := state.place_tower(tile, "archer")
 	var enemy := state.spawn_enemy_at_position("flyer", Vector2(3.4, 3))
 	assert_not_null(enemy)
-	var edge: Vector2 = battle._center(tile) - Vector2(30, 27)
+	var edge: Vector2 = BoardGeometry.center(tile) - Vector2(30, 27)
 	_tap_point(edge)
 	assert_eq(battle.inspected, enemy)
 	assert_null(battle.selected)
@@ -662,10 +662,10 @@ func test_enemy_owns_entire_tile_even_with_add_tool_or_defense_underneath() -> v
 func test_wheel_rechecks_occupancy_and_gold_and_can_be_cancelled() -> void:
 	var battle = _drag_battle()
 	var state: GameState = battle.game_state
-	battle._launch()
+	battle.press_launch()
 	state.gold = 10
 	var tile := Vector2i(5, 7)
-	_hold_point(battle, battle._center(tile))
+	_hold_point(battle, BoardGeometry.center(tile))
 	assert_true(battle.wheel.items.archer.disabled)
 	assert_false(battle.wheel.items.wall.disabled)
 	var enemy := state.spawn_enemy_at_position("grunt", Vector2(tile))
@@ -680,21 +680,21 @@ func test_wheel_rechecks_occupancy_and_gold_and_can_be_cancelled() -> void:
 	assert_eq(state.gold, 10)
 	assert_true(state.walls.is_empty())
 	assert_true(battle.wheel.opened, "A refused pick keeps the hold")
-	_pointer(battle._center(tile), false)
+	_pointer(BoardGeometry.center(tile), false)
 	assert_false(battle.wheel.opened)
 	_tap_point(battle.add_button.get_global_rect().get_center())
 	assert_true(battle.buttons.wall.is_visible_in_tree())
 	_tap_point(battle.add_button.get_global_rect().get_center())
 	assert_false(battle.buttons.wall.is_visible_in_tree())
-	_hold_point(battle, battle._center(state.shrine.position))
+	_hold_point(battle, BoardGeometry.center(state.shrine.position))
 	assert_false(battle.wheel.opened)
-	_pointer(battle._center(state.shrine.position), false)
+	_pointer(BoardGeometry.center(state.shrine.position), false)
 
 
 func test_wall_wheel_keeps_repair_and_sale_separate_from_upgrades() -> void:
 	var battle = _drag_battle()
 	var state: GameState = battle.game_state
-	var point: Vector2 = battle._center(Vector2(3, 4))
+	var point: Vector2 = BoardGeometry.center(Vector2(3, 4))
 	_hold_point(battle, point)
 	_release_on(battle, battle.wheel.items.wall)
 	var wall: SimWall = state.structure_at(Vector2i(3, 4))
@@ -721,13 +721,13 @@ func test_tap_selects_a_defense_and_a_tap_on_an_empty_tile_clears_it() -> void:
 	var state: GameState = battle.game_state
 	state.gold = 500
 	var wall := state.place_wall(Vector2i(2, 7))
-	_tap_point(battle._center(Vector2i(2, 6)))
+	_tap_point(BoardGeometry.center(Vector2i(2, 6)))
 	assert_false(battle.wheel.opened)
 	assert_eq(battle.wheel.notice, "Hold to build")
-	assert_eq(battle.build_tile, battle.NO_TILE)
-	_tap_point(battle._center(Vector2i(2, 7)))
+	assert_eq(battle.build_tile, BoardGeometry.NO_TILE)
+	_tap_point(BoardGeometry.center(Vector2i(2, 7)))
 	assert_eq(battle.selected, wall)
 	assert_false(battle.wheel.opened)
-	_tap_point(battle._center(Vector2i(2, 6)))
+	_tap_point(BoardGeometry.center(Vector2i(2, 6)))
 	assert_null(battle.selected)
 	assert_eq(state.gold, 490)

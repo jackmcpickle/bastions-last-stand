@@ -70,7 +70,7 @@ func _key(battle: Control, code: int, shift := false, down := true) -> void:
 
 
 func _hold(battle: Control, tile: Vector2i) -> Vector2:
-	var point: Vector2 = battle._center(tile)
+	var point: Vector2 = BoardGeometry.center(tile)
 	_mouse(point, true)
 	battle.wheel.advance(HOLD)
 	return point
@@ -93,7 +93,7 @@ func _choose(battle: Control, tile: Vector2i, option: Button, shift := false) ->
 
 func test_hold_opens_the_build_wheel_and_a_short_tap_does_not() -> void:
 	var battle := _battle()
-	var point: Vector2 = battle._center(MIDDLE)
+	var point: Vector2 = BoardGeometry.center(MIDDLE)
 
 	_mouse(point, true)
 	battle.wheel.advance(battle.wheel.HOLD_TIME * 0.5)
@@ -121,7 +121,7 @@ func test_release_on_an_option_builds_on_the_held_tile() -> void:
 	assert_eq(tower.data.id, "archer")
 	assert_eq(battle.game_state.gold, 120)
 	assert_false(battle.wheel.opened)
-	assert_eq(battle.build_tile, battle.NO_TILE)
+	assert_eq(battle.build_tile, BoardGeometry.NO_TILE)
 
 
 func test_release_in_the_centre_or_outside_the_ring_cancels_without_spending() -> void:
@@ -140,7 +140,7 @@ func test_release_in_the_centre_or_outside_the_ring_cancels_without_spending() -
 	assert_eq(battle.game_state.gold, 200)
 	assert_true(battle.game_state.towers.is_empty())
 	assert_true(battle.game_state.walls.is_empty())
-	assert_eq(battle.build_tile, battle.NO_TILE)
+	assert_eq(battle.build_tile, BoardGeometry.NO_TILE)
 
 
 func test_release_on_a_disabled_option_does_nothing_and_says_why() -> void:
@@ -161,7 +161,7 @@ func test_release_on_a_disabled_option_does_nothing_and_says_why() -> void:
 
 func test_touch_hold_builds_and_a_touch_tap_selects() -> void:
 	var battle := _battle()
-	var point: Vector2 = battle._center(MIDDLE)
+	var point: Vector2 = BoardGeometry.center(MIDDLE)
 
 	_touch(point, true)
 	battle.wheel.advance(HOLD)
@@ -187,7 +187,7 @@ func test_emulated_mouse_from_touch_is_ignored_so_a_tap_counts_once() -> void:
 	var event := InputEventMouseButton.new()
 	event.device = InputEvent.DEVICE_ID_EMULATION
 	event.button_index = MOUSE_BUTTON_LEFT
-	event.position = battle._center(MIDDLE)
+	event.position = BoardGeometry.center(MIDDLE)
 	event.pressed = true
 	battle._gui_input(event)
 	event.pressed = false
@@ -217,7 +217,7 @@ func test_emulated_touch_from_a_mouse_click_is_ignored_so_shift_is_kept() -> voi
 
 func test_a_second_finger_does_not_steer_the_wheel() -> void:
 	var battle := _battle()
-	var point: Vector2 = battle._center(MIDDLE)
+	var point: Vector2 = BoardGeometry.center(MIDDLE)
 	_touch(point, true)
 	var drag := InputEventScreenDrag.new()
 	drag.index = 1
@@ -252,8 +252,8 @@ func test_shift_release_on_a_build_option_keeps_that_tool() -> void:
 	_choose(battle, MIDDLE, battle.wheel.items.wall, true)
 	assert_eq(battle.choice, "wall")
 	assert_true(battle.repeating)
-	_mouse(battle._center(Vector2i(3, 6)), true, true)
-	_mouse(battle._center(Vector2i(3, 6)), false, true)
+	_mouse(BoardGeometry.center(Vector2i(3, 6)), true, true)
+	_mouse(BoardGeometry.center(Vector2i(3, 6)), false, true)
 	assert_eq(battle.game_state.walls.size(), 2)
 	_key(battle, KEY_SHIFT, false, false)
 
@@ -263,7 +263,7 @@ func test_shift_release_on_a_build_option_keeps_that_tool() -> void:
 
 func test_slide_before_the_hold_time_opens_the_wheel_at_once() -> void:
 	var battle := _battle()
-	var point: Vector2 = battle._center(MIDDLE)
+	var point: Vector2 = BoardGeometry.center(MIDDLE)
 	_mouse(point, true)
 	_move(point + Vector2(0, -40))
 
@@ -274,8 +274,8 @@ func test_short_tap_on_a_tower_selects_it_without_a_wheel() -> void:
 	var battle := _battle()
 	var tower: SimTower = battle.game_state.place_tower(MIDDLE, "archer")
 
-	_mouse(battle._center(MIDDLE), true)
-	_mouse(battle._center(MIDDLE), false)
+	_mouse(BoardGeometry.center(MIDDLE), true)
+	_mouse(BoardGeometry.center(MIDDLE), false)
 
 	assert_eq(battle.selected, tower)
 	assert_false(battle.wheel.opened)
@@ -342,7 +342,7 @@ func test_every_build_hotkey_builds_its_defense_on_the_hovered_tile() -> void:
 	assert_eq(keys.size(), 7)
 	for index in keys.size():
 		var tile := Vector2i(index, 8)
-		_move(battle._center(tile), false)
+		_move(BoardGeometry.center(tile), false)
 		_key(battle, KEY_1 + index)
 		var built: RefCounted = state.structure_at(tile)
 		assert_not_null(built, keys[index])
@@ -360,9 +360,9 @@ func test_build_hotkeys_match_the_digit_row_by_position_and_the_number_pad() -> 
 	azerty.physical_keycode = KEY_1
 	azerty.keycode = KEY_AMPERSAND
 	azerty.pressed = true
-	_move(battle._center(Vector2i(0, 8)), false)
+	_move(BoardGeometry.center(Vector2i(0, 8)), false)
 	battle._input(azerty)
-	_move(battle._center(Vector2i(1, 8)), false)
+	_move(BoardGeometry.center(Vector2i(1, 8)), false)
 	_key(battle, KEY_KP_2)
 
 	var first: Array = battle.wheel.items.keys()
@@ -376,11 +376,13 @@ func test_build_hotkey_on_an_invalid_tile_builds_nothing() -> void:
 	state.place_tower(MIDDLE, "archer")
 	var gold := state.gold
 	for point in [
-		battle._center(MIDDLE), battle._center(state.shrine.position), Vector2(1000, 300)
+		BoardGeometry.center(MIDDLE),
+		BoardGeometry.center(state.shrine.position),
+		Vector2(1000, 300)
 	]:
 		_move(point, false)
 		_key(battle, KEY_2)
-	_move(battle._center(Vector2i(3, 6)), false)
+	_move(BoardGeometry.center(Vector2i(3, 6)), false)
 	_key(battle, KEY_8)
 
 	assert_eq(state.gold, gold)
@@ -393,7 +395,7 @@ func test_build_hotkeys_respect_gold_and_the_unlock_kit() -> void:
 	var battle := _battle(CAMPAIGN.kit_for(3, true))
 	var state: GameState = battle.game_state
 	state.gold = 50
-	_move(battle._center(MIDDLE), false)
+	_move(BoardGeometry.center(MIDDLE), false)
 	_key(battle, KEY_1)
 	assert_null(state.structure_at(MIDDLE))
 	assert_eq(battle.wheel.notice, "Need %d more gold" % (_cost(battle, "archer") - 50))
@@ -408,10 +410,10 @@ func test_build_hotkeys_respect_gold_and_the_unlock_kit() -> void:
 func test_number_key_in_an_open_build_wheel_picks_that_option() -> void:
 	var battle := _battle()
 	var point := _hold(battle, MIDDLE)
-	_move(battle._center(Vector2i(7, 7)))
+	_move(BoardGeometry.center(Vector2i(7, 7)))
 
 	_key(battle, KEY_2)
-	_mouse(battle._center(Vector2i(7, 7)), false)
+	_mouse(BoardGeometry.center(Vector2i(7, 7)), false)
 
 	var tower: SimTower = battle.game_state.structure_at(MIDDLE)
 	assert_not_null(tower)
@@ -426,7 +428,7 @@ func test_upgrade_sell_and_repair_hotkeys_act_on_the_selection() -> void:
 	var state: GameState = battle.game_state
 	state.gold = 1000
 	var tower: SimTower = state.place_tower(MIDDLE, "archer")
-	battle._build(MIDDLE)
+	battle.build(MIDDLE)
 
 	_key(battle, KEY_E)
 	assert_eq(tower.tier, 2)
@@ -437,7 +439,7 @@ func test_upgrade_sell_and_repair_hotkeys_act_on_the_selection() -> void:
 	assert_gt(state.gold, gold)
 
 	var wall: SimWall = state.place_wall(MIDDLE)
-	battle._build(MIDDLE)
+	battle.build(MIDDLE)
 	_key(battle, KEY_R)
 	assert_eq(state.walls[0].hp, wall.max_hp, "Nothing to repair yet")
 	wall.take_damage(40)
@@ -456,13 +458,13 @@ func test_upgrade_hotkeys_follow_gold_talent_prices_and_the_wave_rules() -> void
 	var tower: SimTower = state.place_tower(MIDDLE, "archer")
 	var price := Economy.upgrade_price(tower.data, 2, state.talents)
 	state.gold = price - 1
-	battle._build(MIDDLE)
+	battle.build(MIDDLE)
 	_key(battle, KEY_Q)
 	assert_eq(tower.tier, 1)
 	assert_eq(battle.wheel.notice, "Need 1 more gold")
 
-	battle._launch()
-	battle._build(MIDDLE)
+	battle.press_launch()
+	battle.build(MIDDLE)
 	_key(battle, KEY_S)
 	assert_eq(state.towers.size(), 1, "No sales during a wave")
 	state.gold = price
@@ -479,7 +481,7 @@ func test_tier_three_lock_blocks_the_upgrade_hotkey() -> void:
 	state.gold = 5000
 	var tower: SimTower = state.place_tower(MIDDLE, "archer")
 	assert_true(state.upgrade_tower(tower, "archer_marksman"))
-	battle._build(MIDDLE)
+	battle.build(MIDDLE)
 
 	_key(battle, KEY_Q)
 	_key(battle, KEY_E)
@@ -490,7 +492,7 @@ func test_tier_three_lock_blocks_the_upgrade_hotkey() -> void:
 
 func test_hotkeys_do_not_clash_with_space_escape_or_shift() -> void:
 	var battle := _battle()
-	_move(battle._center(MIDDLE), false)
+	_move(BoardGeometry.center(MIDDLE), false)
 	_key(battle, KEY_SPACE)
 	assert_true(battle.game_state.wave_in_progress)
 	assert_true(battle.game_state.towers.is_empty())
@@ -511,7 +513,7 @@ func _assert_tooltips_clear(battle: Control, tile: Vector2i) -> void:
 		assert_true(VIEW.encloses(tip), "%s tooltip on screen at %s" % [option.text, tile])
 		for rect: Rect2 in wheel.option_rects():
 			assert_false(tip.intersects(rect), "%s tooltip clear at %s" % [option.text, tile])
-	_mouse(battle._center(tile), false)
+	_mouse(BoardGeometry.center(tile), false)
 
 
 func test_tooltip_never_covers_an_option_and_stays_on_screen() -> void:
@@ -534,7 +536,7 @@ func test_wheel_stays_inside_the_board_and_clear_of_the_press_for_edge_tiles() -
 		var point := _hold(battle, tile)
 		assert_true(battle.wheel.opened, str(tile))
 		for rect: Rect2 in battle.wheel.option_rects():
-			assert_true(battle.BOARD.encloses(rect), "%s inside the board" % tile)
+			assert_true(BoardGeometry.BOARD.encloses(rect), "%s inside the board" % tile)
 		assert_null(battle.wheel.option_at(point), "%s: releasing in place cancels" % tile)
 		_mouse(point, false)
 		assert_eq(battle.game_state.gold, 200)
@@ -543,7 +545,7 @@ func test_wheel_stays_inside_the_board_and_clear_of_the_press_for_edge_tiles() -
 func test_options_bloom_with_a_stagger_and_release_is_not_delayed() -> void:
 	var battle := _battle()
 	var wheel = battle.wheel
-	_mouse(battle._center(MIDDLE), true)
+	_mouse(BoardGeometry.center(MIDDLE), true)
 	wheel.advance(wheel.HOLD_TIME)
 	assert_true(wheel.opened)
 	assert_almost_eq(wheel.bloom, 0.0, 0.001, "The wheel opens from the centre")
@@ -607,7 +609,7 @@ func test_hold_on_a_fully_upgraded_tower_during_a_wave_says_why_nothing_opens() 
 	var tower: SimTower = state.place_tower(MIDDLE, "archer")
 	state.upgrade_tower(tower, "archer_marksman")
 	state.upgrade_tower(tower, "archer_sniper")
-	battle._launch()
+	battle.press_launch()
 
 	_hold(battle, MIDDLE)
 
