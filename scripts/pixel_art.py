@@ -84,6 +84,152 @@ def battlefield(dark: bool) -> None:
 for night in (False, True):
     landscape(night)
     battlefield(night)
+# Ground, shade, sunlit patches, trail rim, trail, foliage shade, leaf, tip, bloom.
+BIOMES = [
+    (
+        "#365e50",
+        "#295247",
+        "#446c52",
+        "#545843",
+        "#877452",
+        "#193f38",
+        "#45804a",
+        "#80a857",
+        "#efb9cb",
+    ),
+    (
+        "#71534b",
+        "#59434a",
+        "#865f46",
+        "#65463c",
+        "#a87a54",
+        "#493339",
+        "#a44d33",
+        "#dc8642",
+        "#ffcb79",
+    ),
+    (
+        "#607e95",
+        "#4c6a83",
+        "#7594a6",
+        "#415c76",
+        "#526c84",
+        "#243f58",
+        "#326066",
+        "#659695",
+        "#cadde0",
+    ),
+    (
+        "#483f52",
+        "#342f45",
+        "#594452",
+        "#31293c",
+        "#705760",
+        "#2c2338",
+        "#784043",
+        "#bf5941",
+        "#ff994a",
+    ),
+]
+
+# Old paths cross the board laterally, independent of the live invasion routes.
+TRAILS = [
+    [(-12, 74), (74, 105), (116, 156), (202, 196), (275, 184), (352, 223)],
+    [(90, 352), (116, 271), (91, 210), (132, 117), (214, 77), (352, 86)],
+    [(-12, 233), (96, 186), (126, 92), (212, 62), (269, 131), (247, 236), (352, 293)],
+    [(-12, 138), (104, 73), (198, 109), (224, 188), (182, 262), (196, 352)],
+    [(352, 81), (257, 92), (190, 151), (97, 145), (45, 212), (109, 278), (352, 245)],
+    [(48, 352), (74, 242), (141, 203), (251, 188), (288, 117), (207, 52), (-12, 79)],
+    [(-12, 275), (109, 240), (163, 144), (244, 101), (352, 131)],
+    [(263, 352), (207, 261), (250, 171), (191, 87), (102, 79), (-12, 144)],
+    [(-12, 100), (75, 68), (130, 126), (101, 219), (201, 270), (261, 211), (352, 193)],
+    [(69, 69), (271, 69), (271, 271), (69, 271), (69, 69)],
+]
+
+
+def shrub(
+    d: ImageDraw.ImageDraw, x: int, y: int, colors: tuple[str, ...], pine: bool
+) -> None:
+    shade, leaf, tip, bloom = colors[5:]
+    d.ellipse((x - 10, y - 3, x + 10, y + 3), "#14162f66")
+    if pine:
+        for i in range(3):
+            w = 8 - i * 2
+            base = y - 4 * i
+            d.polygon([(x - w, base), (x, base - 11), (x + w, base)], shade)
+            d.polygon([(x - w + 2, base - 2), (x, base - 11), (x + 3, base - 4)], leaf)
+            d.line([(x - w + 2, base - 2), (x, base - 11), (x + 3, base - 6)], tip, 2)
+        d.polygon([(x - 3, y - 14), (x, y - 20), (x + 3, y - 14)], bloom)
+        return
+    for dx, dy, r in [(-5, -4, 5), (4, -4, 6), (-1, -9, 5)]:
+        a, b = x + dx, y + dy
+        d.circle((a, b), r, shade)
+        d.circle((a, b - 2), r - 1, leaf)
+        d.rectangle((a - 3, b - r, a, b - r + 1), tip)
+    for dx, dy in [(-6, -7), (1, -10), (5, -5)]:
+        d.rectangle((x + dx, y + dy, x + dx + 1, y + dy + 1), bloom)
+
+
+def campaign_ground(level: int) -> None:
+    rng = Random(1080 + level)
+    colors = BIOMES[(level - 1) // 3]
+    base, shade, light, rim, road = colors[:5]
+    board = Image.new("RGB", (340, 340), base)
+    d = ImageDraw.Draw(board, "RGBA")
+    for _ in range(46):
+        x, y = rng.randrange(340), rng.randrange(340)
+        patch = rng.choice([light, shade])
+        for _ in range(14):
+            a, b = x + rng.randrange(-32, 33), y + rng.randrange(-22, 23)
+            d.ellipse((a - 15, b - 8, a + 15, b + 8), patch + "99")
+    for _ in range(310):
+        x, y = rng.randrange(340), rng.randrange(340)
+        d.line((x - 2, y, x + 2, y), "#13142c38")
+        if level == 10:
+            d.line([(x - 2, y - 2), (x, y), (x + 4, y - 1)], "#ff763c88")
+        else:
+            d.line([(x - 2, y - 2), (x, y), (x + 2, y - 3)], "#efefba55")
+
+    points = TRAILS[level - 1]
+    for width, color in [(26, rim), (21, road)]:
+        d.line(points, color, width, joint="curve")
+        for point in points:
+            d.circle(point, width // 2, color)
+    clear_trail = board.copy()
+    for _ in range(260):
+        i = rng.randrange(len(points) - 1)
+        x, y = points[i]
+        a, b = points[i + 1]
+        t = rng.random()
+        u = round(x + (a - x) * t) + rng.randrange(-11, 12)
+        v = round(y + (b - y) * t) + rng.randrange(-11, 12)
+        w = rng.randrange(2, 7)
+        d.rectangle((u, v, u + w, v + 2), "#20192b44")
+        d.line((u, v, u + w, v), "#fff1cb44")
+    # Group plants along tile edges, leaving the center for units and route dots.
+    for j in range(10):
+        for i in range(10):
+            x, y = 34 * i, 34 * j
+            if rng.random() < 0.25:
+                a = x + rng.choice([10, 24])
+                b = y + (30 if level >= 7 else rng.choice([16, 30]))
+                if clear_trail.getpixel((a, b - 6)) == tuple(bytes.fromhex(road[1:])):
+                    continue
+                shrub(d, a, b, colors, 7 <= level <= 9)
+            elif rng.random() < 0.18:
+                for dx, dy in [(5, 8), (11, 5), (13, 10)]:
+                    d.ellipse((x + dx, y + dy, x + dx + 4, y + dy + 3), "#20243688")
+                    d.line((x + dx + 1, y + dy, x + dx + 3, y + dy), "#d2d5ce99")
+    for edge in range(0, 340, 34):
+        d.line((edge, 0, edge, 339), "#10132899")
+        d.line((0, edge, 339, edge), "#10132899")
+        d.line((0, edge + 1, 339, edge + 1), "#fff4e32a")
+    board.save(out + f"terrain_{level:02d}.png")
+
+
+for stage in range(1, 11):
+    campaign_ground(stage)
+
 
 palette = dict(
     zip(

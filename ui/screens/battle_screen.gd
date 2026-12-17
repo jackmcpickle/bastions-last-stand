@@ -70,6 +70,7 @@ var adding: bool:
 	set(value):
 		focus.adding = value
 var art := {}
+var terrain: Texture2D
 var buttons := {}
 var actions := []
 var repair_button: Button
@@ -101,6 +102,7 @@ func _ready() -> void:
 	add_button = _button(Vector2(880, 171), 340, "+   Add", _toggle_add)
 	pause_button = _button(Vector2(1108, 648), 112, "Settings", _toggle_pause)
 	level = ProgressionManager.current_level
+	terrain = ValleyArt.battlefield(CAMPAIGN.level_number(level), ProgressionManager.side())
 	var config := CAMPAIGN.for_level(level)
 	if not kit:
 		kit = CAMPAIGN.kit_for(CAMPAIGN.level_number(level))
@@ -881,7 +883,7 @@ func roster_hp(wave: SingleWaveData, enemy_id: String) -> int:
 func _draw_grid() -> void:
 	var s := game_state
 	draw_rect(BOARD.grow(7), INK)
-	draw_texture_rect(ValleyArt.ground(_music_side()), BOARD, false)
+	draw_texture_rect(terrain, BOARD, false)
 	for gate in s.map_data.spawn_points:
 		var center := BoardGeometry.center(gate)
 		draw_rect(Rect2(center - Vector2.ONE * TILE / 2, Vector2.ONE * (TILE - 1)), Color("893d54"))
@@ -889,7 +891,9 @@ func _draw_grid() -> void:
 		if not s.wave_in_progress:
 			for cell in Siege.route(s, gate):
 				if cell != gate and not s.structure_at(cell):
-					draw_rect(Rect2(BoardGeometry.center(cell) - Vector2(4, 4), Vector2(8, 8)), GOLD)
+					var dot := Rect2(BoardGeometry.center(cell) - Vector2(4, 4), Vector2(8, 8))
+					draw_rect(dot.grow(2), INK)
+					draw_rect(dot, GOLD)
 	_sprite("keep", BoardGeometry.center(s.shrine.position), 64)
 	if s.wave_in_progress and not ended and not SceneManager.reduced_motion:
 		var tint := Color("f79dd5") if _music_side() == "dark" else GOLD

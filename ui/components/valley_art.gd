@@ -17,3 +17,10 @@ static func sky(side: String) -> Texture2D:
 
 static func ground(side: String) -> Texture2D:
 	return BY_SIDE.get(side, BY_SIDE.light).ground
+
+
+## Load only the current stage. Quick play retains the side's original ground.
+static func battlefield(stage: int, side: String) -> Texture2D:
+	if stage < 1 or stage > 10:
+		return ground(side)
+	return load("res://assets/pixel/terrain_%02d.png" % stage)

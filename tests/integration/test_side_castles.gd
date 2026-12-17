@@ -155,3 +155,26 @@ func test_title_opens_with_the_saved_castle() -> void:
 	assert_eq(title.castle(), CastleArt.texture("dark"))
 	SceneManager.preview_side = "light"
 	MusicPlayer.play_calm("light")
+
+
+func test_each_campaign_stage_loads_its_own_ground_with_the_same_playable_grid() -> void:
+	var levels := ProgressionManager.campaign_levels()
+	var seen := {}
+	for i in levels.size():
+		ProgressionManager.current_level = levels[i]
+		var battle = add_child_autofree(SCREEN.instantiate())
+		var texture: Texture2D = battle.terrain
+		assert_eq(texture.resource_path, "res://assets/pixel/terrain_%02d.png" % (i + 1))
+		assert_false(seen.has(texture))
+		seen[texture] = true
+		assert_eq(texture.get_size() * 2, battle.BOARD.size)
+		for y in 10:
+			for x in 10:
+				var cell := Vector2i(x, y)
+				assert_eq(BoardGeometry.tile_at(BoardGeometry.center(cell)), cell)
+	assert_eq(seen.size(), 10)
+
+
+func test_quick_play_keeps_side_specific_terrain() -> void:
+	_load_save_with("dark")
+	assert_eq(_open(false).terrain, ValleyArt.SLATE)

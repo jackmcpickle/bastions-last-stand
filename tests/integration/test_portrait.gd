@@ -22,7 +22,7 @@ func test_portrait_controls_clear_board_and_restore_after_rotation() -> void:
 			assert_false(box.intersects(other), button.text)
 		used.append(box)
 	battle.buttons.archer.pressed.emit()
-	battle._build(Vector2i(2, 2))
+	battle.build(Vector2i(2, 2))
 	battle._layout(false)
 	assert_eq(battle.launch.get_rect(), wide)
 	assert_eq(battle.position, Vector2.ZERO)
