@@ -84,13 +84,7 @@ func hotkey(event: InputEventKey) -> bool:
 
 
 func build_refusal(cell: Vector2i, key: String) -> String:
-	var state: GameState = battle.game_state
-	var cost := (
-		state.balance_config.wall_cost if key == "wall" else state.get_tower_data(key).base_cost
-	)
-	if cost > state.gold:
-		return "Need %d more gold" % (cost - state.gold)
-	return "Tile occupied" if state.structure_at(cell) else "Can't build here"
+	return RefusalText.of(Purchases.build_refusal(battle.game_state, cell, key))
 
 
 func explain(option: Button) -> String:
@@ -99,17 +93,12 @@ func explain(option: Button) -> String:
 	if key != null:
 		return build_refusal(battle.build_tile, key)
 	var selected: RefCounted = battle.selected
-	var state: GameState = battle.game_state
 	if not selected or not option.disabled:
 		return ""
+	var state: GameState = battle.game_state
 	if option == battle.repair_button:
-		var short: int = selected.total_cost - state.gold
-		return "Need %d more gold" % short if short > 0 else "Wall at full HP"
-	var tier: int = selected.tier + 1
-	if not state.kit.allows_tier(tier):
-		return "Tier 3 opens on level %d" % battle.CAMPAIGN.TIER_THREE_LEVEL
-	var price := Economy.upgrade_price(selected.data, tier, state.talents)
-	return "Need %d more gold" % (price - state.gold)
+		return RefusalText.of(Purchases.repair_refusal(state, selected))
+	return RefusalText.of(Purchases.upgrade_refusal(state, selected))
 
 
 func _press(pressed: bool, point: Vector2, shift: bool) -> void:

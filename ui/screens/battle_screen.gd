@@ -94,7 +94,7 @@ func _ready() -> void:
 	var row := 0
 	var offered := KIT.keys().filter(kit.allows)
 	for key in offered:
-		var cost := config.wall_cost if key == "wall" else game_state.get_tower_data(key).base_cost
+		var cost := Purchases.price(game_state, key)
 		var b := _button(
 			Vector2(880, 226 + row * 51),
 			340,
@@ -295,16 +295,18 @@ func _repair_wall() -> void:
 
 func _show_actions() -> void:
 	var options := _options()
+	# Every option is the next tier, so one refusal covers them all
+	var refusal := Purchases.upgrade_refusal(game_state, selected)
+	var locked := refusal.reason == Purchases.Reason.TIER_LOCKED
 	for i in options.size():
 		var option = options[i]
 		var cost := Economy.upgrade_price(selected.data, option.tier, game_state.talents)
-		var locked := not kit.allows_tier(option.tier)
 		actions[i].text = "Locked" if locked else "%d g" % cost
 		actions[i].icon = art[selected.data.id]
 		wheel.titles[actions[i]] = "%s  •  Tier %d" % [option.display_name, option.tier]
 		wheel.labels[actions[i]] = option.display_name
 		actions[i].tooltip_text = selection.tooltip(option, game_state)
-		actions[i].disabled = locked or cost > game_state.gold
+		actions[i].disabled = refusal.refused()
 		actions[i].show()
 	if selection.can_sell(game_state):
 		actions[2].text = "Sell\n+%d" % selection.sell_value(game_state)
@@ -554,9 +556,7 @@ func _valid_preview() -> bool:
 
 
 func _can_place(cell: Vector2i, key: String) -> bool:
-	if key == "wall":
-		return game_state.can_place_wall(cell)
-	return game_state.can_place_tower(cell, key)
+	return Purchases.can_build(game_state, cell, key)
 
 
 func _drop_data(point: Vector2, data: Variant) -> void:
@@ -598,7 +598,7 @@ func _build(cell: Vector2i, keep_tool := false) -> void:
 	hint = ""
 	var structure := game_state.structure_at(cell)
 	if structure and keep_tool and not choice.is_empty():
-		hint = "Tile occupied"
+		hint = RefusalText.of(Purchases.Refusal.new(Purchases.Reason.OCCUPIED))
 	elif structure or choice.is_empty():
 		choice = ""
 		repeating = false
@@ -606,11 +606,7 @@ func _build(cell: Vector2i, keep_tool := false) -> void:
 		build_tile = NO_TILE
 		selected = structure
 	else:
-		var placed: RefCounted = (
-			game_state.place_wall(cell)
-			if choice == "wall"
-			else game_state.place_tower(cell, choice)
-		)
+		var placed := Purchases.build(game_state, cell, choice)
 		if placed:
 			repeating = keep_tool
 			if not keep_tool:
@@ -622,16 +618,14 @@ func _build(cell: Vector2i, keep_tool := false) -> void:
 
 
 func _placement_cost() -> int:
-	if choice == "wall":
-		return game_state.balance_config.wall_cost
-	return game_state.get_tower_data(choice).base_cost
+	return Purchases.price(game_state, choice)
 
 
 func _placement_hint() -> String:
 	if not choice.is_empty() and not ended:
 		var missing := _placement_cost() - game_state.gold
 		if missing > 0:
-			return "Need %d more gold" % missing
+			return RefusalText.of(Purchases.Refusal.new(Purchases.Reason.GOLD, missing))
 	return hint
 
 
@@ -750,11 +744,7 @@ func _draw_status() -> void:
 				880, 368, "The shrine fell." if s.is_game_over() else "The shrine stands!", 21, MINT
 			)
 	if selected and actions[0].visible and actions[0].disabled:
-		var cost := Economy.upgrade_price(selected.data, selected.tier + 1, s.talents)
-		var need := "Need %d more gold" % (cost - s.gold)
-		if not kit.allows_tier(selected.tier + 1):
-			need = "Tier 3 opens on level %d" % CAMPAIGN.TIER_THREE_LEVEL
-		_text(880, 566, need, 17, GOLD)
+		_text(880, 566, RefusalText.of(Purchases.upgrade_refusal(s, selected)), 17, GOLD)
 	if ended and level and not s.is_game_over():
 		var stars := ProgressionManager.calculate_stars(s.shrine.hp, s.shrine.max_hp)
 		UiGlyphs.draw_stars(self, Vector2(892, 398), stars, 12, GOLD)
