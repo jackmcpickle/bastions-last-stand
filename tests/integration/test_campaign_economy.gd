@@ -82,7 +82,7 @@ func test_planner_spending_a_round_late_keeps_much_less_shrine_over_the_campaign
 		assert_lt(late_total * 100, on_time_total * LATE_SHRINE_SHARE, side)
 
 
-func test_planner_needs_earned_talents_to_win_from_level_four() -> void:
+func test_planner_needs_earned_talents_to_win_from_level_three() -> void:
 	for side: String in TalentTable.SIDES:
 		var talented := CampaignHarness.play_campaign_with_talents(side, SEED)
 
@@ -90,7 +90,7 @@ func test_planner_needs_earned_talents_to_win_from_level_four() -> void:
 			var without := _planner(run.level)
 			var label := "%s level %d" % [side, run.level]
 			assert_true(run.won, label)
-			assert_eq(without.won, run.level <= 3, label)
+			assert_eq(without.won, run.level <= 2, label)
 			assert_gte(run.shrine_pct, without.shrine_pct, label)
 
 

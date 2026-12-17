@@ -113,7 +113,7 @@ static func new_state(number: int, run_seed: int, talents: BattleTalents = null)
 	state.kit = CAMPAIGN.kit_for(number)
 	ContentRegistry.register(state)
 	state.initialize_with_config(
-		TestMap.create(), CAMPAIGN.waves_for_level(data), CAMPAIGN.for_level(data), run_seed
+		CAMPAIGN.map_for(data), CAMPAIGN.waves_for_level(data), CAMPAIGN.for_level(data), run_seed
 	)
 	return state
 

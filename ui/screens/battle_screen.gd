@@ -110,7 +110,7 @@ func _ready() -> void:
 		)
 	ContentRegistry.register(game_state)
 	var waves := CAMPAIGN.waves_for_level(level)
-	game_state.initialize_with_config(TestMap.create(), waves, config, 12345)
+	game_state.initialize_with_config(CAMPAIGN.map_for(level), waves, config, 12345)
 	processor = TickProcessor.new(game_state)
 	effects.bind(game_state, ORIGIN)
 	game_state.tower_placed.connect(_on_game_state_tower_placed)
