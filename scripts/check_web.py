@@ -34,7 +34,7 @@ def check(url: str) -> None:
         # A new player goes title -> pick a side -> confirm -> skip intro -> hub.
         # Clicks are at the project's 1280x720 viewport.
         steps = [
-            ("The title did not open the side picker", 640, 360),
+            ("The title did not open the side picker", 640, 640),
             ("The Radiant Order card did not ask for confirmation", 356, 388),
             ("Confirming the side did not open the story intro", 787, 468),
             ("Skipping the intro did not open the level list", 640, 658),

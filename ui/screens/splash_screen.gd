@@ -6,6 +6,7 @@ const WHITE := Color("fff4de")
 const SHADOW := Color("101328")
 const LIGHT := Rect2(336, 452, 296, 76)
 const DARK := Rect2(648, 452, 296, 76)
+const CONTINUE_BOX := Rect2(464, 606, 352, 68)
 const SCREEN := Rect2(0, 0, 1280, 720)
 
 var navigate := Callable()
@@ -72,7 +73,7 @@ func _input(event: InputEvent) -> void:
 			_preview("light")
 		elif DARK.has_point(event.position):
 			_preview("dark")
-		else:
+		elif CONTINUE_BOX.has_point(event.position):
 			advance()
 
 
@@ -102,7 +103,7 @@ func _draw() -> void:
 	_option(LIGHT, "light", "Light")
 	_option(DARK, "dark", "Dark")
 	_line(580, "Tap a side or use the left and right arrows", 20, WHITE)
-	draw_rect(Rect2(464, 606, 352, 68), accent)
+	draw_rect(CONTINUE_BOX, accent)
 	draw_string(
 		ThemeDB.fallback_font,
 		Vector2(464, 650),

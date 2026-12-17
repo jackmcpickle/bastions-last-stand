@@ -99,7 +99,13 @@ func test_launch_scene_with_a_saved_side_is_the_hub_in_that_theme() -> void:
 func test_title_advance_on_click_or_key_opens_the_picker_once() -> void:
 	var title := _open(TITLE)
 
-	title._input(_click())
+	var click := _click()
+	click.position = Vector2(640, 490)
+	title._input(click)
+	assert_true(_visited.is_empty())
+	click.position = Vector2(640, 640)
+	title._input(click)
+	assert_eq(_visited, [PICKER] as Array[String])
 	title._input(_key())
 
 	assert_eq(_visited, [PICKER] as Array[String])
