@@ -275,7 +275,6 @@ func complete_level(level_id: String, difficulty: String, result) -> void:
 	save_progression()
 
 
-## Stars and talent points share one scale. A win is worth at least one star.
 ## Records a finished campaign battle on `level`: keeps the result for the results screen,
 ## completes the level on a win and saves. Returns the talent points the win added and
 ## the next level, if it is open.
@@ -291,6 +290,7 @@ func settle_battle(level: LevelData, difficulty: String, result: GameResult) -> 
 	return settlement
 
 
+## Stars and talent points share one scale. A win is worth at least one star.
 func calculate_stars(shrine_hp: int, max_hp: int) -> int:
 	return maxi(1, TalentProgress.band(shrine_hp, max_hp))
 
