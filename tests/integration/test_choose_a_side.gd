@@ -1,7 +1,8 @@
 extends GutTest
 
-## First launch: title, the one permanent side pick, then the hub. The intro is replayed
-## from the hub's Story button.
+## First launch: title, the side pick, then the hub. Later the hub's Switch side button
+## reopens the picker, and each side keeps its own campaign. The intro is replayed from
+## the hub's Story button.
 ## Screens report where they want to go through `navigate`, so no scene changes here.
 
 const SAVE := "user://test_choose_a_side.save"
@@ -170,7 +171,9 @@ func test_picker_pick_asks_first_and_saves_nothing() -> void:
 
 	assert_eq(picker.pending, "dark")
 	assert_true(picker.get_node("Confirm").visible)
-	assert_string_contains(picker.get_node("Confirm/Warning").text, "cannot be changed")
+	var warning: String = picker.get_node("Confirm/Warning").text
+	assert_string_contains(warning, "switch any time")
+	assert_false(warning.contains("permanent"), "The choice is no longer for good")
 	assert_string_contains(picker.get_node("Confirm/Join").text, "Shadow Covenant")
 	assert_true(picker.get_node("light").disabled, "Cards are inert behind the question")
 	assert_eq(ProgressionManager.side(), "")
@@ -252,7 +255,7 @@ func test_picker_confirm_saves_the_side_sets_the_theme_and_opens_the_hub() -> vo
 	picker.get_node("Confirm/Join").pressed.emit()
 
 	assert_eq(ProgressionManager.side(), "dark")
-	assert_eq(JSON.parse_string(FileAccess.get_file_as_string(SAVE)).current_faction, "dark")
+	assert_eq(JSON.parse_string(FileAccess.get_file_as_string(SAVE)).active_side, "dark")
 	assert_eq(SceneManager.current_faction, SceneManager.Faction.DARK)
 	assert_eq(SceneManager.current_theme, SceneManager.DARK_THEME)
 	assert_eq(_visited, [HUB] as Array[String], "Joining skips the intro")
@@ -265,20 +268,6 @@ func test_picker_confirm_without_a_pick_does_nothing() -> void:
 
 	assert_eq(ProgressionManager.side(), "")
 	assert_eq(_visited, [] as Array[String])
-
-
-func test_picker_opened_with_a_saved_side_skips_ahead_and_keeps_it() -> void:
-	ProgressionManager.choose_side("light")
-
-	var picker := _open(PICKER)
-	picker.pick("dark")
-	picker.confirm()
-	await wait_process_frames(2)
-
-	assert_null(picker.get_node_or_null("light"), "No cards are offered")
-	assert_eq(_visited, [HUB] as Array[String])
-	assert_eq(ProgressionManager.side(), "light")
-	assert_eq(SceneManager.current_faction, SceneManager.Faction.LIGHT)
 
 
 func test_joining_skips_the_intro_and_the_hub_story_still_replays_it() -> void:

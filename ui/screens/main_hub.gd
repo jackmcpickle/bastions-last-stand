@@ -3,6 +3,7 @@ extends Control
 const STORY_INTRO_SCENE := "res://ui/screens/story_intro.tscn"
 const TALENTS_SCENE := "res://ui/screens/talents.tscn"
 const SETTINGS_SCENE := "res://ui/screens/settings.tscn"
+const SIDE_PICKER_SCENE := "res://ui/screens/team_select.tscn"
 const ROW := preload("res://ui/screens/level_select.gd")
 const BADGES := [
 	preload("res://assets/pixel/archer.png"),
@@ -85,6 +86,7 @@ func _layout(tall: bool) -> void:
 		music,
 		get_node("Settings"),
 		get_node("Title"),
+		get_node_or_null("SwitchSide"),
 		get_node("QuickPlay")
 	]
 	for i in controls.size():
@@ -97,7 +99,7 @@ func _layout(tall: bool) -> void:
 		if tall:
 			box = (
 				Rect2(44 + 171 * (i % 4), 1116 + 86 * floori(i / 4.0), 159, 76)
-				if i < 7
+				if i < 8
 				else Rect2(44, 1008, 672, 80)
 			)
 		button.add_theme_font_size_override("font_size", 22 if tall else 18)
@@ -149,6 +151,9 @@ func _show_side() -> void:
 	var story := _button("Story", Vector2(640, 42), 135, _go.bind(STORY_INTRO_SCENE))
 	story.name = "Story"
 	story.tooltip_text = "Read your side's story again"
+	var switch := _button("Switch side", Vector2(640, 96), 135, _go.bind(SIDE_PICKER_SCENE))
+	switch.name = "SwitchSide"
+	switch.tooltip_text = "Play the other side. Each side keeps its own progress."
 
 
 ## The level list is the top menu, so its way back leads to the title.

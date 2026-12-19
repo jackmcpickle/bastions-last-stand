@@ -1,9 +1,10 @@
 extends Control
 
-## Side picker, the only screen that chooses a side. Focusing or hovering a card
-## previews that side's sky and music. The choice is permanent, so tapping a card only
-## opens a confirmation with a short part of the side's story; the side is saved when
-## the player confirms.
+## Side picker, the only screen that chooses or switches the side. Each side keeps its
+## own campaign, and each card shows how far that campaign has got. Focusing or hovering
+## a card previews that side's sky and music. Tapping a side already played switches to
+## it at once. Tapping a new side opens a confirmation with a short part of its story;
+## the side is saved when the player confirms.
 
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
 const GOLD := Color("ffd585")
@@ -23,21 +24,17 @@ var _tagline: Label
 var _lore: Label
 var _detail: Label
 var _join: Button
-var _title_button: Button
+var _leave_button: Button
 var _portrait := false
 var _leaving := false
 
 
 func _ready() -> void:
-	if ProgressionManager.side() != "":
-		# The pick was already made: never offer it twice
-		SceneManager.apply_side(ProgressionManager.side())
-		_leave.call_deferred()
-		return
 	var x := 96
 	for side: String in ["light", "dark"]:
 		var card := FactionCard.new()
 		card.setup(side)
+		card.progress = progress_text(side)
 		card.position = Vector2(x, 168)
 		card.focus_entered.connect(_preview.bind(side))
 		card.mouse_entered.connect(_preview.bind(side))
@@ -45,15 +42,35 @@ func _ready() -> void:
 		add_child(card)
 		_cards.append(card)
 		x += 568
-	_title_button = FactionCard.action_button(
-		"Back to title", Rect2(24, 24, 170, 64), FactionCard.MUTED
+	var playing := ProgressionManager.side() != ""
+	_leave_button = FactionCard.action_button(
+		"Back to levels" if playing else "Back to title", Rect2(24, 24, 170, 64), FactionCard.MUTED
 	)
-	_title_button.name = "Title"
-	_title_button.pressed.connect(back_to_title)
-	add_child(_title_button)
+	_leave_button.name = "Leave"
+	_leave_button.pressed.connect(back)
+	add_child(_leave_button)
 	_build_confirmation()
 	PortraitLayout.bind(self, _layout)
-	_cards[1 if SceneManager.preview_side == "dark" else 0].grab_focus()
+	var focused := ProgressionManager.side() if playing else SceneManager.preview_side
+	_cards[1 if focused == "dark" else 0].grab_focus()
+
+
+## The line under a card: how far that side's campaign has got.
+func progress_text(side: String) -> String:
+	if not ProgressionManager.has_started(side):
+		return "Start this campaign" if ProgressionManager.side() != "" else "Choose this side"
+	var cleared := ProgressionManager.levels_cleared(side)
+	var stars := ProgressionManager.stars_earned(side)
+	return (
+		"%s  •  %d / %d cleared  •  %d star%s"
+		% [
+			"Playing" if side == ProgressionManager.side() else "Continue",
+			cleared,
+			ProgressionManager.campaign_levels().size(),
+			stars,
+			"" if stars == 1 else "s",
+		]
+	)
 
 
 func _layout(tall: bool) -> void:
@@ -79,6 +96,10 @@ func _preview(side: String) -> void:
 func pick(side: String) -> void:
 	if _leaving or not _confirm or not FactionCard.SIDES.has(side):
 		return
+	if ProgressionManager.has_started(side):
+		# Each side keeps its own progress, so returning to one needs no warning
+		_switch(side)
+		return
 	var info: Dictionary = FactionCard.SIDES[side]
 	var short_name: String = info.title.trim_prefix("The ")
 	pending = side
@@ -92,7 +113,7 @@ func pick(side: String) -> void:
 	_join.add_theme_stylebox_override("focus", FactionCard.panel_style(info.accent, "focus"))
 	for card in _cards:
 		card.disabled = true
-	_title_button.disabled = true
+	_leave_button.disabled = true
 	_confirm.show()
 	_confirm.get_node("Back").grab_focus()
 
@@ -105,15 +126,14 @@ func cancel() -> void:
 	_confirm.hide()
 	for each in _cards:
 		each.disabled = false
-	_title_button.disabled = false
+	_leave_button.disabled = false
 	card.grab_focus()
 
 
 func confirm() -> void:
 	if _leaving or pending == "":
 		return
-	_apply_side(SceneManager.Faction.DARK if pending == "dark" else SceneManager.Faction.LIGHT)
-	_leave()
+	_switch(pending)
 
 
 ## The story shown on the open confirmation.
@@ -126,10 +146,11 @@ func next_scene() -> String:
 	return MAIN_HUB_SCENE
 
 
-## Leaves without a side. Nothing is saved, so the title offers the picker again.
-func back_to_title() -> void:
+## Leaves without changing side: to the level list while a side is active, else to the
+## title, which offers the picker again.
+func back() -> void:
 	if pending == "":
-		_go(SceneManager.TITLE_SCENE)
+		_go(MAIN_HUB_SCENE if ProgressionManager.side() != "" else SceneManager.TITLE_SCENE)
 
 
 func _input(event: InputEvent) -> void:
@@ -143,11 +164,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if pending != "":
 		cancel()
 	else:
-		back_to_title()
-
-
-func _leave() -> void:
-	_go(next_scene())
+		back()
 
 
 func _go(scene: String) -> void:
@@ -157,10 +174,11 @@ func _go(scene: String) -> void:
 	SceneManager.go_to(scene, navigate)
 
 
-func _apply_side(faction: SceneManager.Faction) -> void:
-	## The saved side is permanent, so the theme follows it and not the tapped card
-	ProgressionManager.choose_side("dark" if faction == SceneManager.Faction.DARK else "light")
+func _switch(side: String) -> void:
+	## The theme follows the saved side, so a save that fails keeps the old one
+	ProgressionManager.choose_side(side)
 	SceneManager.apply_side(ProgressionManager.side())
+	_go(next_scene())
 
 
 func _build_confirmation() -> void:
@@ -182,7 +200,7 @@ func _build_confirmation() -> void:
 	_lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail = _label("Detail", 344, 20, FactionCard.MUTED)
 	var warning := _label("Warning", 386, 24, GOLD)
-	warning.text = "This choice is permanent. It is saved and cannot be changed."
+	warning.text = "Each side keeps its own progress. You can switch any time."
 	warning.size.y = 64
 	warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var back := FactionCard.action_button("Go back", Rect2(322, 520, 270, 88), FactionCard.MUTED)
@@ -219,6 +237,9 @@ func _draw() -> void:
 		else "Both sides build the same towers. Your side sets your talents and your story."
 	)
 	draw_string(font, Vector2(0, 132), same, centered, size.x, 21, WHITE)
-	draw_string(
-		font, Vector2(0, size.y - 56), "This choice is permanent.", centered, size.x, 22, GOLD
+	var note := (
+		"Each side keeps its own progress."
+		if _portrait
+		else "Each side keeps its own campaign. Switch any time from the level list."
 	)
+	draw_string(font, Vector2(0, size.y - 56), note, centered, size.x, 22, GOLD)

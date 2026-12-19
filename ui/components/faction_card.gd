@@ -45,6 +45,8 @@ var tagline := ""
 var about := ""
 var schools := ""
 var accent := WHITE
+## The line at the foot of the card, such as how far this side's campaign has got.
+var progress := "Choose this side"
 
 
 func setup(new_side: String) -> void:
@@ -150,8 +152,8 @@ func _draw() -> void:
 		Color(WHITE, faded)
 	)
 	_line(font, 364, schools, 20, Color(MUTED, faded))
-	draw_rect(Rect2(width / 2 - 130, 384, 260, 40), Color(accent, 0.16 * faded))
-	_line(font, 411, "Choose this side", 20, Color(accent, faded))
+	draw_rect(Rect2(width / 2 - 220, 384, 440, 40), Color(accent, 0.16 * faded))
+	_line(font, 411, progress, 20, Color(accent, faded))
 
 
 func _line(font: Font, y: float, caption: String, px: int, color: Color) -> void:

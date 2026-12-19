@@ -147,15 +147,28 @@ func test_title_after_returning_with_a_saved_side_opens_the_hub_again() -> void:
 	assert_eq(ProgressionManager.side(), "dark")
 
 
-func test_picker_title_button_returns_without_saving() -> void:
+func test_picker_leave_button_without_a_side_returns_to_the_title_without_saving() -> void:
 	var picker := _open(PICKER)
 
-	picker.get_node("Title").pressed.emit()
-	picker.get_node("Title").pressed.emit()
+	picker.get_node("Leave").pressed.emit()
+	picker.get_node("Leave").pressed.emit()
 
 	assert_eq(_visited, [TITLE] as Array[String])
 	assert_eq(ProgressionManager.side(), "")
 	assert_false(FileAccess.file_exists(SAVE))
+	assert_eq(picker.get_node("Leave").text, "Back to title")
+
+
+func test_picker_leave_button_while_playing_returns_to_the_level_list() -> void:
+	ProgressionManager.choose_side("dark")
+	var picker := _open(PICKER)
+	var button: Button = picker.get_node("Leave")
+
+	button.pressed.emit()
+
+	assert_eq(button.text, "Back to levels")
+	assert_eq(_visited, [HUB] as Array[String])
+	assert_eq(ProgressionManager.side(), "dark")
 
 
 func test_picker_back_key_returns_to_the_title() -> void:
@@ -170,13 +183,13 @@ func test_picker_back_closes_an_open_confirmation_before_leaving() -> void:
 	var picker := _open(PICKER)
 	picker.pick("dark")
 
-	assert_true(picker.get_node("Title").disabled)
-	picker.back_to_title()
+	assert_true(picker.get_node("Leave").disabled)
+	picker.back()
 	picker._unhandled_key_input(_back())
 
 	assert_eq(_visited, [] as Array[String])
 	assert_false(picker.get_node("Confirm").visible)
-	assert_false(picker.get_node("Title").disabled)
+	assert_false(picker.get_node("Leave").disabled)
 
 	picker._unhandled_key_input(_back())
 
@@ -184,11 +197,11 @@ func test_picker_back_closes_an_open_confirmation_before_leaving() -> void:
 	assert_eq(ProgressionManager.side(), "")
 
 
-func test_picker_title_button_clears_the_cards_in_either_layout() -> void:
+func test_picker_leave_button_clears_the_cards_in_either_layout() -> void:
 	var picker := _open(PICKER)
 	for tall: bool in [false, true]:
 		picker._layout(tall)
-		var button: Control = picker.get_node("Title")
+		var button: Control = picker.get_node("Leave")
 		for card: Control in picker.find_children("*", "FactionCard", true, false):
 			assert_false(button.get_rect().intersects(card.get_rect()), "tall=%s" % tall)
 
@@ -197,7 +210,7 @@ func test_title_drops_an_unsaved_preview_after_back_from_the_picker() -> void:
 	var picker := _open(PICKER)
 	picker.get_node("dark").mouse_entered.emit()
 	assert_eq(MusicPlayer.current, "dark_calm")
-	picker.back_to_title()
+	picker.back()
 
 	var title := _open(TITLE)
 
