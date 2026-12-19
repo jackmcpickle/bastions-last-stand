@@ -1,6 +1,6 @@
 extends GutTest
 
-## First launch: title, permanent side pick, that side's intro, then the hub.
+## First launch: title, the one permanent side pick, that side's intro, then the hub.
 ## Screens report where they want to go through `navigate`, so no scene changes here.
 
 const SAVE := "user://test_choose_a_side.save"
@@ -102,13 +102,36 @@ func test_title_advance_on_click_or_key_opens_the_picker_once() -> void:
 	var click := _click()
 	click.position = Vector2(640, 490)
 	title._input(click)
-	assert_true(_visited.is_empty())
-	click.position = Vector2(640, 640)
-	title._input(click)
-	assert_eq(_visited, [PICKER] as Array[String])
 	title._input(_key())
 
 	assert_eq(_visited, [PICKER] as Array[String])
+
+
+func test_first_launch_offers_exactly_one_side_choice() -> void:
+	var title := _open(TITLE)
+	SceneManager.preview_side = "light"
+
+	assert_eq(title.find_children("*", "BaseButton", true, false), [], "Title has no side buttons")
+	var click := _click()
+	click.position = Vector2(790, 490)
+	title._input(click)
+
+	assert_eq(SceneManager.preview_side, "light", "Tapping the title never picks a side")
+	assert_eq(_visited, [PICKER] as Array[String])
+	var picker := _open(PICKER)
+	assert_eq(picker.find_children("*", "FactionCard", true, false).size(), 2)
+	assert_eq(ProgressionManager.side(), "")
+
+
+func test_title_with_a_saved_side_opens_the_level_list_not_the_picker() -> void:
+	ProgressionManager.choose_side("dark")
+	var title := _open(TITLE)
+
+	assert_eq(title.castle(), CastleArt.texture("dark"))
+	title._input(_click())
+
+	assert_eq(_visited, [HUB] as Array[String])
+	assert_eq(ProgressionManager.side(), "dark")
 
 
 func test_title_advance_ignores_key_release_and_mouse_motion() -> void:
@@ -143,13 +166,60 @@ func test_picker_pick_asks_first_and_saves_nothing() -> void:
 
 	assert_eq(picker.pending, "dark")
 	assert_true(picker.get_node("Confirm").visible)
-	assert_string_contains(picker.get_node("Confirm/Warning").text, "This cannot be changed")
+	assert_string_contains(picker.get_node("Confirm/Warning").text, "cannot be changed")
 	assert_string_contains(picker.get_node("Confirm/Join").text, "Shadow Covenant")
 	assert_true(picker.get_node("light").disabled, "Cards are inert behind the question")
 	assert_eq(ProgressionManager.side(), "")
 	assert_eq(SceneManager.current_faction, SceneManager.Faction.NONE)
 	assert_false(FileAccess.file_exists(SAVE))
 	assert_eq(_visited, [] as Array[String])
+
+
+func test_picker_pick_shows_that_sides_story() -> void:
+	var rows := [["light", "Lightwell"], ["dark", "Soul Crucible"]]
+	for row: Array in rows:
+		var picker := _open(PICKER)
+
+		picker.get_node(row[0]).pressed.emit()
+
+		var lore: Label = picker.get_node("Confirm/Lore")
+		assert_eq(lore.text, FactionCard.SIDES[row[0]].lore, row[0])
+		assert_eq(picker.lore_text(), lore.text, row[0])
+		assert_string_contains(lore.text, row[1])
+		assert_eq(picker.get_node("Confirm/Tagline").text, FactionCard.SIDES[row[0]].tagline)
+		picker.cancel()
+		assert_eq(picker.lore_text(), "", row[0])
+
+
+func test_picker_back_key_closes_the_confirmation_without_saving() -> void:
+	var picker := _open(PICKER)
+	picker.get_node("light").pressed.emit()
+	var escape := InputEventAction.new()
+	escape.action = "ui_cancel"
+	escape.pressed = true
+
+	picker._unhandled_key_input(escape)
+
+	assert_false(picker.get_node("Confirm").visible)
+	assert_eq(picker.pending, "")
+	assert_eq(ProgressionManager.side(), "")
+	assert_false(FileAccess.file_exists(SAVE))
+	assert_eq(_visited, [] as Array[String])
+
+
+func test_picker_focus_or_hover_previews_the_sky_and_music_without_saving() -> void:
+	var picker := _open(PICKER)
+
+	picker.get_node("dark").mouse_entered.emit()
+
+	assert_eq(SceneManager.preview_side, "dark")
+	assert_eq(MusicPlayer.current, "dark_calm")
+	picker.get_node("light").mouse_entered.emit()
+	assert_eq(SceneManager.preview_side, "light")
+	picker.get_node("dark").grab_focus()
+	assert_eq(SceneManager.preview_side, "dark")
+	assert_eq(MusicPlayer.current, "dark_calm")
+	assert_eq(ProgressionManager.side(), "")
 
 
 func test_picker_cancel_leaves_no_side_and_allows_the_other_pick() -> void:
@@ -379,40 +449,3 @@ func test_old_save_with_cleared_levels_and_no_side_picks_and_keeps_progress() ->
 	assert_true(ProgressionManager.is_level_unlocked("ch1_lv3"))
 	assert_true(ProgressionManager.codex.knows("towers", "archer"))
 	assert_eq(ProgressionManager.talent_points_earned(), 5)
-
-
-func test_title_preview_is_reversible_and_carries_to_picker() -> void:
-	var title := _open(TITLE)
-	assert_eq(title.castle(), CastleArt.texture("light"))
-	var click := _click()
-	click.position = Vector2(790, 490)
-	title._input(click)
-	assert_eq(title.castle(), CastleArt.texture("dark"))
-	assert_eq(MusicPlayer.current, "dark_calm")
-	var key := _key()
-	key.keycode = KEY_LEFT
-	title._input(key)
-	assert_eq(MusicPlayer.current, "light_calm")
-	key.keycode = KEY_RIGHT
-	title._input(key)
-	assert_true(_visited.is_empty())
-	assert_eq(ProgressionManager.side(), "")
-	assert_false(FileAccess.file_exists(SAVE))
-	title.advance()
-	var picker := _open(PICKER)
-	assert_true(picker.get_node("dark").has_focus())
-	assert_eq(MusicPlayer.current, "dark_calm")
-	assert_eq(picker.pending, "")
-
-
-func test_reduced_motion_preview_switches_without_processing_frames() -> void:
-	var original := SceneManager.reduced_motion
-	SceneManager.reduced_motion = true
-	var title := _open(TITLE)
-	var key := _key()
-	key.keycode = KEY_RIGHT
-	title._input(key)
-	assert_false(title.is_processing())
-	assert_eq(title._night, 1.0)
-	assert_eq(MusicPlayer.current, "dark_calm")
-	SceneManager.reduced_motion = original

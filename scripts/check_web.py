@@ -98,7 +98,7 @@ def check(url: str) -> None:
         steps = [
             ("The title did not open the side picker", 640, 640),
             ("The Radiant Order card did not ask for confirmation", 356, 388),
-            ("Confirming the side did not open the story intro", 787, 468),
+            ("Confirming the side did not open the story intro", 787, 592),
             ("Skipping the intro did not open the level list", 640, 658),
             ("First Steps did not open the play screen", 247, 336),
         ]

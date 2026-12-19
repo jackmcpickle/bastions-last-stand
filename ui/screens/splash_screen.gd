@@ -1,11 +1,11 @@
 extends Control
 
-## Preview a side without changing progression. Only the picker can commit a choice.
+## The title. Any tap, click or key moves on: a new player to the side picker, which
+## is the only place a side is chosen, and a player with a saved side to the level list.
 const TEAM_SELECT_SCENE := "res://ui/screens/team_select.tscn"
+const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
 const WHITE := Color("fff4de")
 const SHADOW := Color("101328")
-const LIGHT := Rect2(336, 452, 296, 76)
-const DARK := Rect2(648, 452, 296, 76)
 const CONTINUE_BOX := Rect2(464, 606, 352, 68)
 const SCREEN := Rect2(0, 0, 1280, 720)
 
@@ -20,8 +20,13 @@ var _night := 0.0
 func _ready() -> void:
 	PortraitLayout.bind(self, _layout)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_preview("dark" if ProgressionManager.side() == "dark" else "light")
+	var side := ProgressionManager.side()
+	if side != "":
+		SceneManager.preview_side = side
+	MusicPlayer.play_calm(SceneManager.preview_side)
 	_night = _target()
+	if SceneManager.reduced_motion:
+		set_process(false)
 
 
 func _layout(tall: bool) -> void:
@@ -37,13 +42,9 @@ func _target() -> float:
 	return 1.0 if SceneManager.preview_side == "dark" else 0.0
 
 
-func _preview(side: String) -> void:
-	SceneManager.preview_side = side
-	MusicPlayer.play_calm(side)
-	if SceneManager.reduced_motion:
-		_night = _target()
-		set_process(false)
-	queue_redraw()
+## Where the title leads: the picker until a side is saved, then the level list.
+func next_scene() -> String:
+	return TEAM_SELECT_SCENE if ProgressionManager.side() == "" else MAIN_HUB_SCENE
 
 
 func advance() -> void:
@@ -51,9 +52,9 @@ func advance() -> void:
 		return
 	_leaving = true
 	if navigate.is_valid():
-		navigate.call(TEAM_SELECT_SCENE)
+		navigate.call(next_scene())
 	else:
-		get_tree().change_scene_to_file(TEAM_SELECT_SCENE)
+		get_tree().change_scene_to_file(next_scene())
 
 
 func _process(delta: float) -> void:
@@ -67,25 +68,15 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _leaving:
+	# A touch also arrives as a left click. Back stays on the title: it is the first screen.
+	if _leaving or event.is_action_pressed("ui_cancel"):
 		return
-	if event is InputEventKey and event.pressed and not event.echo:
-		match event.keycode:
-			KEY_LEFT:
-				_preview("light")
-			KEY_RIGHT:
-				_preview("dark")
-			_:
-				advance()
-	elif (
+	var key: bool = event is InputEventKey and event.pressed and not event.echo
+	var click: bool = (
 		event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
-	):
-		if LIGHT.has_point(event.position - _controls_offset()):
-			_preview("light")
-		elif DARK.has_point(event.position - _controls_offset()):
-			_preview("dark")
-		elif CONTINUE_BOX.has_point(event.position - _controls_offset()):
-			advance()
+	)
+	if key or click:
+		advance()
 
 
 func castle() -> Texture2D:
@@ -116,13 +107,15 @@ func _draw() -> void:
 		draw_set_transform(Vector2(-260, 280))
 	draw_rect(Rect2(0, 292, 1280, 140), Color(SHADOW, 0.82))
 	_line(366, "Bastion’s Last Stand", 60 if _portrait else 68, WHITE)
-	_line(410, FactionCard.SIDES[side].title, 25, accent)
+	var saved := ProgressionManager.side() != ""
+	var subtitle: String = (
+		FactionCard.SIDES[side].title if saved else "Two sides. One shrine. Ten waves."
+	)
+	_line(410, subtitle, 25, accent)
 	draw_set_transform(_controls_offset())
-	_option(LIGHT, "light", "Light")
-	_option(DARK, "dark", "Dark")
 	_line(
 		580,
-		"Tap a side to preview" if _portrait else "Tap a side or use the left and right arrows",
+		"Tap anywhere" if _portrait else "Tap, click or press any key",
 		23 if _portrait else 20,
 		WHITE
 	)
@@ -130,36 +123,11 @@ func _draw() -> void:
 	draw_string(
 		ThemeDB.fallback_font,
 		Vector2(464, 650),
-		"Choose your side",
+		"Continue" if saved else "Choose your side",
 		HORIZONTAL_ALIGNMENT_CENTER,
 		352,
 		26,
 		SHADOW
-	)
-
-
-func _option(box: Rect2, side: String, caption: String) -> void:
-	var active := side == SceneManager.preview_side
-	var tint: Color = FactionCard.SIDES[side].accent
-	var ink := SHADOW if active else tint
-	draw_rect(box, tint if active else SHADOW)
-	draw_rect(box, tint, false, 3)
-	var center := box.position + Vector2(76, 38)
-	draw_circle(center, 15, ink)
-	if side == "dark":
-		draw_circle(center + Vector2(6, -4), 13, tint if active else SHADOW)
-	else:
-		for i in 8:
-			var ray := Vector2.RIGHT.rotated(i * PI / 4)
-			draw_line(center + ray * 19, center + ray * 24, ink, 3)
-	draw_string(
-		ThemeDB.fallback_font,
-		box.position + Vector2(116, 49),
-		caption,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		150,
-		30,
-		ink
 	)
 
 

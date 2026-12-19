@@ -1,7 +1,9 @@
 extends Control
 
-## Side picker. The choice is permanent, so tapping a card only asks; the side is
-## saved when the player confirms.
+## Side picker, the only screen that chooses a side. Focusing or hovering a card
+## previews that side's sky and music. The choice is permanent, so tapping a card only
+## opens a confirmation with a short part of the side's story; the side is saved when
+## the player confirms.
 
 const STORY_INTRO_SCENE := "res://ui/screens/story_intro.tscn"
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
@@ -16,6 +18,8 @@ var navigate := Callable()
 var _cards: Array[FactionCard] = []
 var _confirm: ColorRect
 var _question: Label
+var _tagline: Label
+var _lore: Label
 var _detail: Label
 var _join: Button
 var _portrait := false
@@ -34,6 +38,7 @@ func _ready() -> void:
 		card.setup(side)
 		card.position = Vector2(x, 168)
 		card.focus_entered.connect(_preview.bind(side))
+		card.mouse_entered.connect(_preview.bind(side))
 		card.pressed.connect(pick.bind(side))
 		add_child(card)
 		_cards.append(card)
@@ -71,6 +76,9 @@ func pick(side: String) -> void:
 	pending = side
 	_preview(side)
 	_question.text = "Join the %s?" % short_name
+	_tagline.text = info.tagline
+	_tagline.add_theme_color_override("font_color", info.accent)
+	_lore.text = info.lore
 	_detail.text = info.schools
 	_join.text = "Join the %s" % short_name
 	_join.add_theme_stylebox_override("focus", FactionCard.panel_style(info.accent, "focus"))
@@ -96,6 +104,11 @@ func confirm() -> void:
 		return
 	_apply_side(SceneManager.Faction.DARK if pending == "dark" else SceneManager.Faction.LIGHT)
 	_leave()
+
+
+## The story shown on the open confirmation.
+func lore_text() -> String:
+	return _lore.text if pending != "" else ""
 
 
 func next_scene() -> String:
@@ -132,18 +145,25 @@ func _build_confirmation() -> void:
 	_confirm.hide()
 	add_child(_confirm)
 	var panel := Panel.new()
-	panel.position = Vector2(290, 176)
-	panel.size = Vector2(700, 368)
+	panel.position = Vector2(270, 48)
+	panel.size = Vector2(740, 624)
 	panel.add_theme_stylebox_override("panel", FactionCard.panel_style(GOLD))
 	_confirm.add_child(panel)
-	_question = _label("Question", 208, 36, WHITE)
-	_label("Warning", 274, 26, GOLD).text = "This cannot be changed."
-	_detail = _label("Detail", 326, 20, FactionCard.MUTED)
-	var back := FactionCard.action_button("Go back", Rect2(322, 424, 270, 88), FactionCard.MUTED)
+	_question = _label("Question", 76, 36, WHITE)
+	_tagline = _label("Tagline", 128, 21, GOLD)
+	_lore = _label("Lore", 178, 22, WHITE)
+	_lore.size.y = 150
+	_lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail = _label("Detail", 344, 20, FactionCard.MUTED)
+	var warning := _label("Warning", 396, 24, GOLD)
+	warning.text = "This choice is permanent. It is saved and cannot be changed."
+	warning.size.y = 76
+	warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var back := FactionCard.action_button("Go back", Rect2(322, 548, 270, 88), FactionCard.MUTED)
 	back.name = "Back"
 	back.pressed.connect(cancel)
 	_confirm.add_child(back)
-	_join = FactionCard.action_button("", Rect2(616, 424, 342, 88), GOLD)
+	_join = FactionCard.action_button("", Rect2(616, 548, 342, 88), GOLD)
 	_join.name = "Join"
 	_join.pressed.connect(confirm)
 	_confirm.add_child(_join)
