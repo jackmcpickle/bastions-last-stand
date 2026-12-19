@@ -1,1 +1,1 @@
-Choose your side once: the side picker now shows a few lines of each side’s story before you confirm, and the title no longer asks first.
+Choose your side once, with a few lines of its story before you confirm, and return to the title screen from the level list or the side picker.

@@ -52,6 +52,9 @@ func _ready() -> void:
 	music.name = "Music"
 	_button("Codex", Vector2(934, 42), 135, _open_codex).name = "Codex"
 	_button("Settings", Vector2(934, 96), 135, _go.bind(SETTINGS_SCENE)).name = "Settings"
+	var title := _button("Title screen", Vector2(787, 96), 135, back_to_title)
+	title.name = "Title"
+	title.tooltip_text = "Return to the title screen. Escape also goes back."
 	var unspent := ProgressionManager.talent_points_available()
 	var caption := "Talents" if unspent <= 0 else "Talents  •  %d" % unspent
 	var talents := _button(caption, Vector2(787, 42), 135, _go.bind(TALENTS_SCENE))
@@ -81,6 +84,7 @@ func _layout(tall: bool) -> void:
 		sound,
 		music,
 		get_node("Settings"),
+		get_node("Title"),
 		get_node("QuickPlay")
 	]
 	for i in controls.size():
@@ -92,8 +96,8 @@ func _layout(tall: bool) -> void:
 		var box: Rect2 = button.get_meta("wide_rect")
 		if tall:
 			box = (
-				Rect2(44 + 228 * (i % 3), 1116 + 86 * floori(i / 3.0), 216, 76)
-				if i < 6
+				Rect2(44 + 171 * (i % 4), 1116 + 86 * floori(i / 4.0), 159, 76)
+				if i < 7
 				else Rect2(44, 1008, 672, 80)
 			)
 		button.add_theme_font_size_override("font_size", 22 if tall else 18)
@@ -145,6 +149,16 @@ func _show_side() -> void:
 	var story := _button("Story", Vector2(640, 42), 135, _go.bind(STORY_INTRO_SCENE))
 	story.name = "Story"
 	story.tooltip_text = "Read your side's story again"
+
+
+## The level list is the top menu, so its way back leads to the title.
+func back_to_title() -> void:
+	_go(SceneManager.TITLE_SCENE)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		back_to_title()
 
 
 func _go(scene: String) -> void:

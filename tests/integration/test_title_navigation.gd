@@ -84,3 +84,99 @@ func test_reduced_motion_title_does_not_animate() -> void:
 	var title := _open(TITLE)
 	assert_false(title.is_processing())
 	SceneManager.reduced_motion = original
+
+
+func test_hub_title_button_returns_to_the_title() -> void:
+	ProgressionManager.choose_side("light")
+	var hub := _open(HUB)
+	var button: Button = hub.get_node("Title")
+
+	button.pressed.emit()
+
+	assert_eq(_visited, [SceneManager.TITLE_SCENE] as Array[String])
+	assert_eq(button.text, "Title screen")
+	assert_gte(button.size.y, 44.0)
+
+
+func test_hub_back_key_returns_to_the_title() -> void:
+	var hub := _open(HUB)
+
+	hub._unhandled_key_input(_back())
+
+	assert_eq(_visited, [TITLE] as Array[String])
+
+
+func test_hub_title_button_overlaps_nothing_in_either_layout() -> void:
+	ProgressionManager.choose_side("dark")
+	var hub := _open(HUB)
+	for tall: bool in [false, true]:
+		hub._layout(tall)
+		var viewport := Rect2(
+			Vector2.ZERO, Vector2(PortraitLayout.TALL if tall else Vector2i(1280, 720))
+		)
+		var used: Array[Rect2] = []
+		for child: Node in hub.get_children():
+			if not child is Button:
+				continue
+			var box: Rect2 = child.get_rect()
+			assert_true(viewport.encloses(box), "%s tall=%s" % [child.name, tall])
+			for other in used:
+				assert_false(box.intersects(other), "%s tall=%s" % [child.name, tall])
+			used.append(box)
+
+
+func test_title_after_returning_with_a_saved_side_opens_the_hub_again() -> void:
+	ProgressionManager.choose_side("dark")
+	_open(HUB).back_to_title()
+	var title := _open(TITLE)
+
+	title._input(_key(KEY_ENTER))
+
+	assert_eq(_visited, [TITLE, HUB] as Array[String])
+	assert_eq(ProgressionManager.side(), "dark")
+
+
+func test_picker_title_button_returns_without_saving() -> void:
+	var picker := _open(PICKER)
+
+	picker.get_node("Title").pressed.emit()
+	picker.get_node("Title").pressed.emit()
+
+	assert_eq(_visited, [TITLE] as Array[String])
+	assert_eq(ProgressionManager.side(), "")
+	assert_false(FileAccess.file_exists(SAVE))
+
+
+func test_picker_back_key_returns_to_the_title() -> void:
+	var picker := _open(PICKER)
+
+	picker._unhandled_key_input(_back())
+
+	assert_eq(_visited, [TITLE] as Array[String])
+
+
+func test_picker_back_closes_an_open_confirmation_before_leaving() -> void:
+	var picker := _open(PICKER)
+	picker.pick("dark")
+
+	assert_true(picker.get_node("Title").disabled)
+	picker.back_to_title()
+	picker._unhandled_key_input(_back())
+
+	assert_eq(_visited, [] as Array[String])
+	assert_false(picker.get_node("Confirm").visible)
+	assert_false(picker.get_node("Title").disabled)
+
+	picker._unhandled_key_input(_back())
+
+	assert_eq(_visited, [TITLE] as Array[String])
+	assert_eq(ProgressionManager.side(), "")
+
+
+func test_picker_title_button_clears_the_cards_in_either_layout() -> void:
+	var picker := _open(PICKER)
+	for tall: bool in [false, true]:
+		picker._layout(tall)
+		var button: Control = picker.get_node("Title")
+		for card: Control in picker.find_children("*", "FactionCard", true, false):
+			assert_false(button.get_rect().intersects(card.get_rect()), "tall=%s" % tall)
