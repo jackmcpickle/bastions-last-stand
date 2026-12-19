@@ -98,6 +98,50 @@ func test_reset_progress_wipes_levels_stars_talents_codex_and_the_side() -> void
 	_assert_fresh()
 
 
+func test_reset_progress_wipes_both_campaigns_and_the_active_side() -> void:
+	ProgressionManager.choose_side("light")
+	ProgressionSandbox.win("ch1_lv1", "hard", 100)
+	ProgressionManager.mark_story_seen("intro_light")
+	_play_dark_progress()
+	assert_true(ProgressionManager.has_started("light"))
+
+	assert_true(ProgressionManager.reset_progress())
+
+	_assert_fresh()
+	for side: String in ["light", "dark"]:
+		assert_false(ProgressionManager.has_started(side), side)
+		assert_eq(ProgressionManager.stars_earned(side), 0, side)
+	var saved := _sandbox.saved()
+	assert_eq(saved.version, float(SaveMigration.VERSION))
+	assert_eq(saved.active_side, "")
+	assert_eq(saved.campaigns.keys(), [""], "Neither side's campaign is left in the file")
+	ProgressionManager.load_progression()
+	assert_false(ProgressionManager.has_started("light"), "A reload stays reset")
+	ProgressionManager.choose_side("light")
+	assert_eq(ProgressionManager.completed_levels, {}, "Light starts over")
+	assert_false(ProgressionManager.has_seen_story("intro_light"))
+
+
+func test_reset_that_cannot_be_saved_keeps_both_campaigns_and_the_file() -> void:
+	ProgressionManager.choose_side("light")
+	ProgressionSandbox.win("ch1_lv1", "hard", 100)
+	_play_dark_progress()
+	var before := ProgressionManager.save_data()
+	var file_before := FileAccess.get_file_as_string(SAVE)
+	ProgressionManager.save_path = "user://no_such_folder/test_reset_game.save"
+
+	var saved := ProgressionManager.reset_progress()
+	var after := ProgressionManager.save_data()
+	ProgressionManager.save_path = SAVE
+
+	assert_false(saved)
+	assert_eq(after, before)
+	assert_eq(FileAccess.get_file_as_string(SAVE), file_before)
+	ProgressionManager.load_progression()
+	assert_eq(ProgressionManager.stars_earned("light"), 3, "Light is still in the file")
+	_assert_dark_progress()
+
+
 func test_reset_progress_keeps_settings_such_as_audio_volume() -> void:
 	SceneManager.music_volume = 0.25
 	SceneManager.save_settings()
@@ -166,7 +210,7 @@ func test_settings_reset_asks_first_and_says_what_is_wiped_and_kept() -> void:
 	assert_true(question.visible)
 	assert_true(question.get_node("Cancel").has_focus(), "Enter must not reset")
 	var wiped: String = question.get_node("Wiped").text
-	for word in ["progress", "stars", "talents", "side", "codex"]:
+	for word in ["progress", "both campaigns", "stars", "talents", "side", "codex"]:
 		assert_string_contains(wiped, word)
 	assert_string_contains(question.get_node("Kept").text, "audio volume and game speed are kept")
 	_assert_dark_progress()

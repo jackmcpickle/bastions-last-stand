@@ -386,8 +386,8 @@ func _build_reset_confirmation() -> void:
 	question.text = "Reset the game?"
 	var wiped := TalentRow.label("Wiped", Rect2(290, 228, 700, 84), 19, WARN)
 	wiped.text = (
-		"This deletes all campaign progress: cleared levels and stars, talents, gold, "
-		+ "the codex and your chosen side. You choose a side again at the title."
+		"This deletes the progress of both campaigns: cleared levels and stars, talents, "
+		+ "gold, the codex and your active side. You choose a side again at the title."
 	)
 	var kept := TalentRow.label("Kept", Rect2(290, 320, 700, 84), 19, GOLD)
 	kept.text = (
