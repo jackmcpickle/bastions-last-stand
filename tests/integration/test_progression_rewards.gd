@@ -66,7 +66,7 @@ func test_complete_level_first_win_signals_talents() -> void:
 func test_complete_level_writes_the_save_file() -> void:
 	ProgressionSandbox.win("ch1_lv2", "easy", 100)
 
-	var saved := _sandbox.saved()
+	var saved := _sandbox.saved_campaign()
 
 	assert_eq(saved.total_gold, 80.0)
 	assert_eq(saved.completed_levels, {"ch1_lv2": {"easy": 3.0}})
@@ -105,25 +105,54 @@ func test_talent_points_come_from_the_best_band_of_each_level() -> void:
 	assert_eq(ProgressionManager.talent_points_available(), 5)
 
 
-func test_choose_side_saves_and_signals_the_first_pick_only() -> void:
+func test_choose_side_saves_and_signals_each_switch() -> void:
 	watch_signals(ProgressionManager)
 
 	var first := ProgressionManager.choose_side("dark")
 	var second := ProgressionManager.choose_side("light")
+	var again := ProgressionManager.choose_side("light")
 
 	assert_true(first)
-	assert_false(second)
+	assert_true(second)
+	assert_true(again, "Choosing the active side is a no-op")
+	assert_eq(ProgressionManager.side(), "light")
+	assert_signal_emit_count(ProgressionManager, "talents_changed", 2)
+	assert_eq(_sandbox.saved().active_side, "light")
+	assert_eq(_sandbox.saved().campaigns.keys(), ["dark", "light"])
+
+
+func test_choose_side_refuses_an_unknown_side() -> void:
+	ProgressionManager.choose_side("dark")
+	watch_signals(ProgressionManager)
+
+	for side: String in ["", "grey", "Light"]:
+		assert_false(ProgressionManager.choose_side(side), side)
+
 	assert_eq(ProgressionManager.side(), "dark")
-	assert_signal_emit_count(ProgressionManager, "talents_changed", 1)
-	assert_eq(_sandbox.saved().current_faction, "dark")
+	assert_signal_not_emitted(ProgressionManager, "talents_changed")
 
 
-func test_current_faction_assignment_picks_the_side_without_replacing_it() -> void:
+func test_choose_side_that_cannot_be_saved_keeps_the_active_side() -> void:
+	ProgressionManager.choose_side("light")
+	ProgressionSandbox.win("ch1_lv1", "normal", 100)
+	ProgressionManager.save_path = "user://test_missing_folder/test_progression.save"
+
+	var switched := ProgressionManager.choose_side("dark")
+	var stars := ProgressionManager.get_level_stars("ch1_lv1", "normal")
+	ProgressionManager.save_path = SAVE
+
+	assert_false(switched)
+	assert_eq(ProgressionManager.side(), "light")
+	assert_eq(stars, 3)
+
+
+func test_current_faction_assignment_switches_the_side() -> void:
 	ProgressionManager.current_faction = "light"
 	ProgressionManager.current_faction = "dark"
 
-	assert_eq(ProgressionManager.current_faction, "light")
-	assert_eq(ProgressionManager.side(), "light")
+	assert_eq(ProgressionManager.current_faction, "dark")
+	assert_eq(ProgressionManager.side(), "dark")
+	assert_true(ProgressionManager.has_started("light"))
 
 
 func test_can_buy_talent_needs_the_side_and_enough_points() -> void:
@@ -162,7 +191,7 @@ func test_respec_talents_takes_exactly_the_respec_price() -> void:
 	assert_eq(ProgressionManager.total_gold, 7)
 	assert_eq(ProgressionManager.talent_rank(LIGHT_TALENT), 0)
 	assert_signal_emit_count(ProgressionManager, "talents_changed", 1)
-	assert_eq(_sandbox.saved().total_gold, 7.0)
+	assert_eq(_sandbox.saved_campaign("light").total_gold, 7.0)
 
 
 func test_mark_story_seen_saves_the_story_and_has_seen_story_reports_it() -> void:
@@ -170,7 +199,7 @@ func test_mark_story_seen_saves_the_story_and_has_seen_story_reports_it() -> voi
 
 	assert_true(marked)
 	assert_true(ProgressionManager.has_seen_story("intro_light"))
-	assert_eq(_sandbox.saved().story_seen, ["intro_light"])
+	assert_eq(_sandbox.saved_campaign().story_seen, ["intro_light"])
 
 
 func test_mark_story_seen_empty_id_writes_nothing() -> void:
@@ -190,18 +219,21 @@ func test_save_data_holds_every_field_with_format_and_version() -> void:
 
 	assert_eq(data.format, SaveTransfer.FORMAT)
 	assert_eq(data.version, SaveMigration.VERSION)
-	assert_eq(data.unlocked_levels, ["ch1_lv1", "ch1_lv2"])
-	assert_eq(data.completed_levels, {"ch1_lv1": {"normal": 3}})
-	assert_eq(data.unlocked_chapters, ["chapter_1"])
-	assert_eq(data.total_gold, 100)
+	assert_eq(data.active_side, "light")
+	assert_eq(data.campaigns.keys(), ["light"], "Unsided progress went to the first side")
 	assert_eq(data.codex.towers, ["archer"])
-	assert_eq(data.story_seen, ["intro"])
-	assert_eq(data.current_faction, "light")
+	var light: Dictionary = data.campaigns.light
+	assert_eq(light.unlocked_levels, ["ch1_lv1", "ch1_lv2"])
+	assert_eq(light.completed_levels, {"ch1_lv1": {"normal": 3}})
+	assert_eq(light.unlocked_chapters, ["chapter_1"])
+	assert_eq(light.total_gold, 100)
+	assert_eq(light.talent_ranks, {})
+	assert_eq(light.story_seen, ["intro"])
 
 
 func test_save_data_is_a_copy_that_does_not_change_progress() -> void:
 	ProgressionSandbox.win("ch1_lv1", "normal", 100)
-	var data := ProgressionManager.save_data()
+	var data: Dictionary = ProgressionManager.save_data().campaigns[""]
 
 	data.unlocked_levels.append("ch3_lv3")
 	data.completed_levels.ch1_lv1.normal = 0

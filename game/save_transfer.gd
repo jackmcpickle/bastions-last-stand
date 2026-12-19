@@ -10,6 +10,9 @@ extends RefCounted
 ## of `data` written as sorted JSON with whole numbers as ints. `import_code` checks the
 ## code, refuses newer versions, migrates older ones and rejects impossible progress, so a
 ## result that is `ok()` can be applied as it is.
+##
+## A version 3 code carries both sides' campaigns and the active side. A code from
+## version 1 or 2 holds one side; its result is not a `whole_save`.
 
 enum Problem {
 	NONE, NOT_A_CODE, CORRUPT, NEWER_VERSION, MISSING_DATA, INVALID, BACKUP_FAILED, SAVE_FAILED
@@ -19,7 +22,8 @@ const FORMAT := "bastions-last-stand-save"
 const PREFIX := "BLS1:"
 ## Importing copies the current save to its path + this suffix first.
 const BACKUP_SUFFIX := ".before-import"
-## Fields every save version has. A code without them holds no progress.
+## Fields every campaign has: the top level of a version 1 or 2 code, or each campaign of
+## a version 3 code. A code without them holds no progress.
 const REQUIRED: Array[String] = [
 	"unlocked_levels", "completed_levels", "unlocked_chapters", "total_gold"
 ]
@@ -57,6 +61,7 @@ static func import_code(code: String) -> SaveImportResult:
 		return result
 	result.data = SaveMigration.migrate(data)
 	result.data.format = FORMAT
+	result.whole_save = SaveMigration.version_of(data) >= 3
 	return result
 
 
@@ -114,12 +119,19 @@ static func _envelope_problem(envelope: Dictionary) -> Problem:
 	var data: Variant = envelope.get("data")
 	if _is_newer(envelope) or (data is Dictionary and _is_newer(data)):
 		return Problem.NEWER_VERSION
-	if not data is Dictionary or REQUIRED.any(func(key: String) -> bool: return key not in data):
+	if not data is Dictionary or _campaigns_of(data).is_empty():
 		return Problem.MISSING_DATA
+	for campaign: Variant in _campaigns_of(data).values():
+		if not campaign is Dictionary or REQUIRED.any(_missing.bind(campaign)):
+			return Problem.MISSING_DATA
 	var stored: Variant = envelope.get("checksum")
 	if not (stored is String and stored == checksum(data)):
 		return Problem.CORRUPT
 	return Problem.NONE
+
+
+static func _missing(key: String, campaign: Dictionary) -> bool:
+	return key not in campaign
 
 
 static func _is_newer(data: Dictionary) -> bool:
@@ -130,13 +142,35 @@ static func _has_nul(bytes: PackedByteArray) -> bool:
 	return bytes.has(0)
 
 
+# The campaigns in a code: side -> campaign. Version 1 and 2 codes hold one at the top.
+static func _campaigns_of(data: Dictionary) -> Dictionary:
+	if SaveMigration.version_of(data) < 3:
+		return {data.get("current_faction", ""): data}
+	var campaigns: Variant = data.get("campaigns")
+	return campaigns if campaigns is Dictionary else {}
+
+
 # The first impossible thing in the save, worded for the player, or ""
 static func _impossible(data: Dictionary) -> String:
 	var found: Array[String] = []
-	var side: Variant = data.get("current_faction", "")
-	if not (side is String and (side == "" or side in TalentTable.SIDES)):
+	var active: Variant = data.get("active_side", "")
+	if not (active is String and active in SaveMigration.CAMPAIGN_SIDES):
 		found.append("an unknown side")
-		side = ""
+	if not _is_codex(data.get("codex", {})):
+		found.append("a damaged codex")
+	var campaigns := _campaigns_of(data)
+	for key: Variant in campaigns:
+		var side: String = key if key is String and key in SaveMigration.CAMPAIGN_SIDES else ""
+		if side != key:
+			found.append("an unknown side")
+		found.append_array(_campaign_problems(campaigns[key], side))
+	if SaveMigration.version_of(data) >= 3 and active is String and active not in campaigns:
+		found.append("no progress for the active side")
+	return found[0] if not found.is_empty() else ""
+
+
+static func _campaign_problems(data: Dictionary, side: String) -> Array[String]:
+	var found: Array[String] = []
 	var gold: Variant = data.get("total_gold")
 	if not gold is int:
 		found.append("gold that is not a whole number")
@@ -147,12 +181,10 @@ static func _impossible(data: Dictionary) -> String:
 			found.append("a damaged level list")
 	if not _is_string_list(data.get("story_seen", [])):
 		found.append("damaged story progress")
-	if not _is_codex(data.get("codex", {})):
-		found.append("a damaged codex")
 	if not _are_bands(data.completed_levels):
 		found.append("an impossible star rating")
 	found.append_array(_talent_problems(data.get("talent_ranks", {}), side, data))
-	return found[0] if not found.is_empty() else ""
+	return found
 
 
 static func _talent_problems(ranks: Variant, side: String, data: Dictionary) -> Array[String]:

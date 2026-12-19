@@ -8,6 +8,7 @@ const BACKUP := SAVE + SaveTransfer.BACKUP_SUFFIX
 const SETTINGS := "res://ui/screens/settings.tscn"
 const HUB := "res://ui/screens/main_hub.tscn"
 const DARK_TALENT := "nightmare_dread"
+const LIGHT_TALENT := "purity_radiance"
 
 var _original_path: String
 var _original_faction: SceneManager.Faction
@@ -39,6 +40,7 @@ func _reset() -> void:
 	ProgressionManager.unlocked_chapters.assign(["chapter_1"])
 	ProgressionManager.total_gold = 0
 	ProgressionManager.talents = TalentProgress.new()
+	ProgressionManager.inactive_campaigns = {}
 	ProgressionManager.story_seen.clear()
 	ProgressionManager.codex = CodexProgress.new()
 
@@ -74,6 +76,31 @@ func _save_light_progress() -> String:
 	ProgressionManager.choose_side("light")
 	ProgressionManager.complete_level("ch1_lv1", "normal", FakeResult.new(40))
 	return FileAccess.get_file_as_string(SAVE)
+
+
+## A code made by version 2, which held one side's progress at the top level.
+func _v2_code(side: String, changes := {}) -> String:
+	var data := {
+		"format": SaveTransfer.FORMAT,
+		"unlocked_levels": ["ch1_lv1", "ch1_lv2"],
+		"completed_levels": {"ch1_lv1": {"hard": 3}},
+		"unlocked_chapters": ["chapter_1"],
+		"total_gold": 150,
+		"current_faction": side,
+		"codex": {"towers": [], "upgrades": [], "enemies": ["runner"]},
+		"talent_ranks": {DARK_TALENT: 1} if side == "dark" else {},
+		"story_seen": [],
+		"version": 2,
+	}
+	data.merge(changes, true)
+	var envelope := {
+		"format": SaveTransfer.FORMAT,
+		"version": 2,
+		"exported_at_game_version": "0.1.0",
+		"checksum": SaveTransfer.checksum(data),
+		"data": data,
+	}
+	return SaveTransfer.PREFIX + Marshalls.utf8_to_base64(JSON.stringify(envelope))
 
 
 func _open_settings() -> Control:
@@ -114,6 +141,74 @@ func test_export_then_import_restores_every_field() -> void:
 	assert_true(ProgressionManager.codex.knows("towers", "archer"))
 
 
+func test_export_then_import_carries_both_campaigns() -> void:
+	ProgressionManager.choose_side("light")
+	ProgressionManager.complete_level("ch1_lv1", "hard", FakeResult.new(100))
+	ProgressionManager.buy_talent(LIGHT_TALENT, 1)
+	ProgressionManager.buy_talent(LIGHT_TALENT, 2)
+	_play_dark_progress()
+	var before := ProgressionManager.save_data()
+	var code := ProgressionManager.export_save_code()
+	_reset()
+	_remove_files()
+
+	var result := ProgressionManager.import_save_code(code)
+
+	assert_true(result.ok(), result.message())
+	assert_true(result.whole_save)
+	assert_eq(result.sides(), ["light", "dark"] as Array[String])
+	assert_eq(SaveTransfer.canonical(ProgressionManager.save_data()), before)
+	assert_eq(ProgressionManager.side(), "dark")
+	assert_eq(ProgressionManager.talent_rank(DARK_TALENT), 1)
+	ProgressionManager.choose_side("light")
+	assert_eq(ProgressionManager.get_level_stars("ch1_lv1", "hard"), 3)
+	assert_eq(ProgressionManager.talent_rank(LIGHT_TALENT), 2)
+	assert_eq(ProgressionManager.total_gold, 150)
+
+
+func test_import_of_a_version_2_code_replaces_only_its_side() -> void:
+	_save_light_progress()
+	ProgressionManager.codex.record("towers", "archer")
+
+	var result := ProgressionManager.import_save_code(_v2_code("dark"))
+
+	assert_true(result.ok(), result.message())
+	assert_false(result.whole_save)
+	assert_eq(ProgressionManager.side(), "dark", "The code's side becomes active")
+	assert_eq(ProgressionManager.get_level_stars("ch1_lv1", "hard"), 3)
+	assert_eq(ProgressionManager.talent_ranks(), {DARK_TALENT: 1})
+	assert_true(ProgressionManager.codex.knows("enemies", "runner"), "Its discoveries are added")
+	assert_true(ProgressionManager.codex.knows("towers", "archer"), "Ours are kept")
+	assert_eq(ProgressionManager.stars_earned("light"), 1, "Light is untouched")
+	ProgressionManager.choose_side("light")
+	assert_eq(ProgressionManager.get_level_stars("ch1_lv1", "normal"), 1)
+
+
+func test_import_of_a_version_2_code_over_the_same_side_replaces_that_campaign() -> void:
+	ProgressionManager.choose_side("dark")
+	ProgressionManager.complete_level("ch1_lv2", "normal", FakeResult.new(100))
+	ProgressionManager.choose_side("light")
+
+	ProgressionManager.import_save_code(_v2_code("dark"))
+
+	assert_eq(ProgressionManager.side(), "dark")
+	assert_eq(ProgressionManager.get_level_stars("ch1_lv2", "normal"), 0)
+	assert_eq(ProgressionManager.get_level_stars("ch1_lv1", "hard"), 3)
+	assert_true(ProgressionManager.has_started("light"))
+
+
+func test_import_of_a_version_2_code_without_a_side_goes_to_the_active_side() -> void:
+	ProgressionManager.choose_side("dark")
+	ProgressionManager.choose_side("light")
+
+	var result := ProgressionManager.import_save_code(_v2_code(""))
+
+	assert_true(result.ok(), result.message())
+	assert_eq(ProgressionManager.side(), "light")
+	assert_eq(ProgressionManager.get_level_stars("ch1_lv1", "hard"), 3)
+	assert_true(ProgressionManager.has_started("dark"))
+
+
 func test_import_backs_up_the_previous_save_then_writes_the_new_one() -> void:
 	var code := _dark_code()
 	var previous := _save_light_progress()
@@ -122,11 +217,11 @@ func test_import_backs_up_the_previous_save_then_writes_the_new_one() -> void:
 
 	assert_eq(FileAccess.get_file_as_string(BACKUP), previous)
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
-	assert_eq(saved.current_faction, "dark")
+	assert_eq(saved.active_side, "dark")
 	assert_eq(saved.format, SaveTransfer.FORMAT)
 
 
-func test_import_replaces_a_side_that_was_already_chosen() -> void:
+func test_import_of_a_whole_save_code_replaces_both_campaigns() -> void:
 	var code := _dark_code()
 	_save_light_progress()
 
@@ -134,6 +229,7 @@ func test_import_replaces_a_side_that_was_already_chosen() -> void:
 
 	assert_eq(ProgressionManager.side(), "dark")
 	assert_eq(ProgressionManager.talent_points_earned(), 5)
+	assert_false(ProgressionManager.has_started("light"), "The code had no Light campaign")
 
 
 func test_failed_import_leaves_the_save_and_progress_untouched() -> void:
@@ -215,7 +311,7 @@ func test_settings_import_asks_first_with_a_summary_and_cancel_changes_nothing()
 	screen.get_node("Import").pressed.emit()
 
 	assert_true(confirm.visible)
-	assert_string_contains(confirm.get_node("Warning").text, "This replaces your current progress")
+	assert_string_contains(confirm.get_node("Warning").text, "replaces your progress on both sides")
 	var summary: String = confirm.get_node("Summary").text
 	assert_string_contains(summary, "The Shadow Covenant")
 	assert_string_contains(summary, "2 levels cleared")
@@ -227,6 +323,33 @@ func test_settings_import_asks_first_with_a_summary_and_cancel_changes_nothing()
 	assert_eq(FileAccess.get_file_as_string(SAVE), previous)
 	assert_false(FileAccess.file_exists(BACKUP))
 	assert_eq(ProgressionManager.side(), "light")
+
+
+func test_settings_import_summary_has_a_line_for_each_side_in_the_code() -> void:
+	ProgressionManager.choose_side("light")
+	ProgressionManager.complete_level("ch1_lv1", "normal", FakeResult.new(40))
+	var code := _dark_code()
+	var screen := _open_settings()
+
+	screen.get_node("ImportBox").text = code
+	screen.get_node("Import").pressed.emit()
+
+	var lines: PackedStringArray = screen.get_node("Confirm/Summary").text.split("\n")
+	assert_eq(lines.size(), 2)
+	assert_string_contains(lines[0], "The Radiant Order  •  1 level cleared  •  1 talent point")
+	assert_string_contains(lines[1], "The Shadow Covenant  •  2 levels cleared")
+
+
+func test_settings_import_of_a_version_2_code_says_only_that_side_is_replaced() -> void:
+	_save_light_progress()
+	var screen := _open_settings()
+
+	screen.get_node("ImportBox").text = _v2_code("dark")
+	screen.get_node("Import").pressed.emit()
+
+	var warning: String = screen.get_node("Confirm/Warning").text
+	assert_string_contains(warning, "replaces only The Shadow Covenant's progress")
+	assert_eq(screen.get_node("Confirm/Summary").text.split("\n").size(), 1)
 
 
 func test_settings_import_confirm_applies_the_side_theme_and_says_so() -> void:

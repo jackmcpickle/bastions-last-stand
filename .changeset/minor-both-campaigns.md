@@ -1,0 +1,1 @@
+Play the Light and Dark campaigns side by side: switch sides from the level list and each side keeps its own levels, stars, gold and talents. Existing saves keep their progress on the side they chose.

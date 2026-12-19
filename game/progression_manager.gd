@@ -1,6 +1,10 @@
 extends Node
 
-## Global progression tracking and level unlocking system
+## Global progression tracking and level unlocking system.
+##
+## Each side has its own campaign: levels, stars, gold, talents and story flags. The
+## public fields hold the active side's campaign; the other side waits in
+## `inactive_campaigns` until `choose_side` switches to it. The codex is shared.
 
 signal level_unlocked(level_id: String)
 signal level_completed(level_id: String, stars: int, difficulty: String)
@@ -16,16 +20,18 @@ var unlocked_levels: Array[String] = ["ch1_lv1"]
 var completed_levels: Dictionary = {}  # {level_id: {difficulty: stars}}
 var unlocked_chapters: Array[String] = ["chapter_1"]
 var total_gold: int = 0
-## "light", "dark" or "" before the choice. Stored in `talents`; assigning it is the same
-## as calling `talents.choose_side`, so it cannot replace a side that is already set.
+## The active side: "light", "dark" or "" before the first choice. Stored in `talents`;
+## assigning it is the same as calling `choose_side`.
 var current_faction: String:
 	get:
 		return talents.side
 	set(value):
-		talents.choose_side(value)
+		choose_side(value)
 var talents := TalentProgress.new()
 var story_seen: Array[String] = []
 var codex := CodexProgress.new()
+## The campaigns of the sides that are not active: side -> SaveMigration campaign.
+var inactive_campaigns := {}
 var save_path := SAVE_PATH  # Tests point this at a throwaway file
 
 # Current session
@@ -299,9 +305,38 @@ func side() -> String:
 	return talents.side
 
 
-## Picks "light" or "dark" for good. Returns false once a side is set.
+## Makes "light" or "dark" the active campaign and saves. A side played before resumes
+## where it was left. A new side starts fresh, except that progress made before any side
+## was chosen goes to the first side chosen. Returns false for an unknown side or when the
+## save fails, which leaves the active side as it was.
 func choose_side(new_side: String) -> bool:
-	return _talents_changed_if(talents.choose_side(new_side))
+	if new_side not in TalentTable.SIDES:
+		return false
+	if new_side == side():
+		return true
+	var data := save_data()
+	var campaigns: Dictionary = data.campaigns
+	if side() == "" and new_side not in campaigns:
+		campaigns[new_side] = campaigns[""]
+	campaigns.erase("")
+	data.active_side = new_side
+	return _activate(data)
+
+
+## True once `of_side` has been chosen, so switching to it needs no confirmation.
+func has_started(of_side: String) -> bool:
+	return of_side in TalentTable.SIDES and (of_side == side() or inactive_campaigns.has(of_side))
+
+
+## Levels won at least once in `of_side`'s campaign.
+func levels_cleared(of_side: String) -> int:
+	return TalentProgress.cleared(_campaign_of(of_side).completed_levels)
+
+
+## Stars across `of_side`'s campaign: the best band of each level, so also its talent
+## points earned.
+func stars_earned(of_side: String) -> int:
+	return TalentProgress.earned(_campaign_of(of_side).completed_levels)
 
 
 func talent_ranks() -> Dictionary:
@@ -397,28 +432,28 @@ func is_chapter_complete(chapter_id: String) -> bool:
 	return true
 
 
-## Everything the save file holds, marked with the save format and version.
+## Everything the save file holds, both campaigns included, marked with the save format
+## and version.
 func save_data() -> Dictionary:
-	var data := {
+	var campaigns := inactive_campaigns.duplicate(true)
+	campaigns[side()] = _campaign_of(side())
+	return {
 		"format": SaveTransfer.FORMAT,
-		"unlocked_levels": unlocked_levels.duplicate(),
-		"completed_levels": completed_levels.duplicate(true),
-		"unlocked_chapters": unlocked_chapters.duplicate(),
-		"total_gold": total_gold,
+		"active_side": side(),
+		"campaigns": campaigns,
 		"codex": codex.to_dict(),
-		"story_seen": story_seen.duplicate(),
 		"version": SaveMigration.VERSION,
 	}
-	data.merge(talents.to_dict())
-	return data
 
 
-## The current progress as a save code to copy or keep.
+## The progress of both sides as a save code to copy or keep.
 func export_save_code() -> String:
 	return SaveTransfer.export_code(save_data())
 
 
-## Replaces all progress with a save code's. The current save is copied to
+## Replaces all progress with a save code's and makes its active side active. A code from
+## before version 3 holds one side: it replaces only that side's campaign, or the active
+## one when it has no side, and adds its codex discoveries. The current save is copied to
 ## save_path + SaveTransfer.BACKUP_SUFFIX first. A code that is refused changes nothing.
 func import_save_code(code: String) -> SaveImportResult:
 	var result := SaveTransfer.import_code(code)
@@ -429,16 +464,12 @@ func import_save_code(code: String) -> SaveImportResult:
 		var failed := SaveImportResult.new()
 		failed.problem = SaveTransfer.Problem.BACKUP_FAILED
 		return failed
-	var before := save_data()
-	_apply(result.data)
-	if not save_progression():
+	if not _activate(result.data if result.whole_save else _with_one_side(result.data)):
 		# Nothing reached the disk, so keep playing the progress that is stored there
-		_apply(before)
 		var unsaved := SaveImportResult.new()
 		unsaved.problem = SaveTransfer.Problem.SAVE_FAILED
 		return unsaved
 	load_progression()
-	talents_changed.emit()
 	return result
 
 
@@ -498,13 +529,63 @@ func load_progression() -> void:
 
 func _apply(save: Dictionary) -> void:
 	var data := SaveMigration.known_fields(save)
-	unlocked_levels.assign(data.unlocked_levels)
-	completed_levels = data.completed_levels
-	unlocked_chapters.assign(data.unlocked_chapters)
-	total_gold = data.total_gold
-	talents = TalentProgress.from_dict(data)
-	story_seen.assign(data.story_seen)
+	var active: String = data.active_side
+	var campaign: Dictionary = data.campaigns[active]
+	unlocked_levels.assign(campaign.unlocked_levels)
+	completed_levels = campaign.completed_levels
+	unlocked_chapters.assign(campaign.unlocked_chapters)
+	total_gold = campaign.total_gold
+	talents = TalentProgress.from_dict(
+		{"current_faction": active, "talent_ranks": campaign.talent_ranks}
+	)
+	story_seen.assign(campaign.story_seen)
 	codex = CodexProgress.from_dict(data.codex)
+	data.campaigns.erase(active)
+	inactive_campaigns = data.campaigns
+
+
+# Applies and saves `data`. When the save fails the previous progress comes back.
+func _activate(data: Dictionary) -> bool:
+	var before := save_data()
+	_apply(data)
+	if not save_progression():
+		_apply(before)
+		return false
+	current_level = null
+	last_battle_result = null
+	talents_changed.emit()
+	return true
+
+
+# The current save with one side's campaign from an older, single-side code
+func _with_one_side(code: Dictionary) -> Dictionary:
+	var merged := save_data()
+	var code_side: String = code.active_side
+	var target := code_side if code_side != "" else side()
+	merged.campaigns[target] = code.campaigns[code_side]
+	if target != "":
+		merged.campaigns.erase("")
+	merged.active_side = target
+	var discovered := CodexProgress.from_dict(merged.codex)
+	for category in CodexProgress.CATEGORIES:
+		for id: String in code.codex.get(category, []):
+			discovered.record(category, id)
+	merged.codex = discovered.to_dict()
+	return merged
+
+
+# A copy of `of_side`'s campaign, or a fresh one for a side not yet started
+func _campaign_of(of_side: String) -> Dictionary:
+	if of_side != side():
+		return inactive_campaigns.get(of_side, SaveMigration.campaign_defaults()).duplicate(true)
+	return {
+		"unlocked_levels": unlocked_levels.duplicate(),
+		"completed_levels": completed_levels.duplicate(true),
+		"unlocked_chapters": unlocked_chapters.duplicate(),
+		"total_gold": total_gold,
+		"talent_ranks": talents.ranks(),
+		"story_seen": story_seen.duplicate(),
+	}
 
 
 func _talents_changed_if(changed: bool) -> bool:

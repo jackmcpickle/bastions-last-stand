@@ -2,6 +2,16 @@ extends GutTest
 
 const SCREEN = preload("res://ui/screens/battle_screen.tscn")
 
+var _sandbox := ProgressionSandbox.new("user://test_portrait.save")
+
+
+func before_each() -> void:
+	_sandbox.enter()
+
+
+func after_each() -> void:
+	_sandbox.leave()
+
 
 func test_portrait_controls_clear_board_and_restore_after_rotation() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
