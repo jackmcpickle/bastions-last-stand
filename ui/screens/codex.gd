@@ -61,6 +61,16 @@ const TALL_DETAIL := Vector2(-825, 476)
 const WIDE_LIST := Rect2(96, 168, 520, 440)
 const TALL_LIST := Rect2(96, 172, 520, 356)
 const TALL_ROW := 72
+## Tall upgrade tree, top down in rows so nodes can be taller: base, branches, leaves
+const TALL_TREE := {
+	"": Rect2(858, 410, 140, 54),
+	"A": Rect2(696, 474, 220, 54),
+	"B": Rect2(940, 474, 220, 54),
+	"A1": Rect2(676, 538, 120, 54),
+	"A2": Rect2(804, 538, 120, 54),
+	"B1": Rect2(932, 538, 120, 54),
+	"B2": Rect2(1060, 538, 120, 54),
+}
 
 var tab := "defenses"
 var index := 0
@@ -399,9 +409,9 @@ func _build_tree() -> void:
 
 
 func _node_rect(branch: String) -> Rect2:
-	# Tall nodes are 44 px before the detail page's scale, the most the 48 px rows allow
-	var half := 22 if _portrait else 17
-	return Rect2(TREE[branch] - Vector2(70, half), Vector2(140, half * 2))
+	if _portrait:
+		return TALL_TREE[branch]
+	return Rect2(TREE[branch] - Vector2(70, 17), Vector2(140, 34))
 
 
 func _art(entry: Resource) -> Texture2D:
@@ -615,7 +625,7 @@ func _draw_tree(fade: float) -> void:
 	var line := Color(INK, 0.55 * fade)
 	draw_string(
 		ThemeDB.fallback_font,
-		Vector2(676, 418),
+		Vector2(676, 444) if _portrait else Vector2(676, 418),
 		"Upgrade tree",
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1,
@@ -623,9 +633,26 @@ func _draw_tree(fade: float) -> void:
 		Color(RUBRIC, fade)
 	)
 	for branch in ["A", "B"]:
-		_draw_link(TREE[""], TREE[branch], line)
+		_draw_branch("", branch, line)
 		for leaf in [branch + "1", branch + "2"]:
-			_draw_link(TREE[branch], TREE[leaf], line)
+			_draw_branch(branch, leaf, line)
+
+
+func _draw_branch(parent: String, child: String, color: Color) -> void:
+	if not _portrait:
+		_draw_link(TREE[parent], TREE[child], color)
+		return
+	# Down from the parent's bottom edge, across, then down into the child's top edge
+	var from: Rect2 = TALL_TREE[parent]
+	var to: Rect2 = TALL_TREE[child]
+	var start := Vector2(from.get_center().x, from.end.y)
+	var finish := Vector2(to.get_center().x, to.position.y)
+	var bend := (start.y + finish.y) / 2
+	draw_polyline(
+		PackedVector2Array([start, Vector2(start.x, bend), Vector2(finish.x, bend), finish]),
+		color,
+		1.5
+	)
 
 
 func _draw_link(from: Vector2, to: Vector2, color: Color) -> void:

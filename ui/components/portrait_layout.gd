@@ -6,8 +6,8 @@ extends Node
 const WIDE := Vector2i(1280, 720)
 const TALL := Vector2i(760, 1360)
 ## Smallest button height on tall menu screens. The tall canvas fills a 360 px wide
-## phone at 0.47 scale, so 56 px is about 26 CSS px, above WCAG 2.2's 24 px minimum.
-const MIN_TOUCH := 56
+## phone at 0.47 scale, so 64 px is about 30 CSS px, above WCAG 2.2's 24 px minimum.
+const MIN_TOUCH := 64
 
 var _layout: Callable
 var _window: Window

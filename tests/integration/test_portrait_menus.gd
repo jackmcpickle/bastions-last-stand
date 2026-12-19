@@ -292,3 +292,25 @@ func test_codex_list_follows_the_open_entry_when_paging_and_rotating() -> void:
 	var open_row: Button = screen._index_buttons[screen.index]
 	assert_eq(screen.index, 19)
 	assert_true(scroll.get_global_rect().encloses(open_row.get_global_rect()), "after rotating")
+
+
+func test_codex_upgrade_tree_is_tappable_and_does_not_overlap_in_portrait() -> void:
+	for id in ["archer", "cannon"]:
+		ProgressionManager.codex.record("towers", id)
+	var screen := _open(CODEX)
+	for window in [WINDOWS[1], WINDOWS[4], WINDOWS[0]]:
+		var tall := await _fit(screen, window)
+		var nodes: Array = screen.tree_buttons.values()
+		assert_eq(nodes.size(), 7, "base, two branches and four leaves")
+		var page := Rect2(
+			screen._detail_layer.get_global_transform() * screen.RIGHT_PAGE.position,
+			screen.RIGHT_PAGE.size * screen._detail_layer.scale
+		)
+		for i in nodes.size():
+			var box: Rect2 = nodes[i].get_global_rect()
+			assert_true(page.encloses(box), "%s on the page at %s" % [nodes[i].text, window])
+			if tall:
+				assert_gte(box.size.y, float(PortraitLayout.MIN_TOUCH), nodes[i].text)
+			for j in range(i + 1, nodes.size()):
+				assert_false(box.intersects(nodes[j].get_global_rect()), nodes[i].text)
+		_assert_screen(screen, tall, window)
