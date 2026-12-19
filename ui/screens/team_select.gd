@@ -5,7 +5,6 @@ extends Control
 ## opens a confirmation with a short part of the side's story; the side is saved when
 ## the player confirms.
 
-const STORY_INTRO_SCENE := "res://ui/screens/story_intro.tscn"
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
@@ -120,9 +119,9 @@ func lore_text() -> String:
 	return _lore.text if pending != "" else ""
 
 
+## Joining goes straight to the level list. Its Story button replays the intro.
 func next_scene() -> String:
-	var seen := ProgressionManager.has_seen_story("intro_" + ProgressionManager.side())
-	return MAIN_HUB_SCENE if seen else STORY_INTRO_SCENE
+	return MAIN_HUB_SCENE
 
 
 ## Leaves without a side. Nothing is saved, so the title offers the picker again.

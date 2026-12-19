@@ -93,14 +93,13 @@ def check(url: str) -> None:
         page.locator("#status").wait_for(state="detached", timeout=60000)
         page.locator("canvas").wait_for()
         page.wait_for_timeout(2000)
-        # A new player goes title -> pick a side -> confirm -> skip intro -> hub, then
+        # A new player goes title -> pick a side -> confirm -> hub, then
         # Escape back to the title, which now leads straight to the hub.
         # Clicks are at the project's 1280x720 viewport; a string is a key to press.
         steps: list[tuple[str, tuple[int, int] | str]] = [
             ("The title did not open the side picker", (640, 640)),
             ("The Radiant Order card did not ask for confirmation", (356, 388)),
-            ("Confirming the side did not open the story intro", (787, 564)),
-            ("Skipping the intro did not open the level list", (640, 658)),
+            ("Confirming the side did not open the level list", (787, 564)),
             ("Escape on the level list did not return to the title", "Escape"),
             ("The title did not reopen the level list", (640, 640)),
             ("First Steps did not open the play screen", (247, 336)),

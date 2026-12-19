@@ -1,6 +1,7 @@
 extends GutTest
 
-## First launch: title, the one permanent side pick, that side's intro, then the hub.
+## First launch: title, the one permanent side pick, then the hub. The intro is replayed
+## from the hub's Story button.
 ## Screens report where they want to go through `navigate`, so no scene changes here.
 
 const SAVE := "user://test_choose_a_side.save"
@@ -240,7 +241,7 @@ func test_picker_cancel_leaves_no_side_and_allows_the_other_pick() -> void:
 	assert_string_contains(picker.get_node("Confirm/Join").text, "Radiant Order")
 
 
-func test_picker_confirm_saves_the_side_sets_the_theme_and_opens_the_intro() -> void:
+func test_picker_confirm_saves_the_side_sets_the_theme_and_opens_the_hub() -> void:
 	var picker := _open(PICKER)
 	picker.get_node("dark").pressed.emit()
 
@@ -251,7 +252,7 @@ func test_picker_confirm_saves_the_side_sets_the_theme_and_opens_the_intro() -> 
 	assert_eq(JSON.parse_string(FileAccess.get_file_as_string(SAVE)).current_faction, "dark")
 	assert_eq(SceneManager.current_faction, SceneManager.Faction.DARK)
 	assert_eq(SceneManager.current_theme, SceneManager.DARK_THEME)
-	assert_eq(_visited, [INTRO] as Array[String])
+	assert_eq(_visited, [HUB] as Array[String], "Joining skips the intro")
 
 
 func test_picker_confirm_without_a_pick_does_nothing() -> void:
@@ -272,19 +273,21 @@ func test_picker_opened_with_a_saved_side_skips_ahead_and_keeps_it() -> void:
 	await wait_process_frames(2)
 
 	assert_null(picker.get_node_or_null("light"), "No cards are offered")
-	assert_eq(_visited, [INTRO] as Array[String])
+	assert_eq(_visited, [HUB] as Array[String])
 	assert_eq(ProgressionManager.side(), "light")
 	assert_eq(SceneManager.current_faction, SceneManager.Faction.LIGHT)
 
 
-func test_picker_opened_with_a_side_and_a_seen_intro_skips_to_the_hub() -> void:
-	ProgressionManager.choose_side("dark")
-	ProgressionManager.mark_story_seen("intro_dark")
-
-	_open(PICKER)
-	await wait_process_frames(2)
+func test_joining_skips_the_intro_and_the_hub_story_still_replays_it() -> void:
+	var picker := _open(PICKER)
+	picker.pick("light")
+	picker.confirm()
 
 	assert_eq(_visited, [HUB] as Array[String])
+	assert_false(ProgressionManager.has_seen_story("intro_light"))
+	_open(HUB).get_node("Story").pressed.emit()
+
+	assert_eq(_visited, [HUB, INTRO] as Array[String])
 
 
 func test_intro_shows_the_chosen_sides_text() -> void:
