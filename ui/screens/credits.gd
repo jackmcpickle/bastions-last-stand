@@ -130,10 +130,8 @@ func back() -> void:
 	_leaving = true
 	if not closed.get_connections().is_empty():
 		closed.emit()
-	elif navigate.is_valid():
-		navigate.call(SETTINGS_SCENE)
 	else:
-		get_tree().change_scene_to_file(SETTINGS_SCENE)
+		SceneManager.go_to(SETTINGS_SCENE, navigate)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

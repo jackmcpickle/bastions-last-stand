@@ -196,10 +196,7 @@ func back() -> void:
 	if _leaving:
 		return
 	_leaving = true
-	if navigate.is_valid():
-		navigate.call(MAIN_HUB_SCENE)
-	else:
-		get_tree().change_scene_to_file(MAIN_HUB_SCENE)
+	SceneManager.go_to(MAIN_HUB_SCENE, navigate)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
