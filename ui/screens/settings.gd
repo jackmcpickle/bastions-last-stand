@@ -15,6 +15,30 @@ const FILE_NAME := "bastions-last-stand-save.txt"
 const LEFT := 48
 const RIGHT := 652
 const COLUMN_WIDTH := 580
+## Portrait places of the controls that move, in the 760 x 1360 tall canvas
+const TALL_RECTS := {
+	"Header": Rect2(24, 12, 712, 120),
+	"Back": Rect2(44, 34, 148, 76),
+	"Title": Rect2(212, 30, 300, 44),
+	"Version": Rect2(212, 80, 320, 30),
+	"Credits": Rect2(540, 34, 176, 76),
+	"Form": Rect2(24, 144, 712, 1204),
+	"Heading": Rect2(48, 156, 400, 36),
+	"About": Rect2(48, 194, 664, 60),
+	"ExportHeading": Rect2(48, 262, 300, 32),
+	"Export": Rect2(48, 298, 300, 76),
+	"ExportBox": Rect2(48, 384, 664, 200),
+	"Copy": Rect2(48, 594, 200, 76),
+	"SaveFile": Rect2(260, 594, 240, 76),
+	"Download": Rect2(260, 594, 240, 76),
+	"ExportStatus": Rect2(48, 678, 664, 60),
+	"ImportHeading": Rect2(48, 754, 300, 32),
+	"ImportNote": Rect2(48, 790, 664, 44),
+	"ImportBox": Rect2(48, 842, 664, 200),
+	"Import": Rect2(48, 1052, 200, 76),
+	"LoadFile": Rect2(260, 1052, 260, 76),
+	"ImportStatus": Rect2(48, 1136, 664, 84),
+}
 
 ## Tests set this to see where the screen goes without changing scene.
 var navigate := Callable()
@@ -30,25 +54,53 @@ var _copy: Button
 var _keep_export: Button
 var _confirm: ColorRect
 var _summary: Label
+var _portrait := false
 var _leaving := false
 
 
 func _ready() -> void:
 	_build_header()
 	var panel := Panel.new()
+	panel.name = "Form"
 	panel.position = Vector2(24, 104)
 	panel.size = Vector2(1232, 604)
 	panel.add_theme_stylebox_override("panel", FactionCard.panel_style(GOLD))
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(panel)
 	_label("Heading", Rect2(LEFT, 118, 400, 32), 24, GOLD).text = "Save data"
-	_label("About", Rect2(LEFT, 152, 1180, 24), 16, MUTED).text = (
+	var about := _label("About", Rect2(LEFT, 152, 1180, 24), 16, MUTED)
+	# Wraps only in the narrow portrait column
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	about.text = (
 		"Your progress fits in one save code. Copy it, email it or keep it in a file, "
 		+ "then import it here on any device."
 	)
 	_build_export()
 	_build_import()
 	_build_confirmation()
+	PortraitLayout.bind(self, _layout)
+
+
+## Tall stacks Import under Export in one column with larger text and buttons.
+func _layout(tall: bool) -> void:
+	_portrait = tall
+	for child in get_children():
+		if not child is Control or child == _confirm or child.name == "CreditsScreen":
+			continue
+		var box := PortraitLayout.wide_rect(child)
+		if tall and TALL_RECTS.has(child.name):
+			box = TALL_RECTS[child.name]
+		child.position = box.position
+		child.size = box.size
+		if child is Button or child is Label or child is TextEdit:
+			if not child.has_meta("base_px"):
+				child.set_meta("base_px", child.get_theme_font_size("font_size"))
+			var px: int = child.get_meta("base_px")
+			child.add_theme_font_size_override("font_size", maxi(px, 20) if tall else px)
+	PortraitLayout.modal(_confirm, tall, 0.92)
+	if has_node("CreditsScreen"):
+		get_node("CreditsScreen").layout(tall)
+	queue_redraw()
 
 
 ## Shows the current progress as a save code.
@@ -136,6 +188,7 @@ func credits() -> Control:
 	screen.name = "CreditsScreen"
 	screen.closed.connect(_on_credits_closed.bind(screen, hidden))
 	add_child(screen)
+	screen.layout(_portrait)
 	return screen
 
 
@@ -160,6 +213,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _build_header() -> void:
 	var panel := Panel.new()
+	panel.name = "Header"
 	panel.position = Vector2(24, 12)
 	panel.size = Vector2(1232, 84)
 	panel.add_theme_stylebox_override("panel", FactionCard.panel_style(GOLD))
@@ -262,7 +316,7 @@ func _open_file_dialog(mode: FileDialog.FileMode, action: Callable) -> void:
 	dialog.file_selected.connect(dialog.queue_free.unbind(1))
 	dialog.canceled.connect(dialog.queue_free)
 	add_child(dialog)
-	dialog.popup_centered(Vector2i(900, 600))
+	dialog.popup_centered_clamped(Vector2i(900, 600))
 
 
 func _save_file(path: String) -> void:
@@ -378,5 +432,5 @@ func _text_box(node_name: String, x: int, hint: String) -> TextEdit:
 
 
 func _draw() -> void:
-	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(0, 0, 1280, 720), false)
-	draw_rect(Rect2(0, 0, 1280, 720), Color(SHADOW, 0.6))
+	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(Vector2.ZERO, size), false)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(SHADOW, 0.6))

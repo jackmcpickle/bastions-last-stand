@@ -69,6 +69,30 @@ func setup(new_talent_id: String, edge: Color) -> void:
 	refresh()
 
 
+func layout(tall: bool) -> void:
+	var wide := PortraitLayout.wide_rect(self)
+	position.y = 34 + (wide.position.y - 34) * 1.375 if tall else wide.position.y
+	size.y = 132 if tall else 96
+	for child: Control in get_children():
+		var box := PortraitLayout.wide_rect(child)
+		if not child.has_meta("px"):
+			child.set_meta("px", child.get_theme_font_size("font_size"))
+		var px: int = child.get_meta("px")
+		child.add_theme_font_size_override("font_size", maxi(px, 16) if tall else px)
+		if tall:
+			if child == _buy:
+				box.size.y = 70
+			elif child == _reason:
+				box.position.y = 88
+			elif child in [_now, _next] or child.name in ["NowTag", "NextTag"]:
+				box.position.y = 32 if box.position.y == 27 else 80
+				box.size.y = 48
+				if child in [_now, _next]:
+					box.position.x = 66
+		child.position = box.position
+		child.size = box.size
+
+
 func refresh() -> void:
 	var top := TalentTable.COSTS.size()
 	rank = ProgressionManager.talent_rank(talent_id)

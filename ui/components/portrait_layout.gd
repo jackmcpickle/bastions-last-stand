@@ -5,6 +5,9 @@ extends Node
 ## scenes the window handles letterboxing and translates pointer input for us.
 const WIDE := Vector2i(1280, 720)
 const TALL := Vector2i(760, 1360)
+## Smallest button height on tall menu screens. The tall canvas fills a 360 px wide
+## phone at 0.47 scale, so 64 px is about 30 CSS px, above WCAG 2.2's 24 px minimum.
+const MIN_TOUCH := 64
 
 var _layout: Callable
 var _window: Window
@@ -25,8 +28,13 @@ func _ready() -> void:
 	_resize()
 
 
+## Whether a window of this size uses the tall canvas.
+static func tall_for(window: Vector2i) -> bool:
+	return window.y > window.x
+
+
 func _resize() -> void:
-	var tall := _window.size.y > _window.size.x
+	var tall := tall_for(_window.size)
 	var target := TALL if tall else WIDE
 	if _window.content_scale_size == target:
 		return
@@ -37,6 +45,20 @@ func _resize() -> void:
 func _exit_tree() -> void:
 	_window.size_changed.disconnect(_resize)
 	_window.content_scale_size = WIDE
+
+
+static func wide_rect(control: Control) -> Rect2:
+	if not control.has_meta("wide_rect"):
+		control.set_meta("wide_rect", control.get_rect())
+	return control.get_meta("wide_rect")
+
+
+static func modal(overlay: ColorRect, tall: bool, factor := 1.0) -> void:
+	overlay.scale = Vector2.ONE * (factor if tall else 1.0)
+	overlay.size.y = 1360 / factor if tall else 720.0
+	overlay.position.x = 380 - 640 * factor if tall else 0.0
+	for child: Control in overlay.get_children():
+		child.position = wide_rect(child).position + Vector2(0, overlay.size.y / 2 - 360)
 
 
 static func battle_controls(tall: bool, controls: Array, buttons: Array) -> void:

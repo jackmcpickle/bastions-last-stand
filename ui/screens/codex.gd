@@ -53,6 +53,24 @@ const TREE := {
 	"B1": Vector2(1074, 542),
 	"B2": Vector2(1074, 590),
 }
+## Portrait stacks the index above the detail page and enlarges the detail page to fit
+## the 760 px width, so its text and buttons stay readable and tappable on a phone.
+const DETAIL_SCALE := 1.3
+const TALL_DETAIL := Vector2(-825, 476)
+## The index list's box on the left page: wide shows two columns, tall scrolls one.
+const WIDE_LIST := Rect2(96, 168, 520, 440)
+const TALL_LIST := Rect2(96, 172, 520, 356)
+const TALL_ROW := 72
+## Tall upgrade tree, top down in rows so nodes can be taller: base, branches, leaves
+const TALL_TREE := {
+	"": Rect2(858, 410, 140, 54),
+	"A": Rect2(696, 474, 220, 54),
+	"B": Rect2(940, 474, 220, 54),
+	"A1": Rect2(676, 538, 120, 54),
+	"A2": Rect2(804, 538, 120, 54),
+	"B1": Rect2(932, 538, 120, 54),
+	"B2": Rect2(1060, 538, 120, 54),
+}
 
 var tab := "defenses"
 var index := 0
@@ -61,7 +79,12 @@ var turn := 0.0  # Page-turn animation, 1 -> 0
 var tree_buttons := {}
 var _entries := {"defenses": [], "bestiary": []}
 var _index_buttons: Array[Button] = []
+var _portrait := false
 var _ribbons := {}
+var _index_layer := Control.new()
+var _detail_layer := Control.new()
+var _index_scroll := ScrollContainer.new()
+var _index_list := Control.new()
 var _tree_layer := Control.new()
 var _speckles: Array[Vector3] = []
 
@@ -82,25 +105,71 @@ func _ready() -> void:
 				rng.randf_range(0.6, 1.8)
 			)
 		)
+	for layer in [_index_layer, _detail_layer]:
+		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(layer)
 	var x := 96
 	for key in TABS:
 		_ribbons[key] = _ribbon(TABS[key], x, _on_ribbon_pressed.bind(key))
 		x += 150
 	_tree_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_tree_layer)
-	_flat_button("‹", Rect2(664, 616, 44, 40), 26, _on_turn_pressed.bind(-1))
-	_flat_button("›", Rect2(1146, 616, 44, 40), 26, _on_turn_pressed.bind(1))
-	_flat_button("Close book   ·   Esc", Rect2(96, 616, 220, 40), 16, _on_close_pressed)
+	_detail_layer.add_child(_tree_layer)
+	_index_scroll.name = "IndexScroll"
+	_index_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_index_scroll.position = WIDE_LIST.position
+	_index_scroll.size = WIDE_LIST.size
+	_index_list.mouse_filter = Control.MOUSE_FILTER_PASS
+	_index_scroll.add_child(_index_list)
+	_index_layer.add_child(_index_scroll)
+	_flat_button("‹", Rect2(664, 616, 44, 40), 26, _on_turn_pressed.bind(-1)).name = "Previous"
+	_flat_button("›", Rect2(1146, 616, 44, 40), 26, _on_turn_pressed.bind(1)).name = "Next"
+	var close := _flat_button(
+		"Close book   ·   Esc", Rect2(96, 616, 220, 40), 16, _on_close_pressed
+	)
+	close.name = "Close"
 	open_tab("defenses")
+	PortraitLayout.bind(self, _layout)
+
+
+## Tall stacks the index above an enlarged detail page and lists one entry per row.
+func _layout(tall: bool) -> void:
+	_portrait = tall
+	_index_layer.position = Vector2(27, 0) if tall else Vector2.ZERO
+	_detail_layer.position = TALL_DETAIL if tall else Vector2.ZERO
+	_detail_layer.scale = Vector2.ONE * (DETAIL_SCALE if tall else 1.0)
+	var list := TALL_LIST if tall else WIDE_LIST
+	_index_scroll.position = list.position
+	_index_scroll.size = list.size
+	var close: Button = _index_layer.get_node("Close")
+	close.position = Vector2(420, 12) if tall else Vector2(96, 616)
+	close.size = Vector2(196, 64) if tall else Vector2(220, 40)
+	close.add_theme_font_size_override("font_size", 20 if tall else 16)
+	close.text = "Close book" if tall else "Close book   ·   Esc"
+	# Tall puts Close on the dark cover beside the ribbons, so it needs light text
+	close.add_theme_color_override("font_color", Color("f6e7c8") if tall else INK)
+	close.add_theme_color_override("font_hover_color", Color.WHITE if tall else RUBRIC)
+	_style_index_button(close, false)
+	if tall:
+		for state in ["normal", "hover", "pressed"]:
+			var style := StyleBoxFlat.new()
+			style.bg_color = Color("6b4128").lightened(0.12 if state == "hover" else 0.0)
+			style.border_width_bottom = 3
+			style.border_color = Color("6b4128").darkened(0.35)
+			close.add_theme_stylebox_override(state, style)
+	for key in ["Previous", "Next"]:
+		var turn_button: Button = _detail_layer.get_node(key)
+		turn_button.position.y = 612 if tall else 616
+		turn_button.size = Vector2(52, 52) if tall else Vector2(44, 40)
+	_size_ribbons()
+	_build_index()
+	_show_entry()
 
 
 func open_tab(key: String) -> void:
 	tab = key
 	index = 0
 	focus = null
-	for ribbon_key in _ribbons:
-		var ribbon: Button = _ribbons[ribbon_key]
-		ribbon.size.y = 64 if ribbon_key == key else 46
+	_size_ribbons()
 	_build_index()
 	_show_entry()
 
@@ -249,33 +318,69 @@ func _show_entry() -> void:
 	for i in _index_buttons.size():
 		_style_index_button(_index_buttons[i], i == index)
 	_build_tree()
+	# Next frame, so a rebuilt list has its new scroll range
+	if not get_tree().process_frame.is_connected(_follow_selection):
+		get_tree().process_frame.connect(_follow_selection, CONNECT_ONE_SHOT)
 	turn = 1.0
 	create_tween().tween_property(self, "turn", 0.0, 0.22).set_ease(Tween.EASE_OUT)
 	queue_redraw()
 
 
+## Scrolls the index just enough to show the open entry's row. Rows take no focus,
+## so the scroll container's follow_focus cannot do this.
+func _follow_selection() -> void:
+	if index >= _index_buttons.size():
+		return
+	var row := _index_buttons[index]
+	var top := int(row.position.y)
+	var bottom := int(row.position.y + row.size.y)
+	var height := int(_index_scroll.size.y)
+	if top < _index_scroll.scroll_vertical:
+		_index_scroll.scroll_vertical = top
+	elif bottom > _index_scroll.scroll_vertical + height:
+		_index_scroll.scroll_vertical = bottom - height
+
+
+func _size_ribbons() -> void:
+	for ribbon_key in _ribbons:
+		var ribbon: Button = _ribbons[ribbon_key]
+		var chosen: bool = ribbon_key == tab
+		ribbon.size.y = (76 if chosen else 64) if _portrait else (64 if chosen else 46)
+		ribbon.add_theme_font_size_override("font_size", 22 if _portrait else 17)
+
+
+## Wide fits long lists in two columns. Tall uses one column and the list scrolls.
 func _build_index() -> void:
 	for b in _index_buttons:
+		_index_list.remove_child(b)
 		b.queue_free()
 	_index_buttons.clear()
 	var entries: Array = _entries[tab]
-	var two_columns := entries.size() > 8
+	var two_columns := entries.size() > 8 and not _portrait
 	var rows := ceili(entries.size() / 2.0) if two_columns else entries.size()
-	var step := 44 if two_columns else 56
+	var step := TALL_ROW if _portrait else (44 if two_columns else 56)
+	var width := TALL_LIST.size.x if _portrait else 250.0
 	for i in entries.size():
 		var entry: Resource = entries[i]
 		var column := i / rows if two_columns else 0
-		var rect := Rect2(96 + column * 262, 168 + (i % rows) * step, 250, step - 6)
-		var b := _flat_button(entry.display_name, rect, 16, _on_entry_pressed.bind(i))
+		var rect := Rect2(column * 262, (i % rows) * step, width, step - 6)
+		var b := _flat_button(
+			entry.display_name, rect, 24 if _portrait else 16, _on_entry_pressed.bind(i)
+		)
+		b.reparent(_index_list, false)
+		# Pass touches on so dragging a row scrolls the list
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.icon = _art(entry)
 		b.expand_icon = true
-		b.add_theme_constant_override("icon_max_width", 36)
+		b.add_theme_constant_override("icon_max_width", 52 if _portrait else 36)
 		var known := _is_known(entry)
 		b.add_theme_color_override("icon_normal_color", Color.WHITE if known else SILHOUETTE)
 		b.add_theme_color_override("icon_hover_color", Color.WHITE if known else SILHOUETTE)
 		b.add_theme_color_override("font_color", INK if known else FADED)
 		_index_buttons.append(b)
+	_index_list.custom_minimum_size = Vector2(_index_scroll.size.x, rows * step)
+	_index_scroll.scroll_vertical = 0
 
 
 func _build_tree() -> void:
@@ -287,7 +392,7 @@ func _build_tree() -> void:
 		return
 	var root := _flat_button("Tier 1", _node_rect(""), 14, _on_tree_root_pressed)
 	tree_buttons[""] = root
-	root.reparent(_tree_layer)
+	root.reparent(_tree_layer, false)
 	var known := _is_known(entry)
 	root.disabled = not known
 	for upgrade in entry.upgrades:
@@ -296,7 +401,7 @@ func _build_tree() -> void:
 		var b := _flat_button(
 			caption, _node_rect(upgrade.branch), 14, _on_upgrade_pressed.bind(upgrade)
 		)
-		b.reparent(_tree_layer)
+		b.reparent(_tree_layer, false)
 		b.disabled = not learned
 		_style_tree_button(b, learned, upgrade == focus)
 		tree_buttons[upgrade.id] = b
@@ -304,6 +409,8 @@ func _build_tree() -> void:
 
 
 func _node_rect(branch: String) -> Rect2:
+	if _portrait:
+		return TALL_TREE[branch]
 	return Rect2(TREE[branch] - Vector2(70, 17), Vector2(140, 34))
 
 
@@ -360,7 +467,8 @@ func _flat_button(caption: String, rect: Rect2, px: int, action: Callable) -> Bu
 	b.add_theme_color_override("font_focus_color", INK)
 	_style_index_button(b, false)
 	b.pressed.connect(action)
-	add_child(b)
+	var layer := _detail_layer if rect.position.x >= 640 else _index_layer
+	layer.add_child(b)
 	return b
 
 
@@ -411,13 +519,23 @@ func _ribbon(caption: String, x: int, action: Callable) -> Button:
 		style.content_margin_top = 10
 		b.add_theme_stylebox_override(state, style)
 	b.pressed.connect(action)
-	add_child(b)
+	_index_layer.add_child(b)
 	return b
 
 
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
-	draw_rect(Rect2(0, 0, 1280, 720), Color("1d130d"))
+	draw_rect(Rect2(Vector2.ZERO, size), Color("1d130d"))
+	if _portrait:
+		draw_rect(Rect2(8, 4, 744, 1352), Color("4a2a1a"))
+		draw_rect(Rect2(16, 12, 728, 1336), Color("a8794a"), false, 2)
+		draw_set_transform(_index_layer.position)
+		_draw_page(Rect2(LEFT_PAGE.position, Vector2(LEFT_PAGE.size.x, 480)))
+		_draw_index(font)
+		draw_set_transform(_detail_layer.position, 0.0, _detail_layer.scale)
+		_draw_page(RIGHT_PAGE)
+		_draw_detail(font)
+		return
 	var cover := Rect2(40, 28, 1200, 664)
 	draw_rect(cover, Color("4a2a1a"))
 	draw_rect(cover.grow(-10), Color("a8794a"), false, 2)
@@ -428,10 +546,14 @@ func _draw() -> void:
 		var shade := Color(0.25, 0.15, 0.08, 0.38 * (1.0 - i / 26.0))
 		draw_line(Vector2(640 - i, 52), Vector2(640 - i, 668), shade)
 		draw_line(Vector2(640 + i, 52), Vector2(640 + i, 668), shade)
+	_draw_index(font)
+	_draw_detail(font)
+
+
+func _draw_index(font: Font) -> void:
 	draw_string(font, Vector2(96, 128), TABS[tab], HORIZONTAL_ALIGNMENT_LEFT, -1, 32, RUBRIC)
 	draw_string(font, Vector2(96, 152), progress_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, INK)
 	_draw_rule(Vector2(96, 160), 520)
-	_draw_detail(font)
 
 
 func _draw_page(page: Rect2) -> void:
@@ -503,7 +625,7 @@ func _draw_tree(fade: float) -> void:
 	var line := Color(INK, 0.55 * fade)
 	draw_string(
 		ThemeDB.fallback_font,
-		Vector2(676, 418),
+		Vector2(676, 444) if _portrait else Vector2(676, 418),
 		"Upgrade tree",
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1,
@@ -511,9 +633,26 @@ func _draw_tree(fade: float) -> void:
 		Color(RUBRIC, fade)
 	)
 	for branch in ["A", "B"]:
-		_draw_link(TREE[""], TREE[branch], line)
+		_draw_branch("", branch, line)
 		for leaf in [branch + "1", branch + "2"]:
-			_draw_link(TREE[branch], TREE[leaf], line)
+			_draw_branch(branch, leaf, line)
+
+
+func _draw_branch(parent: String, child: String, color: Color) -> void:
+	if not _portrait:
+		_draw_link(TREE[parent], TREE[child], color)
+		return
+	# Down from the parent's bottom edge, across, then down into the child's top edge
+	var from: Rect2 = TALL_TREE[parent]
+	var to: Rect2 = TALL_TREE[child]
+	var start := Vector2(from.get_center().x, from.end.y)
+	var finish := Vector2(to.get_center().x, to.position.y)
+	var bend := (start.y + finish.y) / 2
+	draw_polyline(
+		PackedVector2Array([start, Vector2(start.x, bend), Vector2(finish.x, bend), finish]),
+		color,
+		1.5
+	)
 
 
 func _draw_link(from: Vector2, to: Vector2, color: Color) -> void:

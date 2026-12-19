@@ -23,6 +23,9 @@ var _reset: Button
 var _reset_reason: Label
 var _confirm: ColorRect
 var _detail: Label
+var _school_tabs: Array[Button] = []
+var _selected := 0
+var _portrait := false
 var _leaving := false
 
 
@@ -30,6 +33,7 @@ func _ready() -> void:
 	var side := ProgressionManager.side()
 	var accent: Color = FactionCard.SIDES[side].accent if side != "" else GOLD
 	var panel := Panel.new()
+	panel.name = "Header"
 	panel.position = HEADER.position
 	panel.size = HEADER.size
 	panel.add_theme_stylebox_override("panel", FactionCard.panel_style(accent))
@@ -44,6 +48,8 @@ func _ready() -> void:
 	if side == "":
 		var message := _label("NoSide", Rect2(180, 40, 900, 30), 20, WHITE)
 		message.text = "Choose a side on the title screen to unlock talents."
+		message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		PortraitLayout.bind(self, _layout)
 		return
 	_build_header(side, accent)
 	var x := 24
@@ -51,9 +57,72 @@ func _ready() -> void:
 		if TalentTable.SCHOOLS[school] == side:
 			_build_school(school, x, accent)
 			x += 624
+	for school: String in _spent:
+		var i := _school_tabs.size()
+		var tab := TalentRow.button(
+			school.capitalize(), Rect2(24 + 360 * i, 268, 352, 80), accent, 26
+		)
+		tab.toggle_mode = true
+		tab.pressed.connect(_select_school.bind(i))
+		tab.hide()
+		add_child(tab)
+		_school_tabs.append(tab)
 	_build_confirmation()
+	PortraitLayout.bind(self, _layout)
 	ProgressionManager.talents_changed.connect(refresh)
 	refresh()
+
+
+func _select_school(index: int) -> void:
+	_selected = index
+	for i in _school_tabs.size():
+		_school_tabs[i].button_pressed = index == i
+		get_node(_spent.keys()[i]).visible = not _portrait or index == i
+
+
+## Tall shows one school at a time, chosen with a tab, under a taller header.
+func _layout(tall: bool) -> void:
+	_portrait = tall
+	var header := {
+		"NoSide": Rect2(212, 30, 504, 90),
+		"Header": Rect2(24, 16, 712, 234),
+		"Back": Rect2(44, 36, 144, 72),
+		"Emblem": Rect2(214, 44, 44, 44),
+		"Side": Rect2(280, 32, 400, 42),
+		"Heading": Rect2(280, 74, 240, 30),
+		"Points": Rect2(44, 122, 340, 36),
+		"Earned": Rect2(44, 164, 340, 30),
+		"Gold": Rect2(44, 202, 340, 32),
+		"Reset": Rect2(410, 124, 304, 70),
+		"ResetReason": Rect2(410, 200, 304, 32)
+	}
+	for key: String in header:
+		var child: Control = get_node_or_null(key)
+		if not child:
+			continue
+		var box := PortraitLayout.wide_rect(child)
+		if not child.has_meta("px"):
+			child.set_meta("px", child.get_theme_font_size("font_size"))
+		var px: int = child.get_meta("px")
+		child.add_theme_font_size_override("font_size", maxi(px, 20) if tall else px)
+		if tall:
+			box = header[key]
+		child.position = box.position
+		child.size = box.size
+	for school: String in _spent:
+		var panel: Panel = get_node(school)
+		var wide := PortraitLayout.wide_rect(panel)
+		panel.position = Vector2(24, 368) if tall else wide.position
+		panel.scale = Vector2.ONE * (1.17 if tall else 1.0)
+		panel.size.y = 826 if tall else wide.size.y
+	for tab in _school_tabs:
+		tab.visible = tall
+	for row in _rows:
+		row.layout(tall)
+	_select_school(_selected)
+	if _confirm:
+		PortraitLayout.modal(_confirm, tall)
+	queue_redraw()
 
 
 ## Redraws every number from ProgressionManager.
@@ -209,5 +278,5 @@ func _label(node_name: String, rect: Rect2, px: int, color: Color) -> Label:
 
 
 func _draw() -> void:
-	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(0, 0, 1280, 720), false)
-	draw_rect(Rect2(0, 0, 1280, 720), Color(SHADOW, 0.6))
+	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(Vector2.ZERO, size), false)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(SHADOW, 0.6))
