@@ -6,6 +6,11 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 out="$PWD/results/${1:-desktop}"
 archive=${TEMPLATE_ARCHIVE:-"$tmp/templates.tpz"}
+# Godot cannot configure the Xcode project without an Apple team ID.
+if [[ ${1:-desktop} == ios && ! ${IOS_TEAM_ID:-} =~ ^[A-Z0-9]{10}$ ]]; then
+    echo "Set IOS_TEAM_ID to your 10-character Apple team ID" >&2
+    exit 2
+fi
 if [[ ! -f $archive ]]; then
     curl -fsSL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz -o "$archive"
 fi
@@ -19,7 +24,8 @@ templates=(templates/version.txt)
 case ${1:-desktop} in
     desktop) templates+=(templates/macos.zip 'templates/windows_release_x86_64*.exe' templates/linux_release.x86_64) ;;
     web) templates+=(templates/web_nothreads_release.zip) ;;
-    *) echo "Expected desktop or web" >&2; exit 2 ;;
+    ios) templates+=(templates/ios.zip) ;;
+    *) echo "Expected desktop, web or ios" >&2; exit 2 ;;
 esac
 unzip -q "$archive" "${templates[@]}" -d "$tmp"
 mkdir -p "$data/export_templates"
@@ -43,6 +49,28 @@ if [[ ${1:-desktop} == web ]]; then
     for ext in html js wasm pck; do test -s "$tmp/web/index.$ext"; done
     mkdir -p "$out"
     cp "$tmp/web/"* "$out/"
+    exit 0
+fi
+if [[ ${1:-desktop} == ios ]]; then
+    mkdir -p "$tmp/ios"
+    cd "$tmp/game-root"
+    # The team ID only goes into the temporary copy.
+    sed "s|^application/app_store_team_id=.*|application/app_store_team_id=\"$IOS_TEAM_ID\"|" \
+        export_presets.cfg > ios.cfg
+    mv ios.cfg export_presets.cfg
+    # iOS needs ETC2/ASTC textures, which desktop and web builds skip.
+    awk '{ print } /^\[rendering\]$/ { print "textures/vram_compression/import_etc2_astc=true" }' \
+        project.godot > ios.godot
+    mv ios.godot project.godot
+    "$godot" --headless --import
+    "$godot" --headless --export-release iOS "$tmp/ios/Bastion.ipa"
+    test -s "$tmp/ios/Bastion.xcodeproj/project.pbxproj"
+    test -s "$tmp/ios/Bastion.pck"
+    rm -rf "$out"
+    mkdir -p "$out"
+    cp -R "$tmp/ios/." "$out/"
+    # Keep Godot from importing the Xcode project and build products.
+    touch "$out/.gdignore"
     exit 0
 fi
 cd "$tmp/game-root"
