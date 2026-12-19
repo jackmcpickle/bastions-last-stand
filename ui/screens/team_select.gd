@@ -14,6 +14,8 @@ const SHADOW := Color("14182f")
 var pending := ""
 ## Tests set this to see where the screen goes without changing scene.
 var navigate := Callable()
+## Swallows the rest of a double tap from the title so it cannot pick a card.
+var input_grace := InputGrace.new()
 var _cards: Array[FactionCard] = []
 var _confirm: ColorRect
 var _question: Label
@@ -128,6 +130,11 @@ func next_scene() -> String:
 func back_to_title() -> void:
 	if pending == "":
 		_go(SceneManager.TITLE_SCENE)
+
+
+func _input(event: InputEvent) -> void:
+	if input_grace.blocks(event):
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

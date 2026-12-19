@@ -43,6 +43,16 @@ func _remove_save() -> void:
 func _open(path: String) -> Control:
 	var screen: Control = load(path).instantiate()
 	screen.navigate = func(target: String) -> void: _visited.append(target)
+	if "input_grace" in screen:
+		screen.input_grace.duration_ms = 0
+	add_child_autofree(screen)
+	return screen
+
+
+## Opens a screen the way a scene change does, with its input grace still running.
+func _open_fresh(path: String) -> Control:
+	var screen: Control = load(path).instantiate()
+	screen.navigate = func(target: String) -> void: _visited.append(target)
 	add_child_autofree(screen)
 	return screen
 
@@ -205,3 +215,55 @@ func test_title_keeps_the_saved_side_after_back_from_the_hub() -> void:
 	assert_eq(SceneManager.preview_side, "dark")
 	assert_eq(title.castle(), CastleArt.texture("dark"))
 	assert_eq(MusicPlayer.current, "dark_calm")
+
+
+func test_title_ignores_the_second_click_of_a_double_click_on_title_screen() -> void:
+	ProgressionManager.choose_side("light")
+	_open(HUB).get_node("Title").pressed.emit()
+	var title := _open_fresh(TITLE)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+
+	title._input(click)
+	title._input(_key(KEY_ENTER))
+
+	assert_eq(_visited, [TITLE] as Array[String], "The title stays open")
+	title.input_grace.duration_ms = 0
+	title._input(click)
+	assert_eq(_visited, [TITLE, HUB] as Array[String])
+
+
+func test_picker_ignores_the_rest_of_a_double_press_from_the_title() -> void:
+	var picker := _open_fresh(PICKER)
+	assert_true(picker.get_node("light").has_focus())
+
+	for pressed: bool in [true, false]:
+		var accept := InputEventAction.new()
+		accept.action = "ui_accept"
+		accept.pressed = pressed
+		get_viewport().push_input(accept)
+
+	assert_eq(picker.pending, "", "No confirmation opens from the title's key press")
+	assert_false(picker.get_node("Confirm").visible)
+	picker.input_grace.duration_ms = 0
+	for pressed: bool in [true, false]:
+		var accept := InputEventAction.new()
+		accept.action = "ui_accept"
+		accept.pressed = pressed
+		get_viewport().push_input(accept)
+	assert_eq(picker.pending, "light")
+
+
+func test_input_grace_blocks_presses_only_while_it_runs() -> void:
+	var grace := InputGrace.new()
+	var click := InputEventMouseButton.new()
+	click.pressed = true
+	var release := InputEventMouseButton.new()
+
+	assert_true(grace.blocks(click))
+	assert_true(grace.blocks(_key(KEY_SPACE)))
+	assert_false(grace.blocks(release))
+	assert_false(grace.blocks(InputEventMouseMotion.new()))
+	grace.duration_ms = 0
+	assert_false(grace.blocks(click))

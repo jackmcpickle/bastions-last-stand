@@ -52,6 +52,8 @@ func _remove_save() -> void:
 func _open(path: String) -> Control:
 	var screen: Control = load(path).instantiate()
 	screen.navigate = func(target: String) -> void: _visited.append(target)
+	if "input_grace" in screen:
+		screen.input_grace.duration_ms = 0
 	add_child_autofree(screen)
 	return screen
 

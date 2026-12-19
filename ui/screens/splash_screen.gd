@@ -10,6 +10,7 @@ const CONTINUE_BOX := Rect2(464, 606, 352, 68)
 const SCREEN := Rect2(0, 0, 1280, 720)
 
 var navigate := Callable()
+var input_grace := InputGrace.new()
 var _portrait := false
 var _leaving := false
 var _pulse := 0.0
@@ -69,7 +70,7 @@ func _process(delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	# A touch also arrives as a left click. Back stays on the title: it is the first screen.
-	if _leaving or event.is_action_pressed("ui_cancel"):
+	if _leaving or input_grace.blocks(event) or event.is_action_pressed("ui_cancel"):
 		return
 	var key: bool = event is InputEventKey and event.pressed and not event.echo
 	var click: bool = (
