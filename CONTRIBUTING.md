@@ -79,6 +79,21 @@ PR builds provide a temporary desktop artifact. After the checks and desktop exp
 
 To reproduce locally on macOS or Linux, run `mise exec -- scripts/build-game desktop`. The script downloads the pinned Godot export templates (about 1.35 GB) and writes to `results/desktop/`. Set `TEMPLATE_ARCHIVE` to reuse a downloaded archive. The build verifies its SHA-256 before extraction.
 
+## iPhone build
+
+On macOS with Xcode, run `IOS_TEAM_ID=YOURTEAMID mise exec -- scripts/build-game ios`. It exports an Xcode project to `results/ios/` but does not build or install the app. The 10-character Apple team ID goes only into the temporary project copy, and the build stops if it is missing. The temporary copy also turns on ETC2/ASTC texture import, which iOS needs. Set `TEMPLATE_ARCHIVE` to reuse the downloaded templates, as for the desktop build.
+
+Open `results/ios/Bastion.xcodeproj` in Xcode, choose your iPhone and press Run. To compile from the command line instead, run:
+
+```sh
+xcodebuild -project results/ios/Bastion.xcodeproj -scheme Bastion -configuration Release \
+    -destination 'generic/platform=iOS' -derivedDataPath results/ios/DerivedData \
+    -allowProvisioningUpdates CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM=YOURTEAMID \
+    CODE_SIGN_IDENTITY="Apple Development" build
+```
+
+The app lands in `results/ios/DerivedData/Build/Products/Release-iphoneos/Bastion.app`. Automatic signing needs an Apple Development certificate in your keychain whose key codesign may use.
+
 ## Browser demo
 
 Run `mise exec -- scripts/build-game web`, then `python3 -m http.server 8000 --bind 127.0.0.1 --directory results/web`. Open http://127.0.0.1:8000/ in a WebGL 2 browser. The export uses a single thread so Pages needs no cross-origin isolation headers. Only the temporary web project uses the Compatibility renderer.
