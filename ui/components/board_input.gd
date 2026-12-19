@@ -85,7 +85,7 @@ func hotkey(event: InputEventKey) -> bool:
 	elif option.visible:
 		wheel.note(BoardGeometry.center(selected.position), explain(option))
 	elif option == battle.actions[2]:
-		wheel.note(BoardGeometry.center(selected.position), "Sell between waves")
+		wheel.note(BoardGeometry.center(selected.position), RefusalText.SELL_BETWEEN_WAVES)
 	return true
 
 
