@@ -23,6 +23,11 @@ ProgressionManager="*res://game/progression_manager.gd"
 MusicPlayer="*res://ui/autoload/music_player.gd"
 ModelLoader="*res://visuals/core/model_loader.gd"
 
+[audio]
+
+general/ios/session_category=3
+general/ios/mix_with_others=true
+
 [display]
 
 window/size/viewport_width=1280
