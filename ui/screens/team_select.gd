@@ -10,6 +10,8 @@ const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
 const SHADOW := Color("14182f")
+const WARN := Color("ff8a7a")
+const SAVE_FAILED := "Your choice could not be saved, so nothing changed. Try again."
 
 ## The side on the open confirmation, or "" when none is open.
 var pending := ""
@@ -17,6 +19,8 @@ var pending := ""
 var navigate := Callable()
 ## Swallows the rest of a double tap from the title so it cannot pick a card.
 var input_grace := InputGrace.new()
+## Shown at the foot of the screen when a choice could not be saved, else "".
+var problem := ""
 var _cards: Array[FactionCard] = []
 var _confirm: ColorRect
 var _question: Label
@@ -175,8 +179,14 @@ func _go(scene: String) -> void:
 
 
 func _switch(side: String) -> void:
-	## The theme follows the saved side, so a save that fails keeps the old one
-	ProgressionManager.choose_side(side)
+	if not ProgressionManager.choose_side(side):
+		# Nothing was saved, so stay here on the old side and say so
+		if pending != "":
+			cancel()
+		problem = SAVE_FAILED
+		queue_redraw()
+		return
+	problem = ""
 	SceneManager.apply_side(ProgressionManager.side())
 	_go(next_scene())
 
@@ -242,4 +252,7 @@ func _draw() -> void:
 		if _portrait
 		else "Each side keeps its own campaign. Switch any time from the level list."
 	)
-	draw_string(font, Vector2(0, size.y - 56), note, centered, size.x, 22, GOLD)
+	if problem != "":
+		draw_string(font, Vector2(0, size.y - 56), problem, centered, size.x, 20, WARN)
+	else:
+		draw_string(font, Vector2(0, size.y - 56), note, centered, size.x, 22, GOLD)

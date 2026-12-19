@@ -4,11 +4,13 @@ extends GutTest
 ## own progress; a side already played opens at once and a new one asks first. Screens
 ## report where they want to go through `navigate`, so no scene changes here.
 
+const SAVE := "user://test_switch_side.save"
+const UNWRITABLE := "user://no_such_folder/test_switch_side.save"
 const TITLE := "res://ui/screens/splash_screen.tscn"
 const PICKER := "res://ui/screens/team_select.tscn"
 const HUB := "res://ui/screens/main_hub.tscn"
 
-var _sandbox := ProgressionSandbox.new("user://test_switch_side.save")
+var _sandbox := ProgressionSandbox.new(SAVE)
 var _original_faction: SceneManager.Faction
 var _visited: Array[String] = []
 
@@ -171,3 +173,53 @@ func test_title_leads_to_the_side_that_was_switched_to() -> void:
 	assert_eq(SceneManager.preview_side, "dark")
 	assert_eq(_visited, [HUB] as Array[String])
 	assert_eq(ProgressionManager.side(), "dark")
+
+
+func test_picker_new_side_that_cannot_be_saved_stays_and_says_so() -> void:
+	ProgressionManager.choose_side("light")
+	SceneManager.apply_side("light")
+	var picker := _open(PICKER)
+	picker.pick("dark")
+	ProgressionManager.save_path = UNWRITABLE
+
+	picker.confirm()
+	ProgressionManager.save_path = SAVE
+
+	assert_eq(ProgressionManager.side(), "light")
+	assert_false(ProgressionManager.has_started("dark"))
+	assert_eq(SceneManager.current_faction, SceneManager.Faction.LIGHT)
+	assert_false(picker.get_node("Confirm").visible)
+	assert_string_contains(picker.problem, "could not be saved")
+	assert_eq(_visited, [] as Array[String])
+
+
+func test_picker_first_pick_that_cannot_be_saved_leaves_no_side() -> void:
+	var picker := _open(PICKER)
+	picker.pick("light")
+	ProgressionManager.save_path = UNWRITABLE
+
+	picker.confirm()
+	ProgressionManager.save_path = SAVE
+
+	assert_eq(ProgressionManager.side(), "")
+	assert_eq(SceneManager.current_faction, SceneManager.Faction.NONE)
+	assert_string_contains(picker.problem, "could not be saved")
+	assert_eq(_visited, [] as Array[String])
+
+
+func test_picker_started_side_that_cannot_be_saved_stays_on_the_old_side() -> void:
+	ProgressionManager.choose_side("dark")
+	ProgressionManager.choose_side("light")
+	var picker := _open(PICKER)
+	ProgressionManager.save_path = UNWRITABLE
+
+	picker.pick("dark")
+	ProgressionManager.save_path = SAVE
+
+	assert_eq(ProgressionManager.side(), "light")
+	assert_string_contains(picker.problem, "could not be saved")
+	assert_eq(_visited, [] as Array[String])
+	picker.pick("dark")
+	assert_eq(ProgressionManager.side(), "dark", "A later try can still switch")
+	assert_eq(picker.problem, "")
+	assert_eq(_visited, [HUB] as Array[String])
