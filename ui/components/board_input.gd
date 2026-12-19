@@ -9,9 +9,15 @@ extends RefCounted
 ## through the same battle methods and button states a click uses.
 
 const UPGRADE_KEYS := {KEY_Q: 0, KEY_E: 1, KEY_S: 2, KEY_R: 3}
+## No finger is on the board
+const NO_FINGER := -1
 
 var battle: BattleScreen
 var wheel
+## The touch index of the finger steering the wheel. Browsers number touches with
+## `Touch.identifier`, which keeps counting up (Chrome) or is arbitrary (Safari), so the
+## first finger down is rarely index 0.
+var finger := NO_FINGER
 
 
 func _init(screen: BattleScreen) -> void:
@@ -30,8 +36,8 @@ func pointer(event: InputEvent) -> void:
 	## mouse, so each real press also arrives as an emulated copy; skip every copy.
 	if event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
-	# Only the first finger steers the wheel
-	if event is InputEventScreenDrag and event.index != 0:
+	# Only the first finger down steers the wheel
+	if not _steers(event):
 		return
 	if event is InputEventMouseMotion or event is InputEventScreenDrag:
 		battle.hover = BoardGeometry.tile_at(event.position)
@@ -42,7 +48,7 @@ func pointer(event: InputEvent) -> void:
 			battle.choose("")
 	elif (
 		event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT
-		or event is InputEventScreenTouch and event.index == 0
+		or event is InputEventScreenTouch
 	):
 		battle.hover = BoardGeometry.tile_at(event.position)
 		battle.queue_redraw()
@@ -98,6 +104,23 @@ func explain(option: Button) -> String:
 	if option == battle.repair_button:
 		return RefusalText.of(Purchases.repair_refusal(state, selected))
 	return RefusalText.of(Purchases.upgrade_refusal(state, selected))
+
+
+func _steers(event: InputEvent) -> bool:
+	## True unless `event` comes from a finger other than the one steering the wheel
+	if event is InputEventScreenDrag:
+		return event.index == finger
+	if not event is InputEventScreenTouch:
+		return true
+	# A finger whose release never reached the board (say, the game paused) holds nothing
+	if event.pressed and (finger == NO_FINGER or not wheel.holding):
+		finger = event.index
+		return true
+	if event.index != finger:
+		return false
+	if not event.pressed:
+		finger = NO_FINGER
+	return true
 
 
 func _press(pressed: bool, point: Vector2, shift: bool) -> void:

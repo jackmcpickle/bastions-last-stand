@@ -8,11 +8,46 @@ from pathlib import Path
 from threading import Thread
 
 from PIL import Image, ImageChops
-from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import CDPSession, Page, sync_playwright
+
+# Browsers number touches with Touch.identifier, which Chrome counts up per touch.
+# Godot passes it on as the touch index, so test a finger that is not index 0.
+FINGER = 7
 
 
 def screenshot(page: Page) -> Image.Image:
     return Image.open(BytesIO(page.screenshot())).convert("RGB")
+
+
+def changed(
+    before: Image.Image, after: Image.Image, box: tuple[int, int, int, int]
+) -> int:
+    diff = ImageChops.difference(before.crop(box), after.crop(box)).convert("L")
+    return sum(diff.histogram()[25:])
+
+
+def touch(cdp: CDPSession, kind: str, x: float, y: float) -> None:
+    points = [] if kind == "touchEnd" else [{"x": x, "y": y, "id": FINGER}]
+    cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
+
+
+def touch_build(page: Page, cdp: CDPSession, errors: list[str]) -> None:
+    """Hold an empty tile with a finger, slide to the archer and lift."""
+    # Tile (7, 7) of First Steps is grass. The archer sits straight above in the wheel.
+    tile = (576, 496, 644, 564)
+    gold = (1080, 92, 1220, 122)
+    x, y = 610, 530
+    before = screenshot(page)
+    touch(cdp, "touchStart", x, y)
+    page.wait_for_timeout(500)
+    touch(cdp, "touchMove", x, y - 85)
+    page.wait_for_timeout(150)
+    touch(cdp, "touchEnd", x, y - 85)
+    page.wait_for_timeout(800)
+    after = screenshot(page)
+    after.save("results/web-touch-build.png")
+    if changed(before, after, tile) < 300 or changed(before, after, gold) < 50:
+        errors.append("Holding a tile with touch and choosing the archer built nothing")
 
 
 def check(url: str) -> None:
@@ -21,7 +56,11 @@ def check(url: str) -> None:
         browser = engine.chromium.launch(
             channel="chrome", args=["--enable-unsafe-swiftshader"]
         )
-        page = browser.new_page(viewport={"width": 1280, "height": 720})
+        context = browser.new_context(
+            viewport={"width": 1280, "height": 720}, has_touch=True
+        )
+        page = context.new_page()
+        cdp = context.new_cdp_session(page)
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on(
             "console",
@@ -51,6 +90,8 @@ def check(url: str) -> None:
                 break
             before = after
         before.save("results/web-play.png")
+        if not errors:
+            touch_build(page, cdp, errors)
         # Rotate during play. Opening Add should reveal the build list below the board.
         page.set_viewport_size({"width": 380, "height": 680})
         page.wait_for_timeout(1000)
