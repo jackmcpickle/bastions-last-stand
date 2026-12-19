@@ -13,6 +13,21 @@ const WHITE := Color("fff4de")
 const MUTED := FactionCard.MUTED
 const SHADOW := Color("14182f")
 const LEFT := 48
+## Portrait stacks the licence under the game details, in the 760 x 1360 tall canvas
+const TALL_RECTS := {
+	"Header": Rect2(24, 12, 712, 112),
+	"Back": Rect2(44, 30, 148, 76),
+	"Title": Rect2(224, 48, 400, 40),
+	"Panel": Rect2(24, 140, 712, 1208),
+	"GameName": Rect2(48, 156, 664, 44),
+	"Version": Rect2(48, 204, 664, 34),
+	"BuiltWith": Rect2(48, 254, 664, 30),
+	"Engine": Rect2(48, 288, 664, 40),
+	"ArtHeading": Rect2(48, 338, 664, 30),
+	"Art": Rect2(48, 372, 664, 90),
+	"LicenceHeading": Rect2(48, 474, 664, 30),
+	"Licence": Rect2(48, 512, 664, 816),
+}
 
 ## Tests set this to see where the screen goes without changing scene.
 var navigate := Callable()
@@ -22,6 +37,7 @@ var _leaving := false
 func _ready() -> void:
 	_build_header()
 	var panel := Panel.new()
+	panel.name = "Panel"
 	panel.position = Vector2(24, 104)
 	panel.size = Vector2(1232, 604)
 	panel.add_theme_stylebox_override("panel", FactionCard.panel_style(GOLD))
@@ -51,6 +67,24 @@ func _ready() -> void:
 	licence.add_theme_font_size_override("font_size", 14)
 	licence.add_theme_color_override("font_readonly_color", WHITE)
 	add_child(licence)
+	PortraitLayout.bind(self, layout)
+
+
+## Tall stacks the licence under the game details with larger text. Settings calls this
+## when the credits open over it, since only the current scene follows the window.
+func layout(tall: bool) -> void:
+	for key: String in TALL_RECTS:
+		var child: Control = get_node(key)
+		var box := PortraitLayout.wide_rect(child)
+		if not child.has_meta("px"):
+			child.set_meta("px", child.get_theme_font_size("font_size"))
+		var px: int = child.get_meta("px")
+		child.add_theme_font_size_override("font_size", maxi(px, 20) if tall else px)
+		if tall:
+			box = TALL_RECTS[key]
+		child.position = box.position
+		child.size = box.size
+	queue_redraw()
 
 
 ## Godot's licence, then every third-party component the engine bundles with its
@@ -110,6 +144,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _build_header() -> void:
 	var panel := Panel.new()
+	panel.name = "Header"
 	panel.position = Vector2(24, 12)
 	panel.size = Vector2(1232, 84)
 	panel.add_theme_stylebox_override("panel", FactionCard.panel_style(GOLD))
@@ -142,5 +177,5 @@ func _label(node_name: String, rect: Rect2, px: int, color: Color) -> Label:
 
 
 func _draw() -> void:
-	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(0, 0, 1280, 720), false)
-	draw_rect(Rect2(0, 0, 1280, 720), Color(SHADOW, 0.6))
+	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(Vector2.ZERO, size), false)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(SHADOW, 0.6))

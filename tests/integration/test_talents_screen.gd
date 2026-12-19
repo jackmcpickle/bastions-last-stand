@@ -346,7 +346,7 @@ func test_every_control_is_at_least_44_px_tall_and_inside_the_canvas() -> void:
 	var canvas := Rect2(0, 0, 1280, 720)
 	var buttons := screen.find_children("*", "Button", true, false)
 
-	assert_eq(buttons.size(), 16, "Back, Reset, two confirm buttons and twelve Buy")
+	assert_eq(buttons.size(), 18, "Back, Reset, two tabs, two confirm buttons and twelve Buy")
 	for button: Button in buttons:
 		assert_gte(button.size.y, 44.0, str(button.get_path()))
 		assert_true(canvas.encloses(button.get_global_rect()), str(button.get_path()))
@@ -486,3 +486,19 @@ func test_results_quick_play_shows_nothing() -> void:
 	assert_true(battle.ended)
 	assert_eq(battle.talent_line, "")
 	assert_eq(ProgressionManager.talent_points_earned(), 0)
+
+
+func test_portrait_school_tabs_and_rotation() -> void:
+	_start("light")
+	var screen := _open()
+	var purity := screen.get_node("purity") as Panel
+	var wide := purity.get_rect()
+	screen._layout(true)
+	assert_true(purity.visible)
+	screen._school_tabs[1].pressed.emit()
+	assert_false(purity.visible)
+	var viewport := Rect2(Vector2.ZERO, Vector2(PortraitLayout.TALL))
+	assert_true(viewport.encloses(screen.get_node("righteousness").get_global_rect()))
+	screen._layout(false)
+	assert_true(purity.visible)
+	assert_eq(purity.get_rect(), wide)
