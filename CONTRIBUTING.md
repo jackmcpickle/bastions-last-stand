@@ -83,4 +83,4 @@ To reproduce locally on macOS or Linux, run `mise exec -- scripts/build-game des
 
 Run `mise exec -- scripts/build-game web`, then `python3 -m http.server 8000 --bind 127.0.0.1 --directory results/web`. Open http://127.0.0.1:8000/ in a WebGL 2 browser. The export uses a single thread so Pages needs no cross-origin isolation headers. Only the temporary web project uses the Compatibility renderer.
 
-With Google Chrome installed, run `mise exec -- uv run --project balance_ai --locked --group web python scripts/check_web.py` to test the menu and first level. CI runs this on PRs. Successful main builds deploy only the contents of results/web to GitHub Pages.
+With Google Chrome installed, run `mise exec -- uv run --project balance_ai --locked --group web python scripts/check_web.py` to test the menu, the first level and building a tower by touch. CI runs this on PRs. Successful main builds deploy only the contents of results/web to GitHub Pages.

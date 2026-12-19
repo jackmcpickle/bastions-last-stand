@@ -3,15 +3,22 @@ extends RefCounted
 
 ## Turns board presses and hotkeys into battle actions through the defense wheel.
 ##
-## A press on a tile starts a hold. Holding opens the wheel, releasing on an option
-## chooses it and a quick tap selects a defense. Number keys build in wheel order on the
-## hovered tile; Q and E upgrade, S sells and R repairs the selection. Every action goes
-## through the same battle methods and button states a click uses.
+## A press on a tile starts a hold. Holding opens the wheel and releasing on an option
+## chooses it. A quick tap selects a defense or opens the build wheel on an empty tile,
+## where tapping an option chooses it. Number keys build in wheel order on the hovered
+## tile; Q and E upgrade, S sells and R repairs the selection. Every action goes through
+## the same battle methods and button states a click uses.
 
 const UPGRADE_KEYS := {KEY_Q: 0, KEY_E: 1, KEY_S: 2, KEY_R: 3}
+## No finger is on the board
+const NO_FINGER := -1
 
 var battle: BattleScreen
 var wheel
+## The touch index of the finger steering the wheel. Browsers number touches with
+## `Touch.identifier`, which keeps counting up (Chrome) or is arbitrary (Safari), so the
+## first finger down is rarely index 0.
+var _finger := NO_FINGER
 
 
 func _init(screen: BattleScreen) -> void:
@@ -30,8 +37,8 @@ func pointer(event: InputEvent) -> void:
 	## mouse, so each real press also arrives as an emulated copy; skip every copy.
 	if event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
-	# Only the first finger steers the wheel
-	if event is InputEventScreenDrag and event.index != 0:
+	# Only the first finger down steers the wheel
+	if not _steers(event):
 		return
 	if event is InputEventMouseMotion or event is InputEventScreenDrag:
 		battle.hover = BoardGeometry.tile_at(event.position)
@@ -42,7 +49,7 @@ func pointer(event: InputEvent) -> void:
 			battle.choose("")
 	elif (
 		event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT
-		or event is InputEventScreenTouch and event.index == 0
+		or event is InputEventScreenTouch
 	):
 		battle.hover = BoardGeometry.tile_at(event.position)
 		battle.queue_redraw()
@@ -78,8 +85,14 @@ func hotkey(event: InputEventKey) -> bool:
 	elif option.visible:
 		wheel.note(BoardGeometry.center(selected.position), explain(option))
 	elif option == battle.actions[2]:
-		wheel.note(BoardGeometry.center(selected.position), "Sell between waves")
+		wheel.note(BoardGeometry.center(selected.position), RefusalText.SELL_BETWEEN_WAVES)
 	return true
+
+
+func forget() -> void:
+	## The board stops seeing input (pause, the leave dialog, the end), so the finger's
+	## lift may never arrive. The next finger down steers.
+	_finger = NO_FINGER
 
 
 func build_refusal(cell: Vector2i, key: String) -> String:
@@ -100,10 +113,31 @@ func explain(option: Button) -> String:
 	return RefusalText.of(Purchases.upgrade_refusal(state, selected))
 
 
+func _steers(event: InputEvent) -> bool:
+	## True unless `event` comes from a finger other than the one steering the wheel
+	if event is InputEventScreenDrag:
+		return event.index == _finger
+	if not event is InputEventScreenTouch:
+		return true
+	# A second finger never takes over, even with no wheel open: a press with a defense in
+	# hand builds on release. The battle calls forget() when it stops passing input on.
+	if event.pressed and _finger == NO_FINGER:
+		_finger = event.index
+		return true
+	if event.index != _finger:
+		return false
+	if not event.pressed:
+		_finger = NO_FINGER
+	return true
+
+
 func _press(pressed: bool, point: Vector2, shift: bool) -> void:
 	var tile: Vector2i = battle.hover
 	if not pressed and wheel.holding:
 		wheel.release(point, shift)
+		return
+	if pressed and wheel.opened:
+		wheel.press(point)
 		return
 	if not battle.game_state.map_data.is_in_bounds(tile):
 		if pressed and battle.selected:
@@ -130,14 +164,14 @@ func _buildable(tile: Vector2i) -> bool:
 
 
 func _on_wheel_tapped(point: Vector2) -> void:
-	## A quick tap selects a defense; on an empty tile it explains how to build
+	## A quick tap selects a defense and opens the build wheel on an empty tile
 	var tile: Vector2i = BoardGeometry.tile_at(point)
 	if battle.game_state.structure_at(tile):
 		battle.build(tile)
 		return
 	battle.choose("")
 	if _buildable(tile):
-		wheel.note(BoardGeometry.center(tile), "Hold to build")
+		_on_wheel_held(point)
 
 
 func _on_wheel_held(point: Vector2) -> void:
