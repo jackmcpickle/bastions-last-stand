@@ -1,0 +1,112 @@
+class_name SelectionActions
+extends RefCounted
+
+## The selection panel's buttons: one Upgrade button per upgrade path and Repair for a wall.
+##
+## Touch and browser players have no hotkeys, so the panel offers the wheel's actions as
+## buttons. A button presses the same wheel option its hotkey presses and copies that
+## option's enabled state, so Purchases and the battle screen keep the only copy of the
+## rules. Each button shows its price, and a refused one shows why on its second line.
+
+## Landscape: upgrade buttons stack under the selection title, Repair sits beside it.
+const WIDE_UPGRADE := Rect2(880, 330, 340, 50)
+const WIDE_REPAIR := Rect2(1070, 272, 150, 50)
+## What the first button says when the simulation offers no further upgrade
+const MAX_TIER := "Max tier"
+## Space from one landscape upgrade button to the next, leaving room for its description
+const WIDE_STEP := 106
+## Portrait: the buttons fill the right column of the bottom panel.
+const TALL_UPGRADE := Rect2(464, 930, 316, 66)
+const TALL_STEP := 76
+
+## One button per upgrade path; the first says "Max tier" when nothing is left to buy.
+var upgrades: Array[Button] = []
+var repair: Button
+## Why the selection cannot be upgraded, or "" when it can
+var reason := ""
+## Why the selected wall cannot be repaired, or "" when it can
+var repair_reason := ""
+## The gold these buttons last showed, so a battle tick can tell they are out of date
+var gold := -1
+
+var _battle: BattleScreen
+
+
+func _init(screen: BattleScreen) -> void:
+	_battle = screen
+	for i in 2:
+		upgrades.append(_make(screen.actions[i]))
+	repair = _make(screen.repair_button)
+
+
+func refresh() -> void:
+	## Show, price and enable the buttons for the current selection.
+	var selected: RefCounted = _battle.selected
+	var state: GameState = _battle.game_state
+	gold = state.gold
+	reason = ""
+	repair_reason = ""
+	var options: Array = _battle._options()
+	if selected and options.is_empty():
+		reason = MAX_TIER
+	elif selected:
+		reason = RefusalText.of(Purchases.upgrade_refusal(state, selected))
+	for i in upgrades.size():
+		var button := upgrades[i]
+		var option: Button = _battle.actions[i]
+		button.visible = selected != null and (i < options.size() or i == 0)
+		if not button.visible:
+			continue
+		if i < options.size():
+			var price := Economy.upgrade_price(selected.data, options[i].tier, state.talents)
+			button.text = "%s   ·   %d g" % [options[i].display_name, price]
+			button.disabled = option.disabled
+			button.tooltip_text = option.tooltip_text
+		else:
+			button.text = reason
+			button.disabled = true
+			button.tooltip_text = ""
+		if button.disabled and i < options.size():
+			button.text += "\n" + reason
+	repair.visible = selected is SimWall
+	if repair.visible:
+		repair.disabled = _battle.repair_button.disabled
+		repair.text = "Repair   ·   %d g" % selected.total_cost
+		if repair.disabled:
+			repair_reason = RefusalText.of(Purchases.repair_refusal(state, selected))
+			repair.text += "\n" + repair_reason
+		repair.tooltip_text = _battle.repair_button.tooltip_text
+	_place()
+
+
+func _make(option: Button) -> Button:
+	var button: Button = _battle._button(Vector2.ZERO, 340, "", _press.bind(option))
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.hide()
+	return button
+
+
+func _press(option: Button) -> void:
+	## The hotkey's path: press the wheel option, which does nothing if it is refused.
+	if option.visible and not option.disabled:
+		_battle.wheel.cancel()
+		option.pressed.emit()
+
+
+func _place() -> void:
+	var tall := _battle.portrait
+	var font := 20 if tall else 15
+	for i in upgrades.size():
+		var box := TALL_UPGRADE if tall else WIDE_UPGRADE
+		box.position.y += i * (TALL_STEP if tall else WIDE_STEP)
+		_fit(upgrades[i], box, font)
+	var spot := TALL_UPGRADE if tall else WIDE_REPAIR
+	if tall:
+		spot.position.y += 2 * TALL_STEP
+	_fit(repair, spot, font if tall else 14)
+
+
+static func _fit(button: Button, box: Rect2, font: int) -> void:
+	button.position = box.position
+	button.size = box.size
+	button.add_theme_font_size_override("font_size", font)
