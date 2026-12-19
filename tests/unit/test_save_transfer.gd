@@ -7,22 +7,52 @@ const DARK_TALENT := "nightmare_dread"
 const LIGHT_TALENT := "purity_radiance"
 
 
-## A version 2 save of a dark player who cleared two levels and spent 3 of 5 points.
-func _progress(changes := {}) -> Dictionary:
-	var data := {
-		"format": SaveTransfer.FORMAT,
+## A save playing Dark, which cleared two levels and spent 3 of 5 points, with a Light
+## campaign that cleared one level and spent 1 of 2 points. `changes` apply to the Dark
+## campaign and `top` to the save itself.
+func _progress(changes := {}, top := {}) -> Dictionary:
+	var dark := {
 		"unlocked_levels": ["ch1_lv1", "ch1_lv2", "ch1_lv3"],
 		"completed_levels": {"ch1_lv1": {"normal": 3}, "ch1_lv2": {"easy": 2, "normal": 1}},
 		"unlocked_chapters": ["chapter_1"],
 		"total_gold": 340,
-		"current_faction": "dark",
-		"codex": {"towers": ["archer", "cannon"], "upgrades": [], "enemies": ["grunt"]},
 		"talent_ranks": {DARK_TALENT: 2},
+		"story_seen": ["intro_dark"],
+	}
+	dark.merge(changes, true)
+	var light := {
+		"unlocked_levels": ["ch1_lv1", "ch1_lv2"],
+		"completed_levels": {"ch1_lv1": {"normal": 2}},
+		"unlocked_chapters": ["chapter_1"],
+		"total_gold": 100,
+		"talent_ranks": {LIGHT_TALENT: 1},
+		"story_seen": ["intro_light"],
+	}
+	var data := {
+		"format": SaveTransfer.FORMAT,
+		"active_side": "dark",
+		"campaigns": {"light": light, "dark": dark},
+		"codex": {"towers": ["archer", "cannon"], "upgrades": [], "enemies": ["grunt"]},
+		"version": 3,
+	}
+	data.merge(top, true)
+	return data
+
+
+## A version 2 save of a dark player, from before both campaigns were kept.
+func _version_2() -> Dictionary:
+	return {
+		"format": SaveTransfer.FORMAT,
+		"unlocked_levels": ["ch1_lv1", "ch1_lv2"],
+		"completed_levels": {"ch1_lv1": {"normal": 3}},
+		"unlocked_chapters": ["chapter_1"],
+		"total_gold": 120,
+		"current_faction": "dark",
+		"codex": {"towers": ["archer"], "upgrades": [], "enemies": ["grunt"]},
+		"talent_ranks": {DARK_TALENT: 1},
 		"story_seen": ["intro_dark"],
 		"version": 2,
 	}
-	data.merge(changes, true)
-	return data
 
 
 ## A version 1 save from before talents and story flags.
@@ -88,7 +118,8 @@ func test_export_code_starts_with_the_prefix_and_carries_format_version_and_data
 	assert_eq(envelope.version, float(SaveMigration.VERSION))
 	assert_eq(envelope.exported_at_game_version, SaveTransfer.game_version())
 	assert_eq(envelope.checksum, SaveTransfer.checksum(_progress()))
-	assert_eq(envelope.data.total_gold, 340.0)
+	assert_eq(envelope.data.campaigns.dark.total_gold, 340.0)
+	assert_eq(envelope.data.campaigns.light.total_gold, 100.0, "Both sides travel")
 
 
 func test_export_is_the_same_for_the_same_progress() -> void:
@@ -121,9 +152,10 @@ func test_import_ignores_spaces_and_line_breaks_around_and_inside_a_pasted_code(
 func test_import_whole_numbers_come_back_as_ints() -> void:
 	var result := SaveTransfer.import_code(SaveTransfer.export_code(_progress()))
 
-	assert_typeof(result.data.total_gold, TYPE_INT)
-	assert_typeof(result.data.completed_levels.ch1_lv1.normal, TYPE_INT)
-	assert_typeof(result.data.talent_ranks[DARK_TALENT], TYPE_INT)
+	var dark: Dictionary = result.data.campaigns.dark
+	assert_typeof(dark.total_gold, TYPE_INT)
+	assert_typeof(dark.completed_levels.ch1_lv1.normal, TYPE_INT)
+	assert_typeof(dark.talent_ranks[DARK_TALENT], TYPE_INT)
 
 
 func test_import_a_version_1_code_is_migrated_to_the_current_layout() -> void:
@@ -132,21 +164,63 @@ func test_import_a_version_1_code_is_migrated_to_the_current_layout() -> void:
 	var result := SaveTransfer.import_code(code)
 
 	assert_true(result.ok())
+	assert_false(result.whole_save, "A version 1 code holds one side")
 	assert_eq(result.data.version, SaveMigration.VERSION)
 	assert_eq(result.data.format, SaveTransfer.FORMAT)
-	assert_eq(result.data.talent_ranks, {})
-	assert_eq(result.data.story_seen, [])
-	assert_eq(result.data.current_faction, "light")
-	assert_eq(result.data.total_gold, 180)
-	assert_eq(result.data.completed_levels, {"ch1_lv1": {"normal": 3}})
+	assert_eq(result.side(), "light")
+	assert_eq(result.sides(), ["light"] as Array[String])
+	var light: Dictionary = result.data.campaigns.light
+	assert_eq(light.talent_ranks, {})
+	assert_eq(light.story_seen, [])
+	assert_eq(light.total_gold, 180)
+	assert_eq(light.completed_levels, {"ch1_lv1": {"normal": 3}})
 
 
-func test_import_summary_names_the_side_levels_cleared_and_talent_points() -> void:
+func test_import_a_version_2_code_becomes_the_campaign_of_its_side() -> void:
+	var data := _version_2()
+	var code := _code_of(JSON.stringify(_envelope(data, {"version": 2})))
+
+	var result := SaveTransfer.import_code(code)
+
+	assert_true(result.ok(), result.message())
+	assert_false(result.whole_save)
+	assert_eq(result.side(), "dark")
+	assert_eq(result.sides(), ["dark"] as Array[String])
+	assert_eq(result.data.campaigns.dark.talent_ranks, {DARK_TALENT: 1})
+	assert_eq(result.data.campaigns.dark.story_seen, ["intro_dark"])
+	assert_eq(result.data.codex, data.codex)
+	assert_eq(result.levels_cleared("dark"), 1)
+	assert_eq(result.talent_points("dark"), 3)
+
+
+func test_import_a_version_2_code_with_impossible_progress_is_still_refused() -> void:
+	var cases := [
+		[{"current_faction": "purple"}, "unknown side"],
+		[{"current_faction": "", "talent_ranks": {DARK_TALENT: 1}}, "other side"],
+		[{"total_gold": -1}, "negative gold"],
+		[{"talent_ranks": {DARK_TALENT: 3}}, "more talent points"],
+	]
+	for row: Array in cases:
+		var data := _version_2()
+		data.merge(row[0], true)
+		var code := _code_of(JSON.stringify(_envelope(data, {"version": 2})))
+
+		var result := SaveTransfer.import_code(code)
+
+		assert_eq(result.problem, SaveTransfer.Problem.INVALID, str(row[0]))
+		assert_string_contains(result.message(), row[1])
+
+
+func test_import_summary_names_the_active_side_and_each_sides_progress() -> void:
 	var result := SaveTransfer.import_code(SaveTransfer.export_code(_progress()))
 
+	assert_true(result.whole_save)
 	assert_eq(result.side(), "dark")
-	assert_eq(result.levels_cleared(), 2)
-	assert_eq(result.talent_points(), 5)
+	assert_eq(result.sides(), ["light", "dark"] as Array[String])
+	assert_eq(result.levels_cleared("dark"), 2)
+	assert_eq(result.talent_points("dark"), 5)
+	assert_eq(result.levels_cleared("light"), 1)
+	assert_eq(result.talent_points("light"), 2)
 
 
 func test_import_text_without_the_prefix_is_not_a_code() -> void:
@@ -194,7 +268,7 @@ func test_import_json_that_is_not_a_save_envelope_is_not_a_code() -> void:
 
 func test_import_checksum_mismatch_is_corrupt() -> void:
 	var tampered := _envelope(_progress())
-	tampered.data.total_gold = 99999
+	tampered.data.campaigns.dark.total_gold = 99999
 
 	_assert_refused(_code_of(JSON.stringify(tampered)), SaveTransfer.Problem.CORRUPT, "edited gold")
 
@@ -208,7 +282,7 @@ func test_import_missing_checksum_is_corrupt() -> void:
 
 func test_import_from_a_newer_version_is_refused() -> void:
 	var newer := SaveMigration.VERSION + 1
-	var newer_data := _progress({"version": newer})
+	var newer_data := _progress({}, {"version": newer})
 	var cases := [
 		_envelope(_progress(), {"version": newer}),
 		_envelope(newer_data),
@@ -227,49 +301,69 @@ func test_import_newer_version_message_says_to_update_the_game() -> void:
 
 func test_import_without_data_is_missing_data() -> void:
 	var no_levels := _progress()
-	no_levels.erase("completed_levels")
+	no_levels.campaigns.dark.erase("completed_levels")
 	var no_gold := _progress()
-	no_gold.erase("total_gold")
+	no_gold.campaigns.light.erase("total_gold")
+	var no_campaigns := _progress({}, {"campaigns": {}})
+	var broken_campaign := _progress({}, {"campaigns": {"dark": []}})
 	var without := _envelope(_progress())
 	without.erase("data")
 	var cases := [without, _envelope(null), _envelope([]), _envelope(no_levels)]
-	cases.append(_envelope(no_gold))
+	cases.append_array([_envelope(no_gold), _envelope(no_campaigns)])
+	cases.append(_envelope(broken_campaign))
 	for envelope: Dictionary in cases:
 		var code := _code_of(JSON.stringify(envelope))
 		_assert_refused(code, SaveTransfer.Problem.MISSING_DATA, str(envelope.get("data")))
 
 
 func test_import_impossible_progress_is_invalid_and_says_why() -> void:
+	var unsided := {"": {"talent_ranks": {DARK_TALENT: 1}}}
+	unsided[""].merge(_progress().campaigns.dark)
+	# [changes to the Dark campaign, changes to the save, expected detail]
 	var cases := [
-		[{"current_faction": "purple"}, "unknown side"],
-		[{"total_gold": -1}, "negative gold"],
-		[{"total_gold": 1.5}, "gold"],
-		[{"talent_ranks": {DARK_TALENT: 6}}, "above 5"],
-		[{"talent_ranks": {DARK_TALENT: 0}}, "talent rank"],
-		[{"talent_ranks": {LIGHT_TALENT: 1}}, "other side"],
-		[{"talent_ranks": {"made_up": 1}}, "unknown talent"],
-		[{"current_faction": "", "talent_ranks": {DARK_TALENT: 1}}, "other side"],
-		[{"talent_ranks": {DARK_TALENT: 3}}, "more talent points"],
-		[{"completed_levels": {"ch1_lv1": {"normal": 4}}}, "star"],
-		[{"completed_levels": {"ch1_lv1": 3}}, "star"],
-		[{"unlocked_levels": "ch1_lv1"}, "level list"],
-		[{"story_seen": [1, 2]}, "story"],
-		[{"codex": []}, "codex"],
+		[{}, {"active_side": "purple"}, "unknown side"],
+		[{}, {"active_side": 4}, "unknown side"],
+		[{}, {"campaigns": {"purple": _progress().campaigns.dark}}, "unknown side"],
+		[{}, {"active_side": "light", "campaigns": {"dark": _progress().campaigns.dark}}, "active"],
+		[{"total_gold": -1}, {}, "negative gold"],
+		[{"total_gold": 1.5}, {}, "gold"],
+		[{"talent_ranks": {DARK_TALENT: 6}}, {}, "above 5"],
+		[{"talent_ranks": {DARK_TALENT: 0}}, {}, "talent rank"],
+		[{"talent_ranks": {LIGHT_TALENT: 1}}, {}, "other side"],
+		[{"talent_ranks": {"made_up": 1}}, {}, "unknown talent"],
+		[{}, {"active_side": "", "campaigns": unsided}, "other side"],
+		[{"talent_ranks": {DARK_TALENT: 3}}, {}, "more talent points"],
+		[{"completed_levels": {"ch1_lv1": {"normal": 4}}}, {}, "star"],
+		[{"completed_levels": {"ch1_lv1": 3}}, {}, "star"],
+		[{"unlocked_levels": "ch1_lv1"}, {}, "level list"],
+		[{"story_seen": [1, 2]}, {}, "story"],
+		[{}, {"codex": []}, "codex"],
 	]
 	for row: Array in cases:
-		var data := _progress(row[0])
+		var data := _progress(row[0], row[1])
 		var code := _code_of(JSON.stringify(_envelope(data)))
 		var result := SaveTransfer.import_code(code)
 
-		assert_eq(result.problem, SaveTransfer.Problem.INVALID, str(row[0]))
-		assert_eq(result.data, {}, str(row[0]))
-		assert_string_contains(result.message(), row[1])
+		assert_eq(result.problem, SaveTransfer.Problem.INVALID, str(row))
+		assert_eq(result.data, {}, str(row))
+		assert_string_contains(result.message(), row[2])
+
+
+func test_import_points_earned_on_one_side_cannot_pay_for_the_other() -> void:
+	# Light earned 2 points; buying 2 Light ranks would need 3 even though Dark has 5
+	var data := _progress()
+	data.campaigns.light.talent_ranks = {LIGHT_TALENT: 2}
+
+	var result := SaveTransfer.import_code(_code_of(JSON.stringify(_envelope(data))))
+
+	assert_eq(result.problem, SaveTransfer.Problem.INVALID)
+	assert_string_contains(result.message(), "more talent points")
 
 
 func test_import_spending_exactly_what_was_earned_is_accepted() -> void:
 	# 5 points earned; ranks 1 and 2 of one talent cost 3, rank 1 of another costs 1
 	var data := _progress({"talent_ranks": {DARK_TALENT: 2, "nightmare_night_terrors": 1}})
-	data.completed_levels.ch1_lv3 = {"hard": 1}
+	data.campaigns.dark.completed_levels.ch1_lv3 = {"hard": 1}
 
 	var result := SaveTransfer.import_code(_code_of(JSON.stringify(_envelope(data))))
 
@@ -284,7 +378,8 @@ func test_import_a_fresh_save_with_no_side_is_accepted() -> void:
 
 	assert_true(result.ok(), result.message())
 	assert_eq(result.side(), "")
-	assert_eq(result.levels_cleared(), 0)
+	assert_eq(result.sides(), [] as Array[String])
+	assert_eq(result.levels_cleared(""), 0)
 
 
 func test_every_problem_has_a_player_message_without_em_dashes() -> void:

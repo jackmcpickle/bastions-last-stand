@@ -45,6 +45,7 @@ func _reset() -> void:
 	ProgressionManager.unlocked_chapters.assign(["chapter_1"])
 	ProgressionManager.total_gold = 0
 	ProgressionManager.talents = TalentProgress.new()
+	ProgressionManager.inactive_campaigns = {}
 	ProgressionManager.codex = CodexProgress.new()
 
 

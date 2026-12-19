@@ -148,6 +148,7 @@ func ask_import() -> void:
 		return
 	pending = code
 	_summary.text = summary(result)
+	_confirm.get_node("Warning").text = import_warning(result)
 	_import_status.text = ""
 	_confirm.show()
 	_confirm.get_node("Keep").grab_focus()
@@ -208,16 +209,35 @@ func confirm_reset() -> void:
 	SceneManager.go_to(SceneManager.TITLE_SCENE, navigate)
 
 
-## "The Shadow Covenant  •  2 levels cleared  •  5 talent points" for a checked code.
+## "The Shadow Covenant  •  2 levels cleared  •  5 talent points" for each side in a
+## checked code, one line per side.
 static func summary(result: SaveImportResult) -> String:
-	var side := result.side()
-	var side_name: String = FactionCard.SIDES[side].title if side != "" else "No side chosen"
-	var levels := result.levels_cleared()
-	var points := result.talent_points()
-	return (
-		"%s  •  %d level%s cleared  •  %d talent point%s"
-		% [side_name, levels, "" if levels == 1 else "s", points, "" if points == 1 else "s"]
-	)
+	var lines: Array[String] = []
+	for side in result.sides():
+		var levels := result.levels_cleared(side)
+		var points := result.talent_points(side)
+		lines.append(
+			(
+				"%s  •  %d level%s cleared  •  %d talent point%s"
+				% [
+					FactionCard.SIDES[side].title,
+					levels,
+					"" if levels == 1 else "s",
+					points,
+					"" if points == 1 else "s"
+				]
+			)
+		)
+	return "\n".join(lines) if not lines.is_empty() else "No side chosen"
+
+
+## What importing `result` replaces. A code from before both campaigns holds one side.
+static func import_warning(result: SaveImportResult) -> String:
+	var side := result.side() if result.side() != "" else ProgressionManager.side()
+	if result.whole_save or side == "":
+		return "This replaces your progress on both sides. A backup copy is kept."
+	var title: String = FactionCard.SIDES[side].title
+	return "This replaces only %s's progress. A backup copy is kept." % title
 
 
 ## Opens the credits over this screen, so save codes and status text are still here
@@ -333,7 +353,7 @@ func _build_confirmation() -> void:
 	question.text = "Import this save?"
 	var warning := TalentRow.label("Warning", Rect2(250, 270, 780, 28), 19, WARN)
 	warning.text = "This replaces your current progress. A backup copy is kept."
-	_summary = TalentRow.label("Summary", Rect2(250, 316, 780, 32), 21, GOLD)
+	_summary = TalentRow.label("Summary", Rect2(250, 310, 780, 64), 21, GOLD)
 	for made: Label in [question, warning, _summary]:
 		made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_confirm.add_child(made)

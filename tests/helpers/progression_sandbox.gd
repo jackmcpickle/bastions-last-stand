@@ -41,6 +41,7 @@ func reset() -> void:
 	ProgressionManager.unlocked_chapters.assign(["chapter_1"])
 	ProgressionManager.total_gold = 0
 	ProgressionManager.talents = TalentProgress.new()
+	ProgressionManager.inactive_campaigns = {}
 	ProgressionManager.story_seen.clear()
 	ProgressionManager.codex = CodexProgress.new()
 
@@ -55,6 +56,12 @@ func remove_files() -> void:
 
 func saved() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(_path))
+
+
+## The saved campaign of `side`, or of the saved active side when `side` is null.
+func saved_campaign(side: Variant = null) -> Dictionary:
+	var data := saved()
+	return data.campaigns[data.active_side if side == null else side]
 
 
 static func win(level_id: String, difficulty: String, shrine_hp: int, max_hp := 100) -> void:

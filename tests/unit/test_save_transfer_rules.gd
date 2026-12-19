@@ -7,21 +7,26 @@ const DARK_TALENT := "nightmare_dread"
 const FULL_MARKS := {"normal": 3}
 
 
-## A dark player with two levels cleared and 3 of 5 talent points spent.
-func _progress(changes := {}) -> Dictionary:
-	var data := {
-		"format": SaveTransfer.FORMAT,
+## A dark player with two levels cleared and 3 of 5 talent points spent. `changes` apply
+## to the Dark campaign and `top` to the save itself.
+func _progress(changes := {}, top := {}) -> Dictionary:
+	var dark := {
 		"unlocked_levels": ["ch1_lv1", "ch1_lv2", "ch1_lv3"],
 		"completed_levels": {"ch1_lv1": {"normal": 3}, "ch1_lv2": {"easy": 2}},
 		"unlocked_chapters": ["chapter_1"],
 		"total_gold": 340,
-		"current_faction": "dark",
-		"codex": {"towers": ["archer"], "upgrades": [], "enemies": []},
 		"talent_ranks": {DARK_TALENT: 2},
 		"story_seen": [],
+	}
+	dark.merge(changes, true)
+	var data := {
+		"format": SaveTransfer.FORMAT,
+		"active_side": "dark",
+		"campaigns": {"dark": dark},
+		"codex": {"towers": ["archer"], "upgrades": [], "enemies": []},
 		"version": SaveMigration.VERSION,
 	}
-	data.merge(changes, true)
+	data.merge(top, true)
 	return data
 
 
@@ -36,8 +41,8 @@ func _code(data: Dictionary) -> String:
 	return SaveTransfer.PREFIX + Marshalls.utf8_to_base64(JSON.stringify(envelope))
 
 
-func _import(changes: Dictionary) -> SaveImportResult:
-	return SaveTransfer.import_code(_code(_progress(changes)))
+func _import(changes: Dictionary, top := {}) -> SaveImportResult:
+	return SaveTransfer.import_code(_code(_progress(changes, top)))
 
 
 func _result_with(data: Dictionary) -> SaveImportResult:
@@ -82,7 +87,7 @@ func test_import_prefix_with_version_one_written_differently_is_not_a_code() -> 
 
 
 func test_import_side_that_is_not_text_is_refused_as_an_unknown_side() -> void:
-	var result := _import({"current_faction": 5})
+	var result := _import({}, {"active_side": 5})
 
 	assert_eq(result.problem, SaveTransfer.Problem.INVALID)
 	assert_eq(result.detail, "an unknown side")
@@ -101,7 +106,7 @@ func test_import_zero_star_results_are_accepted() -> void:
 	var result := _import({"completed_levels": levels})
 
 	assert_true(result.ok(), result.message())
-	assert_eq(result.levels_cleared(), 2)
+	assert_eq(result.levels_cleared("dark"), 2)
 
 
 func test_import_highest_talent_rank_is_accepted_when_earned() -> void:
@@ -115,7 +120,7 @@ func test_import_highest_talent_rank_is_accepted_when_earned() -> void:
 
 
 func test_import_codex_with_a_category_that_is_not_a_list_is_damaged() -> void:
-	var result := _import({"codex": {"towers": "archer", "upgrades": [], "enemies": []}})
+	var result := _import({}, {"codex": {"towers": "archer", "upgrades": [], "enemies": []}})
 
 	assert_eq(result.problem, SaveTransfer.Problem.INVALID)
 	assert_eq(result.detail, "a damaged codex")
@@ -134,7 +139,9 @@ func test_import_result_without_data_is_not_ok() -> void:
 func test_import_result_levels_cleared_skips_levels_without_a_star() -> void:
 	var levels := {"ch1_lv1": {"normal": 0}, "ch1_lv2": {"easy": 1}, "ch1_lv3": {"hard": 3}}
 
-	var cleared := _result_with({"completed_levels": levels}).levels_cleared()
+	var data := {"campaigns": {"dark": {"completed_levels": levels}}}
+
+	var cleared := _result_with(data).levels_cleared("dark")
 
 	assert_eq(cleared, 2)
 
@@ -143,8 +150,9 @@ func test_import_result_summary_of_a_fresh_result_is_empty() -> void:
 	var result := SaveImportResult.new()
 
 	assert_eq(result.side(), "")
-	assert_eq(result.levels_cleared(), 0)
-	assert_eq(result.talent_points(), 0)
+	assert_eq(result.sides(), [] as Array[String])
+	assert_eq(result.levels_cleared("light"), 0)
+	assert_eq(result.talent_points("dark"), 0)
 
 
 func test_import_result_message_fills_in_the_detail_only_when_invalid() -> void:

@@ -26,6 +26,8 @@ var problem := SaveTransfer.Problem.NONE
 var data := {}
 ## For an invalid save, the first impossible thing in it.
 var detail := ""
+## False for a code from before version 3, which holds one side and leaves the other alone.
+var whole_save := true
 
 
 func ok() -> bool:
@@ -38,18 +40,27 @@ func message() -> String:
 	return text % detail if problem == SaveTransfer.Problem.INVALID else text
 
 
-## "light", "dark" or "" for a save that has not picked a side.
+## The active side: "light", "dark" or "" for a save that has not picked a side.
 func side() -> String:
-	return data.get("current_faction", "")
+	return data.get("active_side", "")
 
 
-func levels_cleared() -> int:
-	var count := 0
-	for results: Dictionary in data.get("completed_levels", {}).values():
-		if results.values().any(func(band: int) -> bool: return band > 0):
-			count += 1
-	return count
+## The sides with a campaign in the code, Light first.
+func sides() -> Array[String]:
+	var started: Array[String] = []
+	for each: String in TalentTable.SIDES:
+		if data.get("campaigns", {}).has(each):
+			started.append(each)
+	return started
 
 
-func talent_points() -> int:
-	return TalentProgress.earned(data.get("completed_levels", {}))
+func levels_cleared(of_side: String) -> int:
+	return TalentProgress.cleared(_campaign(of_side).get("completed_levels", {}))
+
+
+func talent_points(of_side: String) -> int:
+	return TalentProgress.earned(_campaign(of_side).get("completed_levels", {}))
+
+
+func _campaign(of_side: String) -> Dictionary:
+	return data.get("campaigns", {}).get(of_side, {})

@@ -1,7 +1,7 @@
 class_name TalentProgress
 extends RefCounted
 
-## The player's permanent side and talent ranks, with the rules for spending points.
+## One campaign's side and talent ranks, with the rules for spending points.
 ##
 ## Points are never stored. A level is worth its best band on any difficulty: 1 for a win,
 ## 2 for a shrine at half health or more, 3 for a shrine at full health. `earned` adds
@@ -63,6 +63,15 @@ static func earned(completed_levels: Dictionary) -> int:
 	return total
 
 
+## Levels in `completed_levels` with a win on any difficulty.
+static func cleared(completed_levels: Dictionary) -> int:
+	var count := 0
+	for results: Variant in completed_levels.values():
+		if results is Dictionary and results.values().any(_is_win):
+			count += 1
+	return count
+
+
 ## Stores a finished level's band when it beats the one saved for that difficulty.
 ## Returns true when the level's best band, and so the points earned, went up.
 static func record(
@@ -79,7 +88,7 @@ static func record(
 	return earned(completed_levels) > before
 
 
-## Sets the side for good. Fails for an unknown side or once a side is set.
+## Sets the campaign's side. Fails for an unknown side or once a side is set.
 func choose_side(new_side: String) -> bool:
 	if side != "" or new_side not in TalentTable.SIDES:
 		return false
@@ -132,3 +141,7 @@ func respec(gold: int) -> bool:
 
 func to_dict() -> Dictionary:
 	return {"current_faction": side, "talent_ranks": ranks()}
+
+
+static func _is_win(stars: Variant) -> bool:
+	return (stars is int or stars is float) and stars > 0

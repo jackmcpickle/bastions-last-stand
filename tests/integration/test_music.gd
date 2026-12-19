@@ -25,6 +25,7 @@ func before_each() -> void:
 	SceneManager.music_muted = false
 	ProgressionManager.current_level = null
 	ProgressionManager.talents = TalentProgress.new()
+	ProgressionManager.inactive_campaigns = {}
 	MusicPlayer.play_calm("")
 	MusicPlayer.advance(MusicPlayer.FADE_SECONDS)
 

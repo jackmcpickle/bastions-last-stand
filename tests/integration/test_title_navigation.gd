@@ -32,6 +32,7 @@ func after_each() -> void:
 
 func _reset() -> void:
 	ProgressionManager.talents = TalentProgress.new()
+	ProgressionManager.inactive_campaigns = {}
 	ProgressionManager.story_seen.clear()
 
 
