@@ -52,10 +52,7 @@ func advance() -> void:
 	if _leaving:
 		return
 	_leaving = true
-	if navigate.is_valid():
-		navigate.call(next_scene())
-	else:
-		get_tree().change_scene_to_file(next_scene())
+	SceneManager.go_to(next_scene(), navigate)
 
 
 func _process(delta: float) -> void:

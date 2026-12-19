@@ -267,3 +267,12 @@ func test_input_grace_blocks_presses_only_while_it_runs() -> void:
 	assert_false(grace.blocks(InputEventMouseMotion.new()))
 	grace.duration_ms = 0
 	assert_false(grace.blocks(click))
+
+
+func test_go_to_with_navigate_reports_the_scene_instead_of_changing_it() -> void:
+	var scene := get_tree().current_scene
+
+	SceneManager.go_to(TITLE, func(target: String) -> void: _visited.append(target))
+
+	assert_eq(_visited, [TITLE] as Array[String])
+	assert_eq(get_tree().current_scene, scene)

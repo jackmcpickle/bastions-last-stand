@@ -154,10 +154,7 @@ func _go(scene: String) -> void:
 	if _leaving:
 		return
 	_leaving = true
-	if navigate.is_valid():
-		navigate.call(scene)
-	else:
-		get_tree().change_scene_to_file(scene)
+	SceneManager.go_to(scene, navigate)
 
 
 func _apply_side(faction: SceneManager.Faction) -> void:

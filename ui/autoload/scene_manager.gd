@@ -107,6 +107,14 @@ func apply_side(side: String) -> void:
 			select_faction(Faction.NONE)
 
 
+## Opens a menu scene. Tests pass `navigate` to record where a screen goes instead.
+func go_to(scene_path: String, navigate := Callable()) -> void:
+	if navigate.is_valid():
+		navigate.call(scene_path)
+	else:
+		get_tree().change_scene_to_file(scene_path)
+
+
 func change_scene(scene_path: String, with_fade: bool = true) -> void:
 	if _is_transitioning:
 		return

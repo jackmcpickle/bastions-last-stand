@@ -123,10 +123,7 @@ func finish() -> void:
 	_leaving = true
 	if _side != "":
 		ProgressionManager.mark_story_seen("intro_" + _side)
-	if navigate.is_valid():
-		navigate.call(MAIN_HUB_SCENE)
-	else:
-		get_tree().change_scene_to_file(MAIN_HUB_SCENE)
+	SceneManager.go_to(MAIN_HUB_SCENE, navigate)
 
 
 func _process(delta: float) -> void:
