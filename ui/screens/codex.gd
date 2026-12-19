@@ -308,9 +308,27 @@ func _show_entry() -> void:
 	for i in _index_buttons.size():
 		_style_index_button(_index_buttons[i], i == index)
 	_build_tree()
+	# Next frame, so a rebuilt list has its new scroll range
+	if not get_tree().process_frame.is_connected(_follow_selection):
+		get_tree().process_frame.connect(_follow_selection, CONNECT_ONE_SHOT)
 	turn = 1.0
 	create_tween().tween_property(self, "turn", 0.0, 0.22).set_ease(Tween.EASE_OUT)
 	queue_redraw()
+
+
+## Scrolls the index just enough to show the open entry's row. Rows take no focus,
+## so the scroll container's follow_focus cannot do this.
+func _follow_selection() -> void:
+	if index >= _index_buttons.size():
+		return
+	var row := _index_buttons[index]
+	var top := int(row.position.y)
+	var bottom := int(row.position.y + row.size.y)
+	var height := int(_index_scroll.size.y)
+	if top < _index_scroll.scroll_vertical:
+		_index_scroll.scroll_vertical = top
+	elif bottom > _index_scroll.scroll_vertical + height:
+		_index_scroll.scroll_vertical = bottom - height
 
 
 func _size_ribbons() -> void:

@@ -271,3 +271,24 @@ func test_level_list_fits_every_window() -> void:
 		var tall := await _fit(screen, window)
 		assert_eq(screen._portrait, tall, str(window))
 		_assert_screen(screen, tall, window)
+
+
+func test_codex_list_follows_the_open_entry_when_paging_and_rotating() -> void:
+	var screen := _open(CODEX)
+	var scroll: ScrollContainer = screen.find_child("IndexScroll", true, false)
+	await _fit(screen, WINDOWS[0])
+	screen.open_tab("bestiary")
+	for step in [15, -14, 18]:
+		screen.turn_page(step)
+		await wait_process_frames(2)
+		var row: Button = screen._index_buttons[screen.index]
+		var shown := scroll.get_global_rect().encloses(row.get_global_rect())
+		assert_true(
+			shown,
+			"entry %d %s in %s" % [screen.index, row.get_global_rect(), scroll.get_global_rect()]
+		)
+	await _fit(screen, WINDOWS[4])
+	await _fit(screen, WINDOWS[1])
+	var open_row: Button = screen._index_buttons[screen.index]
+	assert_eq(screen.index, 19)
+	assert_true(scroll.get_global_rect().encloses(open_row.get_global_rect()), "after rotating")
