@@ -180,3 +180,28 @@ func test_picker_title_button_clears_the_cards_in_either_layout() -> void:
 		var button: Control = picker.get_node("Title")
 		for card: Control in picker.find_children("*", "FactionCard", true, false):
 			assert_false(button.get_rect().intersects(card.get_rect()), "tall=%s" % tall)
+
+
+func test_title_drops_an_unsaved_preview_after_back_from_the_picker() -> void:
+	var picker := _open(PICKER)
+	picker.get_node("dark").mouse_entered.emit()
+	assert_eq(MusicPlayer.current, "dark_calm")
+	picker.back_to_title()
+
+	var title := _open(TITLE)
+
+	assert_eq(SceneManager.preview_side, "light")
+	assert_eq(title.castle(), CastleArt.texture("light"))
+	assert_eq(MusicPlayer.current, "light_calm")
+	assert_true(_open(PICKER).get_node("light").has_focus(), "The picker starts on Light again")
+
+
+func test_title_keeps_the_saved_side_after_back_from_the_hub() -> void:
+	ProgressionManager.choose_side("dark")
+	SceneManager.preview_side = "light"
+
+	var title := _open(TITLE)
+
+	assert_eq(SceneManager.preview_side, "dark")
+	assert_eq(title.castle(), CastleArt.texture("dark"))
+	assert_eq(MusicPlayer.current, "dark_calm")

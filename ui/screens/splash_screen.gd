@@ -20,9 +20,9 @@ var _night := 0.0
 func _ready() -> void:
 	PortraitLayout.bind(self, _layout)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# A side previewed on the picker but not joined must not colour the title
 	var side := ProgressionManager.side()
-	if side != "":
-		SceneManager.preview_side = side
+	SceneManager.preview_side = side if side != "" else "light"
 	MusicPlayer.play_calm(SceneManager.preview_side)
 	_night = _target()
 	if SceneManager.reduced_motion:
