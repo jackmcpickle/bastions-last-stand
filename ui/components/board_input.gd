@@ -3,10 +3,11 @@ extends RefCounted
 
 ## Turns board presses and hotkeys into battle actions through the defense wheel.
 ##
-## A press on a tile starts a hold. Holding opens the wheel, releasing on an option
-## chooses it and a quick tap selects a defense. Number keys build in wheel order on the
-## hovered tile; Q and E upgrade, S sells and R repairs the selection. Every action goes
-## through the same battle methods and button states a click uses.
+## A press on a tile starts a hold. Holding opens the wheel and releasing on an option
+## chooses it. A quick tap selects a defense or opens the build wheel on an empty tile,
+## where tapping an option chooses it. Number keys build in wheel order on the hovered
+## tile; Q and E upgrade, S sells and R repairs the selection. Every action goes through
+## the same battle methods and button states a click uses.
 
 const UPGRADE_KEYS := {KEY_Q: 0, KEY_E: 1, KEY_S: 2, KEY_R: 3}
 ## No finger is on the board
@@ -135,6 +136,9 @@ func _press(pressed: bool, point: Vector2, shift: bool) -> void:
 	if not pressed and wheel.holding:
 		wheel.release(point, shift)
 		return
+	if pressed and wheel.opened:
+		wheel.press(point)
+		return
 	if not battle.game_state.map_data.is_in_bounds(tile):
 		if pressed and battle.selected:
 			battle.choose("")
@@ -160,14 +164,14 @@ func _buildable(tile: Vector2i) -> bool:
 
 
 func _on_wheel_tapped(point: Vector2) -> void:
-	## A quick tap selects a defense; on an empty tile it explains how to build
+	## A quick tap selects a defense and opens the build wheel on an empty tile
 	var tile: Vector2i = BoardGeometry.tile_at(point)
 	if battle.game_state.structure_at(tile):
 		battle.build(tile)
 		return
 	battle.choose("")
 	if _buildable(tile):
-		wheel.note(BoardGeometry.center(tile), "Hold to build")
+		_on_wheel_held(point)
 
 
 func _on_wheel_held(point: Vector2) -> void:

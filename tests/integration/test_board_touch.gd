@@ -1,9 +1,10 @@
 extends GutTest
 
-## Board touch as browsers send it. Godot's web export numbers each touch with the
-## browser's `Touch.identifier`, which Chrome counts up per touch and Safari picks
-## freely, so a single finger rarely has index 0. The project also emulates mouse from
-## touch and touch from mouse, so each press can arrive twice.
+## Board touch as browsers send it. A tap on an empty tile opens the build wheel and a
+## tap on an option builds it; holding and sliding still works. Godot's web export
+## numbers each touch with the browser's `Touch.identifier`, which Chrome counts up per
+## touch and Safari picks freely, so a single finger rarely has index 0. The project
+## also emulates mouse from touch and touch from mouse, so each press can arrive twice.
 
 const SCREEN := preload("res://ui/screens/battle_screen.tscn")
 const HOLD := 0.25
@@ -106,6 +107,16 @@ func _touch_build(tile: Vector2i, key: String, index := FINGER) -> void:
 	_touch(spot, false, index)
 
 
+func _tap_build(tile: Vector2i, key: String) -> void:
+	## Tap a tile to open the wheel, then tap `key` with the next finger
+	var point: Vector2 = BoardGeometry.center(tile)
+	_touch(point, true)
+	_touch(point, false)
+	var spot := _option(key)
+	_touch(spot, true, FINGER + 1)
+	_touch(spot, false, FINGER + 1)
+
+
 func _assert_archer_at(tile: Vector2i) -> void:
 	var tower = _battle.game_state.structure_at(tile)
 	assert_true(tower is SimTower, "A tower stands on %s" % tile)
@@ -142,18 +153,97 @@ func test_every_new_touch_works_although_browsers_count_identifiers_up() -> void
 	assert_eq(_battle.selected, _battle.game_state.structure_at(MIDDLE), "A tap selects it")
 
 
-func test_tap_on_an_empty_tile_says_hold_and_on_a_tower_selects_it() -> void:
+func test_tap_on_an_empty_tile_opens_the_build_wheel_and_on_a_tower_selects_it() -> void:
 	_open()
 	var point: Vector2 = BoardGeometry.center(MIDDLE)
 	_touch(point, true)
 	_touch(point, false)
-	assert_eq(_battle.wheel.notice, "Hold to build")
-	assert_false(_battle.wheel.holding, "The tap ended the press")
-
-	var tower: SimTower = _battle.game_state.place_tower(MIDDLE, "archer")
+	assert_true(_battle.wheel.opened, "The tap opened the build wheel")
+	assert_true(_battle.wheel.building)
+	assert_false(_battle.wheel.holding, "The wheel waits for the next tap")
+	assert_eq(_battle.build_tile, MIDDLE)
 	_touch(point, true, FINGER + 1)
 	_touch(point, false, FINGER + 1)
+	assert_false(_battle.wheel.opened, "A tap off the options closes it")
+
+	var tower: SimTower = _battle.game_state.place_tower(MIDDLE, "archer")
+	_touch(point, true, FINGER + 2)
+	_touch(point, false, FINGER + 2)
 	assert_eq(_battle.selected, tower)
+	assert_false(_battle.wheel.opened)
+
+
+func test_tap_a_tile_then_tap_the_archer_builds_it_and_takes_gold() -> void:
+	_open()
+	_tap_build(MIDDLE, "archer")
+	_assert_archer_at(MIDDLE)
+	assert_false(_battle.wheel.opened)
+	assert_eq(_battle.build_tile, BoardGeometry.NO_TILE)
+
+
+func test_tap_wheel_option_survives_slight_drift_and_lifts_off_it_to_cancel() -> void:
+	_open()
+	var point: Vector2 = BoardGeometry.center(MIDDLE)
+	_touch(point, true)
+	_touch(point, false)
+	var spot := _option("archer")
+	_touch(spot, true, FINGER + 1)
+	_slide(spot + Vector2(5, -4), FINGER + 1)
+	_touch(spot + Vector2(5, -4), false, FINGER + 1)
+	_assert_archer_at(MIDDLE)
+
+	var tile := MIDDLE + Vector2i(0, 2)
+	point = BoardGeometry.center(tile)
+	_touch(point, true)
+	_touch(point, false)
+	spot = _option("wall")
+	_touch(spot, true, FINGER + 1)
+	_slide(point, FINGER + 1)
+	_touch(point, false, FINGER + 1)
+	assert_null(_battle.game_state.structure_at(tile), "Sliding off the option cancels")
+	assert_false(_battle.wheel.opened)
+
+
+func test_tapping_an_option_the_player_cannot_afford_says_why() -> void:
+	_open()
+	_battle.game_state.gold = 20
+	_tap_build(MIDDLE, "archer")
+
+	assert_null(_battle.game_state.structure_at(MIDDLE))
+	assert_eq(_battle.game_state.gold, 20)
+	assert_string_contains(_battle.wheel.notice, "gold")
+
+
+func test_desktop_click_then_click_on_the_archer_builds_it() -> void:
+	_open()
+	var point: Vector2 = BoardGeometry.center(MIDDLE)
+	_mouse(point, true)
+	_mouse(point, false)
+	var spot := _option("archer")
+	_mouse(spot, true)
+	_mouse(spot, false)
+	_assert_archer_at(MIDDLE)
+
+
+func test_escape_closes_a_tapped_wheel_before_opening_the_menu() -> void:
+	_open()
+	var point: Vector2 = BoardGeometry.center(MIDDLE)
+	_touch(point, true)
+	_touch(point, false)
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	_battle._input(escape)
+
+	assert_false(_battle.wheel.opened)
+	assert_false(_battle.paused)
+
+
+func test_portrait_tap_then_tap_builds_on_the_touched_cell() -> void:
+	_open(TALL, 3.0)
+	_portrait()
+	_tap_build(MIDDLE, "archer")
+	_assert_archer_at(MIDDLE)
 
 
 func test_slight_finger_drift_under_the_slide_distance_still_counts_as_a_tap() -> void:

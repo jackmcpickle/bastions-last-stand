@@ -91,7 +91,7 @@ func _choose(battle: Control, tile: Vector2i, option: Button, shift := false) ->
 	_mouse(spot, false, shift)
 
 
-func test_hold_opens_the_build_wheel_and_a_short_tap_does_not() -> void:
+func test_hold_opens_the_build_wheel_and_a_short_tap_opens_it_on_release() -> void:
 	var battle := _battle()
 	var point: Vector2 = BoardGeometry.center(MIDDLE)
 
@@ -99,9 +99,12 @@ func test_hold_opens_the_build_wheel_and_a_short_tap_does_not() -> void:
 	battle.wheel.advance(battle.wheel.HOLD_TIME * 0.5)
 	assert_false(battle.wheel.opened, "Still waiting for the hold")
 	_mouse(point, false)
-	assert_false(battle.wheel.opened)
-	assert_eq(battle.wheel.notice, "Hold to build")
+	assert_true(battle.wheel.opened, "A short click opens it on release")
+	assert_false(battle.wheel.holding)
 	assert_eq(battle.game_state.gold, 200)
+	_mouse(point, true)
+	_mouse(point, false)
+	assert_false(battle.wheel.opened, "A click off the options closes it")
 
 	_mouse(point, true)
 	battle.wheel.advance(battle.wheel.HOLD_TIME * 0.6)

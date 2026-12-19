@@ -50,6 +50,29 @@ def touch_build(page: Page, cdp: CDPSession, errors: list[str]) -> None:
         errors.append("Holding a tile with touch and choosing the archer built nothing")
 
 
+def tap_build(page: Page, cdp: CDPSession, errors: list[str]) -> None:
+    """Tap an empty tile to open the build wheel, then tap the archer."""
+    # Tile (2, 7) is grass. The archer sits straight above it in the wheel.
+    tile = (236, 496, 304, 564)
+    gold = (1080, 92, 1220, 122)
+    x, y = 270, 530
+    before = screenshot(page)
+    touch(cdp, "touchStart", x, y)
+    touch(cdp, "touchEnd", x, y)
+    page.wait_for_timeout(400)
+    opened = screenshot(page)
+    if changed(before, opened, (x - 40, y - 130, x + 40, y - 40)) < 300:
+        errors.append("Tapping an empty tile did not open the build wheel")
+        return
+    touch(cdp, "touchStart", x, y - 85)
+    touch(cdp, "touchEnd", x, y - 85)
+    page.wait_for_timeout(800)
+    after = screenshot(page)
+    after.save("results/web-tap-build.png")
+    if changed(before, after, tile) < 300 or changed(opened, after, gold) < 50:
+        errors.append("Tapping the archer in the build wheel built nothing")
+
+
 def check(url: str) -> None:
     errors: list[str] = []
     with sync_playwright() as engine:
@@ -92,6 +115,7 @@ def check(url: str) -> None:
         before.save("results/web-play.png")
         if not errors:
             touch_build(page, cdp, errors)
+            tap_build(page, cdp, errors)
         # Rotate during play. Opening Add should reveal the build list below the board.
         page.set_viewport_size({"width": 380, "height": 680})
         page.wait_for_timeout(1000)

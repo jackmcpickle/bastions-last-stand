@@ -217,7 +217,7 @@ func _draw_mobile() -> void:
 	_text(464, 953, "BATTLE REPORT" if ended else "FIELD GUIDE", 20, GOLD)
 	_text(464, 999, "%d kills   •   %d leaks" % [s.enemies_killed, s.enemies_leaked], 21)
 	if not ended:
-		var guide := "Hold a tile to build.\nHold a defense to upgrade."
+		var guide := "Tap a tile to build.\nHold a defense to upgrade."
 		if inspected:
 			guide = "Tap a tile to return\nto the wave roster."
 		elif not s.wave_in_progress and not _preview_breaches().is_empty():
@@ -576,7 +576,10 @@ func _input(event: InputEvent) -> void:
 	elif event.keycode == KEY_ESCAPE:
 		if ended:
 			_levels()
-		elif not paused and (wheel.holding or selected or adding or inspected or choice):
+		elif (
+			not paused
+			and (wheel.holding or wheel.opened or selected or adding or inspected or choice)
+		):
 			choose("")
 		else:
 			_toggle_pause()
@@ -800,11 +803,11 @@ func _draw_status() -> void:
 		return
 	_draw_details(wave)
 	if not ended and not selected:  # A selection's Sell and Repair buttons fill this row
-		var guide := "Hold a tile to build or a defense to upgrade"
+		var guide := "Tap to build  •  hold a defense to upgrade"
 		if inspected:
 			guide = "Inspecting enemy"
 		elif build_tile != NO_TILE:
-			guide = "Slide to a defense and release"
+			guide = "Tap a defense, or slide to it and release"
 			if wheel.items.values().all(func(item: Button) -> bool: return item.disabled):
 				guide = "No defenses available on this tile"
 		elif not s.wave_in_progress and not _preview_breaches().is_empty():
