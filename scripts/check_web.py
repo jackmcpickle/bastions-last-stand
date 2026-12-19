@@ -107,6 +107,9 @@ def check(url: str) -> None:
         before = screenshot(page)
         for message, target in steps:
             if isinstance(target, str):
+                # Godot spends Escape on closing an open tooltip, so leave the rows first.
+                page.mouse.move(1270, 710)
+                page.wait_for_timeout(300)
                 page.keyboard.press(target)
             else:
                 page.mouse.click(*target)
