@@ -74,6 +74,8 @@ var terrain: Texture2D
 var buttons := {}
 var actions := []
 var repair_button: Button
+## The selection panel's Upgrade and Repair buttons, for players without hotkeys
+var selection_actions: SelectionActions
 var pause_button: Button
 var menu := preload("res://ui/screens/pause_menu.gd").new()
 var launch: Button
@@ -156,6 +158,7 @@ func _ready() -> void:
 	wheel.adopt(repair_button, wheel.SMALL)
 	wheel.badges[repair_button] = "R"
 	repair_button.tooltip_text = "Restore all HP for the wall price plus its upgrades."
+	selection_actions = SelectionActions.new(self)
 	launch = _button(Vector2(880, 590), 340, "", press_launch)
 	launch.add_theme_font_size_override("font_size", 20)
 	pace = _button(Vector2(990, 648), 110, "Speed   1×", _speed)
@@ -209,13 +212,13 @@ func _draw_mobile() -> void:
 	draw_set_transform(Vector2(-782, 646))
 	_draw_details(wave)
 	draw_set_transform(Vector2.ZERO)
+	if selected:
+		return  # The selection's buttons fill the right column
 	_text(464, 953, "BATTLE REPORT" if ended else "FIELD GUIDE", 20, GOLD)
 	_text(464, 999, "%d kills   •   %d leaks" % [s.enemies_killed, s.enemies_leaked], 21)
 	if not ended:
 		var guide := "Hold a tile to build.\nHold a defense to upgrade."
-		if selected:
-			guide = "Hold the defense and slide\nto an upgrade or sale."
-		elif inspected:
+		if inspected:
 			guide = "Tap a tile to return\nto the wave roster."
 		elif not s.wave_in_progress and not _preview_breaches().is_empty():
 			guide = "Route sealed. Red marks\nshow the breach."
@@ -414,6 +417,7 @@ func _refresh() -> void:
 	add_button.text = "Close build list" if adding else "+   Add"
 	if selected:
 		_show_actions()
+	selection_actions.refresh()
 	if wheel.opened and (build_tile == NO_TILE if wheel.building else not selected):
 		wheel.close()
 	if build_tile != NO_TILE:
@@ -510,7 +514,6 @@ func _music_side() -> String:
 
 
 func _tick() -> void:
-	var gold_before := game_state.gold
 	var result := processor.process_tick()
 	if build_tile != NO_TILE:
 		_update_build_wheel()
@@ -519,10 +522,11 @@ func _tick() -> void:
 	if selected and game_state.structure_at(selected.position) != selected:
 		selected = null
 		_refresh()
-	elif selected and gold_before != game_state.gold:
+	elif selected and selection_actions.gold != game_state.gold:
 		_refresh()
 	elif selected is SimWall:
 		repair_button.disabled = not Economy.can_repair_wall(selected, game_state)
+		selection_actions.refresh()
 	if result == TickProcessor.TickResult.ONGOING:
 		return
 	MusicPlayer.play_calm(_music_side())
@@ -746,18 +750,26 @@ func _draw_inspected() -> void:
 
 
 func _draw_upgrades() -> void:
+	## Each path's effect. In landscape it sits under the path's button, which names it.
 	var options := _options()
 	for i in options.size():
 		var y := 360 + i * 98
-		_text(880, y, "QE"[i] + "   " + options[i].display_name, 18, GOLD)
+		var line := 23
+		var font := 16
+		if portrait:
+			_text(880, y, "QE"[i] + "   " + options[i].display_name, 18, GOLD)
+		else:
+			font = selection_actions.DESCRIPTION_FONT
+			y = int(selection_actions.description_rect(i).position.y)
+			line = int(ThemeDB.fallback_font.get_ascent(font))
 		draw_multiline_string(
 			ThemeDB.fallback_font,
-			Vector2(880, y + 23),
+			Vector2(880, y + line),
 			actions[i].tooltip_text,
 			HORIZONTAL_ALIGNMENT_LEFT,
 			340,
-			16,
-			3,
+			font,
+			selection_actions.DESCRIPTION_LINES,
 			Color("fff1d8")
 		)
 
@@ -784,11 +796,9 @@ func _draw_status() -> void:
 	if adding:
 		return
 	_draw_details(wave)
-	if not ended:
+	if not ended and not selected:  # A selection's Sell and Repair buttons fill this row
 		var guide := "Hold a tile to build or a defense to upgrade"
-		if selected:
-			guide = "Max tier" if selected.tier == 3 else "Hold it, or press Q or E, to upgrade"
-		elif inspected:
+		if inspected:
 			guide = "Inspecting enemy"
 		elif build_tile != NO_TILE:
 			guide = "Slide to a defense and release"
@@ -826,8 +836,6 @@ func _draw_details(wave: int) -> void:
 			_text(
 				880, 368, "The shrine fell." if s.is_game_over() else "The shrine stands!", 21, MINT
 			)
-	if selected and actions[0].visible and actions[0].disabled:
-		_text(880, 566, RefusalText.of(Purchases.upgrade_refusal(s, selected)), 17, GOLD)
 	if ended and level and not s.is_game_over():
 		var stars := ProgressionManager.calculate_stars(s.shrine.hp, s.shrine.max_hp)
 		UiGlyphs.draw_stars(self, Vector2(892, 398), stars, 12, GOLD)

@@ -4,6 +4,8 @@ extends RefCounted
 ## The player-facing words for a Purchases.Refusal.
 
 const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
+## Why a defense cannot be sold (Purchases.can_sell)
+const SELL_BETWEEN_WAVES := "Sell between waves"
 
 
 static func of(refusal: Purchases.Refusal) -> String:
