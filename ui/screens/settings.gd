@@ -2,6 +2,7 @@ extends Control
 
 ## Settings opened from the hub. Holds the Save data section: export the progress as a
 ## save code to copy, keep in a file or download, and import a code after a confirmation.
+## Reset game wipes all progress after a second, red confirmation and returns to the title.
 ## The rules live in SaveTransfer and ProgressionManager; this screen only asks and shows.
 
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
@@ -11,6 +12,10 @@ const WHITE := Color("fff4de")
 const SHADOW := Color("14182f")
 const MUTED := FactionCard.MUTED
 const WARN := Color("ff9b85")
+## Edge and fills of the buttons that wipe progress
+const DANGER := Color("ff5a4a")
+const DANGER_FILL := Color("5a1f22")
+const DANGER_HOVER := Color("7c2a2a")
 const FILE_NAME := "bastions-last-stand-save.txt"
 const LEFT := 48
 const RIGHT := 652
@@ -38,6 +43,9 @@ const TALL_RECTS := {
 	"Import": Rect2(48, 1052, 200, 76),
 	"LoadFile": Rect2(260, 1052, 260, 76),
 	"ImportStatus": Rect2(48, 1136, 664, 84),
+	"ResetHeading": Rect2(48, 1232, 400, 32),
+	"ResetNote": Rect2(48, 1268, 420, 64),
+	"ResetGame": Rect2(488, 1244, 224, 76),
 }
 
 ## Tests set this to see where the screen goes without changing scene.
@@ -54,6 +62,9 @@ var _copy: Button
 var _keep_export: Button
 var _confirm: ColorRect
 var _summary: Label
+var _reset_game: Button
+var _reset_note: Label
+var _reset_confirm: ColorRect
 var _portrait := false
 var _leaving := false
 
@@ -77,7 +88,9 @@ func _ready() -> void:
 	)
 	_build_export()
 	_build_import()
+	_build_reset()
 	_build_confirmation()
+	_build_reset_confirmation()
 	PortraitLayout.bind(self, _layout)
 
 
@@ -85,7 +98,9 @@ func _ready() -> void:
 func _layout(tall: bool) -> void:
 	_portrait = tall
 	for child in get_children():
-		if not child is Control or child == _confirm or child.name == "CreditsScreen":
+		if not child is Control or child in [_confirm, _reset_confirm]:
+			continue
+		if child.name == "CreditsScreen":
 			continue
 		var box := PortraitLayout.wide_rect(child)
 		if tall and TALL_RECTS.has(child.name):
@@ -98,6 +113,7 @@ func _layout(tall: bool) -> void:
 			var px: int = child.get_meta("base_px")
 			child.add_theme_font_size_override("font_size", maxi(px, 20) if tall else px)
 	PortraitLayout.modal(_confirm, tall, 0.92)
+	PortraitLayout.modal(_reset_confirm, tall, 0.92)
 	if has_node("CreditsScreen"):
 		get_node("CreditsScreen").layout(tall)
 	queue_redraw()
@@ -163,6 +179,35 @@ func confirm_import() -> void:
 	_show_import_status("Progress imported. Your previous save was kept as a backup.", false)
 
 
+## Asks before anything is wiped. Cancel has the focus, so Enter does not reset.
+func ask_reset() -> void:
+	if _leaving:
+		return
+	_reset_confirm.show()
+	_reset_confirm.get_node("Cancel").grab_focus()
+
+
+func cancel_reset() -> void:
+	if _reset_confirm.visible:
+		_reset_confirm.hide()
+		_reset_game.grab_focus()
+
+
+## Wipes the progress and returns to the title, where the player picks a side again.
+func confirm_reset() -> void:
+	if _leaving or not _reset_confirm.visible:
+		return
+	_reset_confirm.hide()
+	if not ProgressionManager.reset_progress():
+		_reset_note.text = "The reset could not be saved, so nothing was changed."
+		_reset_note.add_theme_color_override("font_color", WARN)
+		_reset_game.grab_focus()
+		return
+	_leaving = true
+	SceneManager.apply_side(ProgressionManager.side())
+	SceneManager.go_to(SceneManager.TITLE_SCENE, navigate)
+
+
 ## "The Shadow Covenant  •  2 levels cleared  •  5 talent points" for a checked code.
 static func summary(result: SaveImportResult) -> String:
 	var side := result.side()
@@ -202,7 +247,9 @@ func back() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel") or has_node("CreditsScreen"):
 		return
-	if _confirm.visible:
+	if _reset_confirm.visible:
+		cancel_reset()
+	elif _confirm.visible:
 		cancel_import()
 	else:
 		back()
@@ -234,12 +281,12 @@ func _build_export() -> void:
 	_button("Show save code", Rect2(LEFT, 228, 260, 48), _on_export_pressed).name = "Export"
 	_export_box = _text_box("ExportBox", LEFT, "Press Show save code to see your code.")
 	_export_box.editable = false
-	_copy = _button("Copy", Rect2(LEFT, 554, 180, 48), _on_copy_pressed)
+	_copy = _button("Copy", Rect2(LEFT, 494, 180, 48), _on_copy_pressed)
 	_copy.disabled = true
 	if OS.has_feature("web"):
-		_keep_export = _button("Download", Rect2(LEFT + 192, 554, 200, 48), _on_download_pressed)
+		_keep_export = _button("Download", Rect2(LEFT + 192, 494, 200, 48), _on_download_pressed)
 	else:
-		_keep_export = _button("Save to file", Rect2(LEFT + 192, 554, 200, 48), _on_save_pressed)
+		_keep_export = _button("Save to file", Rect2(LEFT + 192, 494, 200, 48), _on_save_pressed)
 		_keep_export.name = "SaveFile"
 	_keep_export.disabled = true
 	_export_status = _status("ExportStatus", LEFT)
@@ -251,13 +298,23 @@ func _build_import() -> void:
 	note.text = "Importing replaces your current progress. You confirm first."
 	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_import_box = _text_box("ImportBox", RIGHT, "Paste a save code here.")
-	_button("Import", Rect2(RIGHT, 554, 180, 48), _on_import_pressed).name = "Import"
+	_button("Import", Rect2(RIGHT, 494, 180, 48), _on_import_pressed).name = "Import"
 	if not OS.has_feature("web"):
 		var load_button := _button(
-			"Load from file", Rect2(RIGHT + 192, 554, 220, 48), _on_load_pressed
+			"Load from file", Rect2(RIGHT + 192, 494, 220, 48), _on_load_pressed
 		)
 		load_button.name = "LoadFile"
 	_import_status = _status("ImportStatus", RIGHT)
+
+
+func _build_reset() -> void:
+	_label("ResetHeading", Rect2(LEFT, 624, 300, 30), 20, WARN).text = "Reset game"
+	_reset_note = _label("ResetNote", Rect2(LEFT, 656, 900, 44), 15, MUTED)
+	_reset_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_reset_note.text = "Wipes all progress, your side, talents and stars. Settings are kept."
+	_reset_game = _danger(_button("Reset game", Rect2(1012, 632, 220, 60), _on_reset_game_pressed))
+	_reset_game.name = "ResetGame"
+	_reset_game.tooltip_text = "Start over from the title. You confirm first."
 
 
 func _build_confirmation() -> void:
@@ -288,13 +345,69 @@ func _build_confirmation() -> void:
 	replace.name = "Replace"
 	replace.pressed.connect(_on_replace_pressed)
 	_confirm.add_child(replace)
-	# The dim blocks clicks but not focus, so keys may only move between these two
-	for pair: Array in [[keep, replace], [replace, keep]]:
+	_trap_focus(keep, replace)
+
+
+## The second step of Reset game: says what is wiped and what is kept. The red button sits
+## away from where Reset game was, and Cancel is the default.
+func _build_reset_confirmation() -> void:
+	_reset_confirm = ColorRect.new()
+	_reset_confirm.name = "ResetConfirm"
+	_reset_confirm.color = Color(0.03, 0.04, 0.1, 0.86)
+	_reset_confirm.size = Vector2(1280, 720)
+	_reset_confirm.hide()
+	add_child(_reset_confirm)
+	var panel := Panel.new()
+	panel.position = Vector2(250, 150)
+	panel.size = Vector2(780, 420)
+	panel.add_theme_stylebox_override("panel", FactionCard.panel_style(DANGER))
+	_reset_confirm.add_child(panel)
+	var question := TalentRow.label("Question", Rect2(290, 172, 700, 44), 32, WHITE)
+	question.text = "Reset the game?"
+	var wiped := TalentRow.label("Wiped", Rect2(290, 228, 700, 84), 19, WARN)
+	wiped.text = (
+		"This deletes all campaign progress: cleared levels and stars, talents, gold, "
+		+ "the codex and your chosen side. You choose a side again at the title."
+	)
+	var kept := TalentRow.label("Kept", Rect2(290, 320, 700, 84), 19, GOLD)
+	kept.text = (
+		"Settings such as audio volume and game speed are kept. This cannot be undone, "
+		+ "so export a save code first if you may want this progress back."
+	)
+	for made: Label in [question, wiped, kept]:
+		made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_reset_confirm.add_child(made)
+	var cancel := TalentRow.button("Cancel", Rect2(290, 460, 330, 80), MUTED, 22)
+	cancel.name = "Cancel"
+	cancel.pressed.connect(_on_reset_cancel_pressed)
+	_reset_confirm.add_child(cancel)
+	var wipe := _danger(TalentRow.button("Reset everything", Rect2(660, 460, 330, 80), DANGER, 22))
+	wipe.name = "ResetEverything"
+	wipe.pressed.connect(_on_reset_everything_pressed)
+	_reset_confirm.add_child(wipe)
+	_trap_focus(cancel, wipe)
+
+
+## The dim blocks clicks but not focus, so keys may only move between these two buttons.
+func _trap_focus(first: Button, second: Button) -> void:
+	for pair: Array in [[first, second], [second, first]]:
 		var other: NodePath = pair[0].get_path_to(pair[1])
 		for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 			pair[0].set_focus_neighbor(side, other)
 		pair[0].focus_next = other
 		pair[0].focus_previous = other
+
+
+## Red fill and edge for a button that wipes progress.
+func _danger(button: Button) -> Button:
+	for state: String in ["normal", "hover", "pressed"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = DANGER_FILL if state == "normal" else DANGER_HOVER
+		style.set_border_width_all(3)
+		style.border_color = DANGER
+		button.add_theme_stylebox_override(state, style)
+	return button
 
 
 func _show_import_status(text: String, is_error: bool) -> void:
@@ -386,6 +499,18 @@ func _on_replace_pressed() -> void:
 	confirm_import()
 
 
+func _on_reset_game_pressed() -> void:
+	ask_reset()
+
+
+func _on_reset_cancel_pressed() -> void:
+	cancel_reset()
+
+
+func _on_reset_everything_pressed() -> void:
+	confirm_reset()
+
+
 func _button(caption: String, rect: Rect2, action: Callable) -> Button:
 	var made := TalentRow.button(caption, rect, GOLD)
 	made.name = caption
@@ -401,7 +526,7 @@ func _label(node_name: String, rect: Rect2, px: int, color: Color) -> Label:
 
 
 func _status(node_name: String, x: int) -> Label:
-	var made := _label(node_name, Rect2(x, 612, COLUMN_WIDTH, 84), 16, GOLD)
+	var made := _label(node_name, Rect2(x, 548, COLUMN_WIDTH, 68), 16, GOLD)
 	made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return made
 
@@ -410,7 +535,7 @@ func _text_box(node_name: String, x: int, hint: String) -> TextEdit:
 	var box := TextEdit.new()
 	box.name = node_name
 	box.position = Vector2(x, 288)
-	box.size = Vector2(COLUMN_WIDTH, 254)
+	box.size = Vector2(COLUMN_WIDTH, 196)
 	box.placeholder_text = hint
 	box.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	box.add_theme_font_size_override("font_size", 15)
