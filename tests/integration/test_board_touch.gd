@@ -224,13 +224,45 @@ func test_a_second_finger_neither_steers_nor_ends_the_first() -> void:
 	_assert_archer_at(MIDDLE)
 
 
-func test_a_new_finger_works_after_a_lift_the_board_never_saw() -> void:
+func test_a_new_finger_works_after_a_lift_lost_while_paused() -> void:
 	_open()
 	var point: Vector2 = BoardGeometry.center(MIDDLE)
 	_touch(point, true, 2)
-	_battle.choose("")  # Pausing or Esc drops the press before the lift arrives
+	_battle._toggle_pause()
+	_touch(point, false, 2)  # The pause menu keeps the lift from the board
+	_battle._toggle_pause()
 
 	_touch_build(MIDDLE, "archer", 9)
+
+	_assert_archer_at(MIDDLE)
+
+
+func test_a_new_finger_works_after_the_leave_dialog_swallowed_a_lift() -> void:
+	_open()
+	# With a defense built, leaving asks first
+	_battle.game_state.place_wall(Vector2i(0, 0))
+	_battle.game_state.gold = 200
+	_touch(BoardGeometry.center(MIDDLE), true, 2)
+	_battle._levels()
+	assert_true(_battle.leave_dialog.visible)
+	_battle.leave_dialog.hide()
+
+	_touch_build(MIDDLE, "archer", 9)
+
+	_assert_archer_at(MIDDLE)
+
+
+func test_a_second_finger_cannot_steal_a_placement_with_a_defense_in_hand() -> void:
+	_open()
+	_battle.choose("archer")
+	var first: Vector2 = BoardGeometry.center(MIDDLE)
+	var second: Vector2 = BoardGeometry.center(MIDDLE + Vector2i(3, 0))
+	_touch(first, true)
+	_touch(second, true, FINGER + 1)
+	_touch(second, false, FINGER + 1)
+	assert_null(_battle.game_state.structure_at(MIDDLE + Vector2i(3, 0)), "Not under finger 2")
+
+	_touch(first, false)
 
 	_assert_archer_at(MIDDLE)
 

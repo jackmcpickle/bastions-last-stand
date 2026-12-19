@@ -273,6 +273,7 @@ func _toggle_pause() -> void:
 	menu.visible = paused
 	MusicPlayer.ducked = paused
 	wheel.cancel()
+	board.forget()
 	if paused:
 		audio.stop()
 	_refresh()
@@ -297,6 +298,7 @@ func _levels() -> void:
 	):
 		_return_to_levels()
 	else:
+		board.forget()
 		leave_dialog.popup_centered()
 
 
@@ -541,6 +543,7 @@ func _tick() -> void:
 func _finish() -> void:
 	ended = true
 	focus.finish()
+	board.forget()
 	_cue("loss" if game_state.is_game_over() else "win")
 	if level:
 		var settlement := ProgressionManager.settle_battle(

@@ -17,7 +17,7 @@ var wheel
 ## The touch index of the finger steering the wheel. Browsers number touches with
 ## `Touch.identifier`, which keeps counting up (Chrome) or is arbitrary (Safari), so the
 ## first finger down is rarely index 0.
-var finger := NO_FINGER
+var _finger := NO_FINGER
 
 
 func _init(screen: BattleScreen) -> void:
@@ -88,6 +88,12 @@ func hotkey(event: InputEventKey) -> bool:
 	return true
 
 
+func forget() -> void:
+	## The board stops seeing input (pause, the leave dialog, the end), so the finger's
+	## lift may never arrive. The next finger down steers.
+	_finger = NO_FINGER
+
+
 func build_refusal(cell: Vector2i, key: String) -> String:
 	return RefusalText.of(Purchases.build_refusal(battle.game_state, cell, key))
 
@@ -109,17 +115,18 @@ func explain(option: Button) -> String:
 func _steers(event: InputEvent) -> bool:
 	## True unless `event` comes from a finger other than the one steering the wheel
 	if event is InputEventScreenDrag:
-		return event.index == finger
+		return event.index == _finger
 	if not event is InputEventScreenTouch:
 		return true
-	# A finger whose release never reached the board (say, the game paused) holds nothing
-	if event.pressed and (finger == NO_FINGER or not wheel.holding):
-		finger = event.index
+	# A second finger never takes over, even with no wheel open: a press with a defense in
+	# hand builds on release. The battle calls forget() when it stops passing input on.
+	if event.pressed and _finger == NO_FINGER:
+		_finger = event.index
 		return true
-	if event.index != finger:
+	if event.index != _finger:
 		return false
 	if not event.pressed:
-		finger = NO_FINGER
+		_finger = NO_FINGER
 	return true
 
 
