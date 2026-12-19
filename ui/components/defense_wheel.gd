@@ -4,7 +4,9 @@ extends Control
 ##
 ## The battle forwards pointer presses, moves and releases. Holding blooms small round
 ## options around the tile; sliding highlights one and releasing on it chooses it. A
-## quick tap emits `tapped` instead. Animation is feedback only: hit tests use the final
+## quick tap emits `tapped` instead. A wheel the battle opens after a tap stays open
+## until the next press: on an option it chooses that option on release, elsewhere it
+## closes. Animation is feedback only: hit tests use the final
 ## layout. The node sits at the screen origin, so every point here is in screen space.
 
 signal tapped(point: Vector2)
@@ -59,7 +61,7 @@ var holding := false
 var highlighted: Button
 ## Open progress from 0 to 1, eased per option
 var bloom := 0.0
-## The short message shown near a tile, such as "Hold to build"
+## The short message shown near a tile, such as "Fully upgraded"
 var notice := ""
 
 var _pending := false
@@ -169,7 +171,16 @@ func cancel() -> void:
 func press(point: Vector2) -> void:
 	if holding:
 		return
-	close()
+	if opened:
+		# A wheel left open by a tap: a press on an option picks it on release, and a
+		# press anywhere else only closes the wheel.
+		var option := option_at(point)
+		if option:
+			holding = true
+			_highlight(option)
+		else:
+			close()
+		return
 	holding = true
 	_pending = true
 	_press = point

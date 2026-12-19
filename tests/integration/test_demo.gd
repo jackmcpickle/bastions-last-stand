@@ -716,18 +716,23 @@ func test_wall_wheel_keeps_repair_and_sale_separate_from_upgrades() -> void:
 	assert_false(battle.wheel.opened)
 
 
-func test_tap_selects_a_defense_and_a_tap_on_an_empty_tile_clears_it() -> void:
+func test_tap_opens_the_build_wheel_selects_a_defense_and_clears_it() -> void:
 	var battle = _drag_battle()
 	var state: GameState = battle.game_state
 	state.gold = 500
 	var wall := state.place_wall(Vector2i(2, 7))
-	_tap_point(BoardGeometry.center(Vector2i(2, 6)))
-	assert_false(battle.wheel.opened)
-	assert_eq(battle.wheel.notice, "Hold to build")
+	var empty: Vector2 = BoardGeometry.center(Vector2i(2, 6))
+	_tap_point(empty)
+	assert_true(battle.wheel.opened)
+	assert_true(battle.wheel.building)
+	assert_eq(battle.build_tile, Vector2i(2, 6))
+	_tap_point(empty)
+	assert_false(battle.wheel.opened, "A tap off the options closes the wheel")
 	assert_eq(battle.build_tile, BoardGeometry.NO_TILE)
 	_tap_point(BoardGeometry.center(Vector2i(2, 7)))
 	assert_eq(battle.selected, wall)
 	assert_false(battle.wheel.opened)
-	_tap_point(BoardGeometry.center(Vector2i(2, 6)))
+	_tap_point(empty)
 	assert_null(battle.selected)
+	assert_true(battle.wheel.opened)
 	assert_eq(state.gold, 490)
