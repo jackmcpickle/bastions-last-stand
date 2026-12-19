@@ -145,6 +145,16 @@ func test_reset_that_cannot_be_saved_keeps_the_progress() -> void:
 	_assert_dark_progress()
 
 
+func test_reset_progress_keeps_the_previous_save_as_a_backup() -> void:
+	_play_dark_progress()
+	var previous := FileAccess.get_file_as_string(SAVE)
+
+	ProgressionManager.reset_progress()
+
+	assert_eq(FileAccess.get_file_as_string(SAVE + SaveTransfer.BACKUP_SUFFIX), previous)
+	assert_ne(FileAccess.get_file_as_string(SAVE), previous)
+
+
 func test_settings_reset_asks_first_and_says_what_is_wiped_and_kept() -> void:
 	_play_dark_progress()
 	var screen := _open_settings()

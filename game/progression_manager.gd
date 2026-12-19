@@ -444,15 +444,25 @@ func import_save_code(code: String) -> SaveImportResult:
 
 ## Starts over with the fresh save of a first launch and writes it, so every field the save
 ## holds is wiped, the side included. Settings are kept: they live in SceneManager's file.
-## False, with the progress unchanged, when the fresh save could not be written.
+## The current save is copied to save_path + SaveTransfer.BACKUP_SUFFIX first. False, with
+## the progress and the file unchanged, when the backup or the fresh save fails.
 func reset_progress() -> bool:
+	var backup := save_path + SaveTransfer.BACKUP_SUFFIX
+	var existed := FileAccess.file_exists(save_path)
+	if existed and DirAccess.copy_absolute(save_path, backup) != OK:
+		return false
 	var before := save_data()
 	_apply(SaveMigration.defaults())
-	if not save_progression():
-		_apply(before)
-		return false
-	talents_changed.emit()
-	return true
+	if save_progression():
+		talents_changed.emit()
+		return true
+	# Opening the file for writing empties it, so put the copy back as well
+	_apply(before)
+	if existed:
+		DirAccess.copy_absolute(backup, save_path)
+	elif FileAccess.file_exists(save_path):
+		DirAccess.remove_absolute(save_path)
+	return false
 
 
 ## False when the file could not be written, for example when storage is full.
