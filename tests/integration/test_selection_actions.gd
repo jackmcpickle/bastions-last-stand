@@ -238,3 +238,47 @@ func test_buttons_fit_each_layout_with_touch_sized_targets() -> void:
 				assert_false(box.intersects(other), button.text)
 			used.append(box)
 	battle._layout(false)
+
+
+func test_landscape_path_descriptions_clear_the_next_button_for_every_defense() -> void:
+	var battle := _battle()
+	var state: GameState = battle.game_state
+	var panel: SelectionActions = battle.selection_actions
+	var launch: Rect2 = battle.launch.get_rect()
+	var font := ThemeDB.fallback_font
+	var line := font.get_height(panel.DESCRIPTION_FONT)
+	for key: String in battle.KIT.keys():
+		state.gold = 1000
+		assert_not_null(Purchases.build(state, MIDDLE, key), key)
+		battle.build(MIDDLE)
+		var options: Array = battle.selected.get_available_upgrades()
+		assert_eq(options.size(), 2, key)
+		for i in 2:
+			var text: String = battle.actions[i].tooltip_text
+			var lines := font.get_multiline_string_size(
+				text, HORIZONTAL_ALIGNMENT_LEFT, 340, panel.DESCRIPTION_FONT
+			)
+			var used := mini(roundi(lines.y / line), panel.DESCRIPTION_LINES)
+			var box := panel.description_rect(i)
+			assert_almost_eq(box.size.y, used * line, 0.5, "%s %d is measured" % [key, i])
+			assert_false(box.intersects(panel.upgrades[i].get_rect()), key)
+			var below: Rect2 = panel.upgrades[1].get_rect() if i == 0 else launch
+			assert_lte(box.end.y, below.position.y, "%s path %d clears what follows" % [key, i])
+		state.sell(battle.selected)
+		battle.choose("")
+
+
+func test_a_three_line_path_description_pushes_the_next_button_down() -> void:
+	var battle := _battle()
+	_select_tower(battle, 1000)
+	var panel: SelectionActions = battle.selection_actions
+	var short_top := panel.upgrades[1].position.y
+	battle.actions[0].tooltip_text = "A path whose effect needs every line it can get. ".repeat(4)
+
+	panel.refresh()
+
+	var box := panel.description_rect(0)
+	assert_almost_eq(box.size.y, 3 * ThemeDB.fallback_font.get_height(panel.DESCRIPTION_FONT), 0.5)
+	assert_gt(panel.upgrades[1].position.y, short_top)
+	assert_false(box.intersects(panel.upgrades[1].get_rect()))
+	assert_lte(panel.description_rect(1).end.y, battle.launch.position.y)

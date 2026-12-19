@@ -13,8 +13,11 @@ const WIDE_UPGRADE := Rect2(880, 330, 340, 50)
 const WIDE_REPAIR := Rect2(1070, 272, 150, 50)
 ## What the first button says when the simulation offers no further upgrade
 const MAX_TIER := "Max tier"
-## Space from one landscape upgrade button to the next, leaving room for its description
-const WIDE_STEP := 106
+## A landscape path's effect: wrapped to the button's width under it, at most three lines
+const DESCRIPTION_FONT := 14
+const DESCRIPTION_LINES := 3
+## Space between a landscape button and the text or button below it
+const WIDE_GAP := 6
 ## Portrait: the buttons fill the right column of the bottom panel.
 const TALL_UPGRADE := Rect2(464, 930, 316, 66)
 const TALL_STEP := 76
@@ -79,6 +82,21 @@ func refresh() -> void:
 	_place()
 
 
+func description_rect(i: int) -> Rect2:
+	## Where landscape draws upgrade path `i`'s effect: under its button, as tall as the
+	## wrapped text, so the next button can start below it.
+	var button := upgrades[i]
+	var size := ThemeDB.fallback_font.get_multiline_string_size(
+		_battle.actions[i].tooltip_text,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		button.size.x,
+		DESCRIPTION_FONT,
+		DESCRIPTION_LINES
+	)
+	var top := button.position + Vector2(0, button.size.y + WIDE_GAP)
+	return Rect2(top, Vector2(button.size.x, size.y))
+
+
 func _make(option: Button) -> Button:
 	var button: Button = _battle._button(Vector2.ZERO, 340, "", _press.bind(option))
 	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -98,7 +116,10 @@ func _place() -> void:
 	var font := 20 if tall else 15
 	for i in upgrades.size():
 		var box := TALL_UPGRADE if tall else WIDE_UPGRADE
-		box.position.y += i * (TALL_STEP if tall else WIDE_STEP)
+		if tall:
+			box.position.y += i * TALL_STEP
+		elif i > 0:
+			box.position.y = description_rect(i - 1).end.y + WIDE_GAP
 		_fit(upgrades[i], box, font)
 	var spot := TALL_UPGRADE if tall else WIDE_REPAIR
 	if tall:

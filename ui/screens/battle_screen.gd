@@ -759,10 +759,9 @@ func _draw_upgrades() -> void:
 		if portrait:
 			_text(880, y, "QE"[i] + "   " + options[i].display_name, 18, GOLD)
 		else:
-			var button := selection_actions.upgrades[i]
-			y = int(button.position.y + button.size.y)
-			line = 17
-			font = 14
+			font = selection_actions.DESCRIPTION_FONT
+			y = int(selection_actions.description_rect(i).position.y)
+			line = int(ThemeDB.fallback_font.get_ascent(font))
 		draw_multiline_string(
 			ThemeDB.fallback_font,
 			Vector2(880, y + line),
@@ -770,7 +769,7 @@ func _draw_upgrades() -> void:
 			HORIZONTAL_ALIGNMENT_LEFT,
 			340,
 			font,
-			3,
+			selection_actions.DESCRIPTION_LINES,
 			Color("fff1d8")
 		)
 
