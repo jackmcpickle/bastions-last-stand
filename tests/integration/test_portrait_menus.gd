@@ -236,6 +236,51 @@ func test_settings_import_question_fits_portrait() -> void:
 	_assert_screen(confirm, tall, WINDOWS[1])
 
 
+## Every line of a wrapping label shows inside its box.
+func _assert_text_fits(label: Label, window: Vector2i) -> void:
+	var where := "%s at %s" % [label.name, window]
+	assert_eq(label.get_visible_line_count(), label.get_line_count(), where)
+
+
+func test_settings_reset_button_sits_on_the_form_clear_of_other_controls() -> void:
+	var screen := _open(SETTINGS)
+	var reset: Button = screen.get_node("ResetGame")
+	# The longest status the import column shows
+	var status: Label = screen.get_node("ImportStatus")
+	status.text = "This save code was made by a newer version of the game. Update the game first."
+	for window in WINDOWS:
+		var tall := await _fit(screen, window)
+		var box := reset.get_global_rect()
+		var form: Control = screen.get_node("Form")
+		assert_true(form.get_global_rect().encloses(box), "on the form at %s" % window)
+		for other in screen.get_children():
+			if not other is Control or not other.visible:
+				continue
+			if other in [reset, form, screen.get_node("Header")]:
+				continue
+			var where := "%s at %s" % [other.name, window]
+			assert_false(box.intersects(other.get_global_rect()), where)
+		_assert_text_fits(screen.get_node("ResetNote"), window)
+		_assert_text_fits(status, window)
+		_assert_screen(screen, tall, window)
+
+
+func test_settings_reset_question_fits_portrait_and_landscape() -> void:
+	var screen := _open(SETTINGS)
+	var confirm: Control = screen.get_node("ResetConfirm")
+	for window in [WINDOWS[1], WINDOWS[4], WINDOWS[0]]:
+		var tall := await _fit(screen, window)
+		screen.ask_reset()
+		await wait_process_frames(2)
+		_assert_screen(confirm, tall, window)
+		for label_name in ["Question", "Wiped", "Kept"]:
+			_assert_text_fits(confirm.get_node(label_name), window)
+		var cancel: Rect2 = confirm.get_node("Cancel").get_global_rect()
+		var wipe: Rect2 = confirm.get_node("ResetEverything").get_global_rect()
+		assert_false(cancel.intersects(wipe), "the two answers apart at %s" % window)
+		screen.cancel_reset()
+
+
 func test_credits_stack_the_licence_and_let_it_scroll() -> void:
 	var screen := _open(CREDITS)
 	var licence: TextEdit = screen.get_node("Licence")
