@@ -29,19 +29,17 @@ func test_portrait_controls_clear_board_and_restore_after_rotation() -> void:
 	assert_eq(battle.game_state.towers.size(), 1)
 
 
-func test_portrait_preview_taps_switch_both_ways() -> void:
-	var previous := SceneManager.preview_side
+func test_portrait_picker_confirmation_fits_the_tall_screen() -> void:
+	var previous_side := SceneManager.preview_side
 	var track := MusicPlayer.current
-	var title = add_child_autofree(load("res://ui/screens/splash_screen.tscn").instantiate())
-	title._layout(true)
-	var click := InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	click.pressed = true
-	click.position = Vector2(520, 910)
-	title._input(click)
-	assert_eq(SceneManager.preview_side, "dark")
-	click.position.x = 180
-	title._input(click)
-	assert_eq(SceneManager.preview_side, "light")
-	SceneManager.preview_side = previous
+	var picker = add_child_autofree(load("res://ui/screens/team_select.tscn").instantiate())
+	picker._layout(true)
+	picker.pick("dark")
+	var viewport := Rect2(picker.global_position, Vector2(PortraitLayout.TALL))
+	for card: Control in picker.find_children("*", "FactionCard", true, false):
+		assert_true(viewport.encloses(card.get_global_rect()), card.name)
+	for child: Control in picker.get_node("Confirm").get_children():
+		assert_true(viewport.encloses(child.get_global_rect()), child.name)
+	picker.cancel()
+	SceneManager.preview_side = previous_side
 	MusicPlayer.play(track.get_slice("_", 0), track.ends_with("_action"))

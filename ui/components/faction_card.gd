@@ -11,6 +11,13 @@ const SIDES := {
 		"tagline": "Guardians of the Lightwell",
 		"about": "Hold the line and keep the Lightwell's holy radiance burning.",
 		"schools": "Talent schools: Purity and Righteousness",
+		## A short part of the side's intro for the confirmation before the pick is saved.
+		"lore":
+		(
+			"For centuries the Lightwell has protected these lands. Now the corruption "
+			+ "spreads, and twisted creatures seek to put out its light forever. "
+			+ "You are the last defender."
+		),
 		"accent": Color("ffd585"),
 	},
 	"dark":
@@ -19,6 +26,11 @@ const SIDES := {
 		"tagline": "Keepers of the Soul Crucible",
 		"about": "Exiles who draw forbidden power from the Soul Crucible.",
 		"schools": "Talent schools: Nightmare and Infernal",
+		"lore":
+		(
+			"They called us heretics and exiled us to the wastes. In the darkness we found "
+			+ "the Soul Crucible. Now the crusaders come to destroy everything we've built."
+		),
 		"accent": Color("e07a9b"),
 	},
 }

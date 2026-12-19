@@ -1,9 +1,10 @@
 extends Control
 
-## Side picker. The choice is permanent, so tapping a card only asks; the side is
-## saved when the player confirms.
+## Side picker, the only screen that chooses a side. Focusing or hovering a card
+## previews that side's sky and music. The choice is permanent, so tapping a card only
+## opens a confirmation with a short part of the side's story; the side is saved when
+## the player confirms.
 
-const STORY_INTRO_SCENE := "res://ui/screens/story_intro.tscn"
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
@@ -13,11 +14,16 @@ const SHADOW := Color("14182f")
 var pending := ""
 ## Tests set this to see where the screen goes without changing scene.
 var navigate := Callable()
+## Swallows the rest of a double tap from the title so it cannot pick a card.
+var input_grace := InputGrace.new()
 var _cards: Array[FactionCard] = []
 var _confirm: ColorRect
 var _question: Label
+var _tagline: Label
+var _lore: Label
 var _detail: Label
 var _join: Button
+var _title_button: Button
 var _portrait := false
 var _leaving := false
 
@@ -34,10 +40,17 @@ func _ready() -> void:
 		card.setup(side)
 		card.position = Vector2(x, 168)
 		card.focus_entered.connect(_preview.bind(side))
+		card.mouse_entered.connect(_preview.bind(side))
 		card.pressed.connect(pick.bind(side))
 		add_child(card)
 		_cards.append(card)
 		x += 568
+	_title_button = FactionCard.action_button(
+		"Back to title", Rect2(24, 24, 170, 64), FactionCard.MUTED
+	)
+	_title_button.name = "Title"
+	_title_button.pressed.connect(back_to_title)
+	add_child(_title_button)
 	_build_confirmation()
 	PortraitLayout.bind(self, _layout)
 	_cards[1 if SceneManager.preview_side == "dark" else 0].grab_focus()
@@ -71,11 +84,15 @@ func pick(side: String) -> void:
 	pending = side
 	_preview(side)
 	_question.text = "Join the %s?" % short_name
+	_tagline.text = info.tagline
+	_tagline.add_theme_color_override("font_color", info.accent)
+	_lore.text = info.lore
 	_detail.text = info.schools
 	_join.text = "Join the %s" % short_name
 	_join.add_theme_stylebox_override("focus", FactionCard.panel_style(info.accent, "focus"))
 	for card in _cards:
 		card.disabled = true
+	_title_button.disabled = true
 	_confirm.show()
 	_confirm.get_node("Back").grab_focus()
 
@@ -88,6 +105,7 @@ func cancel() -> void:
 	_confirm.hide()
 	for each in _cards:
 		each.disabled = false
+	_title_button.disabled = false
 	card.grab_focus()
 
 
@@ -98,24 +116,45 @@ func confirm() -> void:
 	_leave()
 
 
+## The story shown on the open confirmation.
+func lore_text() -> String:
+	return _lore.text if pending != "" else ""
+
+
+## Joining goes straight to the level list. Its Story button replays the intro.
 func next_scene() -> String:
-	var seen := ProgressionManager.has_seen_story("intro_" + ProgressionManager.side())
-	return MAIN_HUB_SCENE if seen else STORY_INTRO_SCENE
+	return MAIN_HUB_SCENE
+
+
+## Leaves without a side. Nothing is saved, so the title offers the picker again.
+func back_to_title() -> void:
+	if pending == "":
+		_go(SceneManager.TITLE_SCENE)
+
+
+func _input(event: InputEvent) -> void:
+	if input_grace.blocks(event):
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	if pending != "":
 		cancel()
+	else:
+		back_to_title()
 
 
 func _leave() -> void:
+	_go(next_scene())
+
+
+func _go(scene: String) -> void:
 	if _leaving:
 		return
 	_leaving = true
-	if navigate.is_valid():
-		navigate.call(next_scene())
-	else:
-		get_tree().change_scene_to_file(next_scene())
+	SceneManager.go_to(scene, navigate)
 
 
 func _apply_side(faction: SceneManager.Faction) -> void:
@@ -132,18 +171,25 @@ func _build_confirmation() -> void:
 	_confirm.hide()
 	add_child(_confirm)
 	var panel := Panel.new()
-	panel.position = Vector2(290, 176)
-	panel.size = Vector2(700, 368)
+	panel.position = Vector2(270, 84)
+	panel.size = Vector2(740, 556)
 	panel.add_theme_stylebox_override("panel", FactionCard.panel_style(GOLD))
 	_confirm.add_child(panel)
-	_question = _label("Question", 208, 36, WHITE)
-	_label("Warning", 274, 26, GOLD).text = "This cannot be changed."
-	_detail = _label("Detail", 326, 20, FactionCard.MUTED)
-	var back := FactionCard.action_button("Go back", Rect2(322, 424, 270, 88), FactionCard.MUTED)
+	_question = _label("Question", 110, 36, WHITE)
+	_tagline = _label("Tagline", 162, 21, GOLD)
+	_lore = _label("Lore", 210, 22, WHITE)
+	_lore.size.y = 120
+	_lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail = _label("Detail", 344, 20, FactionCard.MUTED)
+	var warning := _label("Warning", 386, 24, GOLD)
+	warning.text = "This choice is permanent. It is saved and cannot be changed."
+	warning.size.y = 64
+	warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var back := FactionCard.action_button("Go back", Rect2(322, 520, 270, 88), FactionCard.MUTED)
 	back.name = "Back"
 	back.pressed.connect(cancel)
 	_confirm.add_child(back)
-	_join = FactionCard.action_button("", Rect2(616, 424, 342, 88), GOLD)
+	_join = FactionCard.action_button("", Rect2(616, 520, 342, 88), GOLD)
 	_join.name = "Join"
 	_join.pressed.connect(confirm)
 	_confirm.add_child(_join)
