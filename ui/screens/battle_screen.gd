@@ -796,11 +796,9 @@ func _draw_status() -> void:
 	if adding:
 		return
 	_draw_details(wave)
-	if not ended:
+	if not ended and not selected:  # A selection's Sell and Repair buttons fill this row
 		var guide := "Hold a tile to build or a defense to upgrade"
-		if selected:
-			guide = "Tap a button below, or press Q or E"
-		elif inspected:
+		if inspected:
 			guide = "Inspecting enemy"
 		elif build_tile != NO_TILE:
 			guide = "Slide to a defense and release"

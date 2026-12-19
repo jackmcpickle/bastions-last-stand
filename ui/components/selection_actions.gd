@@ -1,16 +1,19 @@
 class_name SelectionActions
 extends RefCounted
 
-## The selection panel's buttons: one Upgrade button per upgrade path and Repair for a wall.
+## The selection panel's buttons: one Upgrade button per upgrade path, Repair for a wall
+## and Sell.
 ##
 ## Touch and browser players have no hotkeys, so the panel offers the wheel's actions as
 ## buttons. A button presses the same wheel option its hotkey presses and copies that
 ## option's enabled state, so Purchases and the battle screen keep the only copy of the
 ## rules. Each button shows its price, and a refused one shows why on its second line.
 
-## Landscape: upgrade buttons stack under the selection title, Repair sits beside it.
+## Landscape: upgrade buttons stack under the selection title. Sell and Repair share the
+## row above the title.
 const WIDE_UPGRADE := Rect2(880, 330, 340, 50)
-const WIDE_REPAIR := Rect2(1070, 272, 150, 50)
+const WIDE_SELL := Rect2(880, 222, 166, 50)
+const WIDE_REPAIR := Rect2(1054, 222, 166, 50)
 ## What the first button says when the simulation offers no further upgrade
 const MAX_TIER := "Max tier"
 ## A landscape path's effect: wrapped to the button's width under it, at most three lines
@@ -18,17 +21,20 @@ const DESCRIPTION_FONT := 14
 const DESCRIPTION_LINES := 3
 ## Space between a landscape button and the text or button below it
 const WIDE_GAP := 6
-## Portrait: the buttons fill the right column of the bottom panel.
-const TALL_UPGRADE := Rect2(464, 930, 316, 66)
+## Portrait: the visible buttons stack in the right column of the bottom panel.
+const TALL_BUTTON := Rect2(464, 930, 316, 66)
 const TALL_STEP := 76
 
 ## One button per upgrade path; the first says "Max tier" when nothing is left to buy.
 var upgrades: Array[Button] = []
 var repair: Button
+var sell: Button
 ## Why the selection cannot be upgraded, or "" when it can
 var reason := ""
 ## Why the selected wall cannot be repaired, or "" when it can
 var repair_reason := ""
+## Why the selection cannot be sold, or "" when it can
+var sell_reason := ""
 ## The gold these buttons last showed, so a battle tick can tell they are out of date
 var gold := -1
 
@@ -40,6 +46,7 @@ func _init(screen: BattleScreen) -> void:
 	for i in 2:
 		upgrades.append(_make(screen.actions[i]))
 	repair = _make(screen.repair_button)
+	sell = _make(screen.actions[2])
 
 
 func refresh() -> void:
@@ -49,6 +56,7 @@ func refresh() -> void:
 	gold = state.gold
 	reason = ""
 	repair_reason = ""
+	sell_reason = ""
 	var options: Array = _battle._options()
 	if selected and options.is_empty():
 		reason = MAX_TIER
@@ -79,6 +87,16 @@ func refresh() -> void:
 			repair_reason = RefusalText.of(Purchases.repair_refusal(state, selected))
 			repair.text += "\n" + repair_reason
 		repair.tooltip_text = _battle.repair_button.tooltip_text
+	sell.visible = selected != null
+	if sell.visible:
+		# The wheel shows its Sell option only when the sale is allowed
+		var option: Button = _battle.actions[2]
+		sell.disabled = not option.visible
+		sell.text = "Sell   ·   +%d g" % _battle.selection.sell_value(state)
+		if sell.disabled:
+			sell_reason = RefusalText.SELL_BETWEEN_WAVES
+			sell.text += "\n" + sell_reason
+		sell.tooltip_text = option.tooltip_text
 	_place()
 
 
@@ -112,19 +130,22 @@ func _press(option: Button) -> void:
 
 
 func _place() -> void:
-	var tall := _battle.portrait
-	var font := 20 if tall else 15
+	if _battle.portrait:
+		var row := 0
+		for button: Button in upgrades + [repair, sell]:
+			if button.visible:
+				var box := TALL_BUTTON
+				box.position.y += row * TALL_STEP
+				_fit(button, box, 20)
+				row += 1
+		return
+	_fit(sell, WIDE_SELL, 14)
+	_fit(repair, WIDE_REPAIR, 14)
 	for i in upgrades.size():
-		var box := TALL_UPGRADE if tall else WIDE_UPGRADE
-		if tall:
-			box.position.y += i * TALL_STEP
-		elif i > 0:
+		var box := WIDE_UPGRADE
+		if i > 0:
 			box.position.y = description_rect(i - 1).end.y + WIDE_GAP
-		_fit(upgrades[i], box, font)
-	var spot := TALL_UPGRADE if tall else WIDE_REPAIR
-	if tall:
-		spot.position.y += 2 * TALL_STEP
-	_fit(repair, spot, font if tall else 14)
+		_fit(upgrades[i], box, 15)
 
 
 static func _fit(button: Button, box: Rect2, font: int) -> void:

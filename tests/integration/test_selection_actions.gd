@@ -1,6 +1,6 @@
 extends GutTest
 
-## The selection panel's Upgrade and Repair buttons, for players without hotkeys.
+## The selection panel's Upgrade, Repair and Sell buttons, for players without hotkeys.
 
 const SCREEN := preload("res://ui/screens/battle_screen.tscn")
 const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
@@ -181,7 +181,7 @@ func test_deselecting_hides_the_buttons() -> void:
 
 	battle.choose("")
 
-	for button: Button in panel.upgrades + [panel.repair]:
+	for button: Button in panel.upgrades + [panel.repair, panel.sell]:
 		assert_false(button.visible)
 	_select_tower(battle, 1000)
 	battle.choose("archer")
@@ -229,7 +229,7 @@ func test_buttons_fit_each_layout_with_touch_sized_targets() -> void:
 		var used: Array[Rect2] = [board]
 		for control: Button in [battle.launch, battle.add_button, battle.pause_button]:
 			used.append(control.get_global_rect())
-		for button: Button in panel.upgrades + [panel.repair]:
+		for button: Button in panel.upgrades + [panel.repair, panel.sell]:
 			assert_true(button.visible)
 			var box := button.get_global_rect()
 			assert_true(Rect2(Vector2.ZERO, view).encloses(box), button.text)
@@ -282,3 +282,58 @@ func test_a_three_line_path_description_pushes_the_next_button_down() -> void:
 	assert_gt(panel.upgrades[1].position.y, short_top)
 	assert_false(box.intersects(panel.upgrades[1].get_rect()))
 	assert_lte(panel.description_rect(1).end.y, battle.launch.position.y)
+
+
+func _refund(battle: Control, structure: RefCounted) -> int:
+	var rate: int = battle.game_state.balance_config.sell_rate_percent
+	return Economy.get_sell_value(structure, rate)
+
+
+func test_sell_shows_the_refund_for_a_tower_and_a_wall() -> void:
+	var battle := _battle()
+	var tower := _select_tower(battle, 1000)
+	battle.selection_actions.upgrades[0].pressed.emit()
+	var sell: Button = battle.selection_actions.sell
+
+	assert_true(sell.visible)
+	assert_false(sell.disabled)
+	assert_eq(sell.text, "Sell   ·   +%d g" % _refund(battle, tower))
+	assert_eq(battle.selection_actions.sell_reason, "")
+
+	var wall: SimWall = battle.game_state.place_wall(Vector2i(4, 6))
+	battle.build(wall.position)
+	assert_eq(sell.text, "Sell   ·   +%d g" % _refund(battle, wall))
+
+
+func test_clicking_sell_refunds_and_clears_the_selection_like_the_hotkey() -> void:
+	var by_key := _battle()
+	_select_tower(by_key, 300)
+	_key(by_key, KEY_S)
+	var by_button := _battle()
+	var tower := _select_tower(by_button, 300)
+	var refund := _refund(by_button, tower)
+
+	_click(by_button.selection_actions.sell)
+
+	assert_true(by_button.game_state.towers.is_empty())
+	assert_eq(by_button.game_state.gold, 300 + refund)
+	assert_eq(by_button.game_state.gold, by_key.game_state.gold)
+	assert_null(by_button.selected)
+	assert_null(by_key.selected)
+	assert_false(by_button.selection_actions.sell.visible)
+
+
+func test_sell_during_a_wave_is_disabled_with_the_reason() -> void:
+	var battle := _battle()
+	var tower := _select_tower(battle, 300)
+	battle.press_launch()
+	battle.build(MIDDLE)
+	var sell: Button = battle.selection_actions.sell
+
+	assert_true(sell.visible)
+	assert_true(sell.disabled)
+	assert_eq(sell.text, "Sell   ·   +%d g\nSell between waves" % _refund(battle, tower))
+	assert_eq(battle.selection_actions.sell_reason, "Sell between waves")
+	sell.pressed.emit()
+	assert_eq(battle.game_state.towers.size(), 1)
+	assert_eq(battle.selected, tower)
