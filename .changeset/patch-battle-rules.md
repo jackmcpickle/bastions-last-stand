@@ -1,0 +1,1 @@
+Fixed waves that could never end when a Necromancer raised an enemy under a tower, burns that did nothing to armored enemies, Snipers failing to finish armored or shielded targets, beam towers firing while frozen and missing Support bonuses, and the Disruptor not silencing bosses.

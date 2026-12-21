@@ -287,6 +287,8 @@ func structure_at(pos: Vector2i) -> RefCounted:
 
 ## Tower upgrades
 func can_upgrade_tower(tower: SimTower, upgrade_id: String) -> bool:
+	if tower not in towers:
+		return false
 	var upgrade := _find_upgrade(tower.data, upgrade_id)
 	if not upgrade or not kit.allows_tier(upgrade.tier):
 		return false
@@ -473,12 +475,13 @@ func remove_enemy(enemy: SimEnemy, killed: bool) -> void:
 
 ## Damage shrine
 func damage_shrine(amount: int) -> void:
+	var was_standing := shrine.hp > 0
 	shrine.take_damage(amount)
 	if amount > 0:
 		wave_shrine_damaged = true
 	shrine_damaged.emit(amount, shrine.hp)
 
-	if shrine.hp <= 0:
+	if shrine.hp <= 0 and was_standing:
 		wave_in_progress = false
 		game_over.emit(false)
 
@@ -531,6 +534,8 @@ func spawn_enemy_at_position(enemy_id: String, pos: Vector2) -> SimEnemy:
 		return null
 
 	var enemy := SimEnemy.new()
+	if not data.special.get("flying", false) and not data.special.get("wall_breaker", false):
+		pos = _free_ground(pos)
 	var spawn_tile := Vector2i(roundi(pos.x), roundi(pos.y))
 	enemy.initialize(data, spawn_tile, pathfinding)
 	enemy.grid_pos = pos  # Override to exact position
@@ -546,6 +551,23 @@ func spawn_enemy_at_position(enemy_id: String, pos: Vector2) -> SimEnemy:
 	enemies.append(enemy)
 	enemy_spawned.emit(enemy)
 	return enemy
+
+
+func _free_ground(pos: Vector2) -> Vector2:
+	## `pos`, or the center of the nearest open tile when a structure covers it. A walker
+	## inside a structure has no road, so it would stand there and the wave never end.
+	if not pathfinding.is_blocked(Vector2i(pos.round())):
+		return pos
+	var best := pos
+	var best_dist := INF
+	for x in map_data.width:
+		for y in map_data.height:
+			var tile := Vector2i(x, y)
+			var dist := pos.distance_squared_to(Vector2(tile))
+			if tile != shrine.position and dist < best_dist and pathfinding.is_walkable(tile):
+				best = Vector2(tile)
+				best_dist = dist
+	return best
 
 
 func track_dead_enemy(enemy: SimEnemy) -> void:

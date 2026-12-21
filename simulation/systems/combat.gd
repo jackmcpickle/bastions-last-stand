@@ -154,6 +154,7 @@ static func process_tower_attacks(game_state: GameState, delta_ms: int) -> void:
 		# Apply damage to each hit enemy
 		TalentEffects.begin_volley(tower)
 		for enemy in hit_enemies:
+			var was_dead := enemy.is_dead()  # Killed earlier this tick, not yet cleared away
 			var raw := _raw_damage(tower, enemy, game_state.rng)
 			raw = TalentEffects.hit_damage(tower, enemy, raw, enemy == target)
 			var damage := _deal_hit(tower, enemy, raw, game_state)
@@ -165,7 +166,7 @@ static func process_tower_attacks(game_state: GameState, delta_ms: int) -> void:
 			game_state.tower_attacked.emit(tower, enemy, damage)
 
 			# Check for kill (handle shatter)
-			if enemy.is_dead():
+			if enemy.is_dead() and not was_dead:
 				tower.record_kill()
 				_handle_kill_effects(tower, enemy, game_state)
 		TalentEffects.after_shot(tower, delta_ms)
@@ -233,15 +234,7 @@ static func _calculate_damage(tower: SimTower, enemy: SimEnemy, rng: RandomManag
 static func _raw_damage(tower: SimTower, enemy: SimEnemy, rng: RandomManager) -> int:
 	## Damage before armor penetration, or INSTAKILL when the hit kills outright
 	var special := tower.special
-	var damage := tower.get_damage_for_target(enemy)
-
-	# Support aura damage buff
-	if tower.aura_damage_buff > 0:
-		damage = damage * (1000 + tower.aura_damage_buff) / 1000
-
-	# Marked enemy damage amp
-	if enemy.is_marked and enemy.mark_damage_amp > 0:
-		damage = damage * (1000 + enemy.mark_damage_amp) / 1000
+	var damage := _with_support(tower, enemy, tower.get_damage_for_target(enemy))
 
 	# Crit chance (tower crit or mark-provided crit)
 	var crit_chance := 0
@@ -269,10 +262,20 @@ static func _raw_damage(tower: SimTower, enemy: SimEnemy, rng: RandomManager) ->
 	return damage
 
 
+static func _with_support(tower: SimTower, enemy: SimEnemy, damage: int) -> int:
+	## Raise a hit or beam tick by the support aura on the tower and the mark on the enemy
+	if tower.aura_damage_buff > 0:
+		damage = damage * (1000 + tower.aura_damage_buff) / 1000
+	if enemy.is_marked and enemy.mark_damage_amp > 0:
+		damage = damage * (1000 + enemy.mark_damage_amp) / 1000
+	return damage
+
+
 static func _pierce_armor(tower: SimTower, enemy: SimEnemy, raw: int) -> int:
 	## Inflate a raw hit so armor penetration survives the armor applied on impact
 	if raw == INSTAKILL:
-		return enemy.hp * 1000 + 1  # Deal enough damage to kill (hp is not x1000)
+		# Enough to kill through any shield (hp is not x1000); _deal_hit skips armor
+		return (enemy.hp + enemy.shield_hp) * 1000 + 1
 	if not tower.special.has("armor_pen"):
 		return raw
 	if enemy.armor >= 1000:
@@ -295,7 +298,10 @@ static func _deal_hit(
 	var bonus := Affinity.bonus(raw, share, enemy.affinity_taken(tower.affinity_kind))
 	if is_beam:
 		bonus = tower.whole_affinity(bonus)
-	enemy.take_damage(damage, bonus)
+	if raw == INSTAKILL:
+		enemy.take_damage(0, damage)
+	else:
+		enemy.take_damage(damage, bonus)
 	tower.record_damage(damage + bonus)
 	game_state.total_damage_dealt += damage + bonus
 	return damage
@@ -303,7 +309,9 @@ static func _deal_hit(
 
 static func _process_beam_tower(tower: SimTower, game_state: GameState, delta_ms: int) -> void:
 	## Handle continuous beam damage
-	# Beam towers attack every tick (no cooldown)
+	# Beam towers attack every tick (no cooldown), except while frozen
+	if tower.frozen_ms > 0:
+		return
 	var target := Targeting.find_target(
 		tower.position, game_state.enemies, tower.get_effective_range(), tower.target_priority
 	)
@@ -313,7 +321,8 @@ static func _process_beam_tower(tower: SimTower, game_state: GameState, delta_ms
 
 	# Calculate damage per tick (attack_speed_ms is treated as DPS multiplier for beams)
 	# damage is DPS, delta_ms is tick time
-	var tick_damage: int = tower.damage * delta_ms / 1000
+	var was_dead := target.is_dead()
+	var tick_damage: int = _with_support(tower, target, tower.damage * delta_ms / 1000)
 	tick_damage = TalentEffects.hit_damage(tower, target, tick_damage, true, true)
 
 	game_state.volley_fired.emit(tower, target, [target])
@@ -322,7 +331,7 @@ static func _process_beam_tower(tower: SimTower, game_state: GameState, delta_ms
 	# Apply effects
 	_apply_tower_effects(tower, target, game_state)
 
-	if target.is_dead():
+	if target.is_dead() and not was_dead:
 		tower.record_kill()
 		TalentEffects.on_kill(tower, target, game_state)
 
@@ -333,7 +342,7 @@ static func _process_capacitor_tower(tower: SimTower, game_state: GameState, del
 		return
 
 	var in_range := Targeting.get_enemies_in_range(
-		tower.position, game_state.enemies, tower.range_tiles
+		tower.position, game_state.enemies, tower.get_effective_range()
 	)
 	in_range = in_range.filter(func(e): return e.is_targetable())
 	if in_range.is_empty():
@@ -364,12 +373,13 @@ static func _process_capacitor_tower(tower: SimTower, game_state: GameState, del
 			primary = enemy
 			break
 	for enemy in hit_enemies:
+		var was_dead := enemy.is_dead()
 		var raw := _raw_damage(tower, enemy, game_state.rng)
 		raw = TalentEffects.hit_damage(tower, enemy, raw, enemy == primary)
 		var damage := _deal_hit(tower, enemy, raw, game_state)
 		_apply_tower_effects(tower, enemy, game_state)
 		game_state.tower_attacked.emit(tower, enemy, damage)
-		if enemy.is_dead():
+		if enemy.is_dead() and not was_dead:
 			tower.record_kill()
 			_handle_kill_effects(tower, enemy, game_state)
 

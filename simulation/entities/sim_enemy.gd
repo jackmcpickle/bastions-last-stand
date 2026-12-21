@@ -32,6 +32,7 @@ var slow_duration_ms: int = 0
 var burn_dps: int = 0  # x1000 (legacy single burn)
 var burn_duration_ms: int = 0
 var burn_stacks: Array = []  # [{dps: int, remaining_ms: int}]
+var burn_carry: int = 0  # x1000: burn damage below one HP, kept for the next tick
 var pool_burn_ms: int = 0  # Time until another ground pool may burn this enemy
 var is_stunned: bool = false
 var stun_duration_ms: int = 0
@@ -283,9 +284,15 @@ func process_status_effects(delta_ms: int) -> int:
 		shield_hp = mini(shield_hp + shield_regen_carry / 1000, max_shield_hp)
 		shield_regen_carry %= 1000
 
-	# Apply DOT damage
+	# Apply DOT damage. A tick is often worth less than one HP after armor, and an enemy
+	# drops fractions, so the rest is carried to the next tick.
 	if damage_taken > 0:
-		take_damage(damage_taken)
+		var dealt := damage_taken * (1000 - armor) / 1000
+		burn_carry += dealt
+		var whole := burn_carry / 1000 * 1000
+		burn_carry -= whole
+		take_damage(0, whole)
+		total_damage_taken += dealt - whole  # The tally keeps the fraction at once
 
 	return damage_taken
 
