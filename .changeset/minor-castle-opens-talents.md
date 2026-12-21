@@ -1,0 +1,1 @@
+Tap the castle in a campaign battle to open the talents, before the first wave or after the battle ends. Back returns to the battle, the next level after a win, and the end panel shows how many points are left to spend.

@@ -148,7 +148,7 @@ func draw() -> void:
 		UiGlyphs.draw_arrow(_battle, at, 16, GOLD, heading)
 	if not state.wave_in_progress:
 		_draw_routes()
-	_draw_castle(moving)
+	draw_castle()
 	for wall in state.walls:
 		var point := BoardGeometry.center(wall.position)
 		_draw_structure(wall, "wall", point, moving)
@@ -191,7 +191,8 @@ func _diamond(center: Vector2, reach: int, color: Color) -> void:
 		_battle.draw_rect(Rect2(center + Vector2(-half, row - 1), Vector2(half * 2, 2)), color)
 
 
-func _draw_castle(moving: bool) -> void:
+func draw_castle() -> void:
+	var moving := not SceneManager.reduced_motion
 	var state := _battle.game_state
 	var center := BoardGeometry.center(state.shrine.position)
 	var dark: bool = _battle._music_side() == "dark"

@@ -155,6 +155,9 @@ func _press(pressed: bool, point: Vector2, shift: bool) -> void:
 			return
 	# Shift builds on press for repeated placement. A normal tap can slide until release.
 	if not battle.choice.is_empty() and pressed == shift:
+		if tile == battle.game_state.shrine.position and battle.castle.can_open():
+			battle.castle.tap()
+			return
 		battle.build(tile, shift)
 
 
@@ -164,8 +167,13 @@ func _buildable(tile: Vector2i) -> bool:
 
 
 func _on_wheel_tapped(point: Vector2) -> void:
-	## A quick tap selects a defense and opens the build wheel on an empty tile
+	## A quick tap selects a defense, opens the build wheel on an empty tile and opens the
+	## talents on the castle
 	var tile: Vector2i = BoardGeometry.tile_at(point)
+	if tile == battle.game_state.shrine.position:
+		battle.choose("")
+		battle.castle.tap()
+		return
 	if battle.game_state.structure_at(tile):
 		battle.build(tile)
 		return

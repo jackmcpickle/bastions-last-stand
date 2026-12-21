@@ -98,6 +98,8 @@ var inspected: SimEnemy:
 		focus.inspected = value
 ## "+N talent points" after a campaign win that beat the level's best band, or "".
 var talent_line := ""
+## Opens the talents from a tap on the castle
+var castle: CastleTalents
 var _idle := 0.0
 ## When the result panel first showed, on the painter's clock, or -1
 var _result_at := -1.0
@@ -107,6 +109,7 @@ func _ready() -> void:
 	add_child(audio)
 	valley = ValleyBackdrop.behind(self, _music_side())
 	board = BoardInput.new(self)
+	castle = CastleTalents.new(self)
 	add_button = _button(Vector2(880, 171), 340, "+   Add", _toggle_add)
 	pause_button = _button(Vector2(1108, 648), 112, "Settings", _toggle_pause)
 	level = ProgressionManager.current_level
@@ -237,6 +240,8 @@ func _draw_mobile() -> void:
 			guide = "Tap a tile to return\nto the wave roster."
 		elif not s.wave_in_progress and not _preview_breaches().is_empty():
 			guide = "Route sealed. Red marks\nshow the breach."
+		elif castle.waiting():
+			guide = "Unspent talents. Tap\nthe castle to spend them."
 		draw_multiline_string(
 			ThemeDB.fallback_font,
 			Vector2(464, 1050),
@@ -302,18 +307,20 @@ func _cue(key: String) -> void:
 
 
 func _levels() -> void:
-	if (
-		ended
-		or (
-			game_state.current_wave == 0
-			and game_state.towers.is_empty()
-			and game_state.walls.is_empty()
-		)
-	):
+	if ended or untouched():
 		_return_to_levels()
 	else:
 		board.forget()
 		leave_dialog.popup_centered()
+
+
+## Nothing built and no wave started, so leaving loses nothing
+func untouched() -> bool:
+	return (
+		game_state.current_wave == 0
+		and game_state.towers.is_empty()
+		and game_state.walls.is_empty()
+	)
 
 
 func _return_to_levels() -> void:
@@ -675,6 +682,9 @@ func _notification(what: int) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if not (paused or ended or leave_dialog.visible):
 		board.pointer(event)
+	elif ended and castle.pressed(event):
+		accept_event()
+		castle.tap()
 
 
 func enemy_at(point: Vector2) -> SimEnemy:
@@ -769,10 +779,13 @@ func _draw_result() -> void:
 	var age := INF if SceneManager.reduced_motion else painter.clock - _result_at
 	var open := 1.0 - pow(1.0 - clampf(age / 0.35, 0, 1), 3)
 	draw_rect(BOARD, Color("0b1025", 0.59 * open))
+	if level:  # Lit above the shade, since a tap on it opens the talents
+		painter.draw_castle()
 	var won := not game_state.is_game_over()
-	var height := roundf(180 * open)
+	var height := roundf(184 * open)
 	var edge := GOLD if won else Color("ff806c")
-	RuneBox.paint(self, Rect2(180, 360 - height / 2, 520, height), Color(INK, 0.97), edge)
+	# Below the castle so it stays in reach
+	RuneBox.paint(self, Rect2(180, 544 - height / 2, 520, height), Color(INK, 0.97), edge)
 	if open < 1.0:
 		return
 	var banner := "Shrine defended" if won else "Shrine lost"
@@ -782,14 +795,16 @@ func _draw_result() -> void:
 	elif level and won:
 		banner = "Campaign cleared"
 		prompt = "Return to Levels or replay this battle"
-	_text(238, 372, banner, 36, edge)
-	_text(238, 414, prompt, 21)
+	_text(218, 516, banner, 36, edge)
+	_text(218, 558, prompt, 21)
+	if level:
+		_text(218, 604, castle.prompt(), 19, MINT)
 	if not (level and won):
 		return
 	var stars := ProgressionManager.calculate_stars(game_state.shrine.hp, game_state.shrine.max_hp)
 	for i in 3:
 		var land := clampf((age - 0.45 - i * 0.22) / 0.2, 0, 1)
-		var at := Vector2(382 + i * 58, 306)
+		var at := Vector2(552 + i * 50, 502)
 		UiGlyphs.draw_star(self, at + Vector2(0, 3), 24, INK, true)
 		UiGlyphs.draw_star(self, at, 20, Color("5a6088"), false)
 		if i < stars and land > 0:
@@ -861,6 +876,8 @@ func _draw_status() -> void:
 				guide = "No defenses available on this tile"
 		elif not s.wave_in_progress and not _preview_breaches().is_empty():
 			guide = "Sealed  •  red marks show the breach"
+		elif castle.waiting():
+			guide = "Unspent talents  •  tap the castle"
 		_text(880, 253, guide, 16, MINT)
 
 
