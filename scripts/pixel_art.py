@@ -1,136 +1,77 @@
-"""Render original, nearest-neighbour sprites and the dusk valley. Run from repo root."""
+"""Paint the battlefields: ten campaign grounds and quick play's two. Run from repo root.
 
+A ground pixel the wind should leave alone (a road, a rock or a shrub) is saved one step
+short of opaque. Nobody can see that, and the game plants its moving grass elsewhere.
+"""
+
+import itertools
+from math import sin
 from random import Random
 
 from PIL import Image, ImageDraw
 
-out = "assets/pixel/"
+OUT = "assets/pixel/"
+SIDE, TILE = 340, 34
+STILL = 254
 
-
-def landscape(dark: bool) -> None:
-    rng = Random(43)
-    sky = Image.new("RGB", (320, 180))
-    d = ImageDraw.Draw(sky, "RGBA")
-    zenith, horizon = (
-        ((12, 15, 47), (179, 68, 124)) if dark else ((30, 40, 86), (255, 163, 95))
-    )
-    glow = "#ad98ff" if dark else "#ffdb83"
-    for y in range(180):
-        t = min(1, (y // 2) * 2 / 88)
-        d.line(
-            (0, y, 319, y),
-            tuple(int(a + (b - a) * t) for a, b in zip(zenith, horizon, strict=True)),
-        )
-    for _ in range(160):
-        d.point((rng.randrange(320), rng.randrange(64)), "#fff3d8aa")
-    for radius in range(76, 23, -4):
-        d.circle((160, 43), radius, glow + "0d")
-    d.circle((160, 43), 32, outline=glow + "90")
-    d.circle((160, 43), 26, "#efe1ff" if dark else "#fff3b7")
-    if dark:
-        d.circle((167, 38), 23, "#392753")
-    for _ in range(42):
-        x, y = rng.randrange(-20, 320), rng.randrange(34, 83)
-        width = rng.randrange(8, 43)
-        d.rectangle((x, y, x + width, y + 1), glow + "40")
-        d.line((x + 6, y - 1, x + width // 2 + 6, y - 1), glow + "54")
-    layers = (
-        ["#703967", "#462955", "#2c214a", "#191934", "#0d1025"]
-        if dark
-        else ["#af6076", "#794970", "#48365d", "#252744", "#10182e"]
-    )
-    for i, c in enumerate(layers):
-        ridge = 0
-        for x in range(0, 320, 2):
-            ridge = max(-13, min(13, ridge + rng.randint(-2, 2)))
-            y = 89 + i * 19 - abs(x - 160) // 6 + ridge
-            d.rectangle((x, y, x + 1, 179), c)
-            if i >= 2 and rng.random() < 0.47:
-                h = rng.randrange(10, 10 + i * 7)
-                for j in range(3):
-                    w = 2 + j
-                    top = y - h + j * h // 4
-                    d.polygon(
-                        [(x, top), (x - w, top + h // 2), (x + w, top + h // 2)], c
-                    )
-        if i == 1:
-            for x in [32, 42, 50, 262, 277, 286]:
-                y = rng.randrange(46, 70)
-                d.rectangle((x - 4, y, x + 4, 105), c)
-                d.polygon([(x - 6, y), (x, y - 15), (x + 6, y)], c)
-                for k in range(3):
-                    d.rectangle((x - 1, y + 3 + k * 6, x, y + 5 + k * 6), glow)
-    sky.save(out + ("night.png" if dark else "valley.png"))
-
-
-def battlefield(dark: bool) -> None:
-    # One static texture replaces hundreds of per-frame grass and tile draws.
-    rng = Random(52)
-    board = Image.new("RGB", (680, 680), "#18172b")
-    d = ImageDraw.Draw(board, "RGBA")
-    shades = ("#39435c", "#414b65") if dark else ("#325953", "#3b6359")
-    for x in range(0, 680, 68):
-        for y in range(0, 680, 68):
-            d.rectangle((x, y, x + 66, y + 66), shades[((x + y) // 68) % 2])
-            d.line((x, y, x + 66, y), "#ffefcc28", 2)
-            d.rectangle((x, y + 63, x + 66, y + 66), "#10132844")
-            for _ in range(5):
-                a, b = x + rng.randrange(6, 59), y + rng.randrange(8, 59)
-                d.rectangle((a - 3, b, a + 4, b + 1), "#10132839")
-                d.line([(a - 2, b - 3), (a, b), (a + 3, b - 5)], "#fffab729", 2)
-    board.save(out + ("slate.png" if dark else "meadow.png"))
-
-
-for night in (False, True):
-    landscape(night)
-    battlefield(night)
 # Ground, shade, sunlit patches, trail rim, trail, foliage shade, leaf, tip, bloom.
 BIOMES = [
     (
-        "#365e50",
-        "#295247",
-        "#446c52",
-        "#545843",
-        "#877452",
-        "#193f38",
-        "#45804a",
-        "#80a857",
-        "#efb9cb",
+        "#4d8f58",
+        "#3d7d55",
+        "#68a65a",
+        "#6d6a48",
+        "#c09c66",
+        "#1f5148",
+        "#3f8f52",
+        "#a3d062",
+        "#ffc4d8",
     ),
     (
-        "#71534b",
-        "#59434a",
-        "#865f46",
-        "#65463c",
-        "#a87a54",
-        "#493339",
-        "#a44d33",
-        "#dc8642",
-        "#ffcb79",
+        "#a9744a",
+        "#935f48",
+        "#c08d52",
+        "#7a4c40",
+        "#dcb076",
+        "#5e2f3c",
+        "#c4532f",
+        "#f7a03e",
+        "#ffe08a",
     ),
     (
-        "#607e95",
-        "#4c6a83",
-        "#7594a6",
-        "#415c76",
-        "#526c84",
-        "#243f58",
-        "#326066",
-        "#659695",
-        "#cadde0",
+        "#a5c3d6",
+        "#8cadc8",
+        "#c3dce6",
+        "#6f8cae",
+        "#8a9db8",
+        "#23485c",
+        "#357076",
+        "#79b3a8",
+        "#f7ffff",
     ),
     (
-        "#483f52",
-        "#342f45",
-        "#594452",
-        "#31293c",
-        "#705760",
+        "#5a4a5e",
+        "#46394f",
+        "#6e5663",
+        "#33283d",
+        "#8a6c6c",
         "#2c2338",
-        "#784043",
-        "#bf5941",
-        "#ff994a",
+        "#8c3f43",
+        "#de6a3f",
+        "#ffc35a",
     ),
 ]
+NIGHT = (
+    "#3d4a78",
+    "#333d68",
+    "#4b5a8c",
+    "#2a2f55",
+    "#6a6a98",
+    "#1f2148",
+    "#4a4390",
+    "#7e74d0",
+    "#ff9ad6",
+)
 
 # Old paths cross the board laterally, independent of the live invasion routes.
 TRAILS = [
@@ -147,356 +88,198 @@ TRAILS = [
 ]
 
 
+def ink(color: str) -> tuple[int, int, int, int]:
+    red, green, blue = bytes.fromhex(color[1:7])
+    return red, green, blue, STILL
+
+
 def shrub(
     d: ImageDraw.ImageDraw, x: int, y: int, colors: tuple[str, ...], pine: bool
 ) -> None:
-    shade, leaf, tip, bloom = colors[5:]
-    d.ellipse((x - 10, y - 3, x + 10, y + 3), "#14162f66")
+    shade, leaf, tip, bloom = [ink(color) for color in colors[5:]]
+    line = ink("#1a1c38")
+    d.ellipse((x - 10, y - 2, x + 11, y + 4), ink(colors[1]))
     if pine:
+        for pad, fill in [(1, line), (0, shade)]:
+            for i in range(3):
+                w = 9 - i * 2 + pad
+                bottom = y - 5 * i + pad
+                d.polygon(
+                    [(x - w, bottom), (x, bottom - 11 - pad), (x + w, bottom)], fill
+                )
         for i in range(3):
-            w = 8 - i * 2
-            base = y - 4 * i
-            d.polygon([(x - w, base), (x, base - 11), (x + w, base)], shade)
-            d.polygon([(x - w + 2, base - 2), (x, base - 11), (x + 3, base - 4)], leaf)
-            d.line([(x - w + 2, base - 2), (x, base - 11), (x + 3, base - 6)], tip, 2)
-        d.polygon([(x - 3, y - 14), (x, y - 20), (x + 3, y - 14)], bloom)
+            w = 9 - i * 2
+            bottom = y - 5 * i
+            d.polygon([(x - w + 1, bottom - 1), (x, bottom - 10), (x, bottom)], leaf)
+            d.line([(x - w + 1, bottom - 2), (x - 1, bottom - 9)], bloom, 2)
+        d.polygon([(x - 3, y - 15), (x, y - 21), (x + 2, y - 15)], bloom)
         return
-    for dx, dy, r in [(-5, -4, 5), (4, -4, 6), (-1, -9, 5)]:
-        a, b = x + dx, y + dy
-        d.circle((a, b), r, shade)
-        d.circle((a, b - 2), r - 1, leaf)
-        d.rectangle((a - 3, b - r, a, b - r + 1), tip)
-    for dx, dy in [(-6, -7), (1, -10), (5, -5)]:
+    lumps = [(-6, -4, 5), (5, -4, 6), (-1, -9, 6)]
+    for dx, dy, r in lumps:
+        d.circle((x + dx, y + dy), r + 1, line)
+    for dx, dy, r in lumps:
+        d.circle((x + dx, y + dy), r, shade)
+    for dx, dy, r in lumps:
+        d.circle((x + dx - 1, y + dy - 1), r - 1, leaf)
+        d.ellipse((x + dx - r + 1, y + dy - r + 1, x + dx, y + dy - 1), tip)
+    for dx, dy in [(-7, -5), (2, -11), (6, -4), (-2, -5)]:
         d.rectangle((x + dx, y + dy, x + dx + 1, y + dy + 1), bloom)
+
+
+def rock(d: ImageDraw.ImageDraw, x: int, y: int) -> None:
+    d.ellipse((x - 5, y - 4, x + 5, y + 3), ink("#26294a"))
+    d.ellipse((x - 4, y - 3, x + 4, y + 1), ink("#8b8ea8"))
+    d.ellipse((x - 3, y - 3, x + 1, y - 1), ink("#c9cad8"))
+
+
+def meadow(rng: Random, colors: tuple[str, ...]) -> Image.Image:
+    """Soft patches of light and shade with small strokes of ground cover."""
+    ground, shade, bright = colors[:3]
+    board = Image.new("RGBA", (SIDE, SIDE), ground)
+    d = ImageDraw.Draw(board)
+    for tone, count in [(shade, 24), (bright, 24)]:
+        for _ in range(count):
+            x, y = rng.randrange(SIDE), rng.randrange(SIDE)
+            for _ in range(7):
+                a, b = x + rng.randrange(-24, 25), y + rng.randrange(-12, 13)
+                r = rng.randrange(6, 15)
+                d.ellipse((a - r, b - r * 0.55, a + r, b + r * 0.55), tone)
+    for _ in range(420):
+        x, y = rng.randrange(SIDE), rng.randrange(SIDE)
+        here = board.getpixel((x, y))
+        up = bright if here == (*ink(shade)[:3], 255) else shade
+        d.line([(x - 2, y - 1), (x - 1, y), (x, y - 2)], up)
+        d.point((x + 1, y), up)
+    return board
+
+
+def trail(
+    d: ImageDraw.ImageDraw, rng: Random, level: int, colors: tuple[str, ...]
+) -> None:
+    """A worn road with a shaded bank, a lit crown and scattered cobbles."""
+    points = TRAILS[level - 1]
+    rim, road = ink(colors[3]), ink(colors[4])
+    pale = (*tuple(min(255, c + 26) for c in road[:3]), STILL)
+    deep = (*tuple(int(c * 0.82) for c in road[:3]), STILL)
+    walk = []
+    for (x, y), (a, b) in itertools.pairwise(points):
+        count = max(1, int(((a - x) ** 2 + (b - y) ** 2) ** 0.5 / 3))
+        for i in range(count):
+            t = i / count
+            wave = 2.4 * sin((len(walk)) / 5.0)
+            walk.append((x + (a - x) * t, y + (b - y) * t + wave))
+    for radius, drop, tone in [(14, 1, rim), (12, 1, deep), (11, -1, road)]:
+        for i, (x, y) in enumerate(walk):
+            r = radius + sin(i * 1.7) * 0.9
+            d.ellipse((x - r, y - r + drop, x + r, y + r + drop), tone)
+    for _ in range(300):
+        x, y = rng.choice(walk)
+        a, b = round(x) + rng.randrange(-9, 9), round(y) + rng.randrange(-8, 8)
+        w = rng.randrange(2, 6)
+        d.rectangle((a, b, a + w, b + 2), deep)
+        d.line((a, b, a + w - 1, b), pale)
+
+
+def grid(board: Image.Image) -> None:
+    """Mown squares: every other tile a touch darker, with a tick at each corner."""
+    veil = Image.new("RGBA", board.size)
+    d = ImageDraw.Draw(veil)
+    for i in range(10):
+        for j in range(10):
+            x, y = i * TILE, j * TILE
+            if (i + j) % 2:
+                d.rectangle((x, y, x + 33, y + 33), "#14143c17")
+            d.line((x, y, x + 33, y), "#14143c30")
+            d.line((x, y, x, y + 33), "#14143c30")
+            for a, b, c, e in [
+                (x, y, x + 4, y),
+                (x, y, x, y + 4),
+                (x + 30, y, x + 33, y),
+                (x, y + 30, x, y + 33),
+            ]:
+                d.line((a, b, c, e), "#fff6d670")
+    alpha = board.getchannel("A")
+    board.alpha_composite(veil)
+    board.putalpha(alpha)
 
 
 def campaign_ground(level: int) -> None:
     rng = Random(1080 + level)
     colors = BIOMES[(level - 1) // 3]
-    base, shade, light, rim, road = colors[:5]
-    board = Image.new("RGB", (340, 340), base)
-    d = ImageDraw.Draw(board, "RGBA")
-    for _ in range(46):
-        x, y = rng.randrange(340), rng.randrange(340)
-        patch = rng.choice([light, shade])
-        for _ in range(14):
-            a, b = x + rng.randrange(-32, 33), y + rng.randrange(-22, 23)
-            d.ellipse((a - 15, b - 8, a + 15, b + 8), patch + "99")
-    for _ in range(310):
-        x, y = rng.randrange(340), rng.randrange(340)
-        d.line((x - 2, y, x + 2, y), "#13142c38")
-        if level == 10:
-            d.line([(x - 2, y - 2), (x, y), (x + 4, y - 1)], "#ff763c88")
-        else:
-            d.line([(x - 2, y - 2), (x, y), (x + 2, y - 3)], "#efefba55")
-
-    points = TRAILS[level - 1]
-    for width, color in [(26, rim), (21, road)]:
-        d.line(points, color, width, joint="curve")
-        for point in points:
-            d.circle(point, width // 2, color)
-    clear_trail = board.copy()
-    for _ in range(260):
-        i = rng.randrange(len(points) - 1)
-        x, y = points[i]
-        a, b = points[i + 1]
-        t = rng.random()
-        u = round(x + (a - x) * t) + rng.randrange(-11, 12)
-        v = round(y + (b - y) * t) + rng.randrange(-11, 12)
-        w = rng.randrange(2, 7)
-        d.rectangle((u, v, u + w, v + 2), "#20192b44")
-        d.line((u, v, u + w, v), "#fff1cb44")
+    board = meadow(rng, colors)
+    d = ImageDraw.Draw(board)
+    if level == 10:
+        for _ in range(34):
+            x, y = rng.randrange(SIDE), rng.randrange(SIDE)
+            crack = [(x, y)]
+            for _ in range(rng.randrange(2, 5)):
+                x, y = x + rng.randrange(-13, 14), y + rng.randrange(-3, 11)
+                crack.append((x, y))
+            d.line(crack, ink("#a3322f"), 3)
+            d.line(crack, ink("#ffb347"), 1)
+    trail(d, rng, level, colors)
+    clear = board.copy()
     # Group plants along tile edges, leaving the center for units and route dots.
     for j in range(10):
         for i in range(10):
-            x, y = 34 * i, 34 * j
-            if rng.random() < 0.25:
-                a = x + rng.choice([10, 24])
-                b = y + (30 if level >= 7 else rng.choice([16, 30]))
-                if clear_trail.getpixel((a, b - 6)) == tuple(bytes.fromhex(road[1:])):
-                    continue
-                shrub(d, a, b, colors, 7 <= level <= 9)
-            elif rng.random() < 0.18:
-                for dx, dy in [(5, 8), (11, 5), (13, 10)]:
-                    d.ellipse((x + dx, y + dy, x + dx + 4, y + dy + 3), "#20243688")
-                    d.line((x + dx + 1, y + dy, x + dx + 3, y + dy), "#d2d5ce99")
-    for edge in range(0, 340, 34):
-        d.line((edge, 0, edge, 339), "#10132899")
-        d.line((0, edge, 339, edge), "#10132899")
-        d.line((0, edge + 1, 339, edge + 1), "#fff4e32a")
-    board.save(out + f"terrain_{level:02d}.png")
-
-
-for stage in range(1, 11):
-    campaign_ground(stage)
-
-
-palette = dict(
-    zip(
-        "kshwrgypbt",
-        [
-            "#16162e",
-            "#384061",
-            "#8486a2",
-            "#fff1cd",
-            "#be425e",
-            "#f68251",
-            "#ffd462",
-            "#784782",
-            "#37afb7",
-            "#89f8df",
-        ],
-        strict=True,
-    )
-)
-
-
-def sprite(name, rows):
-    im = Image.new("RGBA", (16, 16))
-    for y, row in enumerate(rows.strip().splitlines()):
-        for x, key in enumerate(row):
-            if key in palette:
-                im.putpixel(
-                    (x + (16 - len(row)) // 2, y + 16 - len(rows.strip().splitlines())),
-                    (*bytes.fromhex(palette[key][1:]), 255),
-                )
-    im.save(out + name + ".png")
-
-
-sprite(
-    "keep",
-    """
-.......kyyyyyk..
-.......krrrgk...
-.......krkk.....
-......kyyk......
-..k..kgyygk..k..
-.kykkgrrrrgkkyk.
-kgrgkkkkkkkkgrgk
-krrrkwhhhsskrrrk
-kkkkswskkhsskkkk
-kwhskwhyyhsskhsk
-kwkskkhhhhkkkskk
-kwhhwkkkkkkhhssk
-kwhhkkgyygkkhhsk
-khhhksgwwgkshhsk
-kssskkgyygkksssk
-kkkkkkkkkkkkkkkk
-""",
-)
-# Each side's own castle. Same canvas, anchor and single frame as the keep above.
-sprite(
-    "keep_light",
-    """
-.....yyyyyy.....
-....y..tt..y....
-.....yytwyy.....
-......kwwk......
-.....kywwyk.....
-.....kwwwhk.....
-.....kwbwhk.....
-.k...kwbwhk...k.
-kyk.kyyyyyyk.kyk
-kwk.kwwwwwhk.khk
-kwk.kwwbbwhk.khk
-kwhkkwwbbwhkkwhk
-kwhykwwwwwhkywhk
-kwhykwwkkwhkywhk
-kyyyywwkkwhyyyyk
-kkkkkkkkkkkkkkkk
-""",
-)
-sprite(
-    "keep_dark",
-    """
-......yyy.......
-.....yy.........
-.k....yyy.....k.
-.k.....kk.....k.
-kpk...kppk...kpk
-kpk..kppssk..kpk
-kpsk.kprrsk.kpsk
-kpsk.kprrsk.kpsk
-krskkkpssskkkrsk
-kpskpkpssskskpsk
-kpskskprrskskpsk
-kpsskpssssskpssk
-kpssspskkspssssk
-kprsspkrrkssrssk
-kpssspkrrkpssssk
-kkkkkkkkkkkkkkkk
-""",
-)
-base = """
-.khhhhhhhhhhk.
-.kssshhhhsssk.
-..kwhhkkhhsk..
-..kwhskkhhsk..
-..khhhhhsssk..
-.kwhhshhhsssk.
-.khhhshhssssk.
-kkkkkkkkkkkkkk"""
-caps = {
-    "archer": """
-......kyk.....
-.....kgygk....
-....kggrrgk...
-...kggrrrrgk..
-..kggrrrprrgk.
-.kggrrrppprrgk
-kkkkkkkkkkkkkk
-kwhhkkkkhhsssk""",
-    "cannon": """
-.......kkkkk..
-......khwwhsk.
-.....khskkkhsk
-....khhskkkssk
-..kkhhsskkksk.
-.kgyghsssssk..
-kgyyygssssk...
-.krgrkkkkkk...""",
-    "support": """
-...kykkkkkkk..
-...kyktttttbk.
-...kykbbwtbbk.
-...kykbwwwbbk.
-...kykbbwtbbk.
-...kykbbkkbbk.
-...kykkk..kk..
-..khhhhhhhhk..""",
-    "flame": """
-.......krk....
-......kggk....
-....kkgygkk...
-...krgyyygrk..
-...kgywwyygk..
-...krgyyygrk..
-..kykkkkkkkyk.
-..kgyyyyyygk..""",
-    "lightning": """
-........kyyk..
-.......kyyk...
-......kywk....
-.....kyyyyyk..
-.......kyyk...
-......kyyk....
-..kppkykpppk..
-.khwwhwwhwwhk.""",
-    "frost": """
-......ktk.....
-.....ktwtk....
-..k.kttwtbk.k.
-.ktkktwwtbkktk
-.kbtktwtbktbk.
-..kbktttbkbk..
-...kbbbbbbk...
-..kttttttttk..""",
-}
-for name, cap in caps.items():
-    sprite(name, cap + base)
-sprite(
-    "wall",
-    """
-kkkkkkkkkkkkkk
-kwwwwwwhhhhhhk
-khhhhhhssssssk
-kkkkkkkkkkkkkk
-kwhskwhhhskhsk
-khsskhhhsskhsk
-kkkkkkkkkkkkkk
-kwhhhhskwhhhsk
-kshhssskshhssk
-kkkkkkkkkkkkkk""",
-)
-sprite(
-    "grunt",
-    """
-..k.......k..
-.kwk.kkk.kwk.
-.khyrrrrryhk.
-..krgggrrrk..
-..krkkkkkrk..
-..kkyykyykk..
-.krrkkkkkrrk.
-kgrrgyyygrrrk
-.kkrrrprrrkk.
-..ksskkkssk..
-..kkk...kkk..""",
-)
-sprite(
-    "runner",
-    """
-.........kkk.
-..kk...kggk..
-...kgkkgyyk..
-...kggggggrk.
-..kgyykkkrrk.
-kkkgkkwwkgrrk
-.krrrgkkkrrk.
-..kkrrgggkk..
-..kgkkkkrk...
-.kkk...kkk...""",
-)
-sprite(
-    "swarm",
-    """
-ktk...ktk
-kbtkrktbk
-.krryrrk.
-..kyyyk..
-..krrrk..
-...kkk...""",
-)
-sprite(
-    "swarm_queen",
-    """
-...ky..yy..yk...
-...kyyyyyyyyk...
-....krrrrrrk....
-k..kgrrrrrrgk..k
-kwkkkyykkyykkkwk
-ktbkrrrrrrrrkctk
-kttkkgyyyygkkttk
-.kbkppgyygppkbk.
-..kgpppyypppgk..
-.krrgyyyyyygrrk.
-kkrkppprrpppkrkk
-..kkgyyyyyygkk..
-...kkppppppkk...
-....kkrrrrkk....
-......kyyk......
-.......kk.......""".replace("c", "b"),
-)
-
-# Campaign variants share silhouettes by movement class and use distinct crest colours.
-for name, source, accent in [
-    ("tank", "grunt", "8895b0"),
-    ("shielded", "grunt", "5576e8"),
-    ("breaker", "grunt", "ff772b"),
-    ("healer", "grunt", "26d991"),
-    ("stealth", "runner", "8167b3"),
-    ("flyer", "swarm", "8cdcff"),
-    ("mini", "swarm", "ff985d"),
-    ("splitter", "grunt", "acdf59"),
-    ("regen", "grunt", "4accc7"),
-    ("siege_golem", "grunt", "a36a45"),
-    ("battering_ram", "runner", "be885b"),
-    ("frost_wyrm", "swarm_queen", "57ceff"),
-    ("phase_phantom", "swarm_queen", "be84f8"),
-    ("boss_golem", "grunt", "ffb639"),
-    ("iron_colossus", "grunt", "d6e3f4"),
-    ("necromancer", "swarm_queen", "84ef96"),
-]:
-    im = Image.open(out + source + ".png").convert("RGBA")
-    ink = bytes.fromhex(accent)
-    for x in range(16):
-        for y in range(16):
-            pixel = im.getpixel((x, y))
+            x, y = TILE * i, TILE * j
+            chance = rng.random()
+            a = x + rng.choice([11, 23])
+            b = y + (30 if level >= 7 else rng.choice([18, 30]))
+            pixel = clear.getpixel((a, b - 6))
             assert isinstance(pixel, tuple)
-            if bytes(pixel[:3]).hex() in ("be425e", "f68251"):
-                im.putpixel((x, y), (*ink, 255))
-    if name == "healer":
-        pen = ImageDraw.Draw(im)
-        pen.rectangle((7, 3, 8, 8), "white")
-        pen.rectangle((5, 5, 10, 6), "white")
-    im.save(out + name + ".png")
+            if pixel[3] == STILL:
+                continue
+            if chance < 0.23:
+                shrub(d, a, b, colors, 7 <= level <= 9)
+            stone = clear.getpixel((x + 13, y + 11))
+            assert isinstance(stone, tuple)
+            if 0.23 <= chance < 0.36 and stone[3] != STILL:
+                rock(d, x + 9, y + 9)
+                rock(d, x + 17, y + 13)
+    grid(board)
+    board.save(OUT + f"terrain_{level:02d}.png")
+
+
+def quick_ground(name: str, seed: int, colors: tuple[str, ...]) -> None:
+    """Quick play has no road, only a ring of old paving around the shrine's hill."""
+    rng = Random(seed)
+    board = meadow(rng, colors)
+    d = ImageDraw.Draw(board)
+    for j in range(10):
+        for i in range(10):
+            if rng.random() < 0.1:
+                rock(d, i * TILE + 8, j * TILE + 9)
+            elif (i in (0, 9) or j in (0, 9)) and rng.random() < 0.3:
+                shrub(d, i * TILE + rng.choice([11, 23]), j * TILE + 30, colors, False)
+    grid(board)
+    board.save(OUT + name + ".png")
+
+
+def tufts() -> None:
+    """Wind-blown ground cover: two rows a biome, night last, bending across."""
+    im = Image.new("RGBA", (12 * 5, 10 * 10))
+    d = ImageDraw.Draw(im)
+    for biome, colors in enumerate([*BIOMES, NIGHT]):
+        for kind in range(2):
+            for lean in range(-2, 3):
+                left, base = (lean + 2) * 12, (biome * 2 + kind) * 10 + 9
+                for dx, h in [(-3, 5), (0, 8 - kind), (2, 6)]:
+                    for step in range(h):
+                        t = step / h
+                        x = left + 6 + round(dx * (0.6 + t * 0.5) + lean * 1.2 * t * t)
+                        tone = colors[7] if t > 0.6 else colors[6 if step else 5]
+                        d.point((x, base - step), tone)
+                if kind:
+                    x = left + 6 + round(lean * 1.2)
+                    d.line((x - 1, base - 7, x + 1, base - 7), colors[8])
+                    d.line((x, base - 8, x, base - 6), colors[8])
+    im.save(OUT + "tufts.png")
+
+
+if __name__ == "__main__":
+    for stage in range(1, 11):
+        campaign_ground(stage)
+    quick_ground("meadow", 52, BIOMES[0])
+    quick_ground("slate", 52, NIGHT)
+    tufts()

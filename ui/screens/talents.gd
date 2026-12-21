@@ -6,7 +6,6 @@ extends Control
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
-const SHADOW := Color("14182f")
 const MUTED := FactionCard.MUTED
 const HEADER := Rect2(24, 12, 1232, 84)
 const COLUMN_TOP := 104
@@ -30,6 +29,7 @@ var _leaving := false
 
 
 func _ready() -> void:
+	ValleyBackdrop.behind(self, ProgressionManager.side(), 0.5)
 	var side := ProgressionManager.side()
 	var accent: Color = FactionCard.SIDES[side].accent if side != "" else GOLD
 	var panel := Panel.new()
@@ -272,8 +272,3 @@ func _label(node_name: String, rect: Rect2, px: int, color: Color) -> Label:
 	var made := TalentRow.label(node_name, rect, px, color)
 	add_child(made)
 	return made
-
-
-func _draw() -> void:
-	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(Vector2.ZERO, size), false)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(SHADOW, 0.6))

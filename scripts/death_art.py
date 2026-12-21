@@ -1,4 +1,8 @@
-"""Build 20 original 24-frame pixel death sequences from the game's own sprites."""
+"""Build 20 original 24-frame pixel death sequences from the game's own sprites.
+
+Run after unit_art.py. The motions are written for a 16-pixel body in a 48-pixel cell and
+scaled to each sprite, so larger art moves the same way with more pixels.
+"""
 
 from math import cos, pi, sin, tau
 from pathlib import Path
@@ -29,7 +33,7 @@ COLORS = {
     "necromancer": "b4ff87",
     "iron_colossus": "ffcf93",
 }
-SIDE, COUNT = 48, 24
+SIDE, COUNT = 72, 24
 
 
 def frame(name, sprite, i):
@@ -40,12 +44,14 @@ def frame(name, sprite, i):
     t = max(0, (i - 1) / (COUNT - 2))
     arc = sin(t * pi)
     fade = min(1, 2.7 * (1 - t))
-    for y in range(16):
-        for x in range(16):
-            pixel = sprite.getpixel((x, y))
+    unit = sprite.width / 16
+    for row in range(sprite.height):
+        for column in range(sprite.width):
+            pixel = sprite.getpixel((column, row))
+            x, y = int(column / unit), int(row / unit)
             if not pixel[3]:
                 continue
-            u, v = x - 7.5, y - 7.5
+            u, v = (column + 0.5) / unit - 8, (row + 0.5) / unit - 8
             side = -1 if u < 0 else 1
             noise = rng.uniform(-1, 1)
             if rng.random() > fade:
@@ -80,10 +86,10 @@ def frame(name, sprite, i):
                     -12 * arc + 13 * t * t + noise * t * 6,
                 )
             elif name == "siege_golem":
-                row = y // 4
+                layer = y // 4
                 dx, dy = (
-                    (-1) ** row * row * 3 * t,
-                    (7 - v) * min(1, t * 1.8) - row * arc,
+                    (-1) ** layer * layer * 3 * t,
+                    (7 - v) * min(1, t * 1.8) - layer * arc,
                 )
             elif name == "battering_ram":
                 dx, dy = -12 * t + noise * t * 6, (7 - v) * t - (x % 4) * arc * 3
@@ -122,22 +128,19 @@ def frame(name, sprite, i):
             ink = "#fff5ce" if i == 1 else pixel
             if i > 2 and noise > 0.7:
                 ink = color
-            pen.point((round(23.5 + u + dx), round(23.5 + v + dy)), ink)
+            at = (SIDE / 2 - 0.5 + (u + dx) * unit, SIDE / 2 - 0.5 + (v + dy) * unit)
+            pen.point((round(at[0]), round(at[1])), ink)
 
     if i < 2 or i == COUNT - 1:
         return im
     if name in ("shielded", "phase_phantom", "iron_colossus"):
         radius = 9 + 12 * t if name != "phase_phantom" else 18 * (1 - t)
-        for j in range(36):
-            a = tau * j / 36 + t
+        for j in range(54):
+            a = tau * j / 54 + t
             if j % 3 or t < 0.3:
-                pen.point(
-                    (
-                        24 + radius * cos(a),
-                        24 + radius * sin(a) * (0.4 if name == "iron_colossus" else 1),
-                    ),
-                    color,
-                )
+                flat = 0.4 if name == "iron_colossus" else 1
+                ring = (24 + radius * cos(a), 24 + radius * sin(a) * flat)
+                pen.point((ring[0] * 1.5, ring[1] * 1.5), color)
     for j in range(12):
         a = j * tau / 12
         r = (7 + 13 * t) * (1 - 0.15 * (j % 3))
@@ -152,6 +155,7 @@ def frame(name, sprite, i):
             px, py = 24 + r * cos(a + t * 5), 24 + r * sin(a + t * 5)
         if t > 0.6 + j * 0.035:
             continue
+        px, py = px * 1.5, py * 1.5
         if name in ("frost_wyrm", "breaker"):
             pen.line((px, py, px + 3 * cos(a), py + 3 * sin(a)), color)
         elif name in ("healer", "necromancer") and j % 3 == 0:

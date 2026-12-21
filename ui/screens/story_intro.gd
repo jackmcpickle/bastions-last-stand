@@ -6,7 +6,6 @@ extends Control
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
 const PAPER := Color("ead9b2")
 const INK := Color("3b2a1a")
-const SHADOW := Color("14182f")
 const PAGE := Rect2(150, 40, 980, 560)
 
 const LIGHT_STORY := """For centuries, the Lightwell has protected these lands. \
@@ -47,6 +46,7 @@ var _button: Button
 
 func _ready() -> void:
 	_side = ProgressionManager.side()
+	ValleyBackdrop.behind(self, _side, 0.25)
 	_text = {"light": LIGHT_STORY, "dark": DARK_STORY}.get(_side, "")
 	SceneManager.apply_side(_side)
 	theme = SceneManager.current_theme
@@ -148,14 +148,12 @@ func _input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(Vector2.ZERO, size), false)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(SHADOW, 0.6))
 	if _side == "":
 		return
 	var info: Dictionary = FactionCard.SIDES[_side]
 	var light := _side == "light"
-	draw_rect(_page, PAPER if light else FactionCard.PANEL)
-	draw_rect(Rect2(_page.position, Vector2(_page.size.x, 4)), info.accent)
+	var edge: Color = Color("a8794a") if light else info.accent
+	RuneBox.paint(self, _page, PAPER if light else FactionCard.PANEL, edge)
 	var heading: Color = INK if light else info.accent
 	var at := _page.position + Vector2(100, 64)
 	draw_string(ThemeDB.fallback_font, at, info.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, heading)

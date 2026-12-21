@@ -85,7 +85,7 @@ func test_texture_every_castle_has_the_same_size_and_single_frame() -> void:
 		var castle := CastleArt.texture(side)
 
 		assert_eq(castle.get_size(), KEEP.get_size(), side)
-		assert_eq(castle.get_size(), Vector2(16, 16), side)
+		assert_eq(castle.get_size(), Vector2(40, 40), side)
 		assert_eq(castle.get_image().get_format(), KEEP.get_image().get_format(), side)
 
 
@@ -93,9 +93,9 @@ func test_texture_every_castle_stands_on_the_bottom_edge_and_fills_its_width() -
 	for side: String in ["light", "dark", ""]:
 		var used := CastleArt.texture(side).get_image().get_used_rect()
 
-		assert_eq(used.end.y, 16, "%s castle rests on the tile's bottom edge" % side)
+		assert_eq(used.end.y, 40, "%s castle rests on the tile's bottom edge" % side)
 		assert_eq(used.position.x, 0, side)
-		assert_eq(used.size.x, 16, side)
+		assert_eq(used.size.x, 40, side)
 
 
 func test_battle_campaign_with_a_light_save_shows_the_light_castle() -> void:

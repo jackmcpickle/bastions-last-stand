@@ -306,7 +306,7 @@ func test_settings_reset_buttons_are_red_and_labelled() -> void:
 	assert_eq(first.text, "Reset game")
 	assert_eq(second.text, "Reset everything")
 	for button: Button in [first, second]:
-		var style: StyleBoxFlat = button.get_theme_stylebox("normal")
+		var style: RuneBox = button.get_theme_stylebox("normal")
 		assert_eq(style.border_color, screen.DANGER, button.name)
 		assert_gt(style.bg_color.r, style.bg_color.g * 2.0, "%s is filled red" % button.name)
 		assert_gte(button.size.y, 44.0, button.name)

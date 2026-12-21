@@ -85,11 +85,12 @@ func _scroll_parent(control: Control) -> ScrollContainer:
 
 ## Every visible control inside the canvas width, and inside its height unless it sits in
 ## a scrolling list. Taller-than-canvas dimmers are skipped; their contents are checked.
+## The backdrop fills the real window, which these tests do not resize, so it is skipped.
 func _assert_fits(root: Control, tall: bool, window: Vector2i) -> void:
 	var canvas := Rect2(Vector2.ZERO, _canvas(tall))
 	var where := "%s at %s" % [root.name, window]
 	for control: Control in root.find_children("*", "Control", true, false):
-		if not control.is_visible_in_tree() or control is ColorRect:
+		if not control.is_visible_in_tree() or control is ColorRect or control is ValleyBackdrop:
 			continue
 		if control.size == Vector2.ZERO:
 			continue  # Layers that only move or scale their children

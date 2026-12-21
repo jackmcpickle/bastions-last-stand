@@ -586,7 +586,7 @@ func _draw_detail(font: Font) -> void:
 	var art := _art(entry)
 	if art:
 		draw_texture_rect(
-			art, Rect2(676, 84, 112, 112), false, Color(1, 1, 1, fade) if known else SILHOUETTE
+			art, Rect2(684, 92, 96, 96), false, Color(1, 1, 1, fade) if known else SILHOUETTE
 		)
 	var ink := Color(INK, fade)
 	draw_string(font, Vector2(808, 128), lines[0], HORIZONTAL_ALIGNMENT_LEFT, 380, 30, ink)

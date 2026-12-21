@@ -24,7 +24,7 @@ On macOS, double-click **Play Demo.command** with Godot 4.8 installed. On other 
 
 Choose **First Steps** to start the ten-level campaign with ten waves per level or **Quick play** for the standalone ten-wave siege. Place an archer near each red gate and press Space. See [controls and design decisions](docs/demo.md).
 
-![Two archers defending the shrine](docs/demo.png)
+![An archer and a wall defending the castle in First Steps](docs/demo.png)
 
 ## Development Setup
 
