@@ -164,8 +164,13 @@ func _buildable(tile: Vector2i) -> bool:
 
 
 func _on_wheel_tapped(point: Vector2) -> void:
-	## A quick tap selects a defense and opens the build wheel on an empty tile
+	## A quick tap selects a defense, opens the build wheel on an empty tile and opens the
+	## talents on the castle
 	var tile: Vector2i = BoardGeometry.tile_at(point)
+	if tile == battle.game_state.shrine.position:
+		battle.choose("")
+		battle.castle.tap()
+		return
 	if battle.game_state.structure_at(tile):
 		battle.build(tile)
 		return
