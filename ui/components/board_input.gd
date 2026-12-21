@@ -155,6 +155,9 @@ func _press(pressed: bool, point: Vector2, shift: bool) -> void:
 			return
 	# Shift builds on press for repeated placement. A normal tap can slide until release.
 	if not battle.choice.is_empty() and pressed == shift:
+		if tile == battle.game_state.shrine.position and battle.castle.can_open():
+			battle.castle.tap()
+			return
 		battle.build(tile, shift)
 
 

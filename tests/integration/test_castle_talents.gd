@@ -193,6 +193,27 @@ func test_tap_castle_during_a_wave_keeps_the_battle_running() -> void:
 	assert_string_contains(battle.wheel.notice, "after the battle")
 
 
+func test_tap_castle_with_a_defense_in_hand_opens_talents() -> void:
+	var battle := _open(1)
+	battle.choose("archer")
+
+	_tap(battle, _castle(battle))
+
+	assert_eq(_visited, [CastleTalents.TALENTS_SCENE])
+
+
+func test_tap_castle_with_a_defense_in_hand_after_building_keeps_the_tool() -> void:
+	var battle := _open(1)
+	battle.game_state.place_tower(BUILD_TILE, "archer")
+	battle.choose("archer")
+
+	_tap(battle, _castle(battle))
+
+	assert_eq(_visited, [])
+	assert_eq(battle.choice, "archer")
+	assert_eq(battle.hint, "Choose an empty tile")
+
+
 func test_right_click_on_the_castle_after_the_battle_stays() -> void:
 	var battle := _open(1)
 	battle.ended = true
