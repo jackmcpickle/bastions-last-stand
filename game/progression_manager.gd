@@ -38,6 +38,8 @@ var save_path := SAVE_PATH  # Tests point this at a throwaway file
 var current_level = null  # Will be LevelData
 var current_difficulty: String = "normal"
 var last_battle_result = null
+## True while the talents screen was opened from a battle's castle; Back returns to the battle
+var talents_from_battle := false
 
 # Chapter/level data cache
 var all_chapters: Array = []
