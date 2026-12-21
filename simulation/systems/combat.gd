@@ -246,8 +246,8 @@ static func _raw_damage(tower: SimTower, enemy: SimEnemy, rng: RandomManager) ->
 		if rng.randi_range(0, 999) < crit_chance:
 			damage *= 2
 
-	# Instakill threshold
-	if special.has("instakill_threshold"):
+	# Instakill threshold (a body has nothing left to finish off)
+	if special.has("instakill_threshold") and not enemy.is_dead():
 		if enemy.hp <= special.instakill_threshold:
 			return INSTAKILL
 
@@ -264,11 +264,26 @@ static func _raw_damage(tower: SimTower, enemy: SimEnemy, rng: RandomManager) ->
 
 static func _with_support(tower: SimTower, enemy: SimEnemy, damage: int) -> int:
 	## Raise a hit or beam tick by the support aura on the tower and the mark on the enemy
-	if tower.aura_damage_buff > 0:
-		damage = damage * (1000 + tower.aura_damage_buff) / 1000
-	if enemy.is_marked and enemy.mark_damage_amp > 0:
-		damage = damage * (1000 + enemy.mark_damage_amp) / 1000
-	return damage
+	return _with_mark(enemy, _with_aura(tower, damage))
+
+
+static func _with_aura(tower: SimTower, damage: int) -> int:
+	return damage * (1000 + maxi(tower.aura_damage_buff, 0)) / 1000
+
+
+static func _with_mark(enemy: SimEnemy, damage: int) -> int:
+	if not enemy.is_marked:
+		return damage
+	return damage * (1000 + maxi(enemy.mark_damage_amp, 0)) / 1000
+
+
+static func blast(pos: Vector2, radius: float, damage: int, game_state: GameState) -> void:
+	## Hit every enemy around a cluster or barrage impact, harder when marked
+	game_state.blast_triggered.emit(pos, radius)
+	for enemy in Targeting.get_enemies_in_aoe(pos, game_state.enemies, radius):
+		var dealt := _with_mark(enemy, damage)
+		enemy.take_damage(dealt)
+		game_state.total_damage_dealt += dealt
 
 
 static func _pierce_armor(tower: SimTower, enemy: SimEnemy, raw: int) -> int:
@@ -431,7 +446,7 @@ static func _get_line_targets(
 
 static func _schedule_barrage(tower: SimTower, target_pos: Vector2, game_state: GameState) -> void:
 	## Schedule delayed damage for howitzer barrage
-	var damage: int = tower.damage
+	var damage := _with_aura(tower, tower.damage)
 	var aoe_radius: float = float(tower.aoe_radius) / 1000.0
 
 	# Schedule 4 hits over 3 seconds
@@ -447,7 +462,7 @@ static func _schedule_barrage(tower: SimTower, target_pos: Vector2, game_state: 
 static func _spawn_cluster(tower: SimTower, target_pos: Vector2, game_state: GameState) -> void:
 	## Spawn cluster sub-explosions
 	var cluster_count: int = tower.special.cluster
-	var damage: int = tower.damage
+	var damage := _with_aura(tower, tower.damage)
 	var sub_radius: float = float(tower.aoe_radius) / 1000.0
 	var spread: float = tower.special.get("cluster_spread", 1000) / 1000.0  # Tiles from impact
 
@@ -457,16 +472,7 @@ static func _spawn_cluster(tower: SimTower, target_pos: Vector2, game_state: Gam
 		var offset := Vector2(cos(angle), sin(angle)) * spread
 		var sub_pos := target_pos + offset
 
-		game_state.blast_triggered.emit(sub_pos, sub_radius)
-		# Apply damage immediately to enemies in sub-explosion
-		var radius_sq := sub_radius * sub_radius
-		for enemy in game_state.enemies:
-			var dx := enemy.grid_pos.x - sub_pos.x
-			var dy := enemy.grid_pos.y - sub_pos.y
-			var dist_sq := dx * dx + dy * dy
-			if dist_sq <= radius_sq:
-				enemy.take_damage(damage)
-				game_state.total_damage_dealt += damage
+		blast(sub_pos, sub_radius, damage, game_state)
 
 
 static func _spawn_ground_burn(tower: SimTower, target_pos: Vector2, game_state: GameState) -> void:

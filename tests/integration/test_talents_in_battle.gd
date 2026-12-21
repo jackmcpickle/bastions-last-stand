@@ -45,7 +45,7 @@ const WIRED: Array = [
 ## What _short_battle returns with no talents. First pinned on main before talents were
 ## wired in (commit 0f67585); re-pinned each time the campaign retuned level 5.
 const MAIN_SHORT_BATTLE := {
-	"shrine": 104, "gold": 2374, "kills": 46, "leaks": 20, "damage": 14221425
+	"shrine": 100, "gold": 2384, "kills": 46, "leaks": 20, "damage": 14241750
 }
 
 

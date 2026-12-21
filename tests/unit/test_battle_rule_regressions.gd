@@ -76,6 +76,42 @@ func test_flyer_spawned_over_a_tower_keeps_its_position() -> void:
 	assert_eq(flyer.grid_pos, Vector2(TOWER_AT))
 
 
+# "First" targets the enemy furthest along its way to the shrine
+
+
+func test_walker_near_the_shrine_still_leads_a_flyer_after_a_build() -> void:
+	_state.gold = 1000
+	_state.register_enemy_data(TestHelpers.create_flying_enemy_data())
+	var walker := _state.spawn_enemy_at_position("grunt", Vector2(0, 10))
+	for _step in 140:
+		walker.move(TICK_MS)
+	var flyer := _state.spawn_enemy_at_position("flyer", Vector2(0, 10))
+	for _step in 80:
+		flyer.move(TICK_MS)
+
+	assert_not_null(_state.place_wall(Vector2i(1, 1)), "building gives walkers a new path")
+	walker.move(TICK_MS)
+
+	assert_gt(walker.path_progress, flyer.path_progress, "14 tiles walked against 9.6 flown")
+	var both: Array[SimEnemy] = [flyer, walker]
+	assert_eq(Targeting.find_target(Vector2i(10, 10), both, 20), walker)
+
+
+func test_first_ranks_a_flyer_by_how_close_it_is() -> void:
+	_state.register_enemy_data(TestHelpers.create_flying_enemy_data())
+	var walker := _state.spawn_enemy_at_position("grunt", Vector2(0, 10))
+	for _step in 80:
+		walker.move(TICK_MS)
+	var flyer := _state.spawn_enemy_at_position("flyer", Vector2(0, 10))
+	flyer.move(TICK_MS)
+
+	assert_lt(flyer.path_progress, walker.path_progress, "a fresh flyer trails")
+
+	for _step in 120:
+		flyer.move(TICK_MS)
+	assert_gt(flyer.path_progress, walker.path_progress, "a flyer near the shrine leads")
+
+
 # Freeze
 
 
@@ -115,6 +151,37 @@ func test_capacitor_charges_in_its_buffed_range() -> void:
 	Combat.process_tower_attacks(_state, TICK_MS)
 
 	assert_eq(capacitor.capacitor_charge_ms, TICK_MS)
+
+
+func test_cluster_blasts_gain_the_support_damage_aura_and_mark() -> void:
+	var howitzer := _tower({"cluster": 1, "cluster_spread": 1000})
+	howitzer.damage = 10000
+	howitzer.aoe_radius = 500
+	howitzer.aura_damage_buff = 200
+	_enemy(Vector2(6, 5))
+	var beside := _enemy(Vector2(7, 5))  # Under the one sub-blast only
+	beside.is_marked = true
+	beside.mark_damage_amp = 500
+
+	Combat.process_tower_attacks(_state, TICK_MS)
+
+	assert_eq(beside.hp, 100 - 18, "10 x 1.2 x 1.5")
+
+
+func test_barrage_shells_gain_the_support_damage_aura_and_mark() -> void:
+	var howitzer := _tower({"barrage": true})
+	howitzer.damage = 10000
+	howitzer.aoe_radius = 2000
+	howitzer.aura_damage_buff = 200
+	var enemy := _enemy(Vector2(6, 5))
+	Combat.process_tower_attacks(_state, TICK_MS)
+	enemy.hp = 100
+	enemy.is_marked = true
+	enemy.mark_damage_amp = 500
+
+	TickProcessor.new(_state)._process_delayed_damage(750)
+
+	assert_eq(enemy.hp, 100 - 18, "10 x 1.2 when fired, x 1.5 on impact")
 
 
 # Instakill
@@ -191,6 +258,16 @@ func test_enemy_killed_by_one_tower_is_not_a_second_towers_kill() -> void:
 
 	assert_eq([first.kills, second.kills], [1, 0])
 	assert_eq(beside.hp, 50, "the second tower shattered nobody")
+
+
+func test_instakill_on_a_body_never_lowers_the_damage_totals() -> void:
+	var sniper := _tower({"instakill_threshold": 100})
+	_enemy(Vector2(6, 5), -40)
+
+	Combat.process_tower_attacks(_state, TICK_MS)
+
+	assert_gte(sniper.total_damage_dealt, 0)
+	assert_gte(_state.total_damage_dealt, 0)
 
 
 func test_two_leaks_in_one_tick_end_the_battle_once() -> void:

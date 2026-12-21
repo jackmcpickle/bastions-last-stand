@@ -22,7 +22,7 @@ var dark_taken: int = 1000  # x1000: Dark affinity damage taken
 ## Movement
 var path: Array[Vector2i] = []
 var path_index: int = 0
-var path_progress: float = 0.0  # 0-1 along total path
+var path_progress: float = 0.0  # 0-1: distance walked out of the whole way to the shrine
 var breach_tiles: Dictionary = {}  # Structure tiles on a siege route -> true
 var is_breaching: bool = false  # Halted beside a breach tile, attacking it
 
@@ -230,8 +230,19 @@ func move(delta_ms: int) -> void:
 			move_distance = 0
 
 	# Update progress
-	if not path.is_empty():
-		path_progress = float(path_index) / float(path.size())
+	_update_progress()
+
+
+func _update_progress() -> void:
+	## By distance, not by waypoint: a direct path has only two waypoints, and a new path
+	## after a build starts at its first waypoint again.
+	var remaining := 0.0
+	var from := grid_pos
+	for i in range(path_index, path.size()):
+		remaining += from.distance_to(Vector2(path[i]))
+		from = Vector2(path[i])
+	var whole := distance_traveled + remaining
+	path_progress = distance_traveled / whole if whole > 0.0 else 1.0
 
 
 func process_status_effects(delta_ms: int) -> int:

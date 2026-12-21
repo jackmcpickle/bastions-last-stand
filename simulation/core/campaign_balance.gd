@@ -10,8 +10,8 @@ extends RefCounted
 ## "spawns" lists the level's enemy gates: one on levels 1 and 2, two on 3 to 6 and three
 ## from level 7, each 6 to 8 tiles from the shrine zone so no level has a much shorter road.
 ## Tuned for a skilled player with tests/helpers/campaign_montecarlo_cli.gd: with the
-## talents earned on the way, 100 skilled players win about 77% to 100% of runs on each
-## level; without talents they can win levels 1 and 2 and almost never later ones. Each level is
+## talents earned on the way, 100 skilled players win about 80% to 100% of runs on each
+## level; without talents they can win levels 1 and 2, rarely 3 and never later ones. Each level is
 ## tuned with only the defenses its kit offers (UNLOCKS).
 const ROUNDS := 10
 const STAGES := [
@@ -29,7 +29,7 @@ const STAGES := [
 		"spawns": [Vector2i(9, 2)],
 		"damage": 1.0,
 		"shrine": 45,
-		"health": Vector2(1.25, 1.86),
+		"health": Vector2(1.3, 1.86),
 		"interval": Vector2i(760, 310),
 		"enemies": {"grunt": Vector2i(7, 23), "runner": Vector2i(1, 14)}
 	},
@@ -38,7 +38,7 @@ const STAGES := [
 		"spawns": [Vector2i(0, 7), Vector2i(7, 0)],
 		"damage": 1.0,
 		"shrine": 60,
-		"health": Vector2(1.61, 4.34),
+		"health": Vector2(1.68, 4.34),
 		"rush": true,
 		"interval": Vector2i(650, 300),
 		"enemies": {"runner": Vector2i(5, 31), "grunt": Vector2i(6, 22)}
@@ -105,7 +105,7 @@ const STAGES := [
 		"damage": 2.5,
 		"shrine": 350,
 		"leak": 2,
-		"health": Vector2(7.14, 25.76),
+		"health": Vector2(7.5, 27.0),
 		"boss": "phase_phantom",
 		"boss_health": 4.61,
 		"rush": true,
@@ -167,7 +167,7 @@ const STAGES := [
 		"damage": 4.0,
 		"shrine": 400,
 		"leak": 8,
-		"health": Vector2(5.34, 12.25),
+		"health": Vector2(4.5, 10.5),
 		"boss": "iron_colossus",
 		"boss_health": 5.17,
 		"interval": Vector2i(480, 310),
@@ -176,7 +176,7 @@ const STAGES := [
 			# Boss Battle
 			"iron_colossus": Vector2i(0, 1),
 			"boss_golem": Vector2i(0, 4),
-			"siege_golem": Vector2i(0, 3),
+			"siege_golem": Vector2i(0, 1),
 			"tank": Vector2i(3, 25),
 			"breaker": Vector2i(3, 9),
 			"grunt": Vector2i(15, 55),
