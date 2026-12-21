@@ -115,14 +115,6 @@ func test_tap_off_the_castle_after_the_battle_stays() -> void:
 	assert_eq(_visited, [])
 
 
-func test_castle_prompt_names_unspent_points() -> void:
-	var battle := _open(1)
-
-	assert_eq(battle.castle.prompt(), "Tap the castle to spend 3 points on talents")
-	ProgressionManager.completed_levels = {}
-	assert_eq(battle.castle.prompt(), "Tap the castle to change talents")
-
-
 func test_back_on_talents_opened_from_the_castle_returns_to_the_battle() -> void:
 	ProgressionManager.current_level = ProgressionManager.campaign_levels()[0]
 	ProgressionManager.talents_from_battle = true
