@@ -131,6 +131,48 @@ func test_valley_is_hidden_from_screen_children_and_covers_any_shape() -> void:
 		assert_true(cover.x >= extent.x and cover.y >= extent.y, str(extent))
 
 
+func test_reduced_motion_holds_the_board_lights_still() -> void:
+	var battle := _battle()
+	battle.set_process(false)
+	battle._process(0.1)
+	assert_almost_eq(battle.painter.beat_clock(), 0.1, 0.001)
+
+	SceneManager.reduced_motion = true
+	battle._process(0.1)
+	assert_eq(battle.painter.beat_clock(), 0.0)
+
+
+func test_codex_opens_over_the_valley() -> void:
+	var codex: Control = add_child_autofree(load("res://ui/screens/codex.tscn").instantiate())
+	assert_not_null(codex.find_child("Valley", false, false))
+
+
+func test_two_open_valleys_move_the_shared_clock_once() -> void:
+	var under := ValleyBackdrop.behind(add_child_autofree(Control.new()), "light")
+	var over := ValleyBackdrop.behind(add_child_autofree(Control.new()), "light")
+	under.set_process(false)
+	over.set_process(false)
+	var before := ValleyBackdrop.clock
+
+	under._process(0.1)
+	over._process(0.1)
+
+	assert_almost_eq(ValleyBackdrop.clock, before + 0.1, 0.001)
+
+
+## Pieces cut off by a cell's edge would vanish in mid-air.
+func test_boss_deaths_stay_inside_their_cells() -> void:
+	var image: Image = FX.SHEET.get_image()
+	for key: String in ["boss_golem", "swarm_queen", "frost_wyrm", "iron_colossus"]:
+		var row := FX.ROWS.find(key)
+		for column in 24:
+			var cell := image.get_region(Rect2i(column * FX.CELL, row * FX.CELL, FX.CELL, FX.CELL))
+			var used := cell.get_used_rect()
+			if not used.has_area():
+				continue  # Faded away
+			assert_true(Rect2i(1, 1, 70, 70).encloses(used), "%s frame %d" % [key, column])
+
+
 func test_reduced_motion_holds_the_valley_and_skips_the_iris() -> void:
 	SceneManager.reduced_motion = true
 	var valley := ValleyBackdrop.behind(add_child_autofree(Control.new()), "light")

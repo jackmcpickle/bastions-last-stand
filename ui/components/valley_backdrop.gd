@@ -18,6 +18,9 @@ const GUST_EVERY := 7.0
 const GUST_TIME := 1.1
 
 static var clock := 40.0
+## The valley that last moved the clock, and in which frame
+static var _driver := 0
+static var _driven := -1
 
 ## How strongly a navy veil covers the picture, for screens with a lot of text
 var veil := 0.0
@@ -68,7 +71,12 @@ func pixel() -> int:
 func _process(delta: float) -> void:
 	if SceneManager.reduced_motion or not is_visible_in_tree():
 		return
-	clock += delta
+	# One screen can open over another, as Credits does. Only one of them moves the clock.
+	var now := Engine.get_process_frames()
+	if now != _driven or _driver == get_instance_id():
+		clock += delta
+		_driven = now
+		_driver = get_instance_id()
 	_blend = minf(1.0, _blend + delta / BLEND_TIME)
 	_wait += delta
 	if _wait >= FRAME:

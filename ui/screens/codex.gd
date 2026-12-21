@@ -90,6 +90,7 @@ var _speckles: Array[Vector3] = []
 
 
 func _ready() -> void:
+	ValleyBackdrop.behind(self, ProgressionManager.side(), 0.5)
 	for path in DEFENSES:
 		_entries.defenses.append(load(path))
 	for id in ENEMIES:
@@ -525,7 +526,6 @@ func _ribbon(caption: String, x: int, action: Callable) -> Button:
 
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
-	draw_rect(Rect2(Vector2.ZERO, size), Color("1d130d"))
 	if _portrait:
 		draw_rect(Rect2(8, 4, 744, 1352), Color("4a2a1a"))
 		draw_rect(Rect2(16, 12, 728, 1336), Color("a8794a"), false, 2)

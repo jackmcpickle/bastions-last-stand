@@ -132,6 +132,11 @@ func enemy_point(enemy: SimEnemy) -> Vector2:
 	return BoardGeometry.center(glide(before, enemy.grid_pos, _battle.elapsed / 0.1))
 
 
+## The clock for lights and rings that never stop. Reduced motion holds it still.
+func beat_clock() -> float:
+	return 0.0 if SceneManager.reduced_motion else clock
+
+
 func draw() -> void:
 	var state := _battle.game_state
 	var moving := not SceneManager.reduced_motion
@@ -167,7 +172,7 @@ func draw() -> void:
 func _draw_routes() -> void:
 	# A light runs along the stones toward the shrine.
 	for i in _route_cells().size():
-		var beat := pow(maxf(0, cos(i * 0.9 - clock * 3.4)), 4)
+		var beat := pow(maxf(0, cos(i * 0.9 - beat_clock() * 3.4)), 4)
 		var reach := 3 + (0 if SceneManager.reduced_motion else roundi(beat * 2))
 		var center := BoardGeometry.center(_routes[i])
 		for ring: Array in [[reach + 2, INK], [reach, GOLD.lerp(Color.WHITE, beat * 0.6)]]:
@@ -195,7 +200,7 @@ func _draw_castle(moving: bool) -> void:
 	var spin := clock * (0.9 if state.wave_in_progress else 0.35) if moving else 0.0
 	for i in 16:
 		var out := Vector2.from_angle(i * TAU / 16 + spin) * Vector2(44, 30)
-		var lit := 0.35 + 0.35 * sin(i * 1.2 + clock * 2)
+		var lit := 0.35 + 0.35 * sin(i * 1.2 + beat_clock() * 2)
 		_battle.draw_rect(
 			Rect2((center + Vector2(0, 14) + out).round() - Vector2(2, 2), Vector2(4, 4)),
 			Color(tint, lit)
@@ -228,7 +233,7 @@ func _draw_tower(tower: SimTower, moving: bool) -> void:
 		var reach := tower.range_tiles * TILE
 		_battle.draw_circle(center, reach, Color("86ffe31c"))
 		for i in 48:
-			var out := Vector2.from_angle(i * TAU / 48 + clock * 0.12) * reach
+			var out := Vector2.from_angle(i * TAU / 48 + beat_clock() * 0.12) * reach
 			var spot := Rect2((center + out).round() - Vector2(2, 2), Vector2(4, 4))
 			if BOARD.encloses(spot):
 				_battle.draw_rect(spot.grow(1), Color(INK, 0.6))
@@ -350,7 +355,7 @@ func _draw_enemy(enemy: SimEnemy, moving: bool) -> void:
 		tint = tint * FLASH
 	if enemy == _battle.inspected:
 		for i in 20:
-			var out := Vector2.from_angle(i * TAU / 20 + clock * 0.8) * (width / 2.0 + 6)
+			var out := Vector2.from_angle(i * TAU / 20 + beat_clock() * 0.8) * (width / 2.0 + 6)
 			_battle.draw_rect(Rect2((point + out).round() - Vector2(2, 2), Vector2(4, 4)), GOLD)
 	var still := enemy.is_stunned or not moving
 	var box := Rect2(point - Vector2(32, 32 + lift), Vector2(64, 64))

@@ -1,7 +1,8 @@
 """Build 20 original 24-frame pixel death sequences from the game's own sprites.
 
 Run after unit_art.py. The motions are written for a 16-pixel body in a 48-pixel cell and
-scaled to each sprite, so larger art moves the same way with more pixels.
+scaled to the 72-pixel cell. Bosses have larger bodies but move no farther, so their
+pieces stay inside the cell.
 """
 
 from math import cos, pi, sin, tau
@@ -34,6 +35,7 @@ COLORS = {
     "iron_colossus": "ffcf93",
 }
 SIDE, COUNT = 72, 24
+REACH = SIDE / 48
 
 
 def frame(name, sprite, i):
@@ -96,7 +98,7 @@ def frame(name, sprite, i):
             elif name == "healer":  # Release the cross above the body.
                 dx, dy = (
                     (0, -15 * t)
-                    if y <= 8 and min(pixel[:3]) > 235
+                    if 9 <= y <= 13 and min(pixel[:3]) > 205
                     else (-u * t, -8 * t + noise * t * 6)
                 )
             elif name == "shielded":
@@ -116,7 +118,7 @@ def frame(name, sprite, i):
                     else (side * t * 12, (7 - v) * t)
                 )
             elif name == "frost_wyrm":
-                dx, dy = u * 1.6 * t, -12 * arc + noise * 8 * t + v * t
+                dx, dy = u * 1.2 * t, -6 * arc + noise * 5 * t + v * t / 2
             elif name == "phase_phantom":
                 dx, dy = -u * min(t * 3, 1), v * arc * 1.6
             elif name == "necromancer":
@@ -128,7 +130,10 @@ def frame(name, sprite, i):
             ink = "#fff5ce" if i == 1 else pixel
             if i > 2 and noise > 0.7:
                 ink = color
-            at = (SIDE / 2 - 0.5 + (u + dx) * unit, SIDE / 2 - 0.5 + (v + dy) * unit)
+            at = (
+                SIDE / 2 - 0.5 + u * unit + dx * REACH,
+                SIDE / 2 - 0.5 + v * unit + dy * REACH,
+            )
             pen.point((round(at[0]), round(at[1])), ink)
 
     if i < 2 or i == COUNT - 1:
@@ -140,7 +145,7 @@ def frame(name, sprite, i):
             if j % 3 or t < 0.3:
                 flat = 0.4 if name == "iron_colossus" else 1
                 ring = (24 + radius * cos(a), 24 + radius * sin(a) * flat)
-                pen.point((ring[0] * 1.5, ring[1] * 1.5), color)
+                pen.point((ring[0] * REACH, ring[1] * REACH), color)
     for j in range(12):
         a = j * tau / 12
         r = (7 + 13 * t) * (1 - 0.15 * (j % 3))
@@ -155,7 +160,7 @@ def frame(name, sprite, i):
             px, py = 24 + r * cos(a + t * 5), 24 + r * sin(a + t * 5)
         if t > 0.6 + j * 0.035:
             continue
-        px, py = px * 1.5, py * 1.5
+        px, py = px * REACH, py * REACH
         if name in ("frost_wyrm", "breaker"):
             pen.line((px, py, px + 3 * cos(a), py + 3 * sin(a)), color)
         elif name in ("healer", "necromancer") and j % 3 == 0:
