@@ -296,6 +296,26 @@ def stoker(
 # Backgrounds.
 
 
+def slab(im: Image.Image, corners: Sequence[tuple[int, int]], tone: str) -> None:
+    """A large flat shape, one span a row, in whole-number arithmetic. Pillow's own
+    polygons round long slanted edges differently from one processor to another."""
+    d = ImageDraw.Draw(im)
+    sides = list(zip(corners, [*corners[1:], corners[0]], strict=True))
+    for y in range(im.height):
+        cuts = []
+        for start, end in sides:
+            (x0, y0), (x1, y1) = sorted((start, end), key=lambda spot: spot[1])
+            if y0 <= y <= y1:
+                run = y1 - y0
+                cuts += (
+                    [(2 * ((y - y0) * (x1 - x0) + x0 * run) + run) // (2 * run)]
+                    if run
+                    else [x0, x1]
+                )
+        if cuts:
+            d.line((min(cuts), y, max(cuts), y), tone)
+
+
 def beam(im: Image.Image, x: int, foot: int, half: int, tones: Sequence[str]) -> None:
     """A dithered shaft of light from the top edge down to `foot`, widest tone first."""
     for k, tone in enumerate(tones):
@@ -508,7 +528,8 @@ def forge() -> Image.Image:
         (60, 34, "#56308a"),
         (150, 16, "#4a2a74"),
     ):
-        d.polygon(
+        slab(
+            im,
             [
                 (left + 90, 0),
                 (left + 90 + wide // 2, 0),
@@ -549,8 +570,10 @@ def under() -> Image.Image:
         x = 128 + side * 32
         rock = [(x, 0), (x, 62), (x + side * 14, 78), (x + side * 34, 98)]
         rock += [(x + side * 60, 150), (x + side * 110, 210), (x + side * 130, 0)]
-        d.polygon(rock, "#241628")
-        d.line(rock[:6], "#c98a5a" if side < 0 else "#8a5a52", 2)
+        slab(im, rock, "#241628")
+        lit = "#c98a5a" if side < 0 else "#8a5a52"
+        for step in (0, side):  # Two thin lines, as wide ones are polygons too
+            d.line([(a + step, b) for a, b in rock[:6]], lit)
         for y in range(6, 60, 9):
             d.line((x, y, x + side * 12, y), "#7a5048")
         for _ in range(40):
