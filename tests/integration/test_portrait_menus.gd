@@ -11,6 +11,9 @@ const TALENTS := "res://ui/screens/talents.tscn"
 const CODEX := "res://ui/screens/codex.tscn"
 const SETTINGS := "res://ui/screens/settings.tscn"
 const CREDITS := "res://ui/screens/credits.tscn"
+const PICKER := "res://ui/screens/team_select.tscn"
+const BATTLE := "res://ui/screens/battle_screen.tscn"
+const COMIC := "res://ui/comics/comic_player.tscn"
 ## Phones, a tablet held both ways, a desktop window, then a phone again after rotating
 const WINDOWS: Array[Vector2i] = [
 	Vector2i(390, 844),
@@ -361,3 +364,41 @@ func test_codex_upgrade_tree_is_tappable_and_does_not_overlap_in_portrait() -> v
 			for j in range(i + 1, nodes.size()):
 				assert_false(box.intersects(nodes[j].get_global_rect()), nodes[i].text)
 		_assert_screen(screen, tall, window)
+
+
+## Turning the phone and back must leave every button and list where it was. A control that
+## is resized while it still holds the other layout's text or font stays too big.
+func test_turning_the_phone_and_back_changes_no_button_or_list() -> void:
+	ProgressionManager.choose_side("dark")
+	for path: String in [HUB, TALENTS, CODEX, SETTINGS, PICKER, COMIC, BATTLE]:
+		var screen := _open(path)
+		if path == BATTLE:
+			screen.game_state.gold = 5000
+			screen.game_state.place_tower(Vector2i(3, 6), "archer")
+			screen.selected = screen.game_state.towers[0]
+		await _fit(screen, WINDOWS[4])
+		var wide := _boxes(screen)
+		assert_gt(wide.size(), 1, path)
+		await _fit(screen, WINDOWS[0])
+		var tall := _boxes(screen)
+		for turn in 2:
+			await _fit(screen, WINDOWS[4])
+			_assert_same_boxes(_boxes(screen), wide, path + " wide")
+			await _fit(screen, WINDOWS[0])
+			_assert_same_boxes(_boxes(screen), tall, path + " tall")
+
+
+func _boxes(screen: Control) -> Dictionary:
+	var boxes := {}
+	for kind in ["Button", "ScrollContainer"]:
+		for control: Control in screen.find_children("*", kind, true, false):
+			if control.is_visible_in_tree():
+				boxes[screen.get_path_to(control)] = control.get_rect()
+	return boxes
+
+
+func _assert_same_boxes(now: Dictionary, before: Dictionary, label: String) -> void:
+	# A rebuilt list has new nodes, so only those that are still there are compared.
+	for path: NodePath in before:
+		if now.has(path):
+			assert_eq(now[path], before[path], "%s %s" % [label, path])

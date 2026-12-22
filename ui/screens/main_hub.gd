@@ -96,10 +96,11 @@ func _layout(tall: bool) -> void:
 	]
 	for i in _stories.size():
 		var story := _stories[i]
-		story.position = Vector2(44 + 228 * i, 1284) if tall else Vector2(326 + 384 * i, 238)
-		story.size = Vector2(216, 66) if tall else Vector2(96, 46)
+		# The caption goes first: a button never gets smaller than the words it holds.
 		story.text = _story_caption(i + 1, tall)
 		story.add_theme_font_size_override("font_size", 20 if tall else 16)
+		story.position = Vector2(44 + 228 * i, 1284) if tall else Vector2(326 + 384 * i, 238)
+		story.size = Vector2(216, 66) if tall else Vector2(96, 46)
 	for i in controls.size():
 		var button: Button = controls[i]
 		if not button:

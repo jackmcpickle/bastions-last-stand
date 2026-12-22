@@ -122,6 +122,7 @@ func _ready() -> void:
 	_index_scroll.position = WIDE_LIST.position
 	_index_scroll.size = WIDE_LIST.size
 	_index_list.mouse_filter = Control.MOUSE_FILTER_PASS
+	_index_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_index_scroll.add_child(_index_list)
 	_index_layer.add_child(_index_scroll)
 	_flat_button("‹", Rect2(664, 616, 44, 40), 26, _on_turn_pressed.bind(-1)).name = "Previous"
@@ -392,7 +393,9 @@ func _build_index() -> void:
 		b.add_theme_color_override("icon_hover_color", Color.WHITE if known else SILHOUETTE)
 		b.add_theme_color_override("font_color", INK if known else FADED)
 		_index_buttons.append(b)
-	_index_list.custom_minimum_size = Vector2(_index_scroll.size.x, rows * step)
+	# No width of its own: the box would grow to fit it and a scroll bar on every turn of
+	# the phone.
+	_index_list.custom_minimum_size = Vector2(0, rows * step)
 	_index_scroll.scroll_vertical = 0
 
 
