@@ -8,7 +8,7 @@ const ROWS := [
 	[Purchases.Reason.GOLD, 25, "Need 25 more gold"],
 	[Purchases.Reason.OCCUPIED, 0, "Tile occupied"],
 	[Purchases.Reason.BLOCKED, 0, "Can't build here"],
-	[Purchases.Reason.FULL_HP, 0, "Wall at full HP"],
+	[Purchases.Reason.FULL_HP, 0, "Already at full HP"],
 ]
 
 

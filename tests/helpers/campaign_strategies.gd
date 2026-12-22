@@ -254,6 +254,7 @@ class Planner:
 
 	func build(state: GameState, _round: int) -> void:
 		var budget := spendable(state)
+		budget -= _repair_worn_towers(state, budget)
 		for step: Array in plan:
 			var cost := _cost(state, step)
 			if cost < 0:
@@ -263,6 +264,16 @@ class Planner:
 			budget -= cost
 		_carried = state.gold
 		_started = true
+
+	## Repairs every tower below half health it can pay for from `budget`. Returns the gold spent.
+	func _repair_worn_towers(state: GameState, budget: int) -> int:
+		var spent := 0
+		for tower in state.towers:
+			var price := Economy.repair_price(tower)
+			if tower.hp * 2 < tower.max_hp and price <= budget - spent:
+				if Economy.repair(tower, state):
+					spent += price
+		return spent
 
 	## Gold the step costs now, or -1 when it can no longer be bought.
 	func _cost(state: GameState, step: Array) -> int:

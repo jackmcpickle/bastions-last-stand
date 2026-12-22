@@ -19,5 +19,5 @@ static func of(refusal: Purchases.Refusal) -> String:
 		Purchases.Reason.TIER_LOCKED:
 			return "Tier 3 opens on level %d" % CAMPAIGN.TIER_THREE_LEVEL
 		Purchases.Reason.FULL_HP:
-			return "Wall at full HP"
+			return "Already at full HP"
 	return ""

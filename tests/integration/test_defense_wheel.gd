@@ -294,7 +294,10 @@ func test_hold_on_a_tower_offers_round_upgrades_and_sale() -> void:
 	assert_true(battle.wheel.opened)
 	assert_false(battle.wheel.building)
 	assert_eq(battle.selected, tower)
-	assert_eq(battle.wheel.options, [battle.actions[0], battle.actions[1], battle.actions[2]])
+	assert_eq(
+		battle.wheel.options,
+		[battle.actions[0], battle.actions[1], battle.repair_button, battle.actions[2]]
+	)
 	for option: Button in battle.wheel.options:
 		assert_almost_eq(option.size.x, option.size.y, 0.5, "Round")
 		assert_between(option.size.x, 44.0, 72.0)
@@ -605,7 +608,7 @@ func test_build_wheel_opens_after_an_upgrade_wheel_was_shown() -> void:
 	assert_true(battle.wheel.building)
 
 
-func test_hold_on_a_fully_upgraded_tower_during_a_wave_says_why_nothing_opens() -> void:
+func test_hold_on_a_fully_upgraded_tower_during_a_wave_offers_repair() -> void:
 	var battle := _battle()
 	var state: GameState = battle.game_state
 	state.gold = 50000
@@ -613,8 +616,13 @@ func test_hold_on_a_fully_upgraded_tower_during_a_wave_says_why_nothing_opens() 
 	state.upgrade_tower(tower, "archer_marksman")
 	state.upgrade_tower(tower, "archer_sniper")
 	battle.press_launch()
+	tower.hp -= 30
 
 	_hold(battle, MIDDLE)
 
-	assert_false(battle.wheel.opened)
-	assert_eq(battle.wheel.notice, "Fully upgraded · sell between waves")
+	assert_true(battle.wheel.opened)
+	assert_eq(battle.wheel.options, [battle.repair_button])
+	var spot := _spot(battle, battle.repair_button)
+	_move(spot)
+	_mouse(spot, false)
+	assert_eq(tower.hp, tower.max_hp)

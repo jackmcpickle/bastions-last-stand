@@ -52,8 +52,8 @@ class Tower:
 
 	func status() -> String:
 		return (
-			"Range %d    Kills %d    DPS %.1f"
-			% [_tower.range_tiles, _tower.kills, _tower.get_dps()]
+			"HP %d / %d    Kills %d    DPS %.1f"
+			% [_tower.hp, _tower.max_hp, _tower.kills, _tower.get_dps()]
 		)
 
 	func upgrade(state: GameState, id: String) -> bool:
@@ -71,7 +71,7 @@ class Tower:
 		preview.range_tiles = _tower.range_tiles
 		preview.attack_speed_ms = _tower.attack_speed_ms
 		preview.apply_upgrade(option)
-		return option.description + DefenseSelection.stats(preview)
+		return option.description + DefenseSelection.stats(preview) + "     Full repair"
 
 
 class Wall:

@@ -67,11 +67,11 @@ static func upgrade_refusal(state: GameState, structure: RefCounted) -> Refusal:
 	return Refusal.new()
 
 
-## Why `wall` cannot be repaired: short of gold, or already at full health.
-static func repair_refusal(state: GameState, wall: SimWall) -> Refusal:
-	if Economy.can_repair_wall(wall, state):
+## Why `structure` cannot be repaired: short of gold, or already at full health.
+static func repair_refusal(state: GameState, structure: RefCounted) -> Refusal:
+	if Economy.can_repair(structure, state):
 		return Refusal.new()
-	var short := wall.total_cost - state.gold
+	var short := Economy.repair_price(structure) - state.gold
 	if short > 0:
 		return Refusal.new(Reason.GOLD, short)
 	return Refusal.new(Reason.FULL_HP)

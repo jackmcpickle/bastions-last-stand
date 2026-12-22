@@ -116,8 +116,46 @@ def test_tracks_differ_in_tempo_and_mode() -> None:
         assert action.bpm >= tracks[name].bpm * 1.4, "action is clearly faster"
     assert music.estimate_key(tracks["light_calm"]) == "D major"
     assert music.estimate_key(tracks["light_action"]) == "C major"
-    assert music.estimate_key(tracks["dark_calm"]) == "E minor"
+    # The flat fifth and semitone clashes blur the mode, but E stays home.
+    assert music.estimate_key(tracks["dark_calm"]).startswith("E ")
     assert music.estimate_key(tracks["dark_action"]) == "D minor"
+
+
+def _harsh_share(track) -> float:
+    """Share of sounding note pairs a semitone, a tritone or a major seventh apart."""
+    notes = [
+        note
+        for part in track.parts
+        if part.channel != music.DRUM_CHANNEL
+        for note in part.notes
+    ]
+    harsh = total = 0
+    for step in range(track.meter * track.bars * 8):
+        now = step / 8 + 0.01
+        held = sorted({n.pitch for n in notes if n.start <= now < n.start + n.length})
+        gaps = [(b - a) % 12 for i, a in enumerate(held) for b in held[i + 1 :]]
+        harsh += sum(gap in (1, 6, 11) for gap in gaps)
+        total += len(gaps)
+    return harsh / total
+
+
+def test_dark_tracks_are_harsher_than_light_ones_and_share_no_instrument() -> None:
+    tracks = {t.name: t for t in (build() for build in music.TRACKS)}
+
+    def instruments(side: str) -> set[str]:
+        return {
+            part.instrument
+            for name, track in tracks.items()
+            if name.startswith(side)
+            for part in track.parts
+            if part.channel != music.DRUM_CHANNEL
+        }
+
+    assert not instruments("light") & instruments("dark")
+    for name in ("light_calm", "light_action"):
+        dark = _harsh_share(tracks[name.replace("light", "dark")])
+        assert dark > 0.15, f"{name} has an unsettling dark twin"
+        assert _harsh_share(tracks[name]) < 0.02, f"{name} stays bright"
 
 
 def test_pitch_names_and_sequences() -> None:

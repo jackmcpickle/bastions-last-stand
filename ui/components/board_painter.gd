@@ -20,6 +20,9 @@ const GOLD := Color("ffd585")
 const MINT := Color("82ecd3")
 const INK := Color("14182f")
 const CORAL := Color("ff806c")
+## The trail under the route arrows, dark enough to stand out from every painted road
+const TRAIL := Color(0.08, 0.07, 0.2, 0.5)
+const TRAIL_WIDTH := 16.0
 const SHADE := Color(0.06, 0.05, 0.2, 0.32)
 ## Tint of a stealth enemy that no tower can aim at yet
 const HIDDEN := Color(1, 1, 1, 0.35)
@@ -44,7 +47,10 @@ var _coins: Array[Array] = []
 var _struck := -10.0
 var _banner := ""
 var _banner_at := -10.0
-var _routes: Array[Vector2i] = []
+## The ways enemies leave each cell on their routes, and how many steps they have left there.
+## Routes from different gates can share a cell and part again.
+var _headings: Dictionary[Vector2i, Array] = {}
+var _steps_left: Dictionary[Vector2i, int] = {}
 var _breaches: Array[Vector2i] = []
 var _planned := false
 
@@ -109,6 +115,12 @@ func pop(structure: RefCounted) -> void:
 	_popped[structure.get_instance_id()] = clock
 
 
+## Every way enemies will walk out of each cell between the gates and the shrine.
+func route_headings() -> Dictionary[Vector2i, Array]:
+	_plan()
+	return _headings
+
+
 func breaches() -> Array[Vector2i]:
 	_plan()
 	return _breaches
@@ -118,12 +130,17 @@ func _plan() -> void:
 	if _planned:
 		return
 	_planned = true
-	_routes.clear()
+	_headings.clear()
+	_steps_left.clear()
 	var state := _battle.game_state
 	for gate in state.map_data.spawn_points:
-		for cell in Siege.route(state, gate):
-			if cell != gate and not state.structure_at(cell):
-				_routes.append(cell)
+		var route := Siege.route(state, gate)
+		for i in route.size() - 1:
+			var ways: Array = _headings.get_or_add(route[i], [])
+			var heading := route[i + 1] - route[i]
+			if heading not in ways:
+				ways.append(heading)
+			_steps_left[route[i]] = route.size() - 1 - i
 	_breaches = _battle._preview_breaches()
 
 
@@ -140,14 +157,14 @@ func beat_clock() -> float:
 func draw() -> void:
 	var state := _battle.game_state
 	var moving := not SceneManager.reduced_motion
+	if not state.wave_in_progress:
+		_draw_routes()
 	for gate in state.map_data.spawn_points:
 		var heading := BoardGeometry.inward(gate, state.map_data)
 		var nudge := heading * roundf(sin(clock * 3) * 2) if moving else Vector2.ZERO
 		var at := BoardGeometry.center(gate) + nudge
 		UiGlyphs.draw_arrow(_battle, at + Vector2(0, 2), 20, INK, heading)
 		UiGlyphs.draw_arrow(_battle, at, 16, GOLD, heading)
-	if not state.wave_in_progress:
-		_draw_routes()
 	draw_castle()
 	for wall in state.walls:
 		var point := BoardGeometry.center(wall.position)
@@ -169,19 +186,41 @@ func draw() -> void:
 		_draw_banner()
 
 
+## A dark trail from each gate to the shrine with an arrow on every open tile. The painted
+## roads are only scenery, so the trail has to read as the route on its own.
 func _draw_routes() -> void:
-	# A light runs along the stones toward the shrine.
-	for i in _route_cells().size():
-		var beat := pow(maxf(0, cos(i * 0.9 - beat_clock() * 3.4)), 4)
-		var reach := 3 + (0 if SceneManager.reduced_motion else roundi(beat * 2))
-		var center := BoardGeometry.center(_routes[i])
-		for ring: Array in [[reach + 2, INK], [reach, GOLD.lerp(Color.WHITE, beat * 0.6)]]:
-			_diamond(center, ring[0], ring[1])
+	var headings := route_headings()
+	var width := Vector2.ONE * TRAIL_WIDTH
+	for cell in headings:
+		var center := BoardGeometry.center(cell)
+		# Squares on the tiles and bars between them never overlap, so the shade stays even.
+		_battle.draw_rect(Rect2(center - width / 2, width), TRAIL)
+		for way: Vector2i in headings[cell]:
+			var along := Vector2(way).abs()
+			var bar := along * (TILE - TRAIL_WIDTH) + (Vector2.ONE - along) * TRAIL_WIDTH
+			_battle.draw_rect(Rect2(center + Vector2(way) * TILE / 2 - bar / 2, bar), TRAIL)
+	var state := _battle.game_state
+	for cell in headings:
+		if cell in state.map_data.spawn_points or state.structure_at(cell):
+			continue
+		# A light runs along the arrows toward the shrine.
+		var beat := pow(maxf(0, cos(_steps_left[cell] * 0.9 + beat_clock() * 3.4)), 4)
+		# Where routes part, each arrow moves toward its own exit so both can be read.
+		var spread := 14.0 if headings[cell].size() > 1 else 0.0
+		for way: Vector2i in headings[cell]:
+			var heading := Vector2(way)
+			var center := BoardGeometry.center(cell) + heading * (spread + roundf(beat * 2) * 2)
+			_chevron(center, heading, 2, INK)
+			_chevron(center, heading, 0, GOLD.lerp(Color.WHITE, beat * 0.7))
 
 
-func _route_cells() -> Array[Vector2i]:
-	_plan()
-	return _routes
+## A thick arrowhead on the two-pixel grid pointing along `heading`, `grow` pixels fatter.
+func _chevron(center: Vector2, heading: Vector2, grow: float, color: Color) -> void:
+	var across := heading.orthogonal()
+	for i in range(-5, 6):
+		var spot := center + across * i * 2 + heading * (5 - absi(i) * 2)
+		var size := heading.abs() * 8 + across.abs() * 2
+		_battle.draw_rect(Rect2(spot - size / 2, size).grow(grow), color)
 
 
 ## A small lozenge on the two-pixel grid.

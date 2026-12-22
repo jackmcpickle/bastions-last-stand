@@ -74,7 +74,8 @@ func test_selecting_a_tower_shows_each_upgrade_path_with_its_price() -> void:
 			button.text,
 			"%s   ·   %d g" % [options[i].display_name, _price(battle, 2)],
 		)
-	assert_false(panel.repair.visible, "Towers have nothing to repair")
+	assert_true(panel.repair.visible)
+	assert_eq(panel.repair.text, "Repair   ·   0 g\nAlready at full HP")
 	assert_eq(panel.reason, "")
 
 
@@ -197,7 +198,7 @@ func test_wall_repair_button_shows_the_price_and_why_it_is_refused() -> void:
 
 	assert_true(repair.visible)
 	assert_true(repair.disabled)
-	assert_eq(repair.text, "Repair   ·   %d g\nWall at full HP" % wall.total_cost)
+	assert_eq(repair.text, "Repair   ·   %d g\nAlready at full HP" % wall.total_cost)
 	assert_true(battle.selection_actions.upgrades[0].visible, "Walls upgrade too")
 
 	battle.press_launch()
