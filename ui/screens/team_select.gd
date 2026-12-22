@@ -116,7 +116,7 @@ func pick(side: String) -> void:
 	_lore.text = info.lore
 	_detail.text = info.schools
 	_join.text = "Join the %s" % short_name
-	_join.add_theme_stylebox_override("focus", FactionCard.panel_style(info.accent, "focus"))
+	_join.add_theme_stylebox_override("focus", SceneManager.focus_ring)
 	for card in _cards:
 		card.disabled = true
 	_leave_button.disabled = true

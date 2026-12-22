@@ -68,7 +68,8 @@ Every screen stands in front of the same valley, painted as layers by `scripts/s
 - Towers, enemies, castles and gates have four to eight frames from `scripts/unit_art.py`. Common enemies and towers use a 32-pixel cell with 24-pixel art; bosses fill the cell. Enemies glide between simulation ticks. This only affects drawing.
 - The board has grass that sways, cloud shadows and weather for each region: leaves, snow or embers. The grass keeps off paths, rocks and shrubs, which `scripts/pixel_art.py` marks with an alpha of 254.
 - New defenses pop up in a ring of dust, kills throw coins, each wave shows its number, the shrine shakes when it is hit and stars land one by one after a win.
-- Screens open through a pixel iris and four corner marks follow keyboard focus. **Reduced motion** stops all of this.
+- **Reduced motion** stops all of this.
+- Screens change at once. Buttons get a gold edge on hover and tap, and on focus when the player uses a keyboard or gamepad.
 
 ## Music
 

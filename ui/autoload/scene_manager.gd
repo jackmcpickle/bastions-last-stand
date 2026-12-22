@@ -16,6 +16,7 @@ const SETTINGS_PATH := "user://settings.cfg"
 ## Music starts below full volume. Older settings files saved 1.0 before music existed,
 ## so the music preferences use their own section and those values are ignored.
 const DEFAULT_MUSIC_VOLUME := 0.6
+const FOCUS_GOLD := Color("ffe08a")
 
 ## Unsaved side for the title and picker artwork, music and initial card focus.
 var preview_side := "light"
@@ -33,16 +34,29 @@ var reduced_motion := false
 var game_speed := 1
 var settings_path := SETTINGS_PATH  # Tests point this at a throwaway file
 
+## Edge of the focused button. Clear until the player uses keys, so it never marks a
+## button for touch or mouse players.
+var focus_ring := RuneBox.button(Color.TRANSPARENT, Color.TRANSPARENT, 0)
+
 ## Transition state
 var _transition_rect: ColorRect
 var _is_transitioning: bool = false
-var _iris := IrisWipe.new()
 
 
 func _ready() -> void:
 	_setup_transition_overlay()
 	_load_settings()
-	get_tree().scene_changed.connect(_iris.play)
+	focus_ring.draw_center = false
+
+
+func _input(event: InputEvent) -> void:
+	var edge := focus_ring.border_color
+	if event is InputEventKey or event is InputEventJoypadButton:
+		edge = FOCUS_GOLD
+	elif event is InputEventMouse or event is InputEventScreenTouch:
+		edge = Color.TRANSPARENT
+	if edge != focus_ring.border_color:
+		focus_ring.border_color = edge
 
 
 func _setup_transition_overlay() -> void:
@@ -54,8 +68,6 @@ func _setup_transition_overlay() -> void:
 
 	var canvas := CanvasLayer.new()
 	canvas.layer = 100
-	canvas.add_child(FocusCursor.new())
-	canvas.add_child(_iris)
 	canvas.add_child(_transition_rect)
 	add_child(canvas)
 

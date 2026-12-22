@@ -75,8 +75,9 @@ func _button(x: int, y: int, width: int, callback: Callable, primary := false) -
 	for state in ["normal", "hover", "pressed"]:
 		var base := Color("197368") if primary else Color("323b5d")
 		var fill := base if state == "normal" else base.lightened(0.12)
-		b.add_theme_stylebox_override(state, RuneBox.button(fill, base.lightened(0.25)))
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		var edge := base.lightened(0.25) if state == "normal" else SceneManager.FOCUS_GOLD
+		b.add_theme_stylebox_override(state, RuneBox.button(fill, edge))
+	b.add_theme_stylebox_override("focus", SceneManager.focus_ring)
 	b.pressed.connect(callback)
 	add_child(b)
 	return b
