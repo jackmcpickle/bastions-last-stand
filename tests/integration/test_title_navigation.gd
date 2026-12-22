@@ -283,6 +283,20 @@ func test_input_grace_blocks_presses_only_while_it_runs() -> void:
 	assert_false(grace.blocks(click))
 
 
+func test_input_grace_holds_until_the_presses_stop() -> void:
+	var now := [Time.get_ticks_msec()]
+	var grace := InputGrace.new()
+	grace.clock = func() -> int: return now[0]
+
+	for i in 4:
+		assert_true(grace.holds(_key(KEY_SPACE)), "press %d" % i)
+		now[0] += InputGrace.DURATION_MS - 50
+	assert_true(grace.holds(_key(KEY_SPACE)), "still pressing, long after it opened")
+	now[0] += InputGrace.DURATION_MS
+
+	assert_false(grace.holds(_key(KEY_SPACE)))
+
+
 func test_go_to_with_navigate_reports_the_scene_instead_of_changing_it() -> void:
 	var scene := get_tree().current_scene
 
