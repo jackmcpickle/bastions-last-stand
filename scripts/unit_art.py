@@ -1234,7 +1234,7 @@ def keep_dark(p: Pen, i: int) -> None:
 
 
 SIDES = ("light", "dark")
-# The same order as TOWER_ROWS in ui/components/board_painter.gd.
+# The same order as ROWS in ui/components/defense_skin.gd.
 TOWERS: dict[str, tuple[Drawing, Drawing]] = {
     "archer": (archer_light, archer_dark),
     "cannon": (cannon_light, cannon_dark),

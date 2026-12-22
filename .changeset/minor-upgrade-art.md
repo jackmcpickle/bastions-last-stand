@@ -1,0 +1,1 @@
+Every upgrade now changes how its tower or wall looks, with its own details on each side, from gilded barrels and banners to fangs, chains and dripping tar. The upgrade wheel and the codex show the new look too.

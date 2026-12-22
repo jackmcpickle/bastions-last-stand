@@ -8,6 +8,12 @@ extends RefCounted
 
 ## Quick play uses the saved side. Without one it uses this side, as the music does.
 const FALLBACK := "light"
+const CELL := 32
+const FRAMES := 4
+## The order of the rows on every sheet, the same as TOWERS in scripts/unit_art.py
+const ROWS: Array[String] = ["archer", "cannon", "frost", "flame", "lightning", "support", "wall"]
+## The upgrade sheets hold four frames of each of these, left to right.
+const UPGRADE_BRANCHES: Array[String] = ["A", "B", "A1", "A2", "B1", "B2"]
 ## side -> defense id -> full name, the short name talents use, and a line of lore
 const SKINS := {
 	"light":
@@ -175,9 +181,30 @@ static func texture(id: String, side: String) -> Texture2D:
 	return load("res://assets/pixel/%s_%s.png" % [id, resolve(side)])
 
 
-## Every defense's idle frames, one row each in BoardPainter.TOWER_ROWS order.
+## Every defense's idle frames, one row each in ROWS order.
 static func sheet(side: String) -> Texture2D:
 	return load("res://assets/pixel/towers_%s.png" % resolve(side))
+
+
+## Every defense's idle frames with each upgrade's changes, in the same rows.
+static func upgrade_sheet(side: String) -> Texture2D:
+	return load("res://assets/pixel/upgrades_%s.png" % resolve(side))
+
+
+## Where a frame sits: on `sheet` for no branch, otherwise on `upgrade_sheet`.
+static func region(row: int, branch: String, frame: int) -> Rect2:
+	var block := maxi(0, UPGRADE_BRANCHES.find(branch))
+	return Rect2((block * FRAMES + frame) * CELL, row * CELL, CELL, CELL)
+
+
+## One still frame of a defense as an upgrade leaves it. No branch is the defense as built.
+static func upgraded(id: String, branch: String, side: String) -> Texture2D:
+	if branch not in UPGRADE_BRANCHES:
+		return texture(id, side)
+	var still := AtlasTexture.new()
+	still.atlas = upgrade_sheet(side)
+	still.region = region(ROWS.find(id), branch, 0)
+	return still
 
 
 static func _entry(id: String, side: String) -> Dictionary:

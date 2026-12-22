@@ -77,6 +77,8 @@ var index := 0
 var focus: Resource  # The upgrade shown instead of the base entry, if any
 var turn := 0.0  # Page-turn animation, 1 -> 0
 var tree_buttons := {}
+## Kept until the next drawing. A texture nobody holds is freed before it reaches the screen.
+var _picture: Texture2D
 var _entries := {"defenses": [], "bestiary": []}
 var _index_buttons: Array[Button] = []
 var _portrait := false
@@ -425,6 +427,16 @@ func _node_rect(branch: String) -> Rect2:
 	return Rect2(TREE[branch] - Vector2(70, 17), Vector2(140, 34))
 
 
+## The large picture on the right page: the open entry, or its upgrade in focus.
+func shown_art() -> Texture2D:
+	var entry: Resource = _entries[tab][index]
+	if focus:
+		_picture = DefenseSkin.upgraded(entry.id, focus.branch, ProgressionManager.side())
+	else:
+		_picture = _art(entry)
+	return _picture
+
+
 func _art(entry: Resource) -> Texture2D:
 	if entry is EnemyData:
 		return load("res://assets/pixel/%s.png" % entry.id)
@@ -601,7 +613,7 @@ func _draw_detail(font: Font) -> void:
 	var entry: Resource = _entries[tab][index]
 	var known := _is_known(entry)
 	var lines := detail_lines()
-	var art := _art(entry)
+	var art := shown_art()
 	if art:
 		draw_texture_rect(
 			art, Rect2(684, 92, 96, 96), false, Color(1, 1, 1, fade) if known else SILHOUETTE
