@@ -21,6 +21,7 @@ func before_each() -> void:
 	SceneManager.reduced_motion = false
 	SceneManager.sfx_muted = false
 	SceneManager.sfx_volume = 1.0
+	ComicPlayer.fast = false
 	_visited = []
 
 
@@ -28,6 +29,7 @@ func after_each() -> void:
 	SceneManager.reduced_motion = _reduced
 	SceneManager.sfx_muted = _muted
 	SceneManager.sfx_volume = _volume
+	ComicPlayer.fast = false
 	_sandbox.leave()
 
 
@@ -272,6 +274,51 @@ func test_turning_the_phone_keeps_the_place_in_the_story() -> void:
 	assert_eq(player.panels[0].corners, wide)
 
 
+func test_fast_shows_each_beat_whole_and_one_tap_goes_on() -> void:
+	var player := _open()
+
+	player.get_node("Fast").pressed.emit()
+
+	assert_true(player.is_settled())
+	assert_eq(player.get_node("Fast").text, "Fast on")
+	for i in range(1, player.beats.size()):
+		player.advance()
+		assert_eq(player.beat, i, "one tap a beat")
+		assert_true(player.is_settled())
+		assert_eq(player.bubbles[-1].shown_text(), player.bubbles[-1].text())
+	assert_true(_open().is_settled(), "the next comic keeps the choice")
+
+	player.get_node("Fast").pressed.emit()
+
+	assert_false(ComicPlayer.fast)
+
+
+func test_a_press_on_any_button_is_not_a_tap_on_the_page() -> void:
+	var player := _open()
+	player.coming = ["comic_light_ch2_lv4"]
+	player._next_button.show()
+	for tall: bool in [false, true]:
+		player._layout(tall)
+		for key in ["Skip", "NextPart", "Fast"]:
+			var button: Button = player.get_node(key)
+			player._input(_click(MOUSE_BUTTON_LEFT, button.get_global_rect().get_center()))
+			assert_false(player.is_settled(), key)
+
+
+func test_buttons_keep_apart_in_both_layouts() -> void:
+	var player := _open()
+	player._next_button.show()
+	for tall: bool in [false, true]:
+		player._layout(tall)
+		var canvas := Rect2(Vector2.ZERO, PortraitLayout.TALL if tall else PortraitLayout.WIDE)
+		var boxes := ["Skip", "NextPart", "Fast"].map(
+			func(key: String) -> Rect2: return player.get_node(key).get_rect()
+		)
+		for i in 3:
+			assert_true(canvas.encloses(boxes[i]))
+			assert_false(boxes[i].intersects(boxes[(i + 1) % 3]))
+
+
 ## Checks every comic, so a new one with a stray bubble or a missing file fails here.
 func test_every_comic_fits_both_layouts() -> void:
 	for id: String in ComicLibrary.COMICS:
@@ -298,7 +345,10 @@ func _assert_page_fits(player: ComicPlayer, tall: bool, label: String) -> void:
 		var words: Label = player.bubbles[i].get_child(0)
 		assert_true(canvas.encloses(box), "%s: bubble %d is on the page %s" % [label, i, box])
 		assert_lte(words.get_minimum_size().y, box.size.y, "%s: text fits" % label)
-		assert_false(box.intersects(button.get_rect()), "%s: bubble %d clears Skip" % [label, i])
+		for key in ["Skip", "NextPart", "Fast"]:
+			var control: Button = player.get_node(key)
+			var clear := not box.intersects(control.get_rect())
+			assert_true(clear, "%s: bubble %d clears %s" % [label, i, key])
 		for j in i:
 			var other := player.bubbles[j].get_rect()
 			assert_false(box.intersects(other), "%s: bubbles %d and %d" % [label, i, j])
@@ -310,7 +360,8 @@ func test_every_comic_has_its_sounds_and_a_real_level() -> void:
 	)
 	for id: String in ComicLibrary.COMICS:
 		var comic: Dictionary = ComicLibrary.COMICS[id]
-		assert_has(levels, comic.after)
+		if comic.chapter > 0:
+			assert_has(levels, comic.after)
 		assert_has(TalentTable.SIDES, comic.side)
 		for page: Dictionary in comic.pages:
 			for panel: Dictionary in page.panels:

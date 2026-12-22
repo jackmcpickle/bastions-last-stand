@@ -9,6 +9,7 @@ const NIGHT := Color("0b0818")
 const COMIC := {
 	"title": "The Hollow Warden",
 	"side": "light",
+	"chapter": 1,
 	"after": "ch1_lv3",
 	"pages":
 	[

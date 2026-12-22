@@ -723,6 +723,8 @@ HEAT = [
     ("#a8321f", "#ff7a2c", "#ffc255"),
     ("#c23d20", "#ff9438", "#ffe08a"),
     ("#dd5026", "#ffb04a", "#fff6c4"),
+    # The furnace nearly out, for the end of the story.
+    ("#35182a", "#74404a", "#b98a78"),
 ]
 
 

@@ -1,6 +1,6 @@
 extends Control
 
-const STORY_INTRO_SCENE := "res://ui/screens/story_intro.tscn"
+const BATTLE_SCENE := "res://ui/screens/battle_screen.tscn"
 const TALENTS_SCENE := "res://ui/screens/talents.tscn"
 const SETTINGS_SCENE := "res://ui/screens/settings.tscn"
 const SIDE_PICKER_SCENE := "res://ui/screens/team_select.tscn"
@@ -18,11 +18,13 @@ var music: Button
 var side_name := ""
 ## The saved side's castle, or the original keep before a side is picked.
 var castle := CastleArt.texture("")
-## Tests set this to see where the Story and Talents buttons go without changing scene.
+## Tests set this to see where the buttons and levels go without changing scene.
 var navigate := Callable()
 var _portrait := false
 var _badges: Array[Texture2D] = []
 var _rows: Array[Button] = []
+## One story button per chapter
+var _stories: Array[Button] = []
 var _wide_rows: Array[Vector2] = []
 
 
@@ -65,6 +67,7 @@ func _ready() -> void:
 	talents.tooltip_text = "Spend the talent points you earn by clearing levels"
 	_sound_label()
 	_show_side()
+	_layout(false)
 	if recommended:
 		recommended.grab_focus()
 	else:
@@ -91,6 +94,12 @@ func _layout(tall: bool) -> void:
 		get_node_or_null("SwitchSide"),
 		get_node("QuickPlay")
 	]
+	for i in _stories.size():
+		var story := _stories[i]
+		story.position = Vector2(44 + 228 * i, 1284) if tall else Vector2(326 + 384 * i, 238)
+		story.size = Vector2(216, 66) if tall else Vector2(96, 46)
+		story.text = _story_caption(i + 1, tall)
+		story.add_theme_font_size_override("font_size", 20 if tall else 16)
 	for i in controls.size():
 		var button: Button = controls[i]
 		if not button:
@@ -148,12 +157,42 @@ func _show_side() -> void:
 	badge.name = "SideBadge"
 	badge.position = Vector2(173, 104)
 	add_child(badge)
-	var story := _button("Story", Vector2(640, 42), 135, _go.bind(STORY_INTRO_SCENE))
+	var story := _button("Story", Vector2(640, 42), 135, _watch.bind(0))
 	story.name = "Story"
-	story.tooltip_text = "Read your side's story again"
+	story.tooltip_text = "Watch every part of your side's story so far"
+	for i in ProgressionManager.all_chapters.size():
+		var part := _button("", Vector2.ZERO, 96, _watch.bind(i + 1))
+		part.name = "Story%d" % (i + 1)
+		part.disabled = ComicLibrary.chapter(i + 1).is_empty()
+		part.tooltip_text = "Watch this chapter's story"
+		if part.disabled:
+			part.tooltip_text = "Clear this chapter to unlock its story"
+			part.add_theme_stylebox_override(
+				"disabled", RuneBox.button(Color("1f2540"), Color("2c3352"), 0)
+			)
+		elif _has_new_story(i + 1):
+			part.add_theme_color_override("font_color", GOLD)
+		_stories.append(part)
 	var switch := _button("Switch side", Vector2(640, 96), 135, _go.bind(SIDE_PICKER_SCENE))
 	switch.name = "SwitchSide"
 	switch.tooltip_text = "Play the other side. Each side keeps its own progress."
+
+
+func _has_new_story(number: int) -> bool:
+	return ComicLibrary.chapter(number).any(
+		func(id: String) -> bool: return not ProgressionManager.has_seen_story(id)
+	)
+
+
+func _story_caption(number: int, tall: bool) -> String:
+	var caption := "New story" if _has_new_story(number) else "Story"
+	return "Ch. %d  •  %s" % [number, caption] if tall else caption
+
+
+## Plays one chapter's story, or with 0 everything unlocked so far, and comes back here.
+func _watch(number: int) -> void:
+	var ids := ComicLibrary.unlocked() if number == 0 else ComicLibrary.chapter(number)
+	_go(ComicLibrary.route_all(ids, SceneManager.HUB_SCENE))
 
 
 ## The level list is the top menu, so its way back leads to the title.
@@ -195,7 +234,7 @@ func _play(level: LevelData) -> void:
 	ProgressionManager.current_level = level
 	ProgressionManager.current_difficulty = "normal"
 	ProgressionManager.last_battle_result = null
-	get_tree().change_scene_to_file("res://ui/screens/battle_screen.tscn")
+	_go(ComicLibrary.route(ComicLibrary.before_level(level), BATTLE_SCENE))
 
 
 func _text(x: int, y: int, caption: String, px: int, color := WHITE) -> void:

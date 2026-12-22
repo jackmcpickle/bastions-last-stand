@@ -3,8 +3,9 @@ extends Control
 
 ## Plays a story comic from ComicLibrary, one beat at a time. A beat is a panel sliding in
 ## with its first line, or the next line in the same panel. A tap or key first finishes the
-## beat, then starts the next one; Skip leaves at once. Then the scene the player was on
-## the way to opens.
+## beat, then starts the next one. Comics can be queued: Next part jumps to the following
+## one and Skip leaves them all. Fast shows every beat whole, without the slides and typing.
+## Then the scene the player was on the way to opens.
 
 const TEXT_SPEED := 36.0
 const SHAKE := 0.4
@@ -13,11 +14,16 @@ const PAGE_TURN := 0.3
 const BLIP_EVERY := 3
 const HINT := "Tap or press any key"
 
+## Stays as the player left it until the game closes
+static var fast := false
+
 ## Tests set this to see where the comic goes without changing scene.
 var navigate := Callable()
 var input_grace := InputGrace.new()
-## The comic to play. "" takes the one ComicLibrary queued.
+## The comic now playing. "" takes the ones ComicLibrary queued.
 var id := ""
+## The comics still to come after this one
+var coming: Array[String] = []
 var onward := ""
 var beats: Array[Dictionary] = []
 var beat := -1
@@ -39,6 +45,9 @@ var _sheet: Control
 var _old_sheet: Control
 var _paper := Color.BLACK
 var _button: Button
+var _next_button: Button
+var _fast_button: Button
+var _parts := 1
 var _voice := AudioStreamPlayer.new()
 ## A slide, a horn and an impact may all ring at once
 var _effects: Array[AudioStreamPlayer] = []
@@ -46,37 +55,58 @@ var _next_effect := 0
 
 
 func _ready() -> void:
-	if id == "":
-		id = ComicLibrary.queued
+	if id == "" and ComicLibrary.queued:
+		coming = ComicLibrary.queued.duplicate()
+		id = coming.pop_front()
 		onward = ComicLibrary.onward
-		ComicLibrary.queued = ""
+		ComicLibrary.queued.clear()
 	if id == "":
 		_preview = true
 		id = ComicLibrary.COMICS.keys()[0]
 	if onward == "":
 		onward = SceneManager.HUB_SCENE
-	_comic = ComicLibrary.COMICS[id]
+	_parts = 1 + coming.size()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_voice)
 	for i in 3:
 		_effects.append(AudioStreamPlayer.new())
 		add_child(_effects[i])
-	_button = FactionCard.action_button("Skip", Rect2(), Color("ffd585"))
-	_button.name = "Skip"
-	_button.focus_mode = Control.FOCUS_NONE
-	_button.pressed.connect(finish)
-	add_child(_button)
-	for page: Dictionary in _comic.pages:
-		for panel: Dictionary in page.panels:
-			for line in maxi(panel.lines.size(), 1):
-				beats.append({"page": page, "panel": panel, "line": line})
-	_next()
+	_button = _add_button("Skip", finish)
+	_next_button = _add_button("NextPart", next_part)
+	_next_button.text = "Next part"
+	_next_button.tooltip_text = "Skip to the next part of the story"
+	_fast_button = _add_button("Fast", toggle_fast)
+	_fast_button.tooltip_text = "Show each panel and its words at once, without animation"
+	_label_fast()
+	_start(id)
 	_layout(false)
 	PortraitLayout.bind(self, _layout)
 
 
 func _exit_tree() -> void:
 	MusicPlayer.play_calm(ProgressionManager.side())
+
+
+func _add_button(key: String, action: Callable) -> Button:
+	var button := FactionCard.action_button("", Rect2(), Color("ffd585"))
+	button.name = key
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(action)
+	add_child(button)
+	return button
+
+
+func _start(comic_id: String) -> void:
+	id = comic_id
+	_comic = ComicLibrary.COMICS[id]
+	beats.clear()
+	beat = -1
+	for page: Dictionary in _comic.pages:
+		for panel: Dictionary in page.panels:
+			for line in maxi(panel.lines.size(), 1):
+				beats.append({"page": page, "panel": panel, "line": line})
+	_next_button.visible = not coming.is_empty()
+	_next()
 
 
 ## True once the beat's panel has landed and its line is typed out.
@@ -93,7 +123,19 @@ func advance() -> void:
 	elif beat + 1 < beats.size():
 		_next()
 	else:
+		next_part()
+
+
+## Remembers this comic and starts the one queued after it, or leaves after the last.
+func next_part() -> void:
+	if _leaving:
+		return
+	if coming.is_empty():
 		finish()
+		return
+	_remember()
+	_start(coming.pop_front())
+	_layout(_tall)
 
 
 ## Remembers the comic and goes where the player was heading.
@@ -101,15 +143,35 @@ func finish() -> void:
 	if _leaving:
 		return
 	_leaving = true
+	_remember()
+	SceneManager.go_to(onward, navigate)
+
+
+func toggle_fast() -> void:
+	fast = not fast
+	_label_fast()
+	if fast:
+		_settle()
+
+
+func _label_fast() -> void:
+	_fast_button.text = "Fast on" if fast else "Fast off"
+
+
+func _remember() -> void:
 	if not _preview:
 		ProgressionManager.mark_story_seen(id)
-	SceneManager.go_to(onward, navigate)
 
 
 func _layout(tall: bool) -> void:
 	_tall = tall
-	_button.position = Vector2(536, 1278) if tall else Vector2(1096, 654)
-	_button.size = Vector2(200, 68) if tall else Vector2(160, 56)
+	var row: Array[Button] = [_button, _next_button, _fast_button]
+	var right := 736.0 if tall else 1256.0
+	for button: Button in row.filter(func(b: Button) -> bool: return b.visible):
+		button.size = Vector2(136, 68) if tall else Vector2(150, 56)
+		right -= button.size.x
+		button.position = Vector2(right, 1278 if tall else 654)
+		right -= 12
 	for panel in panels:
 		panel.place(tall)
 	for bubble in bubbles:
@@ -126,7 +188,9 @@ func _next() -> void:
 		_add_panel(now)
 	if now.line < now.panel.lines.size():
 		_add_bubble(now)
-	_button.text = "Skip"
+	_button.text = "Skip" if coming.is_empty() else "Skip all"
+	if fast:
+		_settle()
 
 
 func _turn_page(page: Dictionary) -> void:
@@ -136,7 +200,8 @@ func _turn_page(page: Dictionary) -> void:
 	_sheet = Control.new()
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_sheet)
-	move_child(_button, -1)
+	for button: Button in [_button, _next_button, _fast_button]:
+		move_child(button, -1)
 	panels.clear()
 	bubbles.clear()
 	_paper = page.paper
@@ -237,7 +302,7 @@ func _type(delta: float) -> void:
 
 
 func _after_beat() -> void:
-	if beat + 1 == beats.size() and is_settled():
+	if beat + 1 == beats.size() and coming.is_empty() and is_settled():
 		_button.text = "Continue"
 
 
@@ -281,18 +346,37 @@ func _input(event: InputEvent) -> void:
 		event is InputEventMouseButton
 		and event.pressed
 		and event.button_index == MOUSE_BUTTON_LEFT
-		and not _button.get_global_rect().has_point(event.position)
+		and not _on_button(event.position)
 	)
 	if key or click:
 		advance()
 
 
+func _on_button(point: Vector2) -> bool:
+	for button: Button in [_button, _next_button, _fast_button]:
+		if button.visible and button.get_global_rect().has_point(point):
+			return true
+	return false
+
+
+## Where the player is in the story, such as "Chapter 1  •  2 of 3".
+func heading() -> String:
+	var name := "Opening" if _comic.chapter == 0 else "Chapter %d" % _comic.chapter
+	return name if _parts == 1 else "%s  •  %d of %d" % [name, _parts - coming.size(), _parts]
+
+
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), _paper)
+	var ink := Color("150f2b") if _paper.get_luminance() > 0.5 else Color("ffd585")
+	var font := ThemeDB.fallback_font
+	var top := Vector2(30, 1292) if _tall else Vector2(330, 676)
+	draw_string(font, top, heading(), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, ink)
+	if not _tall:
+		var under := top + Vector2(0, 24)
+		draw_string(font, under, _comic.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, ink)
 	if not is_settled():
 		return
-	var ink := Color("150f2b") if _paper.get_luminance() > 0.5 else Color("ffd585")
-	var at := Vector2(30, 1322) if _tall else Vector2(30, 690)
+	var at := Vector2(30, 1334) if _tall else Vector2(30, 690)
 	var bob := 0.0
 	if not SceneManager.reduced_motion:
 		bob = roundf(sin(_clock * 5)) * 2

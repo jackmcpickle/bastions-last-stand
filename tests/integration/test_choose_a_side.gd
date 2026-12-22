@@ -1,16 +1,15 @@
 extends GutTest
 
 ## First launch: title, the side pick, then the hub. Later the hub's Switch side button
-## reopens the picker, and each side keeps its own campaign. The intro is replayed from
-## the hub's Story button.
+## reopens the picker, and each side keeps its own campaign. The hub's Story button plays
+## the opening.
 ## Screens report where they want to go through `navigate`, so no scene changes here.
 
 const SAVE := "user://test_choose_a_side.save"
 const TITLE := "res://ui/screens/splash_screen.tscn"
 const PICKER := "res://ui/screens/team_select.tscn"
-const INTRO := "res://ui/screens/story_intro.tscn"
+const COMIC := ComicLibrary.PLAYER_SCENE
 const HUB := "res://ui/screens/main_hub.tscn"
-const STORY := preload("res://ui/screens/story_intro.gd")
 
 var _original_path: String
 var _original_faction: SceneManager.Faction
@@ -279,102 +278,7 @@ func test_joining_skips_the_intro_and_the_hub_story_still_replays_it() -> void:
 	assert_false(ProgressionManager.has_seen_story("intro_light"))
 	_open(HUB).get_node("Story").pressed.emit()
 
-	assert_eq(_visited, [HUB, INTRO] as Array[String])
-
-
-func test_intro_shows_the_chosen_sides_text() -> void:
-	ProgressionManager.choose_side("light")
-	var light := _open(INTRO)
-	_reset()
-	ProgressionManager.choose_side("dark")
-	var dark := _open(INTRO)
-
-	assert_eq(light.story_text(), STORY.LIGHT_STORY)
-	assert_eq(dark.story_text(), STORY.DARK_STORY)
-	assert_string_contains(STORY.LIGHT_STORY, "The Lightwell must not fall.")
-	assert_string_contains(STORY.DARK_STORY, "forbidden energy: souls freely given")
-
-
-func test_intro_types_the_text_out_over_time() -> void:
-	ProgressionManager.choose_side("light")
-	var intro := _open(INTRO)
-
-	intro._process(0.5)
-
-	assert_eq(intro.shown_text(), STORY.LIGHT_STORY.left(20))
-	assert_false(intro.is_complete())
-
-	intro._process(60.0)
-
-	assert_eq(intro.shown_text(), STORY.LIGHT_STORY)
-	assert_true(intro.is_complete())
-	assert_eq(_visited, [] as Array[String], "Typing never leaves on its own")
-
-
-func test_intro_tap_reveals_the_text_and_the_next_tap_continues_to_the_hub() -> void:
-	ProgressionManager.choose_side("dark")
-	var intro := _open(INTRO)
-
-	intro._input(_click())
-
-	assert_eq(intro.shown_text(), STORY.DARK_STORY)
-	assert_eq(_visited, [] as Array[String])
-	assert_false(ProgressionManager.has_seen_story("intro_dark"))
-
-	intro._input(_key())
-
-	assert_eq(_visited, [HUB] as Array[String])
-	assert_true(ProgressionManager.has_seen_story("intro_dark"))
-
-
-func test_intro_ignores_the_scroll_wheel_and_right_click() -> void:
-	ProgressionManager.choose_side("light")
-	var intro := _open(INTRO)
-
-	for button: MouseButton in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_RIGHT]:
-		var event := _click()
-		event.button_index = button
-		intro._input(event)
-		intro._input(event)
-
-	assert_false(intro.is_complete())
-	assert_eq(_visited, [] as Array[String])
-	assert_false(ProgressionManager.has_seen_story("intro_light"))
-
-
-func test_intro_skip_button_leaves_at_once_and_marks_the_story_once() -> void:
-	ProgressionManager.choose_side("light")
-	var intro := _open(INTRO)
-	var button: Button = intro.get_node("Skip")
-
-	assert_eq(button.text, "Skip")
-	button.pressed.emit()
-	button.pressed.emit()
-	intro._input(_click())
-
-	assert_eq(_visited, [HUB] as Array[String])
-	assert_eq(ProgressionManager.story_seen, ["intro_light"] as Array[String])
-	assert_false(ProgressionManager.has_seen_story("intro_dark"))
-
-
-func test_intro_button_reads_continue_once_the_text_is_out() -> void:
-	ProgressionManager.choose_side("light")
-	var intro := _open(INTRO)
-
-	intro.reveal()
-
-	assert_eq(intro.get_node("Skip").text, "Continue")
-
-
-func test_intro_replay_does_not_mark_the_story_again() -> void:
-	ProgressionManager.choose_side("light")
-	ProgressionManager.mark_story_seen("intro_light")
-	var intro := _open(INTRO)
-
-	intro.finish()
-
-	assert_eq(ProgressionManager.story_seen, ["intro_light"] as Array[String])
-	assert_eq(_visited, [HUB] as Array[String])
+	assert_eq(_visited, [HUB, COMIC] as Array[String])
 
 
 func test_hub_shows_the_saved_side() -> void:
@@ -403,7 +307,7 @@ func test_hub_story_button_replays_the_intro() -> void:
 
 	hub.get_node("Story").pressed.emit()
 
-	assert_eq(_visited, [INTRO] as Array[String])
+	assert_eq(_visited, [COMIC] as Array[String])
 
 
 func test_hub_keeps_the_first_level_row_where_the_web_check_clicks() -> void:
