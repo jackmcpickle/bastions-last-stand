@@ -34,10 +34,11 @@ func setup(level: LevelData, number: int, recommended: bool) -> void:
 	for state in ["normal", "disabled", "pressed", "hover"]:
 		var fill := normal.lightened(0.13) if state == "hover" else normal
 		var raised := 0.0 if disabled else 4.0
-		add_theme_stylebox_override(
-			state, RuneBox.button(fill, normal.lightened(0.08 if disabled else 0.22), raised)
-		)
-	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		var edge := normal.lightened(0.08 if disabled else 0.22)
+		if state in ["pressed", "hover"] and not disabled:
+			edge = SceneManager.FOCUS_GOLD
+		add_theme_stylebox_override(state, RuneBox.button(fill, edge, raised))
+	add_theme_stylebox_override("focus", SceneManager.focus_ring)
 	_glint = recommended
 	var muted := Color("a5adc5")
 	_label("%02d" % number, 16, 17, muted if disabled else MINT)

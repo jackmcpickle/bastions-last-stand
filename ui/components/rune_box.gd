@@ -22,6 +22,8 @@ var draw_center := true
 var lip := 0.0
 ## Corner brackets and a rune, for large panels
 var ornate := false
+## A second line outside the edge, so focus shows on a button whose edge is already gold
+var bold := false
 
 
 ## A raised button face with an edge.
@@ -74,6 +76,8 @@ func _draw(canvas: RID, rect: Rect2) -> void:
 		_brackets(canvas, rect)
 	elif border_color.a > 0:
 		_outline(canvas, rect, border_color)
+		if bold:
+			_outline(canvas, rect.grow(STEP), border_color)
 
 
 func _fill(canvas: RID, rect: Rect2, color: Color) -> void:

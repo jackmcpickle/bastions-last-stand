@@ -256,3 +256,16 @@ func _first_affordable_talent() -> String:
 		if ProgressionManager.can_buy_talent(talent, 1):
 			return talent
 	return ""
+
+
+func test_chosen_speed_and_school_tab_do_not_look_focused() -> void:
+	var toggles: Array[Button] = []
+	var menu: Node = load("res://ui/screens/pause_menu.gd").new()
+	for screen: Node in [menu, TALENTS.instantiate()]:
+		add_child_autofree(screen)
+		for button: Button in screen.find_children("*", "Button", true, false):
+			if button.toggle_mode:
+				toggles.append(button)
+	assert_eq(toggles.size(), 6, "Four speeds and two school tabs")
+	for button in toggles:
+		assert_ne(button.get_theme_stylebox("pressed").border_color, SceneManager.FOCUS_GOLD)

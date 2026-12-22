@@ -49,7 +49,10 @@ func _ready() -> void:
 		var button := _button(580 + i * 68, 452, 64, speed_requested.emit.bind(i + 1))
 		button.text = "%d×" % (i + 1)
 		button.toggle_mode = true
-		button.get_theme_stylebox("pressed").bg_color = Color("197368")
+		# The chosen speed stays pressed, so gold is left for hover and focus.
+		var chosen: RuneBox = button.get_theme_stylebox("pressed")
+		chosen.bg_color = Color("197368")
+		chosen.border_color = Color("197368").lightened(0.25)
 		speeds.append(button)
 	_button(432, 520, 416, resume_requested.emit, true).text = "Resume   ·   Esc"
 	_button(432, 576, 416, levels_requested.emit).text = "Back to levels"
@@ -75,8 +78,9 @@ func _button(x: int, y: int, width: int, callback: Callable, primary := false) -
 	for state in ["normal", "hover", "pressed"]:
 		var base := Color("197368") if primary else Color("323b5d")
 		var fill := base if state == "normal" else base.lightened(0.12)
-		b.add_theme_stylebox_override(state, RuneBox.button(fill, base.lightened(0.25)))
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		var edge := base.lightened(0.25) if state == "normal" else SceneManager.FOCUS_GOLD
+		b.add_theme_stylebox_override(state, RuneBox.button(fill, edge))
+	b.add_theme_stylebox_override("focus", SceneManager.focus_ring)
 	b.pressed.connect(callback)
 	add_child(b)
 	return b
