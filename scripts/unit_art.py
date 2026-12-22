@@ -688,12 +688,13 @@ def turret(p: Pen, x: int, y: int, w: int, wall: str, roof: str, lit: str) -> No
 
 def curtain(p: Pen, wall: str, door: str, glow: str) -> None:
     """The front wall with battlements and a lit gate."""
-    for x in range(1, 38, 6):
+    # Mirrored, and inside columns 1 to 38 so the outline fits on both edges.
+    for x in (1, 7, 13, 23, 29, 35):
         p.box(x, 25, 4, 3, light(wall))
     p.box(1, 27, 38, 12, wall)
     for row, y in enumerate((30, 34)):
         for x in range(3 + row * 4, 37, 8):
-            p.d.line((x, y, x + 4, y), dark(wall))
+            p.d.line((x, y, min(x + 4, 37), y), dark(wall))
     p.d.pieslice((14, 25, 25, 38), 180, 360, INK)
     p.dot(14, 31, INK, 12, 8)
     p.d.pieslice((16, 28, 23, 38), 180, 360, door)

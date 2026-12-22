@@ -160,6 +160,20 @@ func test_two_open_valleys_move_the_shared_clock_once() -> void:
 	assert_almost_eq(ValleyBackdrop.clock, before + 0.1, 0.001)
 
 
+func test_castles_keep_their_outline_on_every_edge() -> void:
+	var image: Image = BoardPainter.CASTLES.get_image()
+	for row in BoardPainter.CASTLE_ROWS.size():
+		for column in FRAMES:
+			var at := Vector2i(column, row) * 40
+			var gaps := 0
+			for i in 40:
+				for edge: Vector2i in [Vector2i(0, i), Vector2i(39, i), Vector2i(i, 39)]:
+					var color := image.get_pixelv(at + edge)
+					if color.a > 0 and not color.is_equal_approx(Color("1a1636")):
+						gaps += 1
+			assert_eq(gaps, 0, "castle %d frame %d" % [row, column])
+
+
 ## Pieces cut off by a cell's edge would vanish in mid-air.
 func test_boss_deaths_stay_inside_their_cells() -> void:
 	var image: Image = FX.SHEET.get_image()
