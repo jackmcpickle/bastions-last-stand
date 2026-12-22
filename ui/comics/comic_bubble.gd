@@ -15,7 +15,12 @@ const TONES := {
 	"dread": [Color("1b0f2e"), Color("ff7a3a"), Color("ffe9cf")],
 	"caption": [Color("241a45"), Color("ffcf7a"), Color("fff4de")],
 }
-const TAGS := {"Wren": Color("2f7fa6"), "Vesper": Color("a02a3e"), "???": Color("5a1640")}
+const TAGS := {
+	"Wren": Color("2f7fa6"),
+	"Sable": Color("6a3fb0"),
+	"Vesper": Color("a02a3e"),
+	"???": Color("5a1640"),
+}
 
 var age := 0.0
 var kind := "speech"

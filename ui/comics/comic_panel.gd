@@ -22,7 +22,7 @@ var _art: Array[Texture2D] = []
 
 
 func _init(info: Dictionary, edge: Color) -> void:
-	_info = info
+	_info = info.merged(ComicLibrary.SLOTS.get(info.get("slot", ""), {}))
 	_edge = edge
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR

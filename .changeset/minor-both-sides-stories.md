@@ -1,0 +1,1 @@
+Each side now has its own story: an opening before level 1 and a comic after each chapter, told from the Radiant Order's and the Shadow Covenant's side of the same war. Every chapter has a story button on the level list, Story plays every part you have unlocked, and you can jump to the next part or turn on Fast to skip the animations.

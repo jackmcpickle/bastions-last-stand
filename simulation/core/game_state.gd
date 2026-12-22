@@ -191,7 +191,9 @@ func sell(structure: RefCounted) -> int:
 	## Sell a tower or wall during the build phase. Returns refund or 0.
 	if wave_in_progress or structure == null:
 		return 0
-	if structure not in towers and structure not in walls:
+	# Looking for a wall among the towers makes the engine log an error.
+	var built: Array = towers if structure is SimTower else walls
+	if structure not in built:
 		return 0
 
 	var sell_rate := balance_config.sell_rate_percent

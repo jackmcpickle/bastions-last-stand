@@ -449,7 +449,7 @@ func _show_actions() -> void:
 		var option = options[i]
 		var cost := Economy.upgrade_price(selected.data, option.tier, game_state.talents)
 		actions[i].text = "Locked" if locked else "%d g" % cost
-		actions[i].icon = art[selected.data.id]
+		actions[i].icon = DefenseSkin.upgraded(selected.data.id, option.branch, _music_side())
 		wheel.titles[actions[i]] = "%s  •  Tier %d" % [skin_name(option.id), option.tier]
 		wheel.labels[actions[i]] = skin_name(option.id)
 		actions[i].tooltip_text = selection.tooltip(option, game_state)

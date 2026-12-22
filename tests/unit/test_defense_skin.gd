@@ -86,6 +86,56 @@ func test_dark_defenses_stand_on_runelight_that_no_enemy_has() -> void:
 	assert_gt(_count(CastleArt.texture("dark"), rune), 30)
 
 
+## Pixels that differ between two stills. An outline that moves counts too.
+func _changed(one: Image, other: Image) -> int:
+	var found := 0
+	for x in DefenseSkin.CELL:
+		for y in DefenseSkin.CELL:
+			found += int(one.get_pixel(x, y) != other.get_pixel(x, y))
+	return found
+
+
+func test_every_upgrade_looks_different_from_its_base_and_from_every_other_upgrade() -> void:
+	for side in SIDES:
+		for data in _defenses():
+			var looks := {"": DefenseSkin.texture(data.id, side).get_image()}
+			for upgrade: Resource in data.upgrades:
+				var still := DefenseSkin.upgraded(data.id, upgrade.branch, side)
+				var look := still.get_image()
+				assert_eq(look.get_size(), Vector2i(32, 32), upgrade.id)
+				for other: String in looks:
+					var label := "%s %s and %s" % [side, upgrade.id, other]
+					assert_gt(_changed(look, looks[other]), 12, label)
+				looks[upgrade.branch] = look
+			assert_eq(looks.size(), 7, data.id)
+
+
+func test_every_upgrade_has_four_drawn_frames_that_move() -> void:
+	for side in SIDES:
+		var sheet := DefenseSkin.upgrade_sheet(side).get_image()
+		assert_eq(sheet.get_size(), Vector2i(32 * 4 * 6, 32 * 7))
+		for row in BoardPainter.TOWER_ROWS.size():
+			for branch in DefenseSkin.UPGRADE_BRANCHES:
+				var seen := {}
+				for i in DefenseSkin.FRAMES:
+					var frame := sheet.get_region(DefenseSkin.region(row, branch, i))
+					assert_false(frame.is_invisible(), "%s %d %s" % [side, row, branch])
+					seen[frame.get_data()] = true
+				assert_gt(seen.size(), 1, "%s %d %s moves" % [side, row, branch])
+
+
+func test_upgraded_dark_defenses_keep_their_runelight() -> void:
+	for data in _defenses():
+		for branch in DefenseSkin.UPGRADE_BRANCHES:
+			var still := DefenseSkin.upgraded(data.id, branch, "dark")
+			assert_gt(_count(still, Color("a35cff")), 30, "%s %s" % [data.id, branch])
+
+
+func test_no_upgrade_or_an_unknown_one_shows_the_defense_as_built() -> void:
+	for branch in ["", "C"]:
+		assert_eq(DefenseSkin.upgraded("wall", branch, "dark"), DefenseSkin.texture("wall", "dark"))
+
+
 func _count(texture: Texture2D, color: Color) -> int:
 	var image := texture.get_image()
 	var found := 0

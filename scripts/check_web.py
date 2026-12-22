@@ -132,7 +132,8 @@ def check(url: str) -> None:
             ("The started Light side did not open its level list", (356, 388)),
             ("Escape on the level list did not return to the title", "Escape"),
             ("The title did not reopen the level list", (640, 640)),
-            ("First Steps did not open the play screen", (247, 336)),
+            ("First Steps did not open the story's opening", (247, 336)),
+            ("Skipping the opening did not open the play screen", (1181, 682)),
         ]
         before = screenshot(page)
         for message, target in steps:

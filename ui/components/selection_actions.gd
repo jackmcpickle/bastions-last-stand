@@ -149,6 +149,7 @@ func _place() -> void:
 
 
 static func _fit(button: Button, box: Rect2, font: int) -> void:
+	# The font goes first: a button never gets smaller than the words it holds.
+	button.add_theme_font_size_override("font_size", font)
 	button.position = box.position
 	button.size = box.size
-	button.add_theme_font_size_override("font_size", font)
