@@ -17,6 +17,9 @@ signal dismissed
 
 ## Seconds a press must last before the wheel opens
 const HOLD_TIME := 0.2
+## The most one frame adds to a press. A slow frame also spans time before the press, so
+## counting all of it would turn a quick tap into a hold that cancels on release.
+const HOLD_FRAME := 0.05
 ## Pointer travel that opens the wheel before the hold time, so a quick flick still aims
 const SLIDE := 16.0
 const OPEN_TIME := 0.16
@@ -83,7 +86,7 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
-	advance(delta)
+	advance(delta, minf(delta, HOLD_FRAME))
 
 
 func adopt(button: Button, extent: float) -> void:
@@ -211,7 +214,7 @@ func release(point: Vector2, keep_tool := false) -> void:
 	close()
 
 
-func advance(delta: float) -> void:
+func advance(delta: float, hold_delta := delta) -> void:
 	## Step the hold timer, the bloom and the notice. Tests call this as their clock.
 	var goal := 1.0 if opened else 0.0
 	if bloom != goal:
@@ -219,7 +222,7 @@ func advance(delta: float) -> void:
 		bloom = goal if SceneManager.reduced_motion else move_toward(bloom, goal, delta / span)
 		_place()
 	if _pending:
-		_held += delta
+		_held += hold_delta
 		if _held >= HOLD_TIME:
 			_pending = false
 			held.emit(_press)
