@@ -17,6 +17,7 @@ const SETTINGS_PATH := "user://settings.cfg"
 ## so the music preferences use their own section and those values are ignored.
 const DEFAULT_MUSIC_VOLUME := 0.6
 const FOCUS_GOLD := Color("ffe08a")
+const STICK_PUSH := 0.5
 
 ## Unsaved side for the title and picker artwork, music and initial card focus.
 var preview_side := "light"
@@ -47,12 +48,17 @@ func _ready() -> void:
 	_setup_transition_overlay()
 	_load_settings()
 	focus_ring.draw_center = false
+	focus_ring.bold = true
 
 
 func _input(event: InputEvent) -> void:
 	var edge := focus_ring.border_color
 	if event is InputEventKey or event is InputEventJoypadButton:
 		edge = FOCUS_GOLD
+	elif event is InputEventJoypadMotion:
+		# A resting stick drifts a little, so only a real push counts.
+		if absf(event.axis_value) >= STICK_PUSH:
+			edge = FOCUS_GOLD
 	elif event is InputEventMouse or event is InputEventScreenTouch:
 		edge = Color.TRANSPARENT
 	if edge != focus_ring.border_color:

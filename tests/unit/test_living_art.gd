@@ -190,9 +190,16 @@ func test_button_edges_turn_gold_on_hover_tap_and_key_focus() -> void:
 	var button := FactionCard.action_button("Go", Rect2(0, 0, 200, 60), Color.WHITE)
 	add_child_autofree(button)
 	assert_same(button.get_theme_stylebox("focus"), ring)
+	assert_true(ring.bold, "Stands out from a gold button edge")
 	for state: String in ["hover", "pressed"]:
 		assert_eq(button.get_theme_stylebox(state).border_color, SceneManager.FOCUS_GOLD)
 	assert_eq(button.get_theme_stylebox("normal").border_color, Color.WHITE)
+	var stick := InputEventJoypadMotion.new()
+	stick.axis_value = -1.0
+	for keys: InputEvent in [InputEventKey.new(), InputEventJoypadButton.new(), stick]:
+		SceneManager._input(InputEventMouseMotion.new())
+		SceneManager._input(keys)
+		assert_eq(ring.border_color, SceneManager.FOCUS_GOLD)
 	for pointer: InputEvent in [
 		InputEventMouseMotion.new(), InputEventMouseButton.new(), InputEventScreenTouch.new()
 	]:
@@ -200,3 +207,6 @@ func test_button_edges_turn_gold_on_hover_tap_and_key_focus() -> void:
 		assert_eq(ring.border_color, SceneManager.FOCUS_GOLD)
 		SceneManager._input(pointer)
 		assert_eq(ring.border_color, Color.TRANSPARENT)
+	stick.axis_value = 0.1
+	SceneManager._input(stick)
+	assert_eq(ring.border_color, Color.TRANSPARENT, "A drifting stick shows nothing")
