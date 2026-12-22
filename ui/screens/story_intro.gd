@@ -2,8 +2,10 @@ extends Control
 
 ## The chosen side's story, typed out after the pick. A tap or key shows all of the
 ## text, the next one continues; the button leaves at once. Then the hub. Below the text
-## are the side's comics that the player has unlocked, to watch again.
+## are the side's comics that the player has unlocked, to watch again: by button, or by
+## the number key each one shows.
 
+const WHEEL := preload("res://ui/components/defense_wheel.gd")
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
 const SCENE := "res://ui/screens/story_intro.tscn"
 const PAPER := Color("ead9b2")
@@ -77,7 +79,8 @@ func _ready() -> void:
 	_button.pressed.connect(finish)
 	add_child(_button)
 	for id in ComicLibrary.unlocked():
-		var comic := FactionCard.action_button(ComicLibrary.COMICS[id].title, Rect2(), accent)
+		var caption := "%d  %s" % [_comics.size() + 1, ComicLibrary.COMICS[id].title]
+		var comic := FactionCard.action_button(caption, Rect2(), accent)
 		comic.name = id
 		comic.add_theme_font_size_override("font_size", 20)
 		comic.tooltip_text = "Watch this comic again"
@@ -171,6 +174,14 @@ func _input(event: InputEvent) -> void:
 	var click: bool = (
 		event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	)
+	# A comic's number key opens it, whether or not the text is complete.
+	if key:
+		# By position, as the battle's hotkeys are: AZERTY types "&" on the 1 key.
+		var code: int = event.physical_keycode if event.physical_keycode else event.keycode
+		var number := maxi(WHEEL.BUILD_KEYS.find(code), WHEEL.PAD_KEYS.find(code))
+		if number >= 0 and number < _comics.size():
+			_watch(_comics[number].name)
+			return
 	# A press on a comic's button belongs to the button.
 	for comic in _comics:
 		click = click and not comic.get_global_rect().has_point(event.position)

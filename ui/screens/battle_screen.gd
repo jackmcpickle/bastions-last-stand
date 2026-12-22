@@ -111,6 +111,8 @@ var castle: CastleTalents
 var omen_seed := -1
 var omen_picker: OmenPicker
 var omen_badges: OmenBadges
+## Keeps presses meant for a comic or result screen from starting the first wave
+var input_grace := InputGrace.new()
 var _idle := 0.0
 
 
@@ -209,6 +211,7 @@ func _ready() -> void:
 	add_child(leave_dialog)
 	choose(choice)
 	PortraitLayout.bind(self, _layout)
+	input_grace = InputGrace.new()  # Counts from here: the setup above can take a while
 
 
 func _layout(tall: bool) -> void:
@@ -649,6 +652,11 @@ func _finish() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# "Next level" and "Start wave 1" are one button, so quick clicks land on it too.
+	var press := event is InputEventMouseButton or event is InputEventScreenTouch
+	if press and launch.get_global_rect().has_point(event.position) and input_grace.holds(event):
+		get_viewport().set_input_as_handled()
+		return
 	# Buttons intercept GUI motion off the board; drags and hotkeys still need the tile.
 	if event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION:
 		hover = BoardGeometry.tile_at(make_input_local(event).position)
@@ -662,7 +670,8 @@ func _input(event: InputEvent) -> void:
 	if leave_dialog.visible or not event.pressed:
 		return
 	if event.keycode == KEY_SPACE:
-		press_launch()
+		if not input_grace.holds(event):
+			press_launch()
 	elif event.keycode == KEY_ESCAPE:
 		if ended:
 			_levels()
