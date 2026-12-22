@@ -47,8 +47,9 @@ var _coins: Array[Array] = []
 var _struck := -10.0
 var _banner := ""
 var _banner_at := -10.0
-## The way enemies leave each cell on their route, and how many steps they have left there
-var _headings: Dictionary[Vector2i, Vector2i] = {}
+## The ways enemies leave each cell on their routes, and how many steps they have left there.
+## Routes from different gates can share a cell and part again.
+var _headings: Dictionary[Vector2i, Array] = {}
 var _steps_left: Dictionary[Vector2i, int] = {}
 var _breaches: Array[Vector2i] = []
 var _planned := false
@@ -114,8 +115,8 @@ func pop(structure: RefCounted) -> void:
 	_popped[structure.get_instance_id()] = clock
 
 
-## The way enemies will walk out of each cell between the gates and the shrine.
-func route_headings() -> Dictionary[Vector2i, Vector2i]:
+## Every way enemies will walk out of each cell between the gates and the shrine.
+func route_headings() -> Dictionary[Vector2i, Array]:
 	_plan()
 	return _headings
 
@@ -135,7 +136,10 @@ func _plan() -> void:
 	for gate in state.map_data.spawn_points:
 		var route := Siege.route(state, gate)
 		for i in route.size() - 1:
-			_headings[route[i]] = route[i + 1] - route[i]
+			var ways: Array = _headings.get_or_add(route[i], [])
+			var heading := route[i + 1] - route[i]
+			if heading not in ways:
+				ways.append(heading)
 			_steps_left[route[i]] = route.size() - 1 - i
 	_breaches = _battle._preview_breaches()
 
@@ -189,22 +193,25 @@ func _draw_routes() -> void:
 	var width := Vector2.ONE * TRAIL_WIDTH
 	for cell in headings:
 		var center := BoardGeometry.center(cell)
-		var next := center + Vector2(headings[cell]) * TILE
 		# Squares on the tiles and bars between them never overlap, so the shade stays even.
 		_battle.draw_rect(Rect2(center - width / 2, width), TRAIL)
-		var along := Vector2(headings[cell]).abs()
-		var bar := along * (TILE - TRAIL_WIDTH) + (Vector2.ONE - along) * TRAIL_WIDTH
-		_battle.draw_rect(Rect2((center + next) / 2 - bar / 2, bar), TRAIL)
+		for way: Vector2i in headings[cell]:
+			var along := Vector2(way).abs()
+			var bar := along * (TILE - TRAIL_WIDTH) + (Vector2.ONE - along) * TRAIL_WIDTH
+			_battle.draw_rect(Rect2(center + Vector2(way) * TILE / 2 - bar / 2, bar), TRAIL)
 	var state := _battle.game_state
 	for cell in headings:
 		if cell in state.map_data.spawn_points or state.structure_at(cell):
 			continue
 		# A light runs along the arrows toward the shrine.
 		var beat := pow(maxf(0, cos(_steps_left[cell] * 0.9 + beat_clock() * 3.4)), 4)
-		var heading := Vector2(headings[cell])
-		var center := BoardGeometry.center(cell) + heading * roundf(beat * 2) * 2
-		_chevron(center, heading, 2, INK)
-		_chevron(center, heading, 0, GOLD.lerp(Color.WHITE, beat * 0.7))
+		# Where routes part, each arrow moves toward its own exit so both can be read.
+		var spread := 14.0 if headings[cell].size() > 1 else 0.0
+		for way: Vector2i in headings[cell]:
+			var heading := Vector2(way)
+			var center := BoardGeometry.center(cell) + heading * (spread + roundf(beat * 2) * 2)
+			_chevron(center, heading, 2, INK)
+			_chevron(center, heading, 0, GOLD.lerp(Color.WHITE, beat * 0.7))
 
 
 ## A thick arrowhead on the two-pixel grid pointing along `heading`, `grow` pixels fatter.

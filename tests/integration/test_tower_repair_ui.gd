@@ -4,6 +4,20 @@ extends GutTest
 
 const SCREEN := preload("res://ui/screens/battle_screen.tscn")
 const MIDDLE := Vector2i(2, 6)
+## On level 9 these walls send two routes through PARTING and out by different sides
+const PARTING := Vector2i(7, 5)
+const CRACKED_WALL := Vector2i(6, 4)
+const PARTING_WALLS: Array[Vector2i] = [
+	Vector2i(8, 8),
+	Vector2i(7, 8),
+	Vector2i(6, 9),
+	Vector2i(6, 3),
+	CRACKED_WALL,
+	Vector2i(9, 9),
+	Vector2i(6, 1),
+	Vector2i(7, 2),
+	Vector2i(7, 0),
+]
 
 var _level: LevelData
 
@@ -83,32 +97,44 @@ func test_r_repairs_the_selected_tower_but_not_while_paused() -> void:
 	assert_eq(tower.hp, tower.max_hp)
 
 
+func _assert_arrows_cover_every_route(battle: Control) -> void:
+	var state: GameState = battle.game_state
+	var headings: Dictionary = battle.painter.route_headings()
+	for gate in state.map_data.spawn_points:
+		var route := Siege.route(state, gate)
+		assert_eq(route[-1], state.shrine.position)
+		for i in route.size() - 1:
+			assert_has(headings.get(route[i], []), route[i + 1] - route[i], "%s" % route[i])
+
+
 func test_route_arrows_lead_from_every_gate_to_the_shrine() -> void:
 	for number in [1, 5, 10]:
 		ProgressionManager.current_level = ProgressionManager.campaign_levels()[number - 1]
-		var battle: Control = add_child_autofree(SCREEN.instantiate())
-		var state: GameState = battle.game_state
-		var headings: Dictionary = battle.painter.route_headings()
-		for gate in state.map_data.spawn_points:
-			var cell: Vector2i = gate
-			var steps := 0
-			while headings.has(cell) and steps <= headings.size():
-				assert_eq(absi(headings[cell].x) + absi(headings[cell].y), 1, "one tile a step")
-				cell += headings[cell]
-				steps += 1
-			assert_eq(cell, state.shrine.position, "level %d gate %s" % [number, gate])
+		_assert_arrows_cover_every_route(add_child_autofree(SCREEN.instantiate()))
+
+
+func test_route_arrows_show_both_ways_where_two_routes_part() -> void:
+	ProgressionManager.current_level = ProgressionManager.campaign_levels()[8]
+	var battle: Control = add_child_autofree(SCREEN.instantiate())
+	var state: GameState = battle.game_state
+	state.gold = 1000
+	for wall: Vector2i in PARTING_WALLS:
+		assert_not_null(state.place_wall(wall))
+	state.structure_at(CRACKED_WALL).hp = 1
+	battle._refresh()
+
+	assert_eq_deep(battle.painter.route_headings()[PARTING], [Vector2i.LEFT, Vector2i.UP])
+	_assert_arrows_cover_every_route(battle)
 
 
 func test_route_arrows_move_when_a_wall_blocks_the_road() -> void:
 	var battle: Control = add_child_autofree(SCREEN.instantiate())
 	var state: GameState = battle.game_state
-	var gate: Vector2i = state.map_data.spawn_points[0]
-	var before: Dictionary = battle.painter.route_headings().duplicate()
-	var blocked: Vector2i = gate + before[gate] + before[gate + before[gate]]
+	var blocked := Siege.route(state, state.map_data.spawn_points[0])[2]
+	assert_true(battle.painter.route_headings().has(blocked))
 
 	state.gold = 1000
 	assert_not_null(state.place_wall(blocked))
 	battle._refresh()
 
-	assert_true(before.has(blocked))
 	assert_false(battle.painter.route_headings().has(blocked))
