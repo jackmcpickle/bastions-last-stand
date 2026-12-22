@@ -22,6 +22,10 @@ var _rows: Array[Dictionary] = []
 
 func before_all() -> void:
 	_rows = TowerBench.measure_all()
+	# A test that changed a shared row could hide a failure in another, so it logs an error.
+	for row in _rows:
+		row.make_read_only()
+	_rows.make_read_only()
 
 
 func test_measure_all_covers_seven_defenses_and_their_42_upgrades() -> void:
