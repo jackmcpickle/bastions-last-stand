@@ -4,6 +4,7 @@ extends Control
 ## side. Every rule lives in ProgressionManager; this screen only asks and shows.
 
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
+const BATTLE_SCENE := "res://ui/screens/battle_screen.tscn"
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
 const SHADOW := Color("14182f")
@@ -41,7 +42,9 @@ func _ready() -> void:
 	add_child(panel)
 	var leave := TalentRow.button("Back", Rect2(40, 30, 116, 48), GOLD)
 	leave.name = "Back"
-	leave.tooltip_text = "Return to the level list (Esc)"
+	leave.tooltip_text = (
+		"Return to the battle (Esc)" if _returns_to_battle() else "Return to the level list (Esc)"
+	)
 	leave.pressed.connect(back)
 	add_child(leave)
 	leave.grab_focus()
@@ -171,11 +174,18 @@ func confirm_reset() -> void:
 	ProgressionManager.respec_talents()
 
 
+## Returns to the battle when the castle opened this screen, otherwise to the level list.
 func back() -> void:
 	if _leaving:
 		return
 	_leaving = true
-	SceneManager.go_to(MAIN_HUB_SCENE, navigate)
+	var scene := BATTLE_SCENE if _returns_to_battle() else MAIN_HUB_SCENE
+	ProgressionManager.talents_from_battle = false
+	SceneManager.go_to(scene, navigate)
+
+
+func _returns_to_battle() -> bool:
+	return ProgressionManager.talents_from_battle and ProgressionManager.current_level != null
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

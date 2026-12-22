@@ -54,15 +54,16 @@ case "${1:-all}" in
         # Regenerate in a sandbox so checking never overwrites artists' files.
         tmp=$(mktemp -d)
         trap 'rm -rf "$tmp"' EXIT
-        mkdir -p "$tmp"/{assets/pixel,assets/audio,assets/music,scripts}
-        cp scripts/{pixel_art,death_art,chimes,music}.py "$tmp/scripts/"
+        mkdir -p "$tmp"/{assets/pixel,assets/icons,assets/audio,assets/music,scripts}
+        cp scripts/{pixel_art,icons,death_art,chimes,music}.py "$tmp/scripts/"
         uv sync --project balance_ai --locked
         python="$PWD/balance_ai/.venv/bin/python"
-        (cd "$tmp" && "$python" scripts/pixel_art.py && "$python" scripts/death_art.py && "$python" scripts/chimes.py && "$python" scripts/music.py)
+        (cd "$tmp" && "$python" scripts/pixel_art.py && "$python" scripts/icons.py && "$python" scripts/death_art.py && "$python" scripts/chimes.py && "$python" scripts/music.py)
         diff -r -x '*.import' -x .DS_Store assets/audio "$tmp/assets/audio"
         diff -r -x '*.import' -x .DS_Store assets/music "$tmp/assets/music"
         # PNG bytes vary with the zlib build, so compare decoded pixels.
         "$python" scripts/compare_images.py assets/pixel "$tmp/assets/pixel"
+        "$python" scripts/compare_images.py assets/icons "$tmp/assets/icons"
         ;;
     security)
         mkdir -p results

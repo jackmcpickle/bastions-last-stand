@@ -96,11 +96,14 @@ var inspected: SimEnemy:
 		focus.inspected = value
 ## "+N talent points" after a campaign win that beat the level's best band, or "".
 var talent_line := ""
+## Opens the talents from a tap on the castle
+var castle: CastleTalents
 
 
 func _ready() -> void:
 	add_child(audio)
 	board = BoardInput.new(self)
+	castle = CastleTalents.new(self)
 	add_button = _button(Vector2(880, 171), 340, "+   Add", _toggle_add)
 	pause_button = _button(Vector2(1108, 648), 112, "Settings", _toggle_pause)
 	level = ProgressionManager.current_level
@@ -222,6 +225,8 @@ func _draw_mobile() -> void:
 			guide = "Tap a tile to return\nto the wave roster."
 		elif not s.wave_in_progress and not _preview_breaches().is_empty():
 			guide = "Route sealed. Red marks\nshow the breach."
+		elif castle.waiting():
+			guide = "Unspent talents. Tap\nthe castle to spend them."
 		draw_multiline_string(
 			ThemeDB.fallback_font,
 			Vector2(464, 1050),
@@ -288,18 +293,20 @@ func _cue(key: String) -> void:
 
 
 func _levels() -> void:
-	if (
-		ended
-		or (
-			game_state.current_wave == 0
-			and game_state.towers.is_empty()
-			and game_state.walls.is_empty()
-		)
-	):
+	if ended or untouched():
 		_return_to_levels()
 	else:
 		board.forget()
 		leave_dialog.popup_centered()
+
+
+## Nothing built and no wave started, so leaving loses nothing
+func untouched() -> bool:
+	return (
+		game_state.current_wave == 0
+		and game_state.towers.is_empty()
+		and game_state.walls.is_empty()
+	)
 
 
 func _return_to_levels() -> void:
@@ -651,6 +658,9 @@ func _notification(what: int) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if not (paused or ended or leave_dialog.visible):
 		board.pointer(event)
+	elif ended and castle.pressed(event):
+		accept_event()
+		castle.tap()
 
 
 func enemy_at(point: Vector2) -> SimEnemy:
@@ -731,8 +741,11 @@ func _draw() -> void:
 		)
 	):
 		draw_rect(BOARD, Color("0b102596"))
-		draw_rect(Rect2(200, 280, 480, 160), INK)
-		draw_rect(Rect2(200, 280, 480, 4), GOLD)
+		if level:  # Lit above the shade, since a tap on it opens the talents
+			_sprite("keep", BoardGeometry.center(game_state.shrine.position), 64)
+		# Below the castle so it stays in reach
+		draw_rect(Rect2(200, 452, 480, 184), INK)
+		draw_rect(Rect2(200, 452, 480, 4), GOLD)
 		var banner := "Shrine lost" if game_state.is_game_over() else "Shrine defended"
 		var prompt := "Tap Retry to play again" if portrait else "Press Space to retry"
 		if following:
@@ -740,8 +753,10 @@ func _draw() -> void:
 		elif level and ended and not game_state.is_game_over():
 			banner = "Campaign cleared"
 			prompt = "Return to Levels or replay this battle"
-		_text(238, 352, banner, 36, GOLD)
-		_text(238, 397, prompt, 21)
+		_text(238, 516, banner, 36, GOLD)
+		_text(238, 558, prompt, 21)
+		if level:
+			_text(238, 604, castle.prompt(), 19, MINT)
 
 
 func _draw_inspected() -> void:
@@ -812,6 +827,8 @@ func _draw_status() -> void:
 				guide = "No defenses available on this tile"
 		elif not s.wave_in_progress and not _preview_breaches().is_empty():
 			guide = "Sealed  •  red marks show the breach"
+		elif castle.waiting():
+			guide = "Unspent talents  •  tap the castle"
 		_text(880, 253, guide, 16, MINT)
 
 
