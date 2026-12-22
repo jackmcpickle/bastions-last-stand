@@ -33,6 +33,8 @@ const COLORS := {
 	"support": Color("75fbd0")
 }
 const TILE := 68
+## One frame of the sheet in art pixels, drawn at two screen pixels each like every unit
+const CELL := 72
 const IVORY := Color("fffadc")
 const INK := Color("18172b")
 
@@ -108,7 +110,6 @@ func _die(enemy: SimEnemy, _gold: int) -> void:
 			"pos": _point(enemy.grid_pos),
 			"row": ROWS.find(enemy.data.id),
 			"born": maxf(time, start),
-			"boss": enemy.data.is_boss,
 			"duration": 0.94 if enemy.data.is_boss else 0.56
 		}
 	)
@@ -199,10 +200,9 @@ func draw(canvas: CanvasItem) -> void:
 		if death.row < 0:
 			continue
 		var t := clampf((time - death.born) / death.duration, 0, 0.999)
-		var size := 192 if death.boss else 144
-		var rect := Rect2(Vector2(death.pos).round() - Vector2.ONE * size / 2, Vector2.ONE * size)
+		var rect := Rect2(Vector2(death.pos).round() - Vector2.ONE * CELL, Vector2.ONE * CELL * 2)
 		canvas.draw_texture_rect_region(
-			SHEET, rect, Rect2(int(t * 24) * 48, death.row * 48, 48, 48)
+			SHEET, rect, Rect2(int(t * 24) * CELL, death.row * CELL, CELL, CELL)
 		)
 	for shot in shots:
 		var age: float = time - shot.born

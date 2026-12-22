@@ -5,6 +5,8 @@ const GOLD := Color("ffd585")
 const MINT := Color("83ead0")
 
 var _status: Control
+var _glint := false
+var _clock := 0.0
 
 
 func setup(level: LevelData, number: int, recommended: bool) -> void:
@@ -30,16 +32,34 @@ func setup(level: LevelData, number: int, recommended: bool) -> void:
 	if recommended:
 		normal = Color("186960")
 	for state in ["normal", "disabled", "pressed", "hover"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = normal.lightened(0.13) if state == "hover" else normal
-		style.border_width_bottom = 3
-		style.border_color = Color("0c1026")
-		add_theme_stylebox_override(state, style)
+		var fill := normal.lightened(0.13) if state == "hover" else normal
+		var raised := 0.0 if disabled else 4.0
+		add_theme_stylebox_override(
+			state, RuneBox.button(fill, normal.lightened(0.08 if disabled else 0.22), raised)
+		)
+	add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	_glint = recommended
 	var muted := Color("a5adc5")
 	_label("%02d" % number, 16, 17, muted if disabled else MINT)
 	_label(level.display_name, 56, 18, muted if disabled else Color("fff4de"))
 	if status:
 		_status = _label(status, 251, 16, muted if disabled else GOLD)
+
+
+## A band of light crosses the next level to play every few seconds.
+func _process(delta: float) -> void:
+	if not _glint or SceneManager.reduced_motion:
+		return
+	_clock += delta
+	queue_redraw()
+
+
+func _draw() -> void:
+	var x := roundf(fmod(_clock, 3.6) / 0.9 * (size.x + 60)) - 50
+	if not _glint or x < 6 or x > size.x - 38:
+		return
+	for i in 6:
+		draw_rect(Rect2(x + (5 - i) * 4, 4 + i * 8, 14, 8), Color(1, 1, 1, 0.13))
 
 
 func set_status_position(x: int) -> void:

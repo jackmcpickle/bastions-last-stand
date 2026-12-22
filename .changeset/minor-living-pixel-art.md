@@ -1,0 +1,1 @@
+Every screen now sits in a living pixel valley with drifting clouds, floating islands and swaying grass, and battles have redrawn animated towers, enemies, castles, weather and wave banners. Reduced motion keeps it all still.

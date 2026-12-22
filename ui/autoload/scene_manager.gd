@@ -36,11 +36,13 @@ var settings_path := SETTINGS_PATH  # Tests point this at a throwaway file
 ## Transition state
 var _transition_rect: ColorRect
 var _is_transitioning: bool = false
+var _iris := IrisWipe.new()
 
 
 func _ready() -> void:
 	_setup_transition_overlay()
 	_load_settings()
+	get_tree().scene_changed.connect(_iris.play)
 
 
 func _setup_transition_overlay() -> void:
@@ -52,6 +54,8 @@ func _setup_transition_overlay() -> void:
 
 	var canvas := CanvasLayer.new()
 	canvas.layer = 100
+	canvas.add_child(FocusCursor.new())
+	canvas.add_child(_iris)
 	canvas.add_child(_transition_rect)
 	add_child(canvas)
 

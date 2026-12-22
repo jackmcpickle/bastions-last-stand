@@ -12,6 +12,7 @@ const BADGES := [
 ]
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
+const PANEL := Color("14182ff2")
 
 var cleared := 0
 var sound: Button
@@ -28,6 +29,7 @@ var _wide_rows: Array[Vector2] = []
 
 
 func _ready() -> void:
+	ValleyBackdrop.behind(self, ProgressionManager.side())
 	var number := 0
 	var recommended: Button
 	for i in ProgressionManager.all_chapters.size():
@@ -109,14 +111,12 @@ func _layout(tall: bool) -> void:
 
 
 func _draw_portrait() -> void:
-	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(Vector2.ZERO, size), false)
-	draw_texture_rect(castle, Rect2(44, 26, 96, 96), false)
-	_text(171, 88, "Bastion’s Last Stand", 42)
+	draw_texture_rect(castle, Rect2(40, 30, 120, 120), false)
+	_draw_logo()
 	if side_name != "":
-		draw_rect(Rect2(163, 100, 362, 36), Color("15182ff5"))
+		RuneBox.paint(self, Rect2(163, 100, 362, 36), PANEL, Color("6d76a0"))
 		_text(211, 125, side_name, 19, FactionCard.SIDES[ProgressionManager.side()].accent)
-	draw_rect(Rect2(32, 158, 696, 844), Color("15182ff5"))
-	draw_rect(Rect2(32, 158, 696, 4), GOLD)
+	RuneBox.paint(self, Rect2(32, 158, 696, 844), PANEL, GOLD)
 	_text(56, 206, "Choose a level", 28, GOLD)
 	_text(514, 206, "%d / 10 cleared" % cleared, 22)
 
@@ -128,11 +128,10 @@ func _button(caption: String, pos: Vector2, width: int, action: Callable) -> But
 	b.text = caption
 	b.add_theme_font_size_override("font_size", 18)
 	for state in ["normal", "hover", "pressed"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("303655") if state == "normal" else Color("455379")
-		style.set_border_width_all(2)
-		style.border_color = Color("606787")
-		b.add_theme_stylebox_override(state, style)
+		var fill := Color("303655") if state == "normal" else Color("455379")
+		var raised := 2.0 if state == "pressed" else 4.0
+		b.add_theme_stylebox_override(state, RuneBox.button(fill, Color("6d76a0"), raised))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.pressed.connect(action)
 	add_child(b)
 	return b
@@ -206,27 +205,32 @@ func _text(x: int, y: int, caption: String, px: int, color := WHITE) -> void:
 	draw_string(font, Vector2(x, y), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 
+## The title without its rune line, which the side's name covers.
+func _draw_logo() -> void:
+	var logo := ValleyArt.logo(ProgressionManager.side())
+	draw_texture_rect_region(logo, Rect2(150, -2, 380, 104), Rect2(0, 0, 190, 52))
+
+
 func _draw() -> void:
 	if _portrait:
 		_draw_portrait()
 		return
-	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(0, 0, 1280, 720), false)
-	draw_texture_rect(castle, Rect2(56, 26, 96, 96), false)
-	_text(171, 88, "Bastion’s Last Stand", 46)
+	draw_texture_rect(castle, Rect2(36, 28, 120, 120), false)
+	_draw_logo()
 	if side_name != "":
 		var width := ThemeDB.fallback_font.get_string_size(side_name, 0, -1, 19).x
-		draw_rect(Rect2(163, 100, width + 62, 36), Color("15182ff5"))
+		RuneBox.paint(self, Rect2(163, 100, width + 62, 36), PANEL, Color("6d76a0"))
 		_text(211, 125, side_name, 19, FactionCard.SIDES[ProgressionManager.side()].accent)
-	draw_rect(Rect2(64, 152, 1152, 58), Color("15182ff5"))
+	RuneBox.paint(self, Rect2(64, 152, 1136, 58), PANEL, Color("6d76a0"))
 	_text(84, 189, "Choose a level", 23, GOLD)
 	_text(301, 188, "Survive ten waves to unlock the next level.", 18)
 	_text(1036, 188, "%d / 10 cleared" % cleared, 18, GOLD)
 	for i in ProgressionManager.all_chapters.size():
 		var chapter: ChapterData = ProgressionManager.all_chapters[i]
 		var x := 64 + 384 * i
-		draw_rect(Rect2(x, 224, 368, 374), Color("14182ff5"))
-		draw_rect(Rect2(x, 224, 368, 4), GOLD)
-		draw_texture_rect(BADGES[i], Rect2(x + 16, 238, 48, 48), false)
+		RuneBox.paint(self, Rect2(x, 224, 368, 374), PANEL, GOLD)
+		draw_texture_rect(BADGES[i], Rect2(x + 10, 234, 64, 64), false)
 		_text(x + 78, 257, "CHAPTER  %02d" % (i + 1), 14, GOLD)
 		_text(x + 78, 283, chapter.display_name, 22)
-	_text(462, 650, "Play a standalone siege without changing campaign progress.", 17)
+	RuneBox.paint(self, Rect2(444, 618, 756, 50), PANEL, Color("6d76a0"))
+	_text(466, 650, "Play a standalone siege without changing campaign progress.", 17)

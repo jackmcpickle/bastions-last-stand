@@ -10,8 +10,8 @@ const NO_TILE := BoardGeometry.NO_TILE
 const GOLD := Color("ffd585")
 const MINT := Color("82ecd3")
 const INK := Color("14182f")
-## Tint of a stealth enemy that no tower can aim at yet
-const HIDDEN := Color(1, 1, 1, 0.35)
+## Frames a second while nothing is fighting: enough for flags, runes and embers
+const IDLE_FRAME := 1.0 / 12.0
 const KIT := {
 	"archer": "Steady single-target fire",
 	"cannon": "Splash damage",
@@ -56,6 +56,8 @@ var paused := false
 var speed := 1
 var elapsed := 0.0
 var effects := EFFECTS.new()
+var painter: BoardPainter
+var valley: ValleyBackdrop
 var wheel := preload("res://ui/components/defense_wheel.gd").new()
 var board: BoardInput
 var build_tile: Vector2i:
@@ -98,16 +100,21 @@ var inspected: SimEnemy:
 var talent_line := ""
 ## Opens the talents from a tap on the castle
 var castle: CastleTalents
+var _idle := 0.0
+## When the result panel first showed, on the painter's clock, or -1
+var _result_at := -1.0
 
 
 func _ready() -> void:
 	add_child(audio)
+	valley = ValleyBackdrop.behind(self, _music_side())
 	board = BoardInput.new(self)
 	castle = CastleTalents.new(self)
 	add_button = _button(Vector2(880, 171), 340, "+   Add", _toggle_add)
 	pause_button = _button(Vector2(1108, 648), 112, "Settings", _toggle_pause)
 	level = ProgressionManager.current_level
-	terrain = ValleyArt.battlefield(CAMPAIGN.level_number(level), ProgressionManager.side())
+	var stage := CAMPAIGN.level_number(level)
+	terrain = ValleyArt.battlefield(stage, ProgressionManager.side())
 	var config := CAMPAIGN.for_level(level)
 	if not kit:
 		kit = CAMPAIGN.kit_for(CAMPAIGN.level_number(level))
@@ -121,6 +128,12 @@ func _ready() -> void:
 	game_state.initialize_with_config(CAMPAIGN.map_for(level), waves, config, 12345)
 	processor = TickProcessor.new(game_state)
 	effects.bind(game_state, ORIGIN)
+	painter = BoardPainter.new(self)
+	var side := ProgressionManager.side()
+	add_child(
+		BattleGround.new(terrain, stage, game_state.map_data, side), false, INTERNAL_MODE_FRONT
+	)
+	add_child(BoardWeather.new(stage, side))
 	game_state.tower_placed.connect(_on_game_state_tower_placed)
 	game_state.wall_placed.connect(_on_game_state_wall_placed)
 	game_state.enemy_spawned.connect(_on_game_state_enemy_spawned)
@@ -189,6 +202,9 @@ func _layout(tall: bool) -> void:
 	# Move the whole board so local tile positions, gestures and effects agree.
 	offset_left = -60 if tall else 0
 	offset_top = 120 if tall else 0
+	valley.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	valley.position = Vector2(60, -120) if tall else Vector2.ZERO
+	valley.size = Vector2(PortraitLayout.TALL if tall else PortraitLayout.WIDE)
 	wheel.view_bounds = Rect2(72, 4, 736, 712) if tall else wheel.VIEW
 	PortraitLayout.battle_controls(
 		tall, [add_button, launch, levels_button, pace, pause_button], buttons.values()
@@ -200,13 +216,12 @@ func _layout(tall: bool) -> void:
 func _draw_mobile() -> void:
 	var s := game_state
 	var wave := s.current_wave + int(not s.wave_in_progress and not ended)
-	draw_rect(Rect2(60, -120, 760, 126), Color("11162bea"))
+	draw_rect(Rect2(60, -120, 760, 122), Color("11162bea"))
 	_text(100, -72, level.display_name if level else "Quick play", 28)
 	_text(560, -72, "%d gold" % s.gold, 27, GOLD)
 	_text(100, -29, "Wave  %d / %d" % [wave, s.wave_data.get_total_waves()], 23, MINT)
 	_text(410, -29, "Shrine  %d / %d" % [s.shrine.hp, s.shrine.max_hp], 22)
-	draw_rect(Rect2(100, -17, 680, 7), Color("433451"))
-	draw_rect(Rect2(100, -17, 680.0 * maxi(0, s.shrine.hp) / s.shrine.max_hp, 7), MINT)
+	_meter(Rect2(100, -18, 680, 10), float(s.shrine.hp) / s.shrine.max_hp, MINT)
 	draw_rect(Rect2(60, 711, 760, 529), Color("11162bf5"))
 	if adding:
 		var message := _placement_hint()
@@ -258,12 +273,11 @@ func _button(pos: Vector2, width: int, caption: String, callback: Callable) -> B
 	b.add_theme_font_size_override("font_size", 17)
 	b.add_theme_color_override("font_color", Color("fff1d8"))
 	for style in ["normal", "hover", "pressed", "disabled"]:
-		var box := StyleBoxFlat.new()
-		box.bg_color = Color("303655") if style == "normal" else Color("475178")
-		if style == "disabled":
-			box.bg_color = INK
-		box.border_width_bottom = 3
-		box.border_color = Color("090e22")
+		var box := RuneBox.button(Color("303655"), Color("5d6794"))
+		if style in ["hover", "pressed"]:
+			box = RuneBox.button(Color("475178"), GOLD, 2 if style == "pressed" else 4)
+		elif style == "disabled":
+			box = RuneBox.button(INK, Color("2b3154"), 0)
 		box.content_margin_left = 10
 		b.add_theme_stylebox_override(style, box)
 	b.pressed.connect(callback)
@@ -369,6 +383,7 @@ func _action(index: int) -> void:
 		if not selection.upgrade(game_state, id):
 			return
 		ProgressionManager.codex.record("upgrades", id)
+		painter.pop(selected)
 	_cue("build")
 	_refresh()
 
@@ -404,6 +419,7 @@ func _show_actions() -> void:
 
 
 func _refresh() -> void:
+	painter.forget_routes()
 	var active := game_state.wave_in_progress
 	for key in buttons:
 		var b: Button = buttons[key]
@@ -500,9 +516,14 @@ func _process(delta: float) -> void:
 	if paused or leave_dialog.visible:
 		return
 	var active := not ended and game_state.wave_in_progress
-	if not active and effects.shots.is_empty() and effects.deaths.is_empty():
-		return
 	var dt := minf(delta, 0.25)
+	painter.advance(dt)
+	if not active and effects.shots.is_empty() and effects.deaths.is_empty():
+		_idle += dt
+		if _idle >= IDLE_FRAME and not SceneManager.reduced_motion:
+			_idle = 0.0
+			queue_redraw()
+		return
 	effects.advance(dt * sqrt(float(speed)))
 	if active:
 		elapsed += dt * speed
@@ -523,7 +544,9 @@ func _music_side() -> String:
 
 
 func _tick() -> void:
+	painter.remember()
 	var result := processor.process_tick()
+	painter.observe()
 	if build_tile != NO_TILE:
 		_update_build_wheel()
 	if inspected and inspected not in game_state.enemies:
@@ -549,6 +572,7 @@ func _tick() -> void:
 
 func _finish() -> void:
 	ended = true
+	get_node("Weather").hide()  # It would fall in front of the result
 	focus.finish()
 	board.forget()
 	_cue("loss" if game_state.is_game_over() else "win")
@@ -716,6 +740,16 @@ func _sprite(key: String, point: Vector2, width: int, tint := Color.WHITE) -> vo
 	draw_texture_rect(art[key], Rect2((point - side / 2).round(), side), false, tint)
 
 
+## A health bar with an inked rim and a lit top edge.
+func _meter(box: Rect2, share: float, color: Color) -> void:
+	draw_rect(box, Color("090e22"))
+	var inner := box.grow(-2)
+	draw_rect(inner, Color("433451"))
+	inner.size.x = roundf(inner.size.x * clampf(share, 0, 1))
+	draw_rect(inner, color)
+	draw_rect(Rect2(inner.position, Vector2(inner.size.x, 2)), color.lightened(0.45))
+
+
 func _text(x: int, y: int, caption: String, size_px := 18, color := Color("fff1d8")) -> void:
 	draw_string(
 		ThemeDB.fallback_font, Vector2(x, y), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, color
@@ -723,16 +757,11 @@ func _text(x: int, y: int, caption: String, size_px := 18, color := Color("fff1d
 
 
 func _draw() -> void:
-	var canvas := Rect2(
-		-position, Vector2(PortraitLayout.TALL if portrait else PortraitLayout.WIDE)
-	)
-	draw_texture_rect(ValleyArt.sky(_music_side()), canvas, false)
-	_draw_grid()
+	painter.draw()
 	if portrait:
 		_draw_mobile()
 	else:
-		draw_rect(Rect2(852, 14, 396, 692), Color("16192ff7"))
-		draw_rect(Rect2(852, 14, 396, 4), GOLD)
+		RuneBox.paint(self, Rect2(852, 14, 396, 692), Color("16192ff7"), GOLD)
 		_draw_status()
 	if (
 		ended
@@ -740,32 +769,53 @@ func _draw() -> void:
 			SceneManager.reduced_motion or (effects.deaths.is_empty() and effects.shots.is_empty())
 		)
 	):
-		draw_rect(BOARD, Color("0b102596"))
-		if level:  # Lit above the shade, since a tap on it opens the talents
-			_sprite("keep", BoardGeometry.center(game_state.shrine.position), 64)
-		# Below the castle so it stays in reach
-		draw_rect(Rect2(200, 452, 480, 184), INK)
-		draw_rect(Rect2(200, 452, 480, 4), GOLD)
-		var banner := "Shrine lost" if game_state.is_game_over() else "Shrine defended"
-		var prompt := "Tap Retry to play again" if portrait else "Press Space to retry"
-		if following:
-			prompt = "Next   •   " + following.display_name
-		elif level and ended and not game_state.is_game_over():
-			banner = "Campaign cleared"
-			prompt = "Return to Levels or replay this battle"
-		_text(238, 516, banner, 36, GOLD)
-		_text(238, 558, prompt, 21)
-		if level:
-			_text(238, 604, castle.prompt(), 19, MINT)
+		_draw_result()
+
+
+## The result opens like a scroll. On a campaign win its stars land one by one.
+func _draw_result() -> void:
+	if _result_at < 0:
+		_result_at = painter.clock
+	var age := INF if SceneManager.reduced_motion else painter.clock - _result_at
+	var open := 1.0 - pow(1.0 - clampf(age / 0.35, 0, 1), 3)
+	draw_rect(BOARD, Color("0b1025", 0.59 * open))
+	if level:  # Lit above the shade, since a tap on it opens the talents
+		painter.draw_castle()
+	var won := not game_state.is_game_over()
+	var height := roundf(184 * open)
+	var edge := GOLD if won else Color("ff806c")
+	# Below the castle so it stays in reach
+	RuneBox.paint(self, Rect2(180, 544 - height / 2, 520, height), Color(INK, 0.97), edge)
+	if open < 1.0:
+		return
+	var banner := "Shrine defended" if won else "Shrine lost"
+	var prompt := "Tap Retry to play again" if portrait else "Press Space to retry"
+	if following:
+		prompt = "Next   •   " + following.display_name
+	elif level and won:
+		banner = "Campaign cleared"
+		prompt = "Return to Levels or replay this battle"
+	_text(218, 516, banner, 36, edge)
+	_text(218, 558, prompt, 21)
+	if level:
+		_text(218, 604, castle.prompt(), 19, MINT)
+	if not (level and won):
+		return
+	var stars := ProgressionManager.calculate_stars(game_state.shrine.hp, game_state.shrine.max_hp)
+	for i in 3:
+		var land := clampf((age - 0.45 - i * 0.22) / 0.2, 0, 1)
+		var at := Vector2(552 + i * 50, 502)
+		UiGlyphs.draw_star(self, at + Vector2(0, 3), 24, INK, true)
+		UiGlyphs.draw_star(self, at, 20, Color("5a6088"), false)
+		if i < stars and land > 0:
+			UiGlyphs.draw_star(self, at, 22 + 30 * (1 - land), Color(GOLD, land), true)
 
 
 func _draw_inspected() -> void:
 	var lines := EnemyInspection.describe(inspected, game_state.balance_config)
 	_text(880, 294, lines[0], 19)
 	_text(880, 319, lines[1], 16, MINT)
-	draw_rect(Rect2(880, 327, 244, 6), Color("433451"))
-	var share := clampf(float(inspected.hp) / inspected.max_hp, 0, 1)
-	draw_rect(Rect2(880, 327, 244 * share, 6), Color("ff806c"))
+	_meter(Rect2(880, 326, 244, 8), float(inspected.hp) / inspected.max_hp, Color("ff806c"))
 	for i in range(2, lines.size()):
 		_text(880, 333 + (i - 1) * 24, lines[i], 15, GOLD if i >= 4 else Color("fff1d8"))
 
@@ -812,8 +862,7 @@ func _draw_status() -> void:
 	_text(880, 114, "Wave   %d / %d" % [wave, s.wave_data.get_total_waves()], 20)
 	_text(1094, 114, "%d gold" % s.gold, 20, GOLD)
 	_text(880, 143, "Shrine   %d / %d" % [s.shrine.hp, s.shrine.max_hp], 17)
-	draw_rect(Rect2(880, 153, 340, 6), Color("433451"))
-	draw_rect(Rect2(880, 153, 340.0 * maxi(0, s.shrine.hp) / s.shrine.max_hp, 6), MINT)
+	_meter(Rect2(880, 152, 340, 10), float(s.shrine.hp) / s.shrine.max_hp, MINT)
 	if adding:
 		return
 	_draw_details(wave)
@@ -850,7 +899,8 @@ func _draw_details(wave: int) -> void:
 			var step := mini(42, int(152.0 / data.spawns.size()))
 			for i in data.spawns.size():
 				var spawn := data.spawns[i]
-				_sprite(spawn.enemy_id, Vector2(900, 367 + i * step), mini(32, step))
+				var icon: Texture2D = art[spawn.enemy_id]
+				_sprite(spawn.enemy_id, Vector2(898, 367 + i * step), icon.get_width())
 				_text(
 					924, 373 + i * step, "%d  %s" % [spawn.count, spawn.enemy_id.capitalize()], 14
 				)
@@ -884,24 +934,6 @@ func _preview_breaches() -> Array[Vector2i]:
 	return breaches
 
 
-func _draw_breach(center: Vector2) -> void:
-	var red := Color("ff806c")
-	draw_line(center - Vector2(12, 12), center + Vector2(12, 12), red, 4)
-	draw_line(center + Vector2(-12, 12), center + Vector2(12, -12), red, 4)
-
-
-func _draw_tier(structure: RefCounted, center: Vector2) -> void:
-	if structure.hp < structure.max_hp:
-		var share := clampf(float(structure.hp) / structure.max_hp, 0, 1)
-		draw_rect(Rect2(center + Vector2(-22, 20), Vector2(44, 5)), INK)
-		draw_rect(Rect2(center + Vector2(-22, 20), Vector2(44 * share, 5)), Color("ff806c"))
-	if structure.tier > 1:
-		draw_rect(Rect2(center - Vector2(26, 26), Vector2(16, 18)), INK)
-		_text(int(center.x) - 22, int(center.y) - 12, str(structure.tier), 14, GOLD)
-	if structure == selected:
-		draw_rect(Rect2(center - Vector2(27, 27), Vector2(54, 54)), MINT, false, 3)
-
-
 ## The health an enemy of the roster spawns with, using the same multiplier as the spawn,
 ## so a boss shows its own health rather than the round's.
 func roster_hp(wave: SingleWaveData, enemy_id: String) -> int:
@@ -909,70 +941,6 @@ func roster_hp(wave: SingleWaveData, enemy_id: String) -> int:
 	return game_state.balance_config.scaled_enemy_hp(
 		enemy, wave.wave_number, wave.health_multiplier_for(enemy)
 	)
-
-
-func _draw_grid() -> void:
-	var s := game_state
-	draw_rect(BOARD.grow(7), INK)
-	draw_texture_rect(terrain, BOARD, false)
-	for gate in s.map_data.spawn_points:
-		var center := BoardGeometry.center(gate)
-		draw_rect(Rect2(center - Vector2.ONE * TILE / 2, Vector2.ONE * (TILE - 1)), Color("893d54"))
-		UiGlyphs.draw_arrow(self, center, 16, GOLD, BoardGeometry.inward(gate, s.map_data))
-		if not s.wave_in_progress:
-			for cell in Siege.route(s, gate):
-				if cell != gate and not s.structure_at(cell):
-					var dot := Rect2(BoardGeometry.center(cell) - Vector2(4, 4), Vector2(8, 8))
-					draw_rect(dot.grow(2), INK)
-					draw_rect(dot, GOLD)
-	_sprite("keep", BoardGeometry.center(s.shrine.position), 64)
-	if s.wave_in_progress and not ended and not SceneManager.reduced_motion:
-		var tint := Color("f79dd5") if _music_side() == "dark" else GOLD
-		effects.draw_shrine(self, BoardGeometry.center(s.shrine.position), tint)
-	for wall in s.walls:
-		var point := BoardGeometry.center(wall.position)
-		_sprite("wall", point, 48)
-		_draw_tier(wall, point)
-	var animate := not SceneManager.reduced_motion
-	for tower in s.towers:
-		var center := BoardGeometry.center(tower.position)
-		draw_rect(Rect2(center - Vector2(27, 27), Vector2(54, 54)), Color("244146"))
-		_sprite(tower.data.id, center + effects.offset(tower) if animate else center, 48)
-		if animate and tower.is_support_tower() and s.wave_in_progress and not ended:
-			effects.draw_aura(self, center)
-		_draw_tier(tower, center)
-		if tower == selected:
-			draw_circle(center, tower.range_tiles * TILE, Color("86ffe326"))
-	if not s.wave_in_progress and not ended:
-		for cell in _preview_breaches():
-			_draw_breach(BoardGeometry.center(cell))
-	if not choice.is_empty() and not ended and s.map_data.is_in_bounds(hover):
-		var valid := _valid_preview()
-		var box := Rect2(ORIGIN + Vector2(hover) * TILE, Vector2.ONE * TILE)
-		if valid and not dragging:
-			draw_texture_rect(art[choice], box.grow(-5), false, Color(1, 1, 1, 0.55))
-		draw_rect(box.intersection(BOARD), MINT if valid else Color("ff897c"), false, 3)
-	for patch in s.ground_effects:
-		if animate and patch.source_tower_id == "flame" and s.wave_in_progress:
-			effects.draw_ground_burn(self, BoardGeometry.center(patch.position), patch.radius)
-	for enemy in s.enemies:
-		var point := BoardGeometry.center(enemy.grid_pos)
-		var width := 64 if enemy.data.is_boss else 48
-		if enemy == inspected:
-			draw_arc(point, width / 2.0 + 4, 0, TAU, 32, GOLD, 2.5, true)
-		# A hidden stealth enemy is drawn faint until something reveals it
-		_sprite(enemy.data.id, point, width, Color.WHITE if enemy.is_targetable() else HIDDEN)
-		if animate:
-			effects.draw_status(self, enemy, point)
-		if not SceneManager.health_bars:
-			continue
-		draw_rect(Rect2(point - Vector2(20, width / 2), Vector2(40, 5)), INK)
-		draw_rect(
-			Rect2(point - Vector2(20, width / 2), Vector2(40.0 * enemy.hp / enemy.max_hp, 5)),
-			Color("ff806c")
-		)
-	if animate:
-		effects.draw(self)
 
 
 func _create_result(won: bool) -> GameResult:

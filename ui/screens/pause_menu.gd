@@ -26,8 +26,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	color = Color("080b20cf")
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	var panel := ColorRect.new()
-	panel.color = Color("191e37")
+	var panel := Panel.new()
+	panel.add_theme_stylebox_override("panel", RuneBox.panel(Color("191e37f8"), Color("ffd585")))
 	panel.position = Vector2(396, 6)
 	panel.size = Vector2(488, 710)
 	add_child(panel)
@@ -73,12 +73,10 @@ func _button(x: int, y: int, width: int, callback: Callable, primary := false) -
 	b.size = Vector2(width, 46)
 	b.add_theme_font_size_override("font_size", 18)
 	for state in ["normal", "hover", "pressed"]:
-		var style := StyleBoxFlat.new()
 		var base := Color("197368") if primary else Color("323b5d")
-		style.bg_color = base if state == "normal" else base.lightened(0.12)
-		style.border_width_bottom = 3
-		style.border_color = Color("0d1228")
-		b.add_theme_stylebox_override(state, style)
+		var fill := base if state == "normal" else base.lightened(0.12)
+		b.add_theme_stylebox_override(state, RuneBox.button(fill, base.lightened(0.25)))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.pressed.connect(callback)
 	add_child(b)
 	return b

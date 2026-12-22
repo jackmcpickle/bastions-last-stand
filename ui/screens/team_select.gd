@@ -9,7 +9,6 @@ extends Control
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
-const SHADOW := Color("14182f")
 const WARN := Color("ff8a7a")
 const SAVE_FAILED := "Your choice could not be saved, so nothing changed. Try again."
 
@@ -31,9 +30,11 @@ var _join: Button
 var _leave_button: Button
 var _portrait := false
 var _leaving := false
+var _valley: ValleyBackdrop
 
 
 func _ready() -> void:
+	_valley = ValleyBackdrop.behind(self, SceneManager.preview_side, 0.4)
 	var x := 96
 	for side: String in ["light", "dark"]:
 		var card := FactionCard.new()
@@ -94,6 +95,7 @@ func _layout(tall: bool) -> void:
 func _preview(side: String) -> void:
 	SceneManager.preview_side = side
 	MusicPlayer.play_calm(side)
+	_valley.show_side(side)
 	queue_redraw()
 
 
@@ -238,21 +240,21 @@ func _label(node_name: String, y: int, px: int, color: Color) -> Label:
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	var centered := HORIZONTAL_ALIGNMENT_CENTER
-	draw_texture_rect(ValleyArt.sky(SceneManager.preview_side), Rect2(Vector2.ZERO, size), false)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(SHADOW, 0.6))
 	draw_string(font, Vector2(0, 86), "Choose your side", centered, size.x, 44, GOLD)
 	var same := (
 		"Your side sets your talents and story."
 		if _portrait
 		else "Both sides build the same towers. Your side sets your talents and your story."
 	)
+	RuneBox.plaque(self, Vector2(size.x / 2, 132), same, 21)
 	draw_string(font, Vector2(0, 132), same, centered, size.x, 21, WHITE)
 	var note := (
 		"Each side keeps its own progress."
 		if _portrait
 		else "Each side keeps its own campaign. Switch any time from the level list."
 	)
-	if problem != "":
-		draw_string(font, Vector2(0, size.y - 56), problem, centered, size.x, 20, WARN)
-	else:
-		draw_string(font, Vector2(0, size.y - 56), note, centered, size.x, 22, GOLD)
+	var foot := problem if problem != "" else note
+	RuneBox.plaque(self, Vector2(size.x / 2, size.y - 56), foot, 20)
+	draw_string(
+		font, Vector2(0, size.y - 56), foot, centered, size.x, 20, WARN if problem != "" else GOLD
+	)

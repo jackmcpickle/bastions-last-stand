@@ -9,7 +9,6 @@ const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
 const CREDITS := preload("res://ui/screens/credits.tscn")
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
-const SHADOW := Color("14182f")
 const MUTED := FactionCard.MUTED
 const WARN := Color("ff9b85")
 ## Edge and fills of the buttons that wipe progress
@@ -70,6 +69,7 @@ var _leaving := false
 
 
 func _ready() -> void:
+	ValleyBackdrop.behind(self, ProgressionManager.side(), 0.5)
 	_build_header()
 	var panel := Panel.new()
 	panel.name = "Form"
@@ -422,11 +422,8 @@ func _trap_focus(first: Button, second: Button) -> void:
 ## Red fill and edge for a button that wipes progress.
 func _danger(button: Button) -> Button:
 	for state: String in ["normal", "hover", "pressed"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = DANGER_FILL if state == "normal" else DANGER_HOVER
-		style.set_border_width_all(3)
-		style.border_color = DANGER
-		button.add_theme_stylebox_override(state, style)
+		var fill := DANGER_FILL if state == "normal" else DANGER_HOVER
+		button.add_theme_stylebox_override(state, RuneBox.button(fill, DANGER))
 	return button
 
 
@@ -563,16 +560,9 @@ func _text_box(node_name: String, x: int, hint: String) -> TextEdit:
 		box.add_theme_color_override(color_name, WHITE)
 	box.add_theme_color_override("font_placeholder_color", MUTED)
 	for state: String in ["normal", "focus", "read_only"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("0e1226")
-		style.set_border_width_all(2)
-		style.border_color = GOLD if state == "focus" else Color("3a4160")
+		var edge := GOLD if state == "focus" else Color("3a4160")
+		var style := RuneBox.button(Color("0e1226"), edge, 0)
 		style.set_content_margin_all(10)
 		box.add_theme_stylebox_override(state, style)
 	add_child(box)
 	return box
-
-
-func _draw() -> void:
-	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(Vector2.ZERO, size), false)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(SHADOW, 0.6))
