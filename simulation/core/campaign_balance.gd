@@ -86,7 +86,7 @@ const STAGES := [
 		"damage": 2.0,
 		"shrine": 250,
 		"leak": 4,
-		"health": Vector2(3.52, 9.83),
+		"health": Vector2(4.05, 11.3),
 		"interval": Vector2i(600, 340),
 		"enemies":
 		{
@@ -146,7 +146,7 @@ const STAGES := [
 		"damage": 4.0,
 		"shrine": 500,
 		"leak": 4,
-		"health": Vector2(5.22, 14.11),
+		"health": Vector2(5.59, 15.1),
 		"boss": "necromancer",
 		"boss_health": 4.8,
 		"interval": Vector2i(560, 390),
@@ -167,7 +167,7 @@ const STAGES := [
 		"damage": 4.0,
 		"shrine": 400,
 		"leak": 8,
-		"health": Vector2(4.5, 10.5),
+		"health": Vector2(5.49, 12.8),
 		"boss": "iron_colossus",
 		"boss_health": 5.17,
 		"interval": Vector2i(480, 310),

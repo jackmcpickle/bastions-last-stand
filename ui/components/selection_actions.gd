@@ -1,7 +1,7 @@
 class_name SelectionActions
 extends RefCounted
 
-## The selection panel's buttons: one Upgrade button per upgrade path, Repair for a wall
+## The selection panel's buttons: one Upgrade button per upgrade path, Repair
 ## and Sell.
 ##
 ## Touch and browser players have no hotkeys, so the panel offers the wheel's actions as
@@ -31,7 +31,7 @@ var repair: Button
 var sell: Button
 ## Why the selection cannot be upgraded, or "" when it can
 var reason := ""
-## Why the selected wall cannot be repaired, or "" when it can
+## Why the selection cannot be repaired, or "" when it can
 var repair_reason := ""
 ## Why the selection cannot be sold, or "" when it can
 var sell_reason := ""
@@ -79,10 +79,10 @@ func refresh() -> void:
 			button.tooltip_text = ""
 		if button.disabled and i < options.size():
 			button.text += "\n" + reason
-	repair.visible = selected is SimWall
+	repair.visible = selected != null
 	if repair.visible:
 		repair.disabled = _battle.repair_button.disabled
-		repair.text = "Repair   ·   %d g" % selected.total_cost
+		repair.text = "Repair   ·   %d g" % Economy.repair_price(selected)
 		if repair.disabled:
 			repair_reason = RefusalText.of(Purchases.repair_refusal(state, selected))
 			repair.text += "\n" + repair_reason

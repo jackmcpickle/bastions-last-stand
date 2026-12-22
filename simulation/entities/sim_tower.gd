@@ -324,8 +324,13 @@ func _with_talents(own: Dictionary) -> Dictionary:
 	return result
 
 
+func restore_health() -> void:
+	hp = max_hp
+	regen_accum_ms = 0
+
+
 func apply_upgrade(upgrade: TowerUpgradeData) -> void:
-	## Applies upgrade stats to tower
+	## Applies upgrade stats to tower and repairs it in full, as a wall's upgrade does
 	if not upgrade:
 		return
 
@@ -339,9 +344,7 @@ func apply_upgrade(upgrade: TowerUpgradeData) -> void:
 	aoe_radius = upgrade.aoe_radius
 	if upgrade.hp > 0:
 		max_hp = BattleTalents.scaled_hp(upgrade.hp, _mods)
-		# Keep current HP; only clamp if above new max
-		if hp > max_hp:
-			hp = max_hp
+	restore_health()
 
 	# Merge special abilities
 	_merge_special(upgrade.special)

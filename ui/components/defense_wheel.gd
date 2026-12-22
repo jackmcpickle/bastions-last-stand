@@ -64,7 +64,7 @@ var holding := false
 var highlighted: Button
 ## Open progress from 0 to 1, eased per option
 var bloom := 0.0
-## The short message shown near a tile, such as "Fully upgraded"
+## The short message shown near a tile, such as "Need 5 more gold"
 var notice := ""
 
 var _pending := false

@@ -75,20 +75,32 @@ static func get_sell_value(structure: RefCounted, sell_rate_percent: int = SELL_
 	return fresh + settled * sell_rate_percent / 100
 
 
-## Repairs cost the full purchase price but never increase the refund.
-static func can_repair_wall(wall: SimWall, state: GameState) -> bool:
+## What a full repair costs. A wall costs its whole price. A tower costs the share of its
+## price that matches its missing health, rounded up, because upgraded towers cost far more.
+static func repair_price(structure: RefCounted) -> int:
+	if structure is SimWall:
+		return structure.total_cost
+	var missing: int = structure.max_hp - structure.hp
+	return ceili(float(structure.total_cost * missing) / structure.max_hp)
+
+
+static func can_repair(structure: RefCounted, state: GameState) -> bool:
+	# A typed array only takes its own type, so ask the list that can hold this structure.
+	var standing: Array = state.walls if structure is SimWall else state.towers
 	return (
-		wall in state.walls
-		and not wall.is_destroyed()
-		and wall.hp < wall.max_hp
-		and state.gold >= wall.total_cost
+		structure in standing
+		and not structure.is_destroyed()
+		and structure.hp < structure.max_hp
+		and state.gold >= repair_price(structure)
 	)
 
 
-static func repair_wall(wall: SimWall, state: GameState) -> bool:
-	if not can_repair_wall(wall, state):
+## Repairs never increase the refund.
+static func repair(structure: RefCounted, state: GameState) -> bool:
+	if not can_repair(structure, state):
 		return false
-	state.gold -= wall.total_cost
-	state.total_gold_spent += wall.total_cost
-	wall.restore_health()
+	var price := repair_price(structure)
+	state.gold -= price
+	state.total_gold_spent += price
+	structure.restore_health()
 	return true

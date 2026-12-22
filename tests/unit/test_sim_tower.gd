@@ -279,7 +279,7 @@ func test_apply_upgrade_merges_special() -> void:
 	assert_eq(tower.special.burn_dps, 5000)
 
 
-func test_apply_upgrade_sets_max_hp_without_healing() -> void:
+func test_apply_upgrade_raises_max_hp_and_repairs_in_full() -> void:
 	var tower := _create_tower()
 	tower.hp = 40
 	tower.max_hp = 100
@@ -290,7 +290,7 @@ func test_apply_upgrade_sets_max_hp_without_healing() -> void:
 	tower.apply_upgrade(upgrade)
 
 	assert_eq(tower.max_hp, 150)
-	assert_eq(tower.hp, 40)
+	assert_eq(tower.hp, 150)
 
 
 func test_apply_upgrade_clamps_hp_when_new_max_is_lower() -> void:
@@ -307,7 +307,7 @@ func test_apply_upgrade_clamps_hp_when_new_max_is_lower() -> void:
 	assert_eq(tower.hp, 60)
 
 
-func test_apply_upgrade_zero_hp_leaves_max_hp_unchanged() -> void:
+func test_apply_upgrade_zero_hp_keeps_max_hp_and_still_repairs() -> void:
 	var tower := _create_tower()
 	tower.hp = 40
 	tower.max_hp = 100
@@ -318,7 +318,7 @@ func test_apply_upgrade_zero_hp_leaves_max_hp_unchanged() -> void:
 	tower.apply_upgrade(upgrade)
 
 	assert_eq(tower.max_hp, 100)
-	assert_eq(tower.hp, 40)
+	assert_eq(tower.hp, 100)
 
 
 # ============================================

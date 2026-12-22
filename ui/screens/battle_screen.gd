@@ -170,10 +170,9 @@ func _ready() -> void:
 		actions.append(_button(Vector2.ZERO, 64, "", _action.bind(i)))
 		wheel.adopt(actions[i], wheel.OPTION if i < 2 else wheel.SMALL)
 		wheel.badges[actions[i]] = "QES"[i]
-	repair_button = _button(Vector2.ZERO, 64, "", _repair_wall)
+	repair_button = _button(Vector2.ZERO, 64, "", _repair)
 	wheel.adopt(repair_button, wheel.SMALL)
 	wheel.badges[repair_button] = "R"
-	repair_button.tooltip_text = "Restore all HP for the wall price plus its upgrades."
 	selection_actions = SelectionActions.new(self)
 	launch = _button(Vector2(880, 590), 340, "", press_launch)
 	launch.add_theme_font_size_override("font_size", 20)
@@ -388,10 +387,10 @@ func _action(index: int) -> void:
 	_refresh()
 
 
-func _repair_wall() -> void:
-	if paused or ended or leave_dialog.visible or not selected is SimWall:
+func _repair() -> void:
+	if paused or ended or leave_dialog.visible or not selected:
 		return
-	if Economy.repair_wall(selected, game_state):
+	if Economy.repair(selected, game_state):
 		_cue("build")
 		_refresh()
 
@@ -418,6 +417,19 @@ func _show_actions() -> void:
 		actions[2].show()
 
 
+## A tower's price follows its health, so this runs every tick while something is selected.
+func _show_repair() -> void:
+	var cost := Economy.repair_price(selected)
+	repair_button.text = "Repair\n%d g" % cost
+	wheel.titles[repair_button] = "Repair  •  %d g" % cost
+	repair_button.disabled = not Economy.can_repair(selected, game_state)
+	repair_button.tooltip_text = (
+		"Restore all HP for the wall price plus its upgrades."
+		if selected is SimWall
+		else "Restore all HP. The price grows with the damage."
+	)
+
+
 func _refresh() -> void:
 	painter.forget_routes()
 	var active := game_state.wave_in_progress
@@ -433,11 +445,9 @@ func _refresh() -> void:
 		)
 	for b in actions:
 		b.hide()
-	repair_button.visible = selected is SimWall
-	if selected is SimWall:
-		repair_button.text = "Repair\n%d g" % selected.total_cost
-		wheel.titles[repair_button] = "Repair  •  %d g" % selected.total_cost
-		repair_button.disabled = not Economy.can_repair_wall(selected, game_state)
+	repair_button.visible = selected != null
+	if selected:
+		_show_repair()
 	add_button.visible = not ended
 	add_button.text = "Close build list" if adding else "+   Add"
 	if selected:
@@ -556,8 +566,8 @@ func _tick() -> void:
 		_refresh()
 	elif selected and selection_actions.gold != game_state.gold:
 		_refresh()
-	elif selected is SimWall:
-		repair_button.disabled = not Economy.can_repair_wall(selected, game_state)
+	elif selected:
+		_show_repair()
 		selection_actions.refresh()
 	if result == TickProcessor.TickResult.ONGOING:
 		return
