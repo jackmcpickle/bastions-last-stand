@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="archer_marksman"]
 script = ExtResource("2")
 id = "archer_marksman"
-display_name = "Marksman"
+display_name = "Reach, critical hits"
 tier = 2
 branch = "A"
 parent_branch = ""
@@ -16,12 +16,12 @@ range_tiles = 6
 aoe_radius = 0
 hp = 150
 special = {"crit_chance": 500}
-description = "Precision shots with 50% crit chance"
+description = "Slower, heavier bolts with longer reach. {crit_chance:pct} of hits do double damage."
 
 [sub_resource type="Resource" id="archer_rapid_fire"]
 script = ExtResource("2")
 id = "archer_rapid_fire"
-display_name = "Rapid Fire"
+display_name = "Faster shots"
 tier = 2
 branch = "B"
 parent_branch = ""
@@ -31,12 +31,12 @@ range_tiles = 4
 aoe_radius = 0
 hp = 150
 special = {}
-description = "Fast attacks, shorter range"
+description = "Fires much faster, but does not reach as far."
 
 [sub_resource type="Resource" id="archer_sniper"]
 script = ExtResource("2")
 id = "archer_sniper"
-display_name = "Sniper"
+display_name = "Finishes the weak"
 tier = 3
 branch = "A1"
 parent_branch = "A"
@@ -46,12 +46,12 @@ range_tiles = 8
 aoe_radius = 0
 hp = 200
 special = {"instakill_threshold": 100}
-description = "Long range, execute enemies below 100 HP"
+description = "Huge, slow, very long shots. Instantly kills enemies at {instakill_threshold} health or less."
 
 [sub_resource type="Resource" id="archer_hunter"]
 script = ExtResource("2")
 id = "archer_hunter"
-display_name = "Hunter"
+display_name = "Beats fast enemies"
 tier = 3
 branch = "A2"
 parent_branch = "A"
@@ -61,12 +61,12 @@ range_tiles = 6
 aoe_radius = 0
 hp = 200
 special = {"crit_chance": 500, "fast_bonus": 1000}
-description = "100% bonus damage vs fast enemies"
+description = "Faster shots that do {fast_bonus:pct} more damage to very fast enemies, such as Runners."
 
 [sub_resource type="Resource" id="archer_machine_bow"]
 script = ExtResource("2")
 id = "archer_machine_bow"
-display_name = "Machine Bow"
+display_name = "Nonstop light bolts"
 tier = 3
 branch = "B1"
 parent_branch = "B"
@@ -76,12 +76,12 @@ range_tiles = 4
 aoe_radius = 0
 hp = 200
 special = {}
-description = "Extremely fast attack rate"
+description = "Never stops firing. Each bolt is weaker, but they add up to far more damage."
 
 [sub_resource type="Resource" id="archer_splinter_shot"]
 script = ExtResource("2")
 id = "archer_splinter_shot"
-display_name = "Splinter Shot"
+display_name = "Pierces several"
 tier = 3
 branch = "B2"
 parent_branch = "B"
@@ -91,13 +91,13 @@ range_tiles = 5
 aoe_radius = 0
 hp = 200
 special = {"pierce": 3}
-description = "Arrows pierce through 3 enemies"
+description = "Each bolt passes through and can hit up to {pierce} enemies. Reaches further."
 
 [resource]
 script = ExtResource("1")
 id = "archer"
-display_name = "Archer Tower"
-description = "Steady bowmen who loose arrows at the first foe on the road. Cheap to raise and never out of place."
+display_name = "Bolt tower"
+description = "Bolt tower. Fires quickly at one enemy at a time, from good range. A cheap all-rounder, but big groups slip past it."
 base_cost = 80
 hp = 100
 damage = 15000

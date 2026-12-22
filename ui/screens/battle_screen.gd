@@ -10,16 +10,18 @@ const NO_TILE := BoardGeometry.NO_TILE
 const GOLD := Color("ffd585")
 const MINT := Color("82ecd3")
 const INK := Color("14182f")
+const WARM := Color("fff1d8")
 ## Frames a second while nothing is fighting: enough for flags, runes and embers
 const IDLE_FRAME := 1.0 / 12.0
+## What each defense does in a few plain words, in build order
 const KIT := {
-	"archer": "Steady single-target fire",
-	"cannon": "Splash damage",
-	"frost": "Slow the front line",
-	"flame": "Burn clustered enemies",
-	"lightning": "Chain damage",
-	"support": "Boost nearby towers",
-	"wall": "Redirect enemies • 1 tile"
+	"archer": "Quick shots at one enemy",
+	"cannon": "Blasts groups, slow reload",
+	"frost": "Slows enemies down",
+	"flame": "Burns at short range",
+	"lightning": "Zaps several enemies",
+	"support": "Boosts nearby towers",
+	"wall": "Blocks ground enemies"
 }
 
 var game_state := GameState.new()
@@ -127,7 +129,7 @@ func _ready() -> void:
 	var waves := CAMPAIGN.waves_for_level(level)
 	game_state.initialize_with_config(CAMPAIGN.map_for(level), waves, config, 12345)
 	processor = TickProcessor.new(game_state)
-	effects.bind(game_state, ORIGIN)
+	effects.bind(game_state, ORIGIN, _music_side())
 	painter = BoardPainter.new(self)
 	var side := ProgressionManager.side()
 	add_child(
@@ -137,9 +139,11 @@ func _ready() -> void:
 	game_state.tower_placed.connect(_on_game_state_tower_placed)
 	game_state.wall_placed.connect(_on_game_state_wall_placed)
 	game_state.enemy_spawned.connect(_on_game_state_enemy_spawned)
-	for key in KIT.keys() + ["keep"] + game_state.enemy_registry.keys():
+	for key in KIT:
+		art[key] = DefenseSkin.texture(key, _music_side())
+	for key in game_state.enemy_registry:
 		art[key] = load("res://assets/pixel/%s.png" % key)
-	art["keep"] = CastleArt.texture(game_state.talents.side)
+	art["keep"] = CastleArt.texture(DefenseSkin.resolve(_music_side()))
 	MusicPlayer.play_calm(_music_side())
 	var row := 0
 	var offered := KIT.keys().filter(kit.allows)
@@ -148,13 +152,17 @@ func _ready() -> void:
 		var b := _button(
 			Vector2(880, 226 + row * 51),
 			340,
-			"  %s     %d g" % [key.capitalize(), cost],
+			"%s   ·   %d g\n%s" % [skin_name(key), cost, KIT[key]],
 			choose.bind(key)
 		)
 		b.icon = art[key]
 		b.add_theme_constant_override("icon_max_width", 32)
 		b.expand_icon = true
-		b.tooltip_text = KIT[key]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_constant_override("line_spacing", -4)
+		b.tooltip_text = FieldGuide.text(
+			game_state.wall_data if key == "wall" else game_state.get_tower_data(key)
+		)
 		if key != "wall":
 			b.tooltip_text += DefenseSelection.stats(_preview(key))
 		b.set_drag_forwarding(_drag_defense.bind(key), Callable(), Callable())
@@ -163,7 +171,7 @@ func _ready() -> void:
 		item.icon = art[key]
 		item.tooltip_text = b.tooltip_text
 		wheel.add_item(key, item)
-		wheel.titles[item] = "%s  •  %d g" % [key.capitalize(), cost]
+		wheel.titles[item] = "%s  •  %d g" % [skin_name(key), cost]
 		b.tooltip_text += "\nKey  %d" % (row + 1)
 		row += 1
 	for i in 3:
@@ -205,6 +213,7 @@ func _layout(tall: bool) -> void:
 	valley.position = Vector2(60, -120) if tall else Vector2.ZERO
 	valley.size = Vector2(PortraitLayout.TALL if tall else PortraitLayout.WIDE)
 	wheel.view_bounds = Rect2(72, 4, 736, 712) if tall else wheel.VIEW
+	wheel.tip_scale = 1.5 if tall else 1.0
 	PortraitLayout.battle_controls(
 		tall, [add_button, launch, levels_button, pace, pause_button], buttons.values()
 	)
@@ -232,12 +241,14 @@ func _draw_mobile() -> void:
 	if selected:
 		return  # The selection's buttons fill the right column
 	_text(464, 953, "BATTLE REPORT" if ended else "FIELD GUIDE", 20, GOLD)
+	if inspected and not ended:
+		var end := _paragraph(464, 970, FieldGuide.text(inspected.data), 20, 316)
+		_paragraph(464, end + 12, "Tap a tile to return to the wave roster.", 20, 316, MINT)
+		return
 	_text(464, 999, "%d kills   •   %d leaks" % [s.enemies_killed, s.enemies_leaked], 21)
 	if not ended:
 		var guide := "Tap a tile to build.\nHold a defense to upgrade."
-		if inspected:
-			guide = "Tap a tile to return\nto the wave roster."
-		elif not s.wave_in_progress and not _preview_breaches().is_empty():
+		if not s.wave_in_progress and not _preview_breaches().is_empty():
 			guide = "Route sealed. Red marks\nshow the breach."
 		elif castle.waiting():
 			guide = "Unspent talents. Tap\nthe castle to spend them."
@@ -251,6 +262,11 @@ func _draw_mobile() -> void:
 			-1,
 			MINT
 		)
+
+
+## What the player's side calls a defense or an upgrade
+func skin_name(key: String) -> String:
+	return DefenseSkin.title(key, _music_side())
 
 
 func _preview(key: String) -> SimTower:
@@ -405,8 +421,8 @@ func _show_actions() -> void:
 		var cost := Economy.upgrade_price(selected.data, option.tier, game_state.talents)
 		actions[i].text = "Locked" if locked else "%d g" % cost
 		actions[i].icon = art[selected.data.id]
-		wheel.titles[actions[i]] = "%s  •  Tier %d" % [option.display_name, option.tier]
-		wheel.labels[actions[i]] = option.display_name
+		wheel.titles[actions[i]] = "%s  •  Tier %d" % [skin_name(option.id), option.tier]
+		wheel.labels[actions[i]] = skin_name(option.id)
 		actions[i].tooltip_text = selection.tooltip(option, game_state)
 		actions[i].disabled = refusal.refused()
 		actions[i].show()
@@ -821,24 +837,38 @@ func _draw_result() -> void:
 			UiGlyphs.draw_star(self, at, 22 + 30 * (1 - land), Color(GOLD, land), true)
 
 
+## Wrapped text whose first line's top is at `y`. Returns where it ends.
+func _paragraph(x: int, y: int, body: String, px: int, width := 340, color := WARM) -> int:
+	var font := ThemeDB.fallback_font
+	var top := Vector2(x, y + font.get_ascent(px))
+	draw_multiline_string(font, top, body, HORIZONTAL_ALIGNMENT_LEFT, width, px, -1, color)
+	return y + int(font.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, width, px).y)
+
+
 func _draw_inspected() -> void:
 	var lines := EnemyInspection.describe(inspected, game_state.balance_config)
 	_text(880, 294, lines[0], 19)
 	_text(880, 319, lines[1], 16, MINT)
 	_meter(Rect2(880, 326, 244, 8), float(inspected.hp) / inspected.max_hp, Color("ff806c"))
+	var y := 357
+	if not portrait:  # Portrait has room for larger text in its right column
+		y = 18 + _paragraph(880, 342, FieldGuide.text(inspected.data), 15)
+	var step := mini(24, (582 - y) / maxi(1, lines.size() - 3))
 	for i in range(2, lines.size()):
-		_text(880, 333 + (i - 1) * 24, lines[i], 15, GOLD if i >= 4 else Color("fff1d8"))
+		_text(880, y + (i - 2) * step, lines[i], 15, GOLD if i >= 4 else WARM)
 
 
 func _draw_upgrades() -> void:
 	## Each path's effect. In landscape it sits under the path's button, which names it.
 	var options := _options()
+	if options.is_empty():
+		_paragraph(880, 352 if portrait else 400, FieldGuide.text(selection.form()), 17)
 	for i in options.size():
-		var y := 360 + i * 98
+		var y := 366 + i * 114
 		var line := 23
 		var font := 16
 		if portrait:
-			_text(880, y, "QE"[i] + "   " + options[i].display_name, 18, GOLD)
+			_text(880, y, "QE"[i] + "   " + skin_name(options[i].id), 18, GOLD)
 		else:
 			font = selection_actions.DESCRIPTION_FONT
 			y = int(selection_actions.description_rect(i).position.y)
@@ -850,8 +880,8 @@ func _draw_upgrades() -> void:
 			HORIZONTAL_ALIGNMENT_LEFT,
 			340,
 			font,
-			selection_actions.DESCRIPTION_LINES,
-			Color("fff1d8")
+			4 if portrait else selection_actions.DESCRIPTION_LINES,
+			WARM
 		)
 
 
@@ -894,8 +924,9 @@ func _draw_status() -> void:
 func _draw_details(wave: int) -> void:
 	var s := game_state
 	if selection:
-		_text(880, 294, selection.title(), 19)
-		_text(880, 319, selection.status(), 16, MINT)
+		_text(880, 292, selection.title(_music_side()), 19)
+		_text(880, 312, selection.role(_music_side()), 15, GOLD)
+		_text(880, 332, selection.status(), 15, MINT)
 		_draw_upgrades()
 	elif inspected:
 		_draw_inspected()
@@ -909,11 +940,10 @@ func _draw_details(wave: int) -> void:
 			var step := mini(42, int(152.0 / data.spawns.size()))
 			for i in data.spawns.size():
 				var spawn := data.spawns[i]
+				var enemy := game_state.get_enemy_data(spawn.enemy_id)
 				var icon: Texture2D = art[spawn.enemy_id]
 				_sprite(spawn.enemy_id, Vector2(898, 367 + i * step), icon.get_width())
-				_text(
-					924, 373 + i * step, "%d  %s" % [spawn.count, spawn.enemy_id.capitalize()], 14
-				)
+				_text(924, 373 + i * step, "%d  %s" % [spawn.count, enemy.display_name], 14)
 				_text(1188, 373 + i * step, str(roster_hp(data, spawn.enemy_id)), 14, MINT)
 		else:
 			_text(

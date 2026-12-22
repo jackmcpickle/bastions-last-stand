@@ -1,0 +1,1 @@
+Angels, demons and steam: each side has its own names for every tower, wall and upgrade and its own art for them and its castle, in Quick play too, the enemies are redrawn as one grim army, and every defense, upgrade and enemy now explains in plain words what it does.

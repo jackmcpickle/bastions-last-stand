@@ -6,7 +6,8 @@
 script = ExtResource("1")
 id = "breaker"
 display_name = "Breaker"
-description = "Carries a great maul for one purpose: tearing down walls."
+description = "Ignores the road and walks straight at your castle, smashing walls and towers beside it. Kill it before it reaches them."
+flavor = "The maul runs on steam. The rest of it runs on spite."
 hp = 180
 speed = 700
 armor = 200

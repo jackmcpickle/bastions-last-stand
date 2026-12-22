@@ -6,7 +6,8 @@
 script = ExtResource("1")
 id = "shielded"
 display_name = "Shielded"
-description = "Bears a ward that soaks up damage and slowly knits itself whole."
+description = "Its shield soaks up damage first and keeps growing back. Hit it hard and fast, so the shield has no time to return."
+flavor = "A hell knight behind a ward as tall as itself."
 hp = 80
 speed = 900
 armor = 0

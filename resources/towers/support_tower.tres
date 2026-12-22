@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="support_war_banner"]
 script = ExtResource("2")
 id = "support_war_banner"
-display_name = "War Banner"
+display_name = "Damage and speed"
 tier = 2
 branch = "A"
 parent_branch = ""
@@ -16,12 +16,12 @@ range_tiles = 4
 aoe_radius = 0
 hp = 150
 special = {"support_aura": true, "aura_damage_buff": 200, "aura_speed_buff": 100}
-description = "+20% damage and +10% attack speed aura"
+description = "Nearby towers do {aura_damage_buff:pct} more damage and fire {aura_speed_buff:pct} faster. Reaches further."
 
 [sub_resource type="Resource" id="support_tech_relay"]
 script = ExtResource("2")
 id = "support_tech_relay"
-display_name = "Tech Relay"
+display_name = "Marks enemies"
 tier = 2
 branch = "B"
 parent_branch = ""
@@ -31,12 +31,12 @@ range_tiles = 4
 aoe_radius = 0
 hp = 150
 special = {"support_aura": true, "mark_enemies": true, "mark_damage_amp": 150}
-description = "Marks enemies; marked take +15% damage"
+description = "Also marks enemies in its range. Hits on marked enemies do {mark_damage_amp:pct} more damage."
 
 [sub_resource type="Resource" id="support_command_post"]
 script = ExtResource("2")
 id = "support_command_post"
-display_name = "Command Post"
+display_name = "Bigger boost"
 tier = 3
 branch = "A1"
 parent_branch = "A"
@@ -46,12 +46,12 @@ range_tiles = 5
 aoe_radius = 0
 hp = 200
 special = {"support_aura": true, "aura_damage_buff": 250, "aura_speed_buff": 150, "aura_range_buff": 1}
-description = "+25% damage, +15% speed, +1 range aura"
+description = "Nearby towers do {aura_damage_buff:pct} more damage, fire {aura_speed_buff:pct} faster and reach further."
 
 [sub_resource type="Resource" id="support_rally_point"]
 script = ExtResource("2")
 id = "support_rally_point"
-display_name = "Rally Point"
+display_name = "Repairs towers"
 tier = 3
 branch = "A2"
 parent_branch = "A"
@@ -61,12 +61,12 @@ range_tiles = 4
 aoe_radius = 0
 hp = 200
 special = {"support_aura": true, "aura_damage_buff": 200, "aura_tower_regen": 2}
-description = "+20% damage aura; nearby towers regen 2 HP/s"
+description = "Keeps the damage and speed boost, and repairs nearby towers by {aura_tower_regen} health a second."
 
 [sub_resource type="Resource" id="support_scanner"]
 script = ExtResource("2")
 id = "support_scanner"
-display_name = "Scanner"
+display_name = "Marks for double hits"
 tier = 3
 branch = "B1"
 parent_branch = "B"
@@ -76,12 +76,12 @@ range_tiles = 5
 aoe_radius = 0
 hp = 200
 special = {"support_aura": true, "mark_enemies": true, "mark_damage_amp": 150, "mark_crit_chance": 400}
-description = "Marks enemies; marked take +15% damage and +40% crit"
+description = "Marks from further away. Most hits on marked enemies have a {mark_crit_chance:pct} chance to do double damage."
 
 [sub_resource type="Resource" id="support_emp_field"]
 script = ExtResource("2")
 id = "support_emp_field"
-display_name = "EMP Field"
+display_name = "Slows, strips shields"
 tier = 3
 branch = "B2"
 parent_branch = "B"
@@ -91,13 +91,13 @@ range_tiles = 4
 aoe_radius = 0
 hp = 200
 special = {"support_aura": true, "emp_slow": 300, "emp_disable_shields": true}
-description = "-30% enemy speed; disables shields in range"
+description = "Slows enemies in its range by {emp_slow:pct} and strips their shields. Still marks them."
 
 [resource]
 script = ExtResource("1")
 id = "support"
-display_name = "Support Tower"
-description = "Raises no weapon of its own, yet every tower beneath its banner fights harder. It reveals hidden enemies nearby."
+display_name = "Support tower"
+description = "Support tower. Does not attack. Makes towers in its range hit harder, and reveals hidden enemies so they can be shot."
 base_cost = 160
 hp = 100
 damage = 0

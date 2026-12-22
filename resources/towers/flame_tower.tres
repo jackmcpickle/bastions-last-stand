@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="flame_inferno"]
 script = ExtResource("2")
 id = "flame_inferno"
-display_name = "Inferno"
+display_name = "Hotter burn"
 tier = 2
 branch = "A"
 parent_branch = ""
@@ -16,12 +16,12 @@ range_tiles = 3
 aoe_radius = 0
 hp = 150
 special = {"burn_dps": 15000, "burn_duration_ms": 4000}
-description = "Hotter, longer burn"
+description = "Hits harder and sets a much hotter burn."
 
 [sub_resource type="Resource" id="flame_focused"]
 script = ExtResource("2")
 id = "flame_focused"
-display_name = "Focused Flame"
+display_name = "Stronger direct fire"
 tier = 2
 branch = "B"
 parent_branch = ""
@@ -31,12 +31,12 @@ range_tiles = 3
 aoe_radius = 0
 hp = 150
 special = {"burn_dps": 12000, "burn_duration_ms": 3000}
-description = "Higher direct and burn damage"
+description = "Much stronger direct fire. The burn is a little hotter, but shorter."
 
 [sub_resource type="Resource" id="flame_hellfire"]
 script = ExtResource("2")
 id = "flame_hellfire"
-display_name = "Hellfire"
+display_name = "Burning ground"
 tier = 3
 branch = "A1"
 parent_branch = "A"
@@ -46,12 +46,12 @@ range_tiles = 3
 aoe_radius = 0
 hp = 200
 special = {"burn_dps": 15000, "burn_duration_ms": 4000, "ground_burn": true}
-description = "Leaves burning ground; pools do not stack"
+description = "Also sets the ground alight, hurting every enemy in the patch."
 
 [sub_resource type="Resource" id="flame_napalm"]
 script = ExtResource("2")
 id = "flame_napalm"
-display_name = "Napalm"
+display_name = "Burns stack up"
 tier = 3
 branch = "A2"
 parent_branch = "A"
@@ -61,12 +61,12 @@ range_tiles = 3
 aoe_radius = 0
 hp = 200
 special = {"burn_dps": 15000, "burn_duration_ms": 5000, "burn_stacks": 3}
-description = "Burns stack up to 3 times"
+description = "Lighter hits, but a longer burn that builds up to {burn_stacks} layers on one enemy."
 
 [sub_resource type="Resource" id="flame_plasma"]
 script = ExtResource("2")
 id = "flame_plasma"
-display_name = "Plasma Torch"
+display_name = "Melts armor"
 tier = 3
 branch = "B1"
 parent_branch = "B"
@@ -76,12 +76,12 @@ range_tiles = 3
 aoe_radius = 0
 hp = 200
 special = {"burn_dps": 8000, "burn_duration_ms": 3000, "armor_pen": 500}
-description = "50% armor penetration"
+description = "Strong direct fire that ignores {armor_pen:pct} of armor. The burn is weaker."
 
 [sub_resource type="Resource" id="flame_dragon"]
 script = ExtResource("2")
 id = "flame_dragon"
-display_name = "Dragon Breath"
+display_name = "Longer reach"
 tier = 3
 branch = "B2"
 parent_branch = "B"
@@ -91,13 +91,13 @@ range_tiles = 5
 aoe_radius = 0
 hp = 200
 special = {"burn_dps": 10000, "burn_duration_ms": 3000}
-description = "Extended range flamethrower"
+description = "Reaches much further and hits much harder, with a weaker burn."
 
 [resource]
 script = ExtResource("1")
 id = "flame"
-display_name = "Flame Tower"
-description = "Pours fire across the road. What it does not burn outright, it leaves smouldering."
+display_name = "Fire tower"
+description = "Fire tower. Scorches one enemy at short range, and the burn keeps hurting as it walks away. Build it right beside the road."
 base_cost = 90
 hp = 100
 damage = 6000

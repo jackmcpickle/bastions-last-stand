@@ -40,7 +40,7 @@ func _build_tree() -> void:
 		[
 			{
 				"id": tower_data.id,
-				"name": tower_data.display_name,
+				"name": DefenseSkin.title(tower_data.id, ProgressionManager.side()),
 				"tier": 1,
 				"unlocked": true,
 				"selected": current_tier == 1
@@ -59,7 +59,7 @@ func _build_tree() -> void:
 			tier2_upgrades.append(
 				{
 					"id": upgrade.id,
-					"name": upgrade.display_name,
+					"name": DefenseSkin.title(upgrade.id, ProgressionManager.side()),
 					"tier": 2,
 					"branch": upgrade.branch,
 					"unlocked": current_tier >= 2,
@@ -79,7 +79,7 @@ func _build_tree() -> void:
 			tier3_upgrades.append(
 				{
 					"id": upgrade.id,
-					"name": upgrade.display_name,
+					"name": DefenseSkin.title(upgrade.id, ProgressionManager.side()),
 					"tier": 3,
 					"branch": upgrade.branch,
 					"parent_branch": upgrade.parent_branch,

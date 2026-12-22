@@ -32,7 +32,7 @@ const MIN_RADIUS := 72.0
 const LIFT := 1.15
 const REACH := 6.0
 const NOTE_TIME := 1.4
-const TIP_WIDTH := 240.0
+const TIP_WIDTH := 300.0
 ## Tooltips and notices stay left of the battle sidebar, on screen
 const VIEW := Rect2(4, 4, 844, 712)
 const TILE := preload("res://visuals/effects/battle_effects.gd").TILE
@@ -45,6 +45,8 @@ const INK := Color("0f1328")
 
 ## Build options by defense id, in wheel and hotkey order
 var view_bounds := VIEW
+## Enlarges the tooltip on the tall canvas, which a phone shows at under half size
+var tip_scale := 1.0
 var items := {}
 ## Tooltip heading and hotkey label for each option
 var titles := {}
@@ -78,7 +80,11 @@ var _top := Control.new()
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The tall layout moves the battle left. An empty Control whose corner is off screen is
+	# not drawn at all, so give each layer the size of the board.
+	size = VIEW.end
 	for layer: Control in [_ring, _top]:
+		layer.size = VIEW.end
 		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(layer)
 	_ring.hide()
@@ -357,10 +363,11 @@ func _tip_lines() -> Array[String]:
 func _tip_size() -> Vector2:
 	var lines := _tip_lines()
 	var font := ThemeDB.fallback_font
+	var width := (TIP_WIDTH - 20) * tip_scale
 	var body := font.get_multiline_string_size(
-		lines[1], HORIZONTAL_ALIGNMENT_LEFT, TIP_WIDTH - 20, 13
+		lines[1], HORIZONTAL_ALIGNMENT_LEFT, width, int(13 * tip_scale)
 	)
-	return Vector2(TIP_WIDTH, 36 + body.y + (18 if lines[2] else 0))
+	return Vector2(width + 20, 36 * tip_scale + body.y + (18 * tip_scale if lines[2] else 0.0))
 
 
 func _draw() -> void:
@@ -427,22 +434,24 @@ func _draw_tip(font: Font) -> void:
 	var box := tooltip_rect()
 	_top.draw_rect(box, Color(INK, 0.94))
 	_top.draw_rect(box, Color(MINT, 0.55), false, 1)
-	var at := box.position + Vector2(10, 22)
-	_top.draw_string(font, at, lines[0], HORIZONTAL_ALIGNMENT_LEFT, TIP_WIDTH - 20, 15, GOLD)
+	var width := box.size.x - 20
+	var at := box.position + Vector2(10, 22 * tip_scale)
+	var title_px := int(15 * tip_scale)
+	_top.draw_string(font, at, lines[0], HORIZONTAL_ALIGNMENT_LEFT, width, title_px, GOLD)
 	_top.draw_multiline_string(
 		font,
-		at + Vector2(0, 20),
+		at + Vector2(0, 20 * tip_scale),
 		lines[1],
 		HORIZONTAL_ALIGNMENT_LEFT,
-		TIP_WIDTH - 20,
-		13,
+		width,
+		int(13 * tip_scale),
 		-1,
 		Color("fff1d8")
 	)
 	if lines[2]:
-		_top.draw_string(
-			font, Vector2(at.x, box.end.y - 10), lines[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, CORAL
-		)
+		var foot := Vector2(at.x, box.end.y - 10)
+		var px := int(13 * tip_scale)
+		_top.draw_string(font, foot, lines[2], HORIZONTAL_ALIGNMENT_LEFT, -1, px, CORAL)
 
 
 func _draw_labels(font: Font) -> void:

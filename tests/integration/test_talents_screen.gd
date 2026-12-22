@@ -169,7 +169,7 @@ func test_row_shows_name_rank_and_the_current_and_next_effect() -> void:
 	assert_eq(bought.get_node("Buy").text, "Buy for 2 points")
 	assert_eq(fresh.get_node("Rank").text, "0 / 5")
 	assert_eq(fresh.get_node("Now").text, "No effect yet")
-	assert_eq(fresh.get_node("Next").text, "Walls: +10% health")
+	assert_eq(fresh.get_node("Next").text, "Bulwarks: +10% health")
 	assert_eq(fresh.get_node("Buy").text, "Buy for 1 point")
 
 
@@ -385,23 +385,27 @@ func test_rows_do_not_overlap_and_stay_inside_their_school() -> void:
 
 func test_describe_matches_the_table_numbers() -> void:
 	var rows := [
-		["purity_hallowed_stone", 3, "Walls: +30% health"],
+		["purity_hallowed_stone", 3, "Bulwarks: +30% health"],
 		["purity_lightwells_grace", 2, "+20% shrine health"],
 		[
 			"purity_radiance",
 			1,
 			(
-				"Frost and Support: +10% bonus Light damage; "
-				+ "Archer, Cannon, Flame and Lightning: +5%"
+				"Censer and Choir: +10% bonus Light damage; "
+				+ "Ballista, Cannon, Sunforge and Coil: +5%"
 			)
 		],
-		["righteousness_conviction", 5, "Archer: +25% critical hit chance; Lightning: +50%"],
-		["nightmare_dread", 2, "Frost and Support: +20% bonus Dark damage"],
-		["nightmare_paralysis", 1, "Lightning: +5% chance to stun; Walls: +10% stun duration"],
-		["infernal_conflagration", 2, "Flame: +20% burn damage; Cannon: +2 burn damage per second"],
-		["infernal_cinders", 1, "Cannon and Flame: 4% of a killed enemy's max health"],
+		["righteousness_conviction", 5, "Ballista: +25% critical hit chance; Coil: +50%"],
+		["nightmare_dread", 2, "Condenser and Engine: +20% bonus Dark damage"],
+		["nightmare_paralysis", 1, "Dynamo: +5% chance to stun; Walls: +10% stun duration"],
+		[
+			"infernal_conflagration",
+			2,
+			"Boiler: +20% burn damage; Mortar: +2 burn damage per second"
+		],
+		["infernal_cinders", 1, "Mortar and Boiler: 4% of a killed enemy's max health"],
 		["infernal_pact", 3, "-15% upgrade prices; -15% shrine health"],
-		["purity_benediction", 4, "Walls: +4 health repaired per second"],
+		["purity_benediction", 4, "Bulwarks: +4 health repaired per second"],
 	]
 	for row: Array in rows:
 		assert_string_contains(TalentText.describe(row[0], row[1]), row[2])

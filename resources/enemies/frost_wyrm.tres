@@ -6,7 +6,8 @@
 script = ExtResource("1")
 id = "frost_wyrm"
 display_name = "Frost Wyrm"
-description = "Its breath freezes nearby towers solid."
+description = "Boss. Every {freeze_interval_ms:time} it freezes all towers near it for {freeze_duration_ms:time}. Spread towers out so some keep firing."
+flavor = "Dead for an age, and still cold enough to stop a gear."
 hp = 1200
 speed = 800
 armor = 0

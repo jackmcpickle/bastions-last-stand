@@ -11,6 +11,7 @@ const BY_SIDE := {
 }
 
 
-## The Light spire, the Dark castle, or the original keep for no side or an unknown one.
+## The Light cathedral, the Dark foundry, or the neutral keep for no side or an unknown
+## one. Battles never ask for the keep: like the towers, they fall back to Light.
 static func texture(side: String) -> Texture2D:
 	return BY_SIDE.get(side, KEEP)

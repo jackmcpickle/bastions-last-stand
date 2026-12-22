@@ -6,7 +6,8 @@
 script = ExtResource("1")
 id = "swarm"
 display_name = "Swarm"
-description = "Tiny, quick and numberless. Best met with fire and shot."
+description = "Tiny and quick, and comes in packs. One blast or a jump of lightning clears many. Slow single shots are wasted on it."
+flavor = "Clockwork scarabs, wound up and let go by the hundred."
 hp = 15
 speed = 1300
 armor = 0

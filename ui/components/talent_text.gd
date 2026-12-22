@@ -4,15 +4,6 @@ extends RefCounted
 ## Player-facing talent wording. Every number is read from TalentTable through Talents,
 ## so the text cannot drift from what a rank does in battle.
 
-const TARGETS := {
-	"archer": "Archer",
-	"cannon": "Cannon",
-	"frost": "Frost",
-	"flame": "Flame",
-	"lightning": "Lightning",
-	"support": "Support",
-	"wall": "Walls",
-}
 const SIDE_NAMES := {"light": "Light", "dark": "Dark"}
 ## stat -> [phrase, unit]. "{v}" is the amount and "{side}" the side's damage kind.
 ## Units: "pct" is a signed percent stored x1000, "share" the same without a sign,
@@ -46,9 +37,10 @@ const PHRASES := {
 }
 
 
-## What a talent does at `rank`, for example "Frost: +10% slow duration; Walls: +5% tar
-## slow strength". Towers that get the same amount share a clause. Team rules name no
-## tower. Returns "" for rank 0 and below or an unknown talent.
+## What a talent does at `rank`, for example "Censer: +10% slow duration; Bulwarks: +5%
+## tar slow strength". Defenses go by their side's short names, and those that get the
+## same amount share a clause. Team rules name none. Returns "" for rank 0 and below or an
+## unknown talent.
 static func describe(talent_id: String, rank: int) -> String:
 	if rank < 1 or not TalentTable.TALENTS.has(talent_id):
 		return ""
@@ -84,7 +76,7 @@ static func amount_text(value: int, unit: String) -> String:
 	return mark + _decimal(size, 10, 1) + "%"
 
 
-## "Archer", "Archer and Cannon" or "Archer, Cannon and Flame".
+## "Cannon", "Cannon and Coil" or "Ballista, Cannon and Coil".
 static func list_text(names: Array) -> String:
 	if names.size() < 2:
 		return "".join(names)
@@ -114,8 +106,8 @@ static func _groups(talent_id: String, rank: int, effect: Dictionary) -> Diction
 			continue
 		if not groups.has(value):
 			groups[value] = []
-		if TARGETS.has(target):
-			groups[value].append(TARGETS[target])
+		if target != "team":
+			groups[value].append(DefenseSkin.short_title(target, Talents.side_of(talent_id)))
 	return groups
 
 

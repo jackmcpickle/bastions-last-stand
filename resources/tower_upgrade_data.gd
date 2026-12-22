@@ -4,7 +4,7 @@ extends Resource
 ## Tower upgrade path data
 
 @export var id: String  # e.g., "archer_marksman", "archer_sniper"
-@export var display_name: String
+@export var display_name: String  # What it adds, in a few words; DefenseSkin has the names
 @export var tier: int  # 2 or 3
 @export var branch: String  # "A", "B", "A1", "A2", "B1", "B2"
 @export var parent_branch: String  # "" for T2, "A" or "B" for T3
@@ -19,5 +19,5 @@ extends Resource
 ## Special ability overrides/additions
 @export var special: Dictionary = {}
 
-## Description for UI
+## Plain explanation, read through FieldGuide
 @export var description: String

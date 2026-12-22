@@ -11,7 +11,7 @@ extends RefCounted
 
 ## Landscape: upgrade buttons stack under the selection title. Sell and Repair share the
 ## row above the title.
-const WIDE_UPGRADE := Rect2(880, 330, 340, 50)
+const WIDE_UPGRADE := Rect2(880, 340, 340, 50)
 const WIDE_SELL := Rect2(880, 222, 166, 50)
 const WIDE_REPAIR := Rect2(1054, 222, 166, 50)
 ## What the first button says when the simulation offers no further upgrade
@@ -70,7 +70,7 @@ func refresh() -> void:
 			continue
 		if i < options.size():
 			var price := Economy.upgrade_price(selected.data, options[i].tier, state.talents)
-			button.text = "%s   ·   %d g" % [options[i].display_name, price]
+			button.text = "%s   ·   %d g" % [_battle.skin_name(options[i].id), price]
 			button.disabled = option.disabled
 			button.tooltip_text = option.tooltip_text
 		else:

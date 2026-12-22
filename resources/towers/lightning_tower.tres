@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="lightning_tesla"]
 script = ExtResource("2")
 id = "lightning_tesla"
-display_name = "Tesla Coil"
+display_name = "Hits more enemies"
 tier = 2
 branch = "A"
 parent_branch = ""
@@ -16,12 +16,12 @@ range_tiles = 5
 aoe_radius = 0
 hp = 150
 special = {"chain": 5, "chain_range": 2.5}
-description = "Chains to 5 enemies"
+description = "Stronger, quicker zaps that hit up to {chain} enemies."
 
 [sub_resource type="Resource" id="lightning_arc_pylon"]
 script = ExtResource("2")
 id = "lightning_arc_pylon"
-display_name = "Arc Pylon"
+display_name = "Steady beam"
 tier = 2
 branch = "B"
 parent_branch = ""
@@ -31,12 +31,12 @@ range_tiles = 4
 aoe_radius = 0
 hp = 150
 special = {"beam": true}
-description = "Continuous beam damage"
+description = "A steady beam on one enemy instead of jumping. Good against tough single targets."
 
 [sub_resource type="Resource" id="lightning_storm_spire"]
 script = ExtResource("2")
 id = "lightning_storm_spire"
-display_name = "Storm Spire"
+display_name = "Stuns many"
 tier = 3
 branch = "A1"
 parent_branch = "A"
@@ -46,12 +46,12 @@ range_tiles = 6
 aoe_radius = 0
 hp = 200
 special = {"chain": 8, "chain_range": 3.0, "stun_ms": 500}
-description = "8-chain with 0.5s stun"
+description = "Quicker, longer zaps that hit up to {chain} enemies and stun each for {stun_ms:time}."
 
 [sub_resource type="Resource" id="lightning_overload"]
 script = ExtResource("2")
 id = "lightning_overload"
-display_name = "Overload"
+display_name = "Huge single zaps"
 tier = 3
 branch = "A2"
 parent_branch = "A"
@@ -61,12 +61,12 @@ range_tiles = 4
 aoe_radius = 0
 hp = 200
 special = {"chain": 2, "chain_range": 2.5}
-description = "Massive damage, short chain"
+description = "One enormous zap that hits only {chain} enemies. Slower, with shorter reach."
 
 [sub_resource type="Resource" id="lightning_disruptor"]
 script = ExtResource("2")
 id = "lightning_disruptor"
-display_name = "Disruptor"
+display_name = "Blocks powers"
 tier = 3
 branch = "B1"
 parent_branch = "B"
@@ -76,12 +76,12 @@ range_tiles = 5
 aoe_radius = 0
 hp = 200
 special = {"beam": true, "disable": true}
-description = "Beam disables enemy abilities"
+description = "A stronger, longer beam. Its target can no longer heal, regrow shields or use powers."
 
 [sub_resource type="Resource" id="lightning_capacitor"]
 script = ExtResource("2")
 id = "lightning_capacitor"
-display_name = "Capacitor"
+display_name = "Slow, wide burst"
 tier = 3
 branch = "B2"
 parent_branch = "B"
@@ -91,13 +91,13 @@ range_tiles = 5
 aoe_radius = 3000
 hp = 200
 special = {"capacitor": true, "charge_ms": 5000, "beam": false}
-description = "Slow charge, massive AOE burst"
+description = "Charges up while enemies are in range, then blasts everything close around it."
 
 [resource]
 script = ExtResource("1")
 id = "lightning"
-display_name = "Lightning Tower"
-description = "Calls down a bolt that leaps from one foe to the next."
+display_name = "Lightning tower"
+description = "Lightning tower. Zaps one enemy, then jumps to others nearby. Good against groups, weaker against a single tough enemy."
 base_cost = 140
 hp = 100
 damage = 12000
