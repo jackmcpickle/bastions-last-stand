@@ -31,9 +31,13 @@ CALM_RMS = 0.12
 ACTION_RMS = 0.135
 PEAK = 0.95
 DRUM_CHANNEL = 9
+# Per-sample decay of a bend, so a note reaches its pitch in about half a second.
+SLIDE = 1 - 1 / (0.16 * RATE)
 NAMES = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 PITCH_CLASSES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
 KICK, SNARE, HAT, LOW_TOM, MID_TOM, CRASH = 36, 38, 42, 41, 45, 49
+# A heartbeat, a struck chain and a gust of wind, on the nearest General MIDI drums.
+HEART, CHAIN, WIND = 35, 56, 55
 
 
 def _semitone() -> float:
@@ -102,6 +106,10 @@ class Voice:
     cutoff: float = 1.0  # One-pole low-pass coefficient; 1 is open.
     ratios: tuple[float, ...] = (1.0,)
     vibrato: float = 0.0
+    wobble: float = 5.5  # Vibrato cycles per second; slow ones sound worn out.
+    bend: float = (
+        0.0  # How far off pitch a note starts, as a ratio, before it slides in.
+    )
     absolute: bool = False
 
 
@@ -253,65 +261,96 @@ INSTRUMENTS: dict[str, tuple[Voice, ...]] = {
             release=0.05,
         ),
     ),
-    "organ": (
+    # The dark side. Every voice is detuned, bent or inharmonic, and none is shared
+    # with the light side.
+    "broken_box": (
         Voice(
-            ((1, 0.6), (2, 0.3), (3, 0.1), (4, 0.15)),
-            attack=0.45,
-            release=0.7,
+            ((1, 1.0), (3, 0.12)),
+            attack=0.002,
+            decay=0.9,
+            sustain=0.0,
+            release=1.1,
+            ratios=(1.0, 1.012),
+            vibrato=0.013,
+            wobble=1.1,
+        ),
+        Voice(((1, 0.18),), attack=0.001, decay=0.12, sustain=0.0, ratios=(5.04,)),
+    ),
+    "ghost": (
+        Voice(
+            ((1, 0.8), (2, 0.35), (3, 0.3), (4, 0.12), (6, 0.05)),
+            attack=0.8,
+            release=1.3,
+            ratios=(0.991, 1.0, 1.008),
+            vibrato=0.012,
+            wobble=4.3,
+            bend=-0.06,
+        ),
+    ),
+    "murk": (
+        Voice(
+            tuple(SAW),
+            attack=1.4,
+            release=1.4,
+            cutoff=0.09,
+            ratios=(0.992, 1.0, 1.007),
             absolute=True,
         ),
     ),
-    "music_box": (
-        Voice(((1, 1.0), (3, 0.1)), attack=0.002, decay=0.8, sustain=0.0, release=0.9),
-        Voice(((1, 0.12),), attack=0.001, decay=0.1, sustain=0.0, ratios=(5.04,)),
+    # A church bell: the minor third in its partials is what makes it toll.
+    "knell": (
+        Voice(((1, 0.7),), attack=0.004, decay=2.4, sustain=0.0, ratios=(1.0, 1.004)),
+        Voice(((1, 0.5),), attack=0.003, decay=1.5, sustain=0.0, ratios=(2.0, 2.39)),
+        Voice(((1, 0.3),), attack=0.002, decay=0.7, sustain=0.0, ratios=(3.01, 4.17)),
+        Voice(((1, 0.2),), attack=0.001, decay=0.2, sustain=0.0, ratios=(5.43,)),
     ),
-    "drone": (
+    "growl": (
         Voice(
-            tuple(_mix((TRIANGLE, 0.8), ([(2, 0.2)], 1.0))),
-            attack=1.0,
-            release=1.0,
-            cutoff=0.3,
-            absolute=True,
-        ),
-    ),
-    "harpsichord": (
-        Voice(
-            tuple(_mix((SAW, 0.7), ([(2, 0.15), (4, 0.1)], 1.0))),
-            attack=0.001,
-            decay=0.2,
-            sustain=0.05,
+            tuple(_mix((SAW, 0.7), (SQUARE, 0.4))),
+            attack=0.006,
+            decay=0.22,
+            sustain=0.45,
             release=0.06,
-            cutoff=0.55,
-            ratios=(1.0, 1.003),
+            cutoff=0.2,
+            ratios=(1.0, 1.013),
         ),
     ),
-    "synth_bass": (
+    "chant": (
         Voice(
-            tuple(_mix((SAW, 0.7), (SQUARE, 0.3))),
-            attack=0.004,
-            decay=0.2,
-            sustain=0.6,
-            release=0.05,
-            cutoff=0.18,
+            tuple(_mix((SAW, 0.6), ([(3, 0.25), (4, 0.3), (5, 0.2)], 1.0))),
+            attack=0.05,
+            decay=0.6,
+            sustain=0.7,
+            release=0.25,
+            cutoff=0.22,
+            ratios=(0.992, 1.0, 1.009),
+            vibrato=0.006,
+            wobble=4.7,
+            bend=-0.03,
         ),
     ),
-    "chapel_organ": (
+    "shriek": (
         Voice(
-            ((1, 0.6), (2, 0.35), (3, 0.12), (4, 0.2), (6, 0.05)),
-            attack=0.08,
-            release=0.3,
-            absolute=True,
+            tuple(SAW),
+            attack=0.008,
+            decay=0.14,
+            sustain=0.3,
+            release=0.09,
+            cutoff=0.5,
+            ratios=(0.987, 1.0, 1.014),
+            vibrato=0.02,
+            wobble=9.0,
+            bend=0.05,
         ),
     ),
-    "reed": (
+    "wail": (
         Voice(
-            tuple(_mix((SQUARE, 0.5), (SAW, 0.25), (SINE, 0.4))),
-            attack=0.03,
-            decay=0.5,
-            sustain=0.85,
-            release=0.12,
-            cutoff=0.3,
-            vibrato=0.005,
+            ((1, 1.0), (2, 0.3), (3, 0.12)),
+            attack=0.12,
+            release=0.35,
+            vibrato=0.02,
+            wobble=5.9,
+            bend=-0.11,
         ),
     ),
 }
@@ -341,6 +380,7 @@ def _render_voice(
         level = 1.0
         low = 0.0
         vib = 0.0
+        slide = voice.bend
         for i in range(total):
             env = (
                 i / attack
@@ -357,9 +397,10 @@ def _render_voice(
                 x = low
             out[i] += env * x
             if voice.vibrato:
-                vib += 5.5 / RATE
+                vib += voice.wobble / RATE
                 depth = voice.vibrato * min(1.0, i / (0.3 * RATE))
-                phase += inc * (1 + depth * _sine(vib % 1.0))
+                phase += inc * (1 + depth * _sine(vib % 1.0) + slide)
+                slide *= SLIDE
             else:
                 phase += inc
             if phase >= TABLE:
@@ -378,17 +419,69 @@ class _Noise:
         return self.state / 1073741824.0 - 1.0
 
 
+def _wind() -> list[float]:
+    """Six seconds of wind: noise through a narrow filter that rises and falls."""
+    noise = _Noise(WIND * 7919)
+    n = 6 * RATE
+    out = []
+    low = 0.0
+    band = 0.0
+    for i in range(n):
+        t = i / n
+        swell = 4 * t * (1 - t)
+        center = 330 + 420 * swell + 130 * _sine(t * 3.7 % 1.0)
+        tune = 6.2832 * center / RATE
+        low += tune * band
+        band += tune * (noise() - low - 0.11 * band)
+        out.append(0.35 * swell * swell * band)
+    return out
+
+
+def _chain() -> list[float]:
+    """An iron clank: partials with no common pitch, with a rattle at the front."""
+    noise = _Noise(CHAIN * 7919)
+    out = []
+    phases = [0.0] * 5
+    amp = 1.0
+    rattle = 1.0
+    for i in range(round(0.55 * RATE)):
+        x = 0.0
+        for k, freq in enumerate((417.0, 613.0, 1033.0, 1571.0, 2287.0)):
+            phases[k] = (phases[k] + freq / RATE) % 1.0
+            x += 0.24 * _sine(phases[k])
+        amp *= 1 - 1 / (0.13 * RATE)
+        rattle *= 1 - 1 / (0.02 * RATE)
+        out.append(min(1.0, i / 12) * (amp * x + 0.4 * rattle * noise()))
+    return out
+
+
 def _drum(kind: int) -> list[float]:
     """Synthesize one drum hit. Each drum has its own fixed noise seed."""
+    if kind == WIND:
+        return _wind()
+    if kind == CHAIN:
+        return _chain()
     noise = _Noise(kind * 7919)
-    seconds = {KICK: 0.3, SNARE: 0.22, HAT: 0.07, LOW_TOM: 0.5, MID_TOM: 0.4}
+    seconds = {
+        KICK: 0.3,
+        HEART: 0.35,
+        SNARE: 0.22,
+        HAT: 0.07,
+        LOW_TOM: 0.5,
+        MID_TOM: 0.4,
+    }
     n = round(seconds.get(kind, 1.4) * RATE)
     out = []
     phase = 0.0
     sweep = 1.0
     amp = 1.0
     low = 0.0
-    tone = {KICK: (45, 110, 0.12), LOW_TOM: (70, 30, 0.22), MID_TOM: (105, 40, 0.18)}
+    tone = {
+        KICK: (45, 110, 0.12),
+        HEART: (62, 60, 0.1),
+        LOW_TOM: (70, 30, 0.22),
+        MID_TOM: (105, 40, 0.18),
+    }
     decay = {SNARE: 0.06, HAT: 0.018, CRASH: 0.45}
     for i in range(n):
         ramp = min(1.0, i / 22)
@@ -645,108 +738,118 @@ def light_action() -> Track:
 
 
 def dark_calm() -> Track:
-    organ = chords(
-        "E3 G3 B3 | F3 A3 C4 | E3 G3 B3 | D3 F3 A3 | E3 A3 C4 | F3 A3 C4 |"
-        "D3 G3 B3 | F3 A3 C4 | E3 G3 B3 | E3 G3 C4 | D3 F3 A3 | F3 A3 C4"
+    # The drone sinks a semitone in the middle of the loop and climbs back.
+    murk = (
+        seq("E2+B2:12", 0, 76)
+        + seq("E2+Bb2:6 Eb2+Bb2:6", 12, 76)
+        + seq("E2+B2:12", 24, 76)
     )
-    pad = [Note(b * 3, 3, tone, 64) for b, tones in enumerate(organ) for tone in tones]
-    drone = [Note(b * 9, 9, pitch(n), 72) for b in range(4) for n in ("E2", "B2")]
+    # A nursery tune that hesitates, lands on wrong notes and winds down.
     box = seq(
-        "E5:1 G5:1 B5:1 A5:1.5 G5:0.5 F5:1 E5:2 r:1 D5:1 F5:1 A5:1 "
-        "C6:1.5 B5:0.5 A5:1 G5:1.5 F5:0.5 E5:1 D5:1 B4:1 D5:1 F5:1 E5:1 C5:1 "
-        "B4:3 E5:1 G5:1 C6:1 B5:1.5 A5:0.5 F5:1 A5:1 G5:1 F5:1",
-        velocity=88,
+        "E5:1 G5:1 B5:1 Bb5:2 r:1 E5:1 G5:1 B5:1.25 C6:0.75 B5:0.5 r:1.5 "
+        "F5:1 E5:1 Eb5:1 E5:2 r:1 A5:1 Ab5:1 Eb5:1.25 r:2.75 "
+        "E5:1 G5:1 B5:1 F6:1.5 r:1.5 E5:1.25 Eb5:1.5 r:0.25 Bb4:2 r:1",
+        velocity=86,
         shift=12,
     )
-    toll = seq("E3:3", 0, 80) + seq("B2:3", 18, 72)
+    # Two voices that keep a tritone or a semitone between them.
+    ghosts = seq("r:3 B4:3 C5:3 B4:3 r:3 Bb4:3 B4:3 A4:3 r:3 F5:3 E5:3 Eb5:3", 0, 74)
+    ghosts += seq("r:3 G4:3 F#4:3 G4:3 r:3 E4:3 F4:3 Eb4:3 r:3 B4:3 Bb4:3 A4:3", 0, 66)
+    knell = seq("E3:4", 0, 92) + seq("Bb2:4", 18, 84) + seq("Eb3:4", 30, 64)
+    # The heart stops for a moment when the drone returns, then starts again.
+    heart = []
+    for i in range(24):
+        beat = i * 1.5
+        if not 22 <= beat < 28:
+            heart += _hits(HEART, [beat], 104) + _hits(HEART, [beat + 0.32], 74)
+    wind = _hits(WIND, [5, 21], 100) + _hits(WIND, [13, 29.5], 66)
     return Track(
         "dark_calm",
         "Lullaby of the Soul Crucible",
-        70,
+        60,
         3,
         12,
-        "E Phrygian",
-        0,
+        "E minor with a flat fifth",
+        1,
         True,
-        ((1.0, 0.3), (2.0, 0.15)),
+        ((0.75, 0.32), (1.5, 0.2), (2.25, 0.1)),
         [
-            Part("Music box", "music_box", 10, 0.42, box),
-            Part("Organ", "organ", 19, 0.16, pad),
-            Part("Drone", "drone", 89, 0.3, drone),
-            Part("Toll", "bell", 14, 0.4, toll),
+            Part("Broken music box", "broken_box", 10, 0.3, box),
+            Part("Ghosts", "ghost", 91, 0.13, ghosts),
+            Part("Murk", "murk", 89, 0.26, murk),
+            Part("Knell", "knell", 14, 0.36, knell),
+            Part("Heart and wind", "drums", 0, 0.6, heart + wind, DRUM_CHANNEL),
         ],
-        "Brooding and still: a slow music-box waltz in E Phrygian over a soft "
-        "organ, a low E and B drone and a distant bell, with long echoes.",
+        "Haunted and nearly empty: a worn-out music box that forgets its lullaby, "
+        "moaning voices a tritone apart, wind, a tolling bell and a heartbeat that "
+        "stops and starts again.",
     )
 
 
 def dark_action() -> Track:
-    names = words("Dm Dm Bb A Dm Gm A A Bb C F A Gm Dm Eb A Dm Bb Gm A")
-    tones = {
-        "Dm": "D4 F4 A4 D5",
-        "Bb": "Bb3 D4 F4 Bb4",
-        "A": "A3 C#4 E4 A4",
-        "Gm": "G3 Bb3 D4 G4",
-        "C": "C4 E4 G4 C5",
-        "F": "F4 A4 C5 F5",
-        "Eb": "Eb4 G4 Bb4 Eb5",
-    }
-    harpsichord = []
-    bass = []
-    organ = []
-    for b, name in enumerate(names):
-        chord = [pitch(n) for n in tones[name].split()]
-        pedal = chord[0] - 12
-        for i, index in enumerate([0, 1, 2, 1, 3, 2, 1, 2]):
-            harpsichord.append(Note(b * 4 + i * 0.5, 0.25, chord[index], 92))
-            harpsichord.append(Note(b * 4 + i * 0.5 + 0.25, 0.25, pedal, 70))
-        for i, offset in enumerate([0, 0, 0, 0, 0, 0, 12, 0]):
-            bass.append(Note(b * 4 + i * 0.5, 0.4, pedal - 12 + offset, 104))
+    # Five beats to the bar, so the march limps.
+    roots = words("D2 D2 D2 D2 F2 F2 Ab1 Ab1 D2 D2 Eb2 C#2")
+    growl = []
+    chant = []
+    drums = _hits(WIND, [0, 28], 80)
+    for b, root in enumerate(roots):
+        bar = b * 5
+        low = pitch(root)
+        for i, offset in enumerate([0, 0, 1, 0, 6, 0, 1, 0, -1, 0]):
+            accent = 112 if i in (0, 4, 6) else 88
+            growl.append(Note(bar + i * 0.5, 0.42, low + offset, accent))
+        if b >= 2:
+            for beat, length in ((0, 1.4), (1.5, 0.45), (3, 1.8)):
+                chant += [
+                    Note(bar + beat, length, low + 12 + tone, 82) for tone in (0, 3, 7)
+                ]
+        drums += _hits(KICK, [bar, bar + 1.5, bar + 3], 122)
+        drums += _hits(HEART, [bar + 0.3, bar + 3.3], 90)
+        drums += _hits(CHAIN, [bar + 2, bar + 4], 84 if b % 2 else 66)
         if b >= 4:
-            organ += [Note(b * 4, 4, n - 12, 60) for n in chord[:3]]
-    drums = []
-    for b in range(20):
-        bar = b * 4
-        drums += _hits(KICK, [bar + i for i in range(4)], 120)
-        if b < 4:
-            drums += _hits(LOW_TOM, [bar + 1.5, bar + 3.5], 90)
-        else:
-            drums += _hits(SNARE, [bar + 1, bar + 3], 100)
-        if b >= 8:
-            drums += _hits(HAT, [bar + i * 0.5 + 0.5 for i in range(0, 8, 2)], 64)
+            drums += _hits(HAT, [bar + i * 0.5 for i in range(10)], 46)
         if b % 4 == 3:
-            drums += _hits(MID_TOM, [bar + 2, bar + 2.5], 100)
-            drums += _hits(LOW_TOM, [bar + 3, bar + 3.25, bar + 3.5, bar + 3.75], 108)
-        if b in (4, 12):
-            drums += _hits(CRASH, [bar], 96)
-    lead = seq(
-        "A4:1 D5:1 F5:1.5 E5:0.5 D5:2 Bb4:2 C#5:1.5 D5:0.5 E5:2 A4:4 "
-        "F5:2 D5:1 F5:1 G5:2 E5:1 C5:1 A5:1.5 G5:0.5 F5:1 C5:1 E5:2 C#5:2 "
-        "D5:1 G5:1 Bb5:1.5 A5:0.5 F5:2 D5:2 Eb5:1 G5:1 Bb5:2 "
-        "A5:1.5 G5:0.5 F5:1 E5:1 D5:4 F5:1 E5:1 D5:1 F5:1 Bb5:2 A5:1 G5:1 "
-        "E5:2 C#5:2",
-        start=16,
-        velocity=100,
+            drums += _hits(LOW_TOM, [bar + 3 + i * 0.25 for i in range(8)], 104)
+            drums += _hits(MID_TOM, [bar + 3.5, bar + 4.5], 92)
+        if b in (4, 8):
+            drums += _hits(CRASH, [bar], 88)
+    # Semitone clusters stab out of the end of every second bar.
+    shriek = []
+    for bar in (1, 3, 5, 7, 9, 11):
+        for i, velocity in enumerate((104, 92, 98, 84)):
+            shriek += seq("A5+Bb5+E6:0.3", bar * 5 + 3 + i * 0.5, velocity)
+    # The music box from the calm theme comes back, still wrong.
+    box = seq("D5:0.5 F5:0.5 A5:0.5 Ab5:1.5 r:7", 0, 92, 12)
+    box += seq("D5:0.5 F5:0.5 A5:0.5 Bb5:1.5 r:7", 10, 92, 12)
+    wail = seq(
+        "C5:2 Db5:1 C5:2 Ab5:3 G5:2 Eb5:2 E5:1 Eb5:2 B5:3 Bb5:1 r:1 "
+        "A5:2 Bb5:1 A5:2 Ab5:3 F5:2 Gb5:2 F5:1 Eb5:2 E5:2 Eb5:1 C#5:2",
+        start=20,
+        velocity=96,
     )
+    knell = seq("D3:4", 0, 96) + seq("Ab2:4", 30, 92) + seq("D3:4", 40, 92)
     return Track(
         "dark_action",
         "Siege of the Shadow Covenant",
-        150,
-        4,
-        20,
-        "D minor",
+        105,
+        5,
+        12,
+        "D minor with a flat fifth",
         -1,
         True,
-        ((0.5, 0.1),),
+        ((0.75, 0.16), (1.5, 0.07)),
         [
-            Part("Reed lead", "reed", 20, 0.34, lead),
-            Part("Harpsichord", "harpsichord", 6, 0.3, harpsichord),
-            Part("Organ", "chapel_organ", 19, 0.13, organ),
-            Part("Bass", "synth_bass", 38, 0.4, bass),
-            Part("Drums", "drums", 0, 0.55, drums, DRUM_CHANNEL),
+            Part("Wail", "wail", 91, 0.24, wail),
+            Part("Shriek", "shriek", 48, 0.1, shriek),
+            Part("Broken music box", "broken_box", 10, 0.24, box),
+            Part("Chant", "chant", 52, 0.13, chant),
+            Part("Growl", "growl", 38, 0.34, growl),
+            Part("Knell", "knell", 14, 0.3, knell),
+            Part("Drums and chains", "drums", 0, 0.5, drums, DRUM_CHANNEL),
         ],
-        "Urgent and gothic: a harpsichord ostinato over a pedal bass, pounding "
-        "kick on every beat, tom fills, an organ bed and a reedy minor-key lead.",
+        "A limping march in five: a growling bass that circles the tritone, low "
+        "chanting in parallel minor chords, dragged chains, shrieking semitone "
+        "clusters and a wailing lead.",
     )
 
 
