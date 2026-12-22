@@ -371,8 +371,8 @@ static func _process_capacitor_tower(tower: SimTower, game_state: GameState, del
 	if tower.capacitor_charge_ms < charge_needed:
 		return
 
-	# Fully charged — discharge
-	tower.capacitor_charge_ms = 0
+	# Fully charged — discharge, and keep the rest so a hasted tower loses no time
+	tower.capacitor_charge_ms -= charge_needed
 	tower.shots_fired += 1
 
 	var radius := float(tower.aoe_radius) / 1000.0
