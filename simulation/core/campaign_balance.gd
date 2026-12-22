@@ -200,6 +200,10 @@ const UNLOCKS := {
 }
 ## Provisional first level that offers tier-3 upgrades.
 const TIER_THREE_LEVEL := 6
+## Clearing one of these rounds offers the player a choice of omens.
+const OMEN_ROUNDS: Array[int] = [3, 6]
+## First campaign level, counted from 1, that offers omens. Earlier levels teach the basics.
+const OMEN_FIRST_LEVEL := 3
 
 
 static func _stage_index(level: LevelData) -> int:
@@ -229,6 +233,14 @@ static func kit_for(number: int, gate_on := GATE_ON) -> DefenseKit:
 			kit.defenses.append(id)
 	kit.tier_three = not kit.limited or number >= TIER_THREE_LEVEL
 	return kit
+
+
+## The omens a level offers, drawn from `offer_seed`. Quick play and the levels before
+## OMEN_FIRST_LEVEL have none.
+static func omens_for(level: LevelData, offer_seed: int) -> BattleOmens:
+	if level_number(level) < OMEN_FIRST_LEVEL:
+		return BattleOmens.new()
+	return BattleOmens.after_rounds(OMEN_ROUNDS, offer_seed)
 
 
 static func for_level(level: LevelData) -> BalanceConfig:

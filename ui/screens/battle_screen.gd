@@ -100,6 +100,10 @@ var inspected: SimEnemy:
 var talent_line := ""
 ## Opens the talents from a tap on the castle
 var castle: CastleTalents
+## Seeds the omen cards. Below 0 each attempt draws its own, so a retry offers new ones.
+var omen_seed := -1
+var omen_picker: OmenPicker
+var omen_badges: OmenBadges
 var _idle := 0.0
 ## When the result panel first showed, on the painter's clock, or -1
 var _result_at := -1.0
@@ -123,6 +127,7 @@ func _ready() -> void:
 		game_state.talents = BattleTalents.of(
 			ProgressionManager.side(), ProgressionManager.talent_ranks()
 		)
+	game_state.omens = CAMPAIGN.omens_for(level, omen_seed if omen_seed >= 0 else randi())
 	ContentRegistry.register(game_state)
 	var waves := CAMPAIGN.waves_for_level(level)
 	game_state.initialize_with_config(CAMPAIGN.map_for(level), waves, config, 12345)
@@ -154,18 +159,14 @@ func _ready() -> void:
 		b.icon = art[key]
 		b.add_theme_constant_override("icon_max_width", 32)
 		b.expand_icon = true
-		b.tooltip_text = KIT[key]
-		if key != "wall":
-			b.tooltip_text += DefenseSelection.stats(_preview(key))
 		b.set_drag_forwarding(_drag_defense.bind(key), Callable(), Callable())
 		buttons[key] = b
 		var item := _button(Vector2.ZERO, 64, "%d g" % cost, _buy.bind(key))
 		item.icon = art[key]
-		item.tooltip_text = b.tooltip_text
 		wheel.add_item(key, item)
 		wheel.titles[item] = "%s  •  %d g" % [key.capitalize(), cost]
-		b.tooltip_text += "\nKey  %d" % (row + 1)
 		row += 1
+	describe_builds()
 	for i in 3:
 		actions.append(_button(Vector2.ZERO, 64, "", _action.bind(i)))
 		wheel.adopt(actions[i], wheel.OPTION if i < 2 else wheel.SMALL)
@@ -189,6 +190,10 @@ func _ready() -> void:
 	menu.resume_requested.connect(_toggle_pause)
 	menu.levels_requested.connect(_levels)
 	menu.speed_requested.connect(_set_speed)
+	omen_badges = OmenBadges.new(self)
+	omen_picker = OmenPicker.new(self)
+	add_child(omen_badges)
+	add_child(omen_picker)
 	add_child(wheel)
 	add_child(menu)
 	_set_speed(SceneManager.game_speed)
@@ -238,6 +243,8 @@ func _draw_mobile() -> void:
 		var guide := "Tap a tile to build.\nHold a defense to upgrade."
 		if inspected:
 			guide = "Tap a tile to return\nto the wave roster."
+		elif omen_picker.visible:
+			guide = "Take an omen before\nthe next wave."
 		elif not s.wave_in_progress and not _preview_breaches().is_empty():
 			guide = "Route sealed. Red marks\nshow the breach."
 		elif castle.waiting():
@@ -259,9 +266,23 @@ func _preview(key: String) -> SimTower:
 	var preview := SimTower.new()
 	var multiplier := game_state.balance_config.tower_damage_multiplier
 	preview.initialize(
-		game_state.get_tower_data(key), Vector2i.ZERO, multiplier, game_state.talents
+		game_state.get_tower_data(key),
+		Vector2i.ZERO,
+		multiplier,
+		game_state.talents,
+		game_state.omens
 	)
 	return preview
+
+
+## Tooltips of the build list and wheel, again whenever an omen changes the towers
+func describe_builds() -> void:
+	for key: String in buttons:
+		var words: String = KIT[key]
+		if key != "wall":
+			words += DefenseSelection.stats(_preview(key))
+		wheel.items[key].tooltip_text = words
+		buttons[key].tooltip_text = words + "\nKey  %d" % (buttons.keys().find(key) + 1)
 
 
 func _button(pos: Vector2, width: int, caption: String, callback: Callable) -> Button:
@@ -419,6 +440,8 @@ func _show_actions() -> void:
 
 
 func _refresh() -> void:
+	omen_picker.refresh()
+	omen_badges.refresh()
 	painter.forget_routes()
 	var active := game_state.wave_in_progress
 	for key in buttons:
@@ -465,6 +488,7 @@ func _refresh() -> void:
 	launch.get_theme_stylebox("normal").bg_color = (
 		Color("995836") if active and not ended else Color("197368")
 	)
+	omen_picker.hold_controls()
 	queue_redraw()
 
 
@@ -502,6 +526,8 @@ func press_launch() -> void:
 		return
 	if paused or game_state.wave_in_progress:
 		_toggle_pause()
+		return
+	if omen_picker.visible:
 		return
 	wheel.cancel()
 	focus.start_wave()
@@ -870,6 +896,8 @@ func _draw_status() -> void:
 		var guide := "Tap to build  •  hold a defense to upgrade"
 		if inspected:
 			guide = "Inspecting enemy"
+		elif omen_picker.visible:
+			guide = "Take an omen before the next wave"
 		elif build_tile != NO_TILE:
 			guide = "Tap a defense, or slide to it and release"
 			if wheel.items.values().all(func(item: Button) -> bool: return item.disabled):
@@ -893,7 +921,7 @@ func _draw_details(wave: int) -> void:
 		if not portrait:
 			_text(880, 297, "%d kills     %d leaks" % [s.enemies_killed, s.enemies_leaked])
 		if not ended:
-			var data := s.wave_data.get_wave(wave)
+			var data := OmenEffects.wave(s, wave)
 			_text(880, 349, "RUSH" if data.is_rush else "ENEMY ROSTER", 16, GOLD)
 			_text(1188, 349, "HP", 14, GOLD)
 			var step := mini(42, int(152.0 / data.spawns.size()))
@@ -937,10 +965,7 @@ func _preview_breaches() -> Array[Vector2i]:
 ## The health an enemy of the roster spawns with, using the same multiplier as the spawn,
 ## so a boss shows its own health rather than the round's.
 func roster_hp(wave: SingleWaveData, enemy_id: String) -> int:
-	var enemy := game_state.get_enemy_data(enemy_id)
-	return game_state.balance_config.scaled_enemy_hp(
-		enemy, wave.wave_number, wave.health_multiplier_for(enemy)
-	)
+	return OmenEffects.enemy_hp(game_state, game_state.get_enemy_data(enemy_id), wave)
 
 
 func _create_result(won: bool) -> GameResult:
