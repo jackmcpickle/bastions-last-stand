@@ -18,9 +18,8 @@ echo "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78  $archive
 mkdir "$tmp/game-root" "$tmp/dist" "$tmp/windows"
 cp -R assets game maps resources simulation ui visuals main.* project.godot export_presets.cfg balance_config.json "$tmp/game-root/"
 # Redraw the icons from the castle sprites. Runs before HOME moves so uv keeps its cache.
-uv sync --project balance_ai --locked
-python="$PWD/balance_ai/.venv/bin/python"
-(cd "$tmp/game-root" && "$python" "$OLDPWD/scripts/icons.py")
+root="$PWD"
+(cd "$tmp/game-root" && uv run --project "$root/balance_ai" --locked python "$root/scripts/icons.py")
 # Isolate the engine's template cache and only copy game inputs.
 export HOME="$tmp"
 export XDG_DATA_HOME="$tmp/.local/share"
