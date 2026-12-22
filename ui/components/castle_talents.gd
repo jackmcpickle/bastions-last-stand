@@ -8,7 +8,7 @@ extends RefCounted
 
 const TALENTS_SCENE := "res://ui/screens/talents.tscn"
 
-## Tests set this to see where the castle sends the player without changing scene.
+## Tests set this to see where the battle sends the player without changing scene.
 var navigate := Callable()
 var _battle: BattleScreen
 
@@ -34,7 +34,7 @@ func tap() -> void:
 	if _battle.ended and _battle.following:
 		ProgressionManager.current_level = _battle.following
 	ProgressionManager.talents_from_battle = true
-	SceneManager.go_to(TALENTS_SCENE, navigate)
+	SceneManager.go_to(ComicLibrary.route(_battle.comic, TALENTS_SCENE), navigate)
 
 
 ## A press on the castle tile, for the ended board, which no longer passes input on

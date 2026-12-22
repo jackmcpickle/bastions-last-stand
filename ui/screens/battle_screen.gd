@@ -2,6 +2,7 @@ class_name BattleScreen
 extends Control
 
 const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
+const SCENE := "res://ui/screens/battle_screen.tscn"
 const ORIGIN := BoardGeometry.ORIGIN
 const EFFECTS := preload("res://visuals/effects/battle_effects.gd")
 const TILE := BoardGeometry.TILE
@@ -98,6 +99,8 @@ var inspected: SimEnemy:
 		focus.inspected = value
 ## "+N talent points" after a campaign win that beat the level's best band, or "".
 var talent_line := ""
+## The story comic this battle's first win plays on the way out, or ""
+var comic := ""
 ## Opens the talents from a tap on the castle
 var castle: CastleTalents
 var _idle := 0.0
@@ -326,7 +329,7 @@ func untouched() -> bool:
 func _return_to_levels() -> void:
 	ProgressionManager.current_level = null
 	ProgressionManager.save_progression()
-	get_tree().change_scene_to_file("res://ui/screens/main_hub.tscn")
+	SceneManager.go_to(ComicLibrary.route(comic, SceneManager.HUB_SCENE), castle.navigate)
 
 
 func _toggle_add() -> void:
@@ -477,7 +480,7 @@ func _speed() -> void:
 	if paused:
 		return
 	if ended:
-		get_tree().reload_current_scene()
+		SceneManager.go_to(ComicLibrary.route(comic, SCENE), castle.navigate)
 		return
 	_set_speed(speed % 4 + 1)
 
@@ -498,7 +501,7 @@ func press_launch() -> void:
 	if ended:
 		if following:
 			ProgressionManager.current_level = following
-		get_tree().reload_current_scene()
+		SceneManager.go_to(ComicLibrary.route(comic, SCENE), castle.navigate)
 		return
 	if paused or game_state.wave_in_progress:
 		_toggle_pause()
@@ -584,6 +587,8 @@ func _finish() -> void:
 		)
 		talent_line = TalentText.points_gained(settlement.points_gained)
 		following = settlement.following
+		if settlement.first_win:
+			comic = ComicLibrary.after_win(ProgressionManager.side(), level.id)
 	else:
 		# Quick play still saves the codex entries the battle recorded
 		ProgressionManager.save_progression()
