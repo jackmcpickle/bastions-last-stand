@@ -9,7 +9,9 @@ const DURATION_MS := 350
 
 ## Tests set this to 0 to send input at once.
 var duration_ms := DURATION_MS
-var _opened_ms := Time.get_ticks_msec()
+## The time in milliseconds. Tests set their own, so they never wait.
+var clock: Callable = Time.get_ticks_msec
+var _opened_ms: int = clock.call()
 
 
 ## Like blocks(), but a press starts the pause again, so quick repeated presses stay
@@ -17,13 +19,13 @@ var _opened_ms := Time.get_ticks_msec()
 func holds(event: InputEvent) -> bool:
 	if not blocks(event):
 		return false
-	_opened_ms = Time.get_ticks_msec()
+	_opened_ms = clock.call()
 	return true
 
 
 ## True while presses from before the screen opened may still arrive.
 func blocks(event: InputEvent) -> bool:
-	if Time.get_ticks_msec() - _opened_ms >= duration_ms:
+	if clock.call() - _opened_ms >= duration_ms:
 		return false
 	return (
 		(event is InputEventKey and event.pressed)

@@ -231,6 +231,20 @@ func test_story_screen_replays_a_comic_from_its_number_key() -> void:
 	assert_eq(_visited, [PLAYER] as Array[String])
 
 
+func test_comic_number_key_goes_by_position_on_an_azerty_keyboard() -> void:
+	_reach_level_3("light")
+	ProgressionManager.mark_story_seen(COMIC)
+	var story := _open(STORY)
+	var press := InputEventKey.new()
+	press.keycode = KEY_AMPERSAND
+	press.physical_keycode = KEY_1
+	press.pressed = true
+
+	story._input(press)
+
+	assert_eq(_visited, [PLAYER] as Array[String])
+
+
 func test_quick_presses_through_the_comic_do_not_start_the_next_wave() -> void:
 	_reach_level_3("light")
 	ProgressionManager.current_level = ProgressionManager.campaign_levels()[3]

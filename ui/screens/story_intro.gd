@@ -174,9 +174,12 @@ func _input(event: InputEvent) -> void:
 		event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	)
 	# A comic's number key opens it, whether or not the text is complete.
-	if key and event.keycode >= KEY_1 and event.keycode < KEY_1 + _comics.size():
-		_watch(_comics[event.keycode - KEY_1].name)
-		return
+	if key:
+		# By position, as the battle's hotkeys are: AZERTY types "&" on the 1 key.
+		var number: int = event.physical_keycode if event.physical_keycode else event.keycode
+		if number >= KEY_1 and number < KEY_1 + _comics.size():
+			_watch(_comics[number - KEY_1].name)
+			return
 	# A press on a comic's button belongs to the button.
 	for comic in _comics:
 		click = click and not comic.get_global_rect().has_point(event.position)

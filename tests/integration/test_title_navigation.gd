@@ -284,13 +284,15 @@ func test_input_grace_blocks_presses_only_while_it_runs() -> void:
 
 
 func test_input_grace_holds_until_the_presses_stop() -> void:
+	var now := [Time.get_ticks_msec()]
 	var grace := InputGrace.new()
-	grace.duration_ms = 200
+	grace.clock = func() -> int: return now[0]
 
 	for i in 4:
 		assert_true(grace.holds(_key(KEY_SPACE)), "press %d" % i)
-		OS.delay_msec(80)
-	OS.delay_msec(220)
+		now[0] += InputGrace.DURATION_MS - 50
+	assert_true(grace.holds(_key(KEY_SPACE)), "still pressing, long after it opened")
+	now[0] += InputGrace.DURATION_MS
 
 	assert_false(grace.holds(_key(KEY_SPACE)))
 
