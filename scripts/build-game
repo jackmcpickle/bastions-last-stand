@@ -15,6 +15,12 @@ if [[ ! -f $archive ]]; then
     curl -fsSL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz -o "$archive"
 fi
 echo "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78  $archive" | shasum -a 256 -c -
+mkdir "$tmp/game-root" "$tmp/dist" "$tmp/windows"
+cp -R assets game maps resources simulation ui visuals main.* project.godot export_presets.cfg balance_config.json "$tmp/game-root/"
+# Redraw the icons from the castle sprites. Runs before HOME moves so uv keeps its cache.
+uv sync --project balance_ai --locked
+python="$PWD/balance_ai/.venv/bin/python"
+(cd "$tmp/game-root" && "$python" "$OLDPWD/scripts/icons.py")
 # Isolate the engine's template cache and only copy game inputs.
 export HOME="$tmp"
 export XDG_DATA_HOME="$tmp/.local/share"
@@ -30,8 +36,6 @@ esac
 unzip -q "$archive" "${templates[@]}" -d "$tmp"
 mkdir -p "$data/export_templates"
 mv "$tmp/templates" "$data/export_templates/4.8.stable"
-mkdir "$tmp/game-root" "$tmp/dist" "$tmp/windows"
-cp -R assets game maps resources simulation ui visuals main.* project.godot icon.svg* export_presets.cfg balance_config.json "$tmp/game-root/"
 # Stamp the release version (GAME_VERSION, e.g. 0.24.2) into the exported copy only.
 # Without it the game reports "dev".
 if [[ -n ${GAME_VERSION:-} ]]; then
@@ -46,6 +50,7 @@ if [[ ${1:-desktop} == web ]]; then
     mv web.godot project.godot
     "$godot" --headless --import
     "$godot" --headless --export-release Web "$tmp/web/index.html"
+    for icon in light dark touch; do cp "assets/icons/web_$icon.png" "$tmp/web/icon-$icon.png"; done
     for ext in html js wasm pck; do test -s "$tmp/web/index.$ext"; done
     mkdir -p "$out"
     cp "$tmp/web/"* "$out/"
@@ -66,6 +71,8 @@ if [[ ${1:-desktop} == ios ]]; then
     "$godot" --headless --export-release iOS "$tmp/ios/Bastion.ipa"
     test -s "$tmp/ios/Bastion.xcodeproj/project.pbxproj"
     test -s "$tmp/ios/Bastion.pck"
+    # Without the dark entry iOS would dim the Light castle instead of switching.
+    grep -q '"dark"' "$tmp/ios/Bastion/Images.xcassets/AppIcon.appiconset/Contents.json"
     rm -rf "$out"
     mkdir -p "$out"
     cp -R "$tmp/ios/." "$out/"
