@@ -293,6 +293,24 @@ func test_next_part_jumps_ahead_and_skip_all_leaves() -> void:
 	assert_eq(_visited, [PLAYER, HUB] as Array[String])
 
 
+func test_no_button_takes_the_place_of_next_part_when_it_goes_away() -> void:
+	ProgressionManager.choose_side("dark")
+	_win_to(3)
+	_open(HUB).get_node("Story").pressed.emit()
+	var player := _open(PLAYER)
+	for tall: bool in [false, true]:
+		player._layout(tall)
+		var spot: Vector2 = player.get_node("NextPart").get_rect().get_center()
+		for key in ["Skip", "Fast"]:
+			assert_false(player.get_node(key).get_rect().has_point(spot))
+	var fast: Rect2 = player.get_node("Fast").get_rect()
+
+	player.get_node("NextPart").pressed.emit()
+
+	assert_false(player.get_node("NextPart").visible)
+	assert_eq(player.get_node("Fast").get_rect(), fast, "a double tap must not turn Fast on")
+
+
 func test_skip_all_leaves_from_the_first_part() -> void:
 	ProgressionManager.choose_side("light")
 	_win_to(3)

@@ -164,3 +164,17 @@ func test_repath_enemy_on_the_last_step_keeps_heading_for_the_shrine() -> void:
 
 	assert_eq(enemy.path, [Vector2i(17, ROAD), Vector2i(18, ROAD)])
 	assert_eq(enemy.path_index, 1)
+
+
+## The engine logs an error when a wall is looked for among the towers, and only when there
+## are some. The test run fails on any logged error.
+func test_selling_a_wall_beside_a_tower_logs_no_error() -> void:
+	_state.gold = 1000
+	assert_not_null(_state.place_tower(Vector2i(2, 2), "archer"))
+	var wall := _state.place_wall(Vector2i(6, 6))
+	assert_not_null(wall)
+
+	assert_gt(_state.sell(wall), 0)
+
+	assert_eq(_state.walls.size(), 0)
+	assert_eq(_state.towers.size(), 1)

@@ -165,7 +165,8 @@ func _remember() -> void:
 
 func _layout(tall: bool) -> void:
 	_tall = tall
-	var row: Array[Button] = [_button, _next_button, _fast_button]
+	# Next part is last, so nothing slides under a second tap when it goes away.
+	var row: Array[Button] = [_button, _fast_button, _next_button]
 	var right := 736.0 if tall else 1256.0
 	for button: Button in row.filter(func(b: Button) -> bool: return b.visible):
 		button.size = Vector2(136, 68) if tall else Vector2(150, 56)
