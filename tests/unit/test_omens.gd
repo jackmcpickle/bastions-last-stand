@@ -232,6 +232,23 @@ func test_war_drums_beams_and_capacitors_gain_too() -> void:
 		assert_gt(float(dealt["war_drums"]), float(dealt[""]), branch)
 
 
+func test_war_drums_speeds_a_capacitor_up_by_what_the_card_says() -> void:
+	var state := _state("war_drums")
+	var tower := state.place_tower(Vector2i(5, 5), "lightning")
+	for upgrade in tower.data.upgrades:
+		if upgrade.id in ["lightning_arc_pylon", "lightning_capacitor"]:
+			tower.apply_upgrade(upgrade)
+	_dummy(state, Vector2(6, 5), "grunt", 100000000)
+	var before := tower.shots_fired
+	var ticks := 6000
+
+	for tick in ticks:
+		Combat.process_tower_attacks(state, 100)
+
+	var charged := BattleTalents.scaled(ticks * 100, _stat("war_drums", "power", "haste_pct"))
+	assert_eq(tower.shots_fired - before, charged / int(tower.special.charge_ms))
+
+
 func test_war_drums_adds_ground_enemies_at_the_same_total_time() -> void:
 	var state := _state("war_drums")
 	state.wave_data.waves = [

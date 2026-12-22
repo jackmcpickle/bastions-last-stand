@@ -11,8 +11,8 @@ extends RefCounted
 ## from level 7, each 6 to 8 tiles from the shrine zone so no level has a much shorter road.
 ## Tuned for a skilled player with tests/helpers/campaign_montecarlo_cli.gd: with the
 ## talents earned on the way, 100 skilled players win about 80% to 100% of runs on each
-## level; without talents they can win levels 1 and 2, rarely 3 and never later ones. Each level is
-## tuned with only the defenses its kit offers (UNLOCKS).
+## level; without talents they can win levels 1 and 2, sometimes 3 and rarely a later one.
+## Each level is tuned with only the defenses its kit offers (UNLOCKS).
 const ROUNDS := 10
 const STAGES := [
 	# First Steps

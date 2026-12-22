@@ -12,6 +12,15 @@ var duration_ms := DURATION_MS
 var _opened_ms := Time.get_ticks_msec()
 
 
+## Like blocks(), but a press starts the pause again, so quick repeated presses stay
+## blocked until the player stops. For a screen where one stray press costs something.
+func holds(event: InputEvent) -> bool:
+	if not blocks(event):
+		return false
+	_opened_ms = Time.get_ticks_msec()
+	return true
+
+
 ## True while presses from before the screen opened may still arrive.
 func blocks(event: InputEvent) -> bool:
 	if Time.get_ticks_msec() - _opened_ms >= duration_ms:

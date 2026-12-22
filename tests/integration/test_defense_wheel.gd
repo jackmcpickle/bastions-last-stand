@@ -32,6 +32,7 @@ func _battle(kit: DefenseKit = null) -> Control:
 	var battle: Control = SCREEN.instantiate()
 	battle.kit = kit
 	_view.add_child(battle)
+	battle.input_grace.duration_ms = 0
 	return battle
 
 

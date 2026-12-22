@@ -17,7 +17,9 @@ func after_each() -> void:
 func _battle(offer_seed := 4) -> BattleScreen:
 	var battle: BattleScreen = SCREEN.instantiate()
 	battle.omen_seed = offer_seed
-	return add_child_autofree(battle)
+	add_child_autofree(battle)
+	battle.input_grace.duration_ms = 0
+	return battle
 
 
 ## Plays round `number` through the screen's own tick with nothing left to fight.

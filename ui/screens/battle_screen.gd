@@ -111,6 +111,8 @@ var castle: CastleTalents
 var omen_seed := -1
 var omen_picker: OmenPicker
 var omen_badges: OmenBadges
+## Keeps presses meant for a comic or result screen from starting the first wave
+var input_grace := InputGrace.new()
 var _idle := 0.0
 
 
@@ -209,6 +211,7 @@ func _ready() -> void:
 	add_child(leave_dialog)
 	choose(choice)
 	PortraitLayout.bind(self, _layout)
+	input_grace = InputGrace.new()  # Counts from here: the setup above can take a while
 
 
 func _layout(tall: bool) -> void:
@@ -662,7 +665,8 @@ func _input(event: InputEvent) -> void:
 	if leave_dialog.visible or not event.pressed:
 		return
 	if event.keycode == KEY_SPACE:
-		press_launch()
+		if not input_grace.holds(event):
+			press_launch()
 	elif event.keycode == KEY_ESCAPE:
 		if ended:
 			_levels()

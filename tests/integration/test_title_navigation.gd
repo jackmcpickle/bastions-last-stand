@@ -283,6 +283,18 @@ func test_input_grace_blocks_presses_only_while_it_runs() -> void:
 	assert_false(grace.blocks(click))
 
 
+func test_input_grace_holds_until_the_presses_stop() -> void:
+	var grace := InputGrace.new()
+	grace.duration_ms = 200
+
+	for i in 4:
+		assert_true(grace.holds(_key(KEY_SPACE)), "press %d" % i)
+		OS.delay_msec(80)
+	OS.delay_msec(220)
+
+	assert_false(grace.holds(_key(KEY_SPACE)))
+
+
 func test_go_to_with_navigate_reports_the_scene_instead_of_changing_it() -> void:
 	var scene := get_tree().current_scene
 
