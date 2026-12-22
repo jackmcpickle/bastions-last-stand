@@ -1,0 +1,113 @@
+class_name BattlePanel
+extends RefCounted
+
+## Draws the battle's result and the details of a selected defense or an inspected enemy.
+## It only reads the battle, so none of this changes a result.
+
+const GOLD := BattleScreen.GOLD
+const MINT := BattleScreen.MINT
+const INK := BattleScreen.INK
+const WARM := BattleScreen.WARM
+
+var _battle: BattleScreen
+## When the result first showed, on the painter's clock, or -1
+var _result_at := -1.0
+
+
+func _init(battle: BattleScreen) -> void:
+	_battle = battle
+
+
+## The result opens like a scroll. On a campaign win its stars land one by one.
+func draw_result() -> void:
+	if _result_at < 0:
+		_result_at = _battle.painter.clock
+	var age := INF if SceneManager.reduced_motion else _battle.painter.clock - _result_at
+	var open := 1.0 - pow(1.0 - clampf(age / 0.35, 0, 1), 3)
+	_battle.draw_rect(BoardGeometry.BOARD, Color("0b1025", 0.59 * open))
+	if _battle.level:  # Lit above the shade, since a tap on it opens the talents
+		_battle.painter.draw_castle()
+	var won := not _battle.game_state.is_game_over()
+	var height := roundf(184 * open)
+	var edge := GOLD if won else Color("ff806c")
+	# Below the castle so it stays in reach
+	RuneBox.paint(_battle, Rect2(180, 544 - height / 2, 520, height), Color(INK, 0.97), edge)
+	if open < 1.0:
+		return
+	var banner := "Shrine defended" if won else "Shrine lost"
+	var prompt := "Tap Retry to play again" if _battle.portrait else "Press Space to retry"
+	if _battle.following:
+		prompt = "Next   •   " + _battle.following.display_name
+	elif _battle.level and won:
+		banner = "Campaign cleared"
+		prompt = "Return to Levels or replay this battle"
+	_battle._text(218, 516, banner, 36, edge)
+	_battle._text(218, 558, prompt, 21)
+	if _battle.level:
+		_battle._text(218, 604, _battle.castle.prompt(), 19, MINT)
+	if not (_battle.level and won):
+		return
+	var stars := ProgressionManager.calculate_stars(
+		_battle.game_state.shrine.hp, _battle.game_state.shrine.max_hp
+	)
+	for i in 3:
+		var land := clampf((age - 0.45 - i * 0.22) / 0.2, 0, 1)
+		var at := Vector2(552 + i * 50, 502)
+		UiGlyphs.draw_star(_battle, at + Vector2(0, 3), 24, INK, true)
+		UiGlyphs.draw_star(_battle, at, 20, Color("5a6088"), false)
+		if i < stars and land > 0:
+			UiGlyphs.draw_star(_battle, at, 22 + 30 * (1 - land), Color(GOLD, land), true)
+
+
+## Wrapped text whose first line's top is at `y`. Returns where it ends.
+func paragraph(x: int, y: int, body: String, px: int, width := 340, color := WARM) -> int:
+	var font := ThemeDB.fallback_font
+	var top := Vector2(x, y + font.get_ascent(px))
+	_battle.draw_multiline_string(font, top, body, HORIZONTAL_ALIGNMENT_LEFT, width, px, -1, color)
+	return y + int(font.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, width, px).y)
+
+
+func draw_inspected() -> void:
+	var lines := EnemyInspection.describe(_battle.inspected, _battle.game_state.balance_config)
+	_battle._text(880, 294, lines[0], 19)
+	_battle._text(880, 319, lines[1], 16, MINT)
+	_battle._meter(
+		Rect2(880, 326, 244, 8),
+		float(_battle.inspected.hp) / _battle.inspected.max_hp,
+		Color("ff806c")
+	)
+	var y := 357
+	if not _battle.portrait:  # Portrait has room for larger text in its right column
+		y = 18 + paragraph(880, 342, FieldGuide.text(_battle.inspected.data), 15)
+	var step := mini(24, (582 - y) / maxi(1, lines.size() - 3))
+	for i in range(2, lines.size()):
+		_battle._text(880, y + (i - 2) * step, lines[i], 15, GOLD if i >= 4 else WARM)
+
+
+func draw_upgrades() -> void:
+	## Each path's effect. In landscape it sits under the path's button, which names it.
+	var options: Array = _battle._options()
+	if options.is_empty():
+		paragraph(
+			880, 352 if _battle.portrait else 400, FieldGuide.text(_battle.selection.form()), 17
+		)
+	for i in options.size():
+		var y := 366 + i * 114
+		var line := 23
+		var font := 16
+		if _battle.portrait:
+			_battle._text(880, y, "QE"[i] + "   " + _battle.skin_name(options[i].id), 18, GOLD)
+		else:
+			font = _battle.selection_actions.DESCRIPTION_FONT
+			y = int(_battle.selection_actions.description_rect(i).position.y)
+			line = int(ThemeDB.fallback_font.get_ascent(font))
+		_battle.draw_multiline_string(
+			ThemeDB.fallback_font,
+			Vector2(880, y + line),
+			_battle.actions[i].tooltip_text,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			340,
+			font,
+			4 if _battle.portrait else _battle.selection_actions.DESCRIPTION_LINES,
+			WARM
+		)

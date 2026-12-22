@@ -290,6 +290,7 @@ func settle_battle(level: LevelData, difficulty: String, result: GameResult) -> 
 	var settlement := Settlement.new()
 	last_battle_result = result
 	if result.won:
+		settlement.first_win = level.id not in completed_levels
 		var before := talent_points_earned()
 		complete_level(level.id, difficulty, result)
 		settlement.points_gained = talent_points_earned() - before
@@ -626,3 +627,5 @@ class Settlement:
 	var points_gained := 0
 	## The level after this one when the win left it open, else null
 	var following: LevelData = null
+	## True when the level had never been won before on this side, at any difficulty
+	var first_win := false

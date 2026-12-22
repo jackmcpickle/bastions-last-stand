@@ -2,6 +2,7 @@ class_name BattleScreen
 extends Control
 
 const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
+const SCENE := "res://ui/screens/battle_screen.tscn"
 const ORIGIN := BoardGeometry.ORIGIN
 const EFFECTS := preload("res://visuals/effects/battle_effects.gd")
 const TILE := BoardGeometry.TILE
@@ -59,6 +60,8 @@ var speed := 1
 var elapsed := 0.0
 var effects := EFFECTS.new()
 var painter: BoardPainter
+## Draws the details of a selection or enemy, and the result
+var panel: BattlePanel
 var valley: ValleyBackdrop
 var wheel := preload("res://ui/components/defense_wheel.gd").new()
 var board: BoardInput
@@ -100,11 +103,11 @@ var inspected: SimEnemy:
 		focus.inspected = value
 ## "+N talent points" after a campaign win that beat the level's best band, or "".
 var talent_line := ""
+## The story comic this battle's first win plays on the way out, or ""
+var comic := ""
 ## Opens the talents from a tap on the castle
 var castle: CastleTalents
 var _idle := 0.0
-## When the result panel first showed, on the painter's clock, or -1
-var _result_at := -1.0
 
 
 func _ready() -> void:
@@ -131,6 +134,7 @@ func _ready() -> void:
 	processor = TickProcessor.new(game_state)
 	effects.bind(game_state, ORIGIN, _music_side())
 	painter = BoardPainter.new(self)
+	panel = BattlePanel.new(self)
 	var side := ProgressionManager.side()
 	add_child(
 		BattleGround.new(terrain, stage, game_state.map_data, side), false, INTERNAL_MODE_FRONT
@@ -242,8 +246,8 @@ func _draw_mobile() -> void:
 		return  # The selection's buttons fill the right column
 	_text(464, 953, "BATTLE REPORT" if ended else "FIELD GUIDE", 20, GOLD)
 	if inspected and not ended:
-		var end := _paragraph(464, 970, FieldGuide.text(inspected.data), 20, 316)
-		_paragraph(464, end + 12, "Tap a tile to return to the wave roster.", 20, 316, MINT)
+		var end := panel.paragraph(464, 970, FieldGuide.text(inspected.data), 20, 316)
+		panel.paragraph(464, end + 12, "Tap a tile to return to the wave roster.", 20, 316, MINT)
 		return
 	_text(464, 999, "%d kills   •   %d leaks" % [s.enemies_killed, s.enemies_leaked], 21)
 	if not ended:
@@ -341,7 +345,7 @@ func untouched() -> bool:
 func _return_to_levels() -> void:
 	ProgressionManager.current_level = null
 	ProgressionManager.save_progression()
-	get_tree().change_scene_to_file("res://ui/screens/main_hub.tscn")
+	SceneManager.go_to(ComicLibrary.route(comic, SceneManager.HUB_SCENE), castle.navigate)
 
 
 func _toggle_add() -> void:
@@ -503,7 +507,7 @@ func _speed() -> void:
 	if paused:
 		return
 	if ended:
-		get_tree().reload_current_scene()
+		SceneManager.go_to(ComicLibrary.route(comic, SCENE), castle.navigate)
 		return
 	_set_speed(speed % 4 + 1)
 
@@ -524,7 +528,7 @@ func press_launch() -> void:
 	if ended:
 		if following:
 			ProgressionManager.current_level = following
-		get_tree().reload_current_scene()
+		SceneManager.go_to(ComicLibrary.route(comic, SCENE), castle.navigate)
 		return
 	if paused or game_state.wave_in_progress:
 		_toggle_pause()
@@ -610,6 +614,8 @@ func _finish() -> void:
 		)
 		talent_line = TalentText.points_gained(settlement.points_gained)
 		following = settlement.following
+		if settlement.first_win:
+			comic = ComicLibrary.after_win(ProgressionManager.side(), level.id)
 	else:
 		# Quick play still saves the codex entries the battle recorded
 		ProgressionManager.save_progression()
@@ -795,94 +801,7 @@ func _draw() -> void:
 			SceneManager.reduced_motion or (effects.deaths.is_empty() and effects.shots.is_empty())
 		)
 	):
-		_draw_result()
-
-
-## The result opens like a scroll. On a campaign win its stars land one by one.
-func _draw_result() -> void:
-	if _result_at < 0:
-		_result_at = painter.clock
-	var age := INF if SceneManager.reduced_motion else painter.clock - _result_at
-	var open := 1.0 - pow(1.0 - clampf(age / 0.35, 0, 1), 3)
-	draw_rect(BOARD, Color("0b1025", 0.59 * open))
-	if level:  # Lit above the shade, since a tap on it opens the talents
-		painter.draw_castle()
-	var won := not game_state.is_game_over()
-	var height := roundf(184 * open)
-	var edge := GOLD if won else Color("ff806c")
-	# Below the castle so it stays in reach
-	RuneBox.paint(self, Rect2(180, 544 - height / 2, 520, height), Color(INK, 0.97), edge)
-	if open < 1.0:
-		return
-	var banner := "Shrine defended" if won else "Shrine lost"
-	var prompt := "Tap Retry to play again" if portrait else "Press Space to retry"
-	if following:
-		prompt = "Next   •   " + following.display_name
-	elif level and won:
-		banner = "Campaign cleared"
-		prompt = "Return to Levels or replay this battle"
-	_text(218, 516, banner, 36, edge)
-	_text(218, 558, prompt, 21)
-	if level:
-		_text(218, 604, castle.prompt(), 19, MINT)
-	if not (level and won):
-		return
-	var stars := ProgressionManager.calculate_stars(game_state.shrine.hp, game_state.shrine.max_hp)
-	for i in 3:
-		var land := clampf((age - 0.45 - i * 0.22) / 0.2, 0, 1)
-		var at := Vector2(552 + i * 50, 502)
-		UiGlyphs.draw_star(self, at + Vector2(0, 3), 24, INK, true)
-		UiGlyphs.draw_star(self, at, 20, Color("5a6088"), false)
-		if i < stars and land > 0:
-			UiGlyphs.draw_star(self, at, 22 + 30 * (1 - land), Color(GOLD, land), true)
-
-
-## Wrapped text whose first line's top is at `y`. Returns where it ends.
-func _paragraph(x: int, y: int, body: String, px: int, width := 340, color := WARM) -> int:
-	var font := ThemeDB.fallback_font
-	var top := Vector2(x, y + font.get_ascent(px))
-	draw_multiline_string(font, top, body, HORIZONTAL_ALIGNMENT_LEFT, width, px, -1, color)
-	return y + int(font.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, width, px).y)
-
-
-func _draw_inspected() -> void:
-	var lines := EnemyInspection.describe(inspected, game_state.balance_config)
-	_text(880, 294, lines[0], 19)
-	_text(880, 319, lines[1], 16, MINT)
-	_meter(Rect2(880, 326, 244, 8), float(inspected.hp) / inspected.max_hp, Color("ff806c"))
-	var y := 357
-	if not portrait:  # Portrait has room for larger text in its right column
-		y = 18 + _paragraph(880, 342, FieldGuide.text(inspected.data), 15)
-	var step := mini(24, (582 - y) / maxi(1, lines.size() - 3))
-	for i in range(2, lines.size()):
-		_text(880, y + (i - 2) * step, lines[i], 15, GOLD if i >= 4 else WARM)
-
-
-func _draw_upgrades() -> void:
-	## Each path's effect. In landscape it sits under the path's button, which names it.
-	var options := _options()
-	if options.is_empty():
-		_paragraph(880, 352 if portrait else 400, FieldGuide.text(selection.form()), 17)
-	for i in options.size():
-		var y := 366 + i * 114
-		var line := 23
-		var font := 16
-		if portrait:
-			_text(880, y, "QE"[i] + "   " + skin_name(options[i].id), 18, GOLD)
-		else:
-			font = selection_actions.DESCRIPTION_FONT
-			y = int(selection_actions.description_rect(i).position.y)
-			line = int(ThemeDB.fallback_font.get_ascent(font))
-		draw_multiline_string(
-			ThemeDB.fallback_font,
-			Vector2(880, y + line),
-			actions[i].tooltip_text,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			340,
-			font,
-			4 if portrait else selection_actions.DESCRIPTION_LINES,
-			WARM
-		)
+		panel.draw_result()
 
 
 func _draw_status() -> void:
@@ -927,9 +846,9 @@ func _draw_details(wave: int) -> void:
 		_text(880, 292, selection.title(_music_side()), 19)
 		_text(880, 312, selection.role(_music_side()), 15, GOLD)
 		_text(880, 332, selection.status(), 15, MINT)
-		_draw_upgrades()
+		panel.draw_upgrades()
 	elif inspected:
-		_draw_inspected()
+		panel.draw_inspected()
 	else:
 		if not portrait:
 			_text(880, 297, "%d kills     %d leaks" % [s.enemies_killed, s.enemies_leaked])
