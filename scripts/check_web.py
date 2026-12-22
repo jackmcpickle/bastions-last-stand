@@ -1,14 +1,16 @@
 """Launch the exported game under a subpath like GitHub Pages."""
 
 import sys
+from contextlib import suppress
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
 from threading import Thread
+from typing import Literal
 
 from PIL import Image, ImageChops
-from playwright.sync_api import CDPSession, Page, sync_playwright
+from playwright.sync_api import CDPSession, Page, TimeoutError, sync_playwright
 
 # Browsers number touches with Touch.identifier, which Chrome counts up per touch.
 # Godot passes it on as the touch index, so test a finger that is not index 0.
@@ -73,6 +75,27 @@ def tap_build(page: Page, cdp: CDPSession, errors: list[str]) -> None:
         errors.append("Tapping the archer in the build wheel built nothing")
 
 
+def castle_icons(page: Page, errors: list[str]) -> None:
+    """Switch the system theme while playing and expect the matching castle."""
+    themes: tuple[Literal["light", "dark"], ...] = ("dark", "light")
+    for theme in themes:
+        page.emulate_media(color_scheme=theme)
+        # The change event arrives on a later frame. A wrong icon is reported below.
+        with suppress(TimeoutError):
+            page.wait_for_function(
+                "name => document.querySelector('link[rel=icon]').href.endsWith(name)",
+                arg=f"/icon-{theme}.png",
+                timeout=5000,
+            )
+        links = page.locator("link[rel=icon]").evaluate_all(
+            "links => links.map(link => link.href)"
+        )
+        if len(links) != 1 or not links[0].endswith(f"/icon-{theme}.png"):
+            errors.append(f"The {theme} theme shows the wrong tab icon: {links}")
+        elif not page.request.get(links[0]).ok:
+            errors.append(f"The {theme} tab icon is missing from the site")
+
+
 def check(url: str) -> None:
     errors: list[str] = []
     with sync_playwright() as engine:
@@ -93,6 +116,7 @@ def check(url: str) -> None:
         page.locator("#status").wait_for(state="detached", timeout=60000)
         page.locator("canvas").wait_for()
         page.wait_for_timeout(2000)
+        castle_icons(page, errors)
         # A new player goes title -> pick a side -> confirm -> hub, starts the
         # Dark campaign from Switch side, switches straight back to Light, then
         # Escapes to the title, which now leads straight to the hub.

@@ -58,6 +58,7 @@ After a win, choose **Next level** or **Retry**. A win that beats the level’s 
 - The demo uses six available towers, fixed base stats and the first ten authored waves. Review the opening budget, siege readability, wall resale and whether to require a boss kill.
 - Use Godot 4.8 and GUT 9.6.1 as the tested pair. Keep the Python balance assistant optional. Its locked packages were refreshed on Python 3.13. No live model calls are needed for the demo.
 - Regenerate PNGs by running `scripts/scenery_art.py`, `scripts/pixel_art.py`, `scripts/unit_art.py` and `scripts/death_art.py` in that order with `uv run --project balance_ai --locked python`, sound effects with `uv run --project balance_ai --locked python scripts/chimes.py` and music with `uv run --project balance_ai --locked python scripts/music.py`. Assets are checked in so these tools are optional. `castles.png` holds four frames each of the neutral keep, the Radiant Order’s haloed spire and the Shadow Covenant’s crescent-topped castle. Quick play and saves without a side use the neutral keep. [castle_art.gd](../ui/components/castle_art.gd) picks the castle for the battle board, hub and title screen.
+- App and browser icons come from the same castles. After changing one, run `uv run --project balance_ai --locked python scripts/icons.py`. `scripts/build-game` also redraws them for every export. iPhones on iOS 18 or later and browser tabs show the Light castle in light mode and the Dark castle in dark mode. macOS, Windows and home screen bookmarks always use the Light castle.
 
 ## Living pixel art
 
