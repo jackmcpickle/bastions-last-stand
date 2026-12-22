@@ -19,20 +19,22 @@ case "${1:-all}" in
         [[ -x $godot ]] || { echo "Godot not found; run mise install" >&2; exit 127; }
         scripts/install-gut
         mkdir -p results
-        "$godot" --headless --import 2>&1 | tee results/import.log
-        git ls-files -z -- '*.gd' '*.tscn' | xargs -0 "$godot" --headless -s tests/verify_scripts.gd -- 2>&1 | tee -a results/import.log
+        # Godot loads the autoloads here, so give it an empty home instead of a player's saves.
+        home=$(mktemp -d)
+        trap 'rm -rf "$home"' EXIT
+        isolated=(env HOME="$home" XDG_DATA_HOME="$home/data" XDG_CONFIG_HOME="$home/config" XDG_CACHE_HOME="$home/cache" "$godot" --headless)
+        "${isolated[@]}" --import 2>&1 | tee results/import.log
+        git ls-files -z -- '*.gd' '*.tscn' | xargs -0 "${isolated[@]}" -s tests/verify_scripts.gd -- 2>&1 | tee -a results/import.log
         # Godot can log a failed script import and still exit successfully.
         if grep -E '(SCRIPT ERROR|ERROR|WARNING):' results/import.log; then exit 1; fi
-        "$godot" --headless -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit 2>&1 | tee results/gut.log
-        # GUT verifies the deliberately missing boss error in the roster test.
-        if grep -E 'SCRIPT ERROR:|WARNING|ERROR:' results/gut.log | grep -v '^ERROR: Unknown enemy type: swarm_queen$'; then exit 1; fi
-        [[ $(grep -c '^ERROR: Unknown enemy type: swarm_queen$' results/gut.log) == 1 ]]
-        grep -Eq '^Passing Tests[[:space:]]+[1-9][0-9]*' results/gut.log
+        rm -rf "$home"
+        # Replace this shell, so a signal sent to the check reaches the runner's cleanup.
+        exec python3 scripts/run_gut.py "$godot"
         ;;
     python-tests)
         (cd balance_ai && uv run --locked pytest -q --cov --cov-report=term --cov-report=json --cov-fail-under=90)
         "${py[@]}" python scripts/check_complexity.py
-        "${py[@]}" python -m unittest scripts/test_mutate.py
+        "${py[@]}" python -m unittest scripts/test_mutate.py scripts/test_run_gut.py
         ;;
     mutation)
         # Slow and optional: pass files and options such as --min-score after the name.
@@ -58,7 +60,36 @@ case "${1:-all}" in
         cp scripts/{scenery_art,pixel_art,unit_art,upgrade_art,icons,death_art,comic_art,story_art,chimes,comic_sounds,music}.py "$tmp/scripts/"
         uv sync --project balance_ai --locked
         python="$PWD/balance_ai/.venv/bin/python"
-        (cd "$tmp" && "$python" scripts/scenery_art.py && "$python" scripts/pixel_art.py && "$python" scripts/unit_art.py && "$python" scripts/upgrade_art.py && "$python" scripts/icons.py && "$python" scripts/death_art.py && "$python" scripts/comic_art.py && "$python" scripts/story_art.py && "$python" scripts/chimes.py && "$python" scripts/comic_sounds.py && "$python" scripts/music.py)
+        # Each group runs in order, and no group reads what another one writes: icons.py and
+        # death_art.py read the sprites from unit_art.py. Job control gives every group its
+        # own process group, so an interrupted check can stop them all.
+        groups=(
+            'scenery_art pixel_art unit_art upgrade_art icons death_art music:light_calm'
+            'comic_art story_art chimes comic_sounds'
+            'music:dark_calm'
+            'music:light_action music:dark_action'
+        )
+        jobs=()
+        set -m
+        trap 'for job in ${jobs[@]+"${jobs[@]}"}; do kill -- "-$job" 2>/dev/null || true; done; rm -rf "$tmp"' EXIT
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        for group in "${groups[@]}"; do
+            (
+                cd "$tmp"
+                for step in $group; do
+                    args=("scripts/${step%%:*}.py")
+                    if [[ $step == *:* ]]; then args+=("${step#*:}"); fi
+                    "$python" "${args[@]}"
+                done
+            ) &
+            jobs+=("$!")
+        done
+        failed=0
+        for job in "${jobs[@]}"; do wait "$job" || failed=1; done
+        jobs=()
+        set +m
+        if (( failed )); then echo 'An asset script failed' >&2; exit 1; fi
         diff -r -x '*.import' -x .DS_Store assets/audio "$tmp/assets/audio"
         diff -r -x '*.import' -x .DS_Store assets/music "$tmp/assets/music"
         # PNG bytes vary with the zlib build, so compare decoded pixels.

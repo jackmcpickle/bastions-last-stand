@@ -18,7 +18,7 @@ import struct
 import sys
 import wave
 from array import array
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -896,13 +896,14 @@ def summary(track: Track, samples: list[float]) -> str:
     )
 
 
-def write(root: Path) -> list[Path]:
-    """Write every track's MIDI and WAV under `root` and return the paths."""
+def write(root: Path, names: Sequence[str] = ()) -> list[Path]:
+    """Write the MIDI and WAV of the named tracks, or of all, and return the paths."""
+    tracks = {track.name: track for track in (build() for build in TRACKS)}
     music = root / "assets" / "music"
     (music / "src").mkdir(parents=True, exist_ok=True)
     written = []
-    for build in TRACKS:
-        track = build()
+    for name in names or tracks:
+        track = tracks[name]
         mid = music / "src" / f"{track.name}.mid"
         mid.write_bytes(midi(track))
         samples = render(track)
@@ -916,4 +917,4 @@ def write(root: Path) -> list[Path]:
 
 
 if __name__ == "__main__":
-    write(Path.cwd())
+    write(Path.cwd(), sys.argv[1:])

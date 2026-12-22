@@ -35,6 +35,12 @@ Use `mise exec -- scripts/verify CHECK` with a name below or `all`. No API keys 
 | security | Staged snapshot secrets or high and critical Trivy findings, including development dependencies |
 | mutation | Optional and slow, not part of `all`. Fails only below a `--min-score` you pass |
 
+### Parallel tests
+
+`godot-tests` splits the GUT files over one Godot process per CPU core, at most four. Set `GUT_PARTS` to choose another number; `GUT_PARTS=1` runs everything in one process. Each process gets an empty home folder, so tests cannot reach your saves or each other's. New test files are picked up automatically. The run ends with a summary of each part and the name of every failed test, and `results/` keeps a log per part.
+
+Parts are balanced by the rough times in `WEIGHTS` in `scripts/run_gut.py`. Add a file there when it shows up among the slowest files a run prints. One file cannot be split, so keep long simulations in separate files. A test must not rely on another file having run before it.
+
 ### Mutation testing
 
 Line coverage shows which code ran; mutation testing shows whether a test would notice a bug in it. `scripts/mutate.py` copies the project to temporary directories, makes one small change at a time (a flipped comparison, a swapped operator, a constant off by one, a deleted statement and so on) and runs the GUT tests for that file. Tests that fail kill the mutant. A survivor is a change no test notices.
