@@ -9,9 +9,7 @@ extends RefCounted
 
 const ENEMIES := preload("res://assets/pixel/enemies.png")
 const CASTLES := preload("res://assets/pixel/castles.png")
-const TOWER_ROWS: Array[String] = [
-	"archer", "cannon", "frost", "flame", "lightning", "support", "wall"
-]
+const TOWER_ROWS := DefenseSkin.ROWS
 const CASTLE_ROWS: Array[String] = ["", "light", "dark"]
 const TILE := BoardGeometry.TILE
 const BOARD := BoardGeometry.BOARD
@@ -37,6 +35,8 @@ var clock := 0.0
 var _battle: BattleScreen
 ## The idle frames of the side's towers and wall
 var _towers: Texture2D
+## The same with each upgrade's changes
+var _upgrades: Texture2D
 ## Where each enemy stood one step ago, whether it faces left and when it was last hurt
 var _before := {}
 var _left := {}
@@ -59,6 +59,7 @@ var _planned := false
 func _init(battle: BattleScreen) -> void:
 	_battle = battle
 	_towers = DefenseSkin.sheet(battle._music_side())
+	_upgrades = DefenseSkin.upgrade_sheet(battle._music_side())
 	var state := battle.game_state
 	state.tower_placed.connect(pop)
 	state.wall_placed.connect(pop)
@@ -306,15 +307,11 @@ func _draw_structure(
 	var size := (Vector2(64, 64) * stretch).round()
 	# Feet stay planted while the body stretches.
 	var foot := center + Vector2(0, 31) + kick
+	var frame := _frame(4.5, structure.position.x * 1.7 + structure.position.y, moving)
 	_battle.draw_texture_rect_region(
-		_towers,
+		_towers if structure.branch == "" else _upgrades,
 		Rect2((foot - Vector2(size.x / 2, size.y)).round(), size),
-		Rect2(
-			_frame(4.5, structure.position.x * 1.7 + structure.position.y, moving) * 32,
-			TOWER_ROWS.find(key) * 32,
-			32,
-			32
-		)
+		DefenseSkin.region(TOWER_ROWS.find(key), structure.branch, frame)
 	)
 	_draw_tier(structure, center)
 

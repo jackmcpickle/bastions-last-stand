@@ -54,6 +54,32 @@ func test_build_tiles_fit_their_two_lines_in_both_layouts() -> void:
 		battle._layout(false)
 
 
+func test_upgrade_buttons_show_what_the_defense_will_look_like() -> void:
+	ProgressionManager.choose_side("dark")
+	var battle := _battle()
+	battle.game_state.gold = 5000
+	battle.game_state.place_wall(Vector2i(3, 2))
+	battle.selected = battle.game_state.walls[0]
+	for branch in ["A", "B"]:
+		battle._show_actions()
+		var icon: AtlasTexture = battle.actions[["A", "B"].find(branch)].icon
+		assert_eq(icon.atlas, DefenseSkin.upgrade_sheet("dark"))
+		assert_eq(icon.region, DefenseSkin.region(6, branch, 0))
+	assert_eq(battle.painter._upgrades, DefenseSkin.upgrade_sheet("dark"))
+
+
+func test_codex_draws_the_open_upgrade() -> void:
+	ProgressionManager.choose_side("dark")
+	var codex: Control = add_child_autofree(CODEX.instantiate())
+	var entry: Resource = codex._entries["defenses"][0]
+	assert_eq(codex.shown_art(), DefenseSkin.texture(entry.id, "dark"))
+	codex._on_upgrade_pressed(entry.upgrades[0])
+	var shown: AtlasTexture = codex.shown_art()
+	assert_eq(shown.atlas, DefenseSkin.upgrade_sheet("dark"))
+	assert_eq(shown.region, DefenseSkin.region(0, entry.upgrades[0].branch, 0))
+	assert_eq(codex._picture, shown, "Held, or it is freed before it is drawn")
+
+
 func test_selection_names_the_side_and_then_the_upgrade() -> void:
 	ProgressionManager.choose_side("dark")
 	var battle := _battle()
