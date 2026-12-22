@@ -1716,6 +1716,29 @@ def void() -> Image.Image:
 FRAMES = 3
 
 
+def wedge(im: Image.Image, corners: Sequence[tuple[int, int]]) -> None:
+    """A thin white triangle in whole-number arithmetic, so every machine draws the same one."""
+    sides = list(zip(corners, [*corners[1:], corners[0]], strict=True))
+    for down in (False, True):  # Rows, then columns, so a flat wedge has no gaps
+        along, across = (im.width, im.height) if down else (im.height, im.width)
+        for line in range(along):
+            cuts = []
+            for start, end in sides:
+                (u0, v0), (u1, v1) = (start, end) if down else (start[::-1], end[::-1])
+                if u0 > u1:
+                    u0, v0, u1, v1 = u1, v1, u0, v0
+                if u0 < u1 and u0 <= line <= u1:
+                    run = u1 - u0
+                    cuts.append(
+                        (2 * ((line - u0) * (v1 - v0) + v0 * run) + run) // (2 * run)
+                    )
+            if cuts:
+                for spot in range(max(min(cuts), 0), min(max(cuts), across - 1) + 1):
+                    im.putpixel(
+                        (line, spot) if down else (spot, line), (255, 255, 255, 255)
+                    )
+
+
 def focus_lines() -> None:
     """Lines that rush in on a face from every edge."""
     w, h = 256, 192
@@ -1723,7 +1746,6 @@ def focus_lines() -> None:
     for frame in range(FRAMES):
         rng = Random(50 + frame)
         part = canvas(w, h)
-        d = ImageDraw.Draw(part)
         for i in range(86):
             a = (i + rng.random() * 0.9) / 86 * 2 * pi
             near = rng.uniform(0.78, 1.12)
@@ -1733,7 +1755,7 @@ def focus_lines() -> None:
                 (w / 2 + cos(a + s) * 220, h / 2 + sin(a + s) * 220)
                 for s in (-wide, wide)
             ]
-            d.polygon([(round(x), round(y)) for x, y in [tip, *edge]], "#ffffff")
+            wedge(part, [(round(x), round(y)) for x, y in [tip, *edge]])
         im.paste(part, (0, h * frame))
     im.save(OUT + "focus_lines.png")
 
