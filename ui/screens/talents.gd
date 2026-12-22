@@ -66,6 +66,10 @@ func _ready() -> void:
 			school.capitalize(), Rect2(24 + 360 * i, 268, 352, 80), accent, 26
 		)
 		tab.toggle_mode = true
+		# The open tab stays pressed, so gold is left for hover and focus.
+		tab.get_theme_stylebox("pressed").border_color = (
+			tab.get_theme_stylebox("normal").border_color
+		)
 		tab.pressed.connect(_select_school.bind(i))
 		tab.hide()
 		add_child(tab)

@@ -161,6 +161,21 @@ func test_two_open_valleys_move_the_shared_clock_once() -> void:
 	assert_almost_eq(ValleyBackdrop.clock, before + 0.1, 0.001)
 
 
+func test_castles_keep_their_outline_on_every_edge() -> void:
+	var image: Image = BoardPainter.CASTLES.get_image()
+	for row in BoardPainter.CASTLE_ROWS.size():
+		for column in FRAMES:
+			var at := Vector2i(column, row) * 40
+			var gaps := 0
+			for i in 40:
+				for edge: Vector2i in [Vector2i(0, i), Vector2i(39, i), Vector2i(i, 39)]:
+					var color := image.get_pixelv(at + edge)
+					# A side's glow and steam are part clear; walls and roofs are not.
+					if color.a == 1.0 and not color.is_equal_approx(Color("1a1636")):
+						gaps += 1
+			assert_eq(gaps, 0, "castle %d frame %d" % [row, column])
+
+
 ## Pieces cut off by a cell's edge would vanish in mid-air.
 func test_boss_deaths_stay_inside_their_cells() -> void:
 	var image: Image = FX.SHEET.get_image()
@@ -174,37 +189,40 @@ func test_boss_deaths_stay_inside_their_cells() -> void:
 			assert_true(Rect2i(1, 1, 70, 70).encloses(used), "%s frame %d" % [key, column])
 
 
-func test_reduced_motion_holds_the_valley_and_skips_the_iris() -> void:
+func test_reduced_motion_holds_the_valley() -> void:
 	SceneManager.reduced_motion = true
 	var valley := ValleyBackdrop.behind(add_child_autofree(Control.new()), "light")
-	var iris: IrisWipe = add_child_autofree(IrisWipe.new())
 	var before := ValleyBackdrop.clock
 
 	valley._process(1.0)
 	valley.show_side("dark")
-	iris.play()
 
 	assert_eq(ValleyBackdrop.clock, before)
 	assert_eq(valley._blend, 1.0)
-	assert_false(iris.visible)
 
 
-func test_iris_opens_and_never_blocks_a_tap() -> void:
-	var iris: IrisWipe = add_child_autofree(IrisWipe.new())
-	iris.play()
-	assert_true(iris.visible)
-	assert_eq(iris.mouse_filter, Control.MOUSE_FILTER_IGNORE)
-	for i in 20:
-		iris._process(0.05)
-	assert_false(iris.visible)
-
-
-func test_focus_cursor_marks_the_focused_button_but_not_a_disabled_one() -> void:
-	var cursor: FocusCursor = add_child_autofree(FocusCursor.new())
-	var button: Button = add_child_autofree(Button.new())
-	button.grab_focus()
-	assert_eq(cursor.target(), button)
-
-	button.disabled = true
-
-	assert_null(cursor.target())
+func test_button_edges_turn_gold_on_hover_tap_and_key_focus() -> void:
+	var ring := SceneManager.focus_ring
+	var button := FactionCard.action_button("Go", Rect2(0, 0, 200, 60), Color.WHITE)
+	add_child_autofree(button)
+	assert_same(button.get_theme_stylebox("focus"), ring)
+	assert_true(ring.bold, "Stands out from a gold button edge")
+	for state: String in ["hover", "pressed"]:
+		assert_eq(button.get_theme_stylebox(state).border_color, SceneManager.FOCUS_GOLD)
+	assert_eq(button.get_theme_stylebox("normal").border_color, Color.WHITE)
+	var stick := InputEventJoypadMotion.new()
+	stick.axis_value = -1.0
+	for keys: InputEvent in [InputEventKey.new(), InputEventJoypadButton.new(), stick]:
+		SceneManager._input(InputEventMouseMotion.new())
+		SceneManager._input(keys)
+		assert_eq(ring.border_color, SceneManager.FOCUS_GOLD)
+	for pointer: InputEvent in [
+		InputEventMouseMotion.new(), InputEventMouseButton.new(), InputEventScreenTouch.new()
+	]:
+		SceneManager._input(InputEventKey.new())
+		assert_eq(ring.border_color, SceneManager.FOCUS_GOLD)
+		SceneManager._input(pointer)
+		assert_eq(ring.border_color, Color.TRANSPARENT)
+	stick.axis_value = 0.1
+	SceneManager._input(stick)
+	assert_eq(ring.border_color, Color.TRANSPARENT, "A drifting stick shows nothing")

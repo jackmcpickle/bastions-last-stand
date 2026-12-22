@@ -60,16 +60,15 @@ func setup(new_side: String) -> void:
 	accent = info.accent
 	size = CARD_SIZE
 	tooltip_text = "%s. %s" % [title, schools]
-	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+	for state in ["normal", "hover", "pressed", "disabled"]:
 		add_theme_stylebox_override(state, panel_style(accent, state))
+	add_theme_stylebox_override("focus", SceneManager.focus_ring)
 
 
 ## The navy panel with a coloured edge that the hub and these screens share.
 static func panel_style(edge: Color, state := "normal") -> RuneBox:
 	var fill := PANEL.lightened(0.1) if state in ["hover", "pressed"] else PANEL
-	var style := RuneBox.panel(fill, edge if state != "disabled" else edge.darkened(0.5))
-	style.draw_center = state != "focus"
-	return style
+	return RuneBox.panel(fill, edge if state != "disabled" else edge.darkened(0.5))
 
 
 ## A large button in the hub's colours, tall enough for a thumb on a phone.
@@ -84,8 +83,9 @@ static func action_button(caption: String, rect: Rect2, edge: Color) -> Button:
 	for state in ["normal", "hover", "pressed"]:
 		var fill := Color("303655") if state == "normal" else Color("455379")
 		var raised := 2.0 if state == "pressed" else 4.0
-		button.add_theme_stylebox_override(state, RuneBox.button(fill, edge, raised))
-	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		var rim := edge if state == "normal" else SceneManager.FOCUS_GOLD
+		button.add_theme_stylebox_override(state, RuneBox.button(fill, rim, raised))
+	button.add_theme_stylebox_override("focus", SceneManager.focus_ring)
 	return button
 
 
