@@ -1,6 +1,6 @@
 """Draw the app and browser icons from each side's castle.
 
-Run from the repo root after pixel_art.py. scripts/build-game also runs this on its
+Run from the repo root after unit_art.py. scripts/build-game also runs this on its
 temporary copy, so exported icons always match the castle sprites.
 """
 
@@ -18,28 +18,35 @@ SCENES = {
 }
 
 
-def castle_tile(side: str, size: int, scale: int) -> Image.Image:
-    """Centre the castle at a whole-number scale so every art pixel stays square."""
+def castle_art(side: str, scale: int) -> Image.Image:
+    """The castle without its empty border, every art pixel a whole square."""
     castle = Image.open(PIXEL / f"keep_{side}.png").convert("RGBA")
-    castle = castle.resize((castle.width * scale, castle.height * scale), 0)
-    margin = (size - castle.width) // 2
+    castle = castle.crop(castle.getbbox())
+    return castle.resize((castle.width * scale, castle.height * scale), 0)
+
+
+def castle_tile(side: str, size: int, scale: int) -> Image.Image:
+    """Stand the castle on the ground in the middle of the tile."""
+    castle = castle_art(side, scale)
+    left, high = (size - castle.width) // 2, (size - castle.height) // 2
     top, bottom, ground = SCENES[side]
     tile = Image.new("RGBA", (size, size))
     draw = ImageDraw.Draw(tile)
-    floor = margin + 15 * scale
-    # Step the sky in the castle's own pixel rows, two at a time.
+    floor = high + castle.height - 2 * scale
+    # Step the sky in bands of the castle's own pixel rows.
+    band = 5 * scale
     for y in range(size):
-        t = max(0, min(14, (y - margin) // (2 * scale) * 2)) / 14
+        t = max(0, min(7, (y - high) // band)) / 7
         r, g, b = (int(a + (z - a) * t) for a, z in zip(top, bottom, strict=True))
         draw.line((0, y, size, y), (r, g, b))
     draw.rectangle((0, floor, size, size), ground)
-    tile.alpha_composite(castle, (margin, margin))
+    tile.alpha_composite(castle, (left, high))
     return tile
 
 
 def desktop_icon() -> Image.Image:
     """Round the tile and leave the margin macOS expects around app icons."""
-    tile = castle_tile("light", 824, 40)
+    tile = castle_tile("light", 824, 17)
     # Draw the mask large and shrink it for smooth corners.
     mask = Image.new("L", (824 * 4, 824 * 4))
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, 3295, 3295), 185 * 4, 255)
@@ -50,10 +57,11 @@ def desktop_icon() -> Image.Image:
 
 def tinted_icon() -> Image.Image:
     """iOS colours this one itself, so give it a grey castle on black."""
-    castle = Image.open(PIXEL / "keep_light.png").convert("RGBA")
-    castle = castle.resize((768, 768), 0)
+    castle = castle_art("light", 20)
     icon = Image.new("RGBA", (1024, 1024), "black")
-    icon.alpha_composite(castle, (128, 128))
+    icon.alpha_composite(
+        castle, ((1024 - castle.width) // 2, (1024 - castle.height) // 2)
+    )
     return icon.convert("L").convert("RGB")
 
 
@@ -63,8 +71,8 @@ if __name__ == "__main__":
     tinted_icon().save(OUT / "ios_tinted.png")
     for name in SCENES:
         # The App Store rejects icons with an alpha channel.
-        castle_tile(name, 1024, 48).convert("RGB").save(OUT / f"ios_{name}.png")
-        # Four screen pixels per art pixel stays sharp when a tab shows 16 or 32.
-        castle_tile(name, 64, 4).convert("RGB").save(OUT / f"web_{name}.png")
+        castle_tile(name, 1024, 20).convert("RGB").save(OUT / f"ios_{name}.png")
+        # Tabs shrink this to 16 or 32, so the castle fills nearly the whole tile.
+        castle_tile(name, 128, 3).convert("RGB").save(OUT / f"web_{name}.png")
     # Home screen bookmarks have no dark variant.
-    castle_tile("light", 180, 9).convert("RGB").save(OUT / "web_touch.png")
+    castle_tile("light", 180, 4).convert("RGB").save(OUT / "web_touch.png")

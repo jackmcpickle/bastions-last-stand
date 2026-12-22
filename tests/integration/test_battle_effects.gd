@@ -7,8 +7,8 @@ const FX := preload("res://visuals/effects/battle_effects.gd")
 func test_death_sheet_covers_the_roster_without_leak_effects() -> void:
 	var battle = add_child_autofree(SCREEN.instantiate())
 	var state: GameState = battle.game_state
-	assert_eq(FX.SHEET.get_width(), 48 * 24)
-	assert_eq(FX.SHEET.get_height(), 48 * state.enemy_registry.size())
+	assert_eq(FX.SHEET.get_width(), FX.CELL * 24)
+	assert_eq(FX.SHEET.get_height(), FX.CELL * state.enemy_registry.size())
 	for id in state.enemy_registry:
 		var enemy := state.spawn_enemy_at_position(id, Vector2(3, 3))
 		state.remove_enemy(enemy, true)

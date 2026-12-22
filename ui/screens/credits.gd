@@ -11,7 +11,6 @@ const SETTINGS_SCENE := "res://ui/screens/settings.tscn"
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
 const MUTED := FactionCard.MUTED
-const SHADOW := Color("14182f")
 const LEFT := 48
 ## Portrait stacks the licence under the game details, in the 760 x 1360 tall canvas
 const TALL_RECTS := {
@@ -35,6 +34,7 @@ var _leaving := false
 
 
 func _ready() -> void:
+	ValleyBackdrop.behind(self, ProgressionManager.side(), 0.5)
 	_build_header()
 	var panel := Panel.new()
 	panel.name = "Panel"
@@ -172,8 +172,3 @@ func _label(node_name: String, rect: Rect2, px: int, color: Color) -> Label:
 	var made := TalentRow.label(node_name, rect, px, color)
 	add_child(made)
 	return made
-
-
-func _draw() -> void:
-	draw_texture_rect(ValleyArt.sky(ProgressionManager.side()), Rect2(Vector2.ZERO, size), false)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(SHADOW, 0.6))

@@ -28,10 +28,7 @@ static func button(caption: String, rect: Rect2, edge: Color, px := 17) -> Butto
 	var made := FactionCard.action_button(caption, rect, edge)
 	made.add_theme_font_size_override("font_size", px)
 	made.add_theme_color_override("font_disabled_color", MUTED.darkened(0.25))
-	var off := StyleBoxFlat.new()
-	off.bg_color = Color("1f2540")
-	off.set_border_width_all(2)
-	off.border_color = Color("3a4160")
+	var off := RuneBox.button(Color("1f2540"), Color("3a4160"), 0)
 	made.add_theme_stylebox_override("disabled", off)
 	return made
 

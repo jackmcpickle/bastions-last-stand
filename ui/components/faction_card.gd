@@ -65,14 +65,10 @@ func setup(new_side: String) -> void:
 
 
 ## The navy panel with a coloured edge that the hub and these screens share.
-static func panel_style(edge: Color, state := "normal") -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = PANEL.lightened(0.1) if state in ["hover", "pressed"] else PANEL
-	style.border_color = edge if state != "disabled" else edge.darkened(0.5)
-	style.border_width_top = 4
-	if state == "focus":
-		style.draw_center = false
-		style.set_border_width_all(3)
+static func panel_style(edge: Color, state := "normal") -> RuneBox:
+	var fill := PANEL.lightened(0.1) if state in ["hover", "pressed"] else PANEL
+	var style := RuneBox.panel(fill, edge if state != "disabled" else edge.darkened(0.5))
+	style.draw_center = state != "focus"
 	return style
 
 
@@ -86,11 +82,10 @@ static func action_button(caption: String, rect: Rect2, edge: Color) -> Button:
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		button.add_theme_color_override(state, WHITE)
 	for state in ["normal", "hover", "pressed"]:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Color("303655") if state == "normal" else Color("455379")
-		style.set_border_width_all(2)
-		style.border_color = edge
-		button.add_theme_stylebox_override(state, style)
+		var fill := Color("303655") if state == "normal" else Color("455379")
+		var raised := 2.0 if state == "pressed" else 4.0
+		button.add_theme_stylebox_override(state, RuneBox.button(fill, edge, raised))
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	return button
 
 
