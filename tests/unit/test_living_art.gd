@@ -24,7 +24,8 @@ func _battle() -> BattleScreen:
 
 func test_every_unit_has_four_drawn_frames() -> void:
 	for sheet: Array in [
-		[BoardPainter.TOWERS, BattleScreen.KIT.keys(), BoardPainter.TOWER_ROWS, 32],
+		[DefenseSkin.sheet("light"), BattleScreen.KIT.keys(), BoardPainter.TOWER_ROWS, 32],
+		[DefenseSkin.sheet("dark"), BattleScreen.KIT.keys(), BoardPainter.TOWER_ROWS, 32],
 		[BoardPainter.ENEMIES, _battle().game_state.enemy_registry.keys(), FX.ROWS, 32],
 		[BoardPainter.CASTLES, BoardPainter.CASTLE_ROWS, BoardPainter.CASTLE_ROWS, 40]
 	]:

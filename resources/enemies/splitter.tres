@@ -6,7 +6,8 @@
 script = ExtResource("1")
 id = "splitter"
 display_name = "Splitter"
-description = "When it falls, it breaks apart into three smaller foes."
+description = "Breaks into {split_count} small, quick imps when it dies. Kill it far from the castle and keep a cannon ready for the pieces."
+flavor = "Three imps on one chain. None of them agrees on the way."
 hp = 80
 speed = 800
 armor = 0

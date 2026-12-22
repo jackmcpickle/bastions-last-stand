@@ -6,74 +6,74 @@
 [sub_resource type="Resource" id="wall_reinforced"]
 script = ExtResource("2")
 id = "wall_reinforced"
-display_name = "Reinforced"
+display_name = "Tougher, self-repair"
 tier = 2
 branch = "A"
 parent_branch = ""
 hp = 250
 special = {"self_repair": 5, "repair_out_of_combat": true}
-description = "250 HP; repairs 5 HP/s out of combat"
+description = "Much tougher. Repairs itself when nothing is hitting it."
 
 [sub_resource type="Resource" id="wall_reactive"]
 script = ExtResource("2")
 id = "wall_reactive"
-display_name = "Reactive"
+display_name = "Stuns attackers"
 tier = 2
 branch = "B"
 parent_branch = ""
 hp = 100
 special = {"stun_on_hit_ms": 500, "stun_cooldown_ms": 8000}
-description = "Stuns attackers 0.5s (8s cooldown)"
+description = "Stuns an attacker for {stun_on_hit_ms:time}, then recharges for {stun_cooldown_ms:time}."
 
 [sub_resource type="Resource" id="wall_fortress"]
 script = ExtResource("2")
 id = "wall_fortress"
-display_name = "Fortress Wall"
+display_name = "Toughest, self-repair"
 tier = 3
 branch = "A1"
 parent_branch = "A"
 hp = 500
 special = {"self_repair": 10, "repair_out_of_combat": false}
-description = "500 HP; repairs 10 HP/s always"
+description = "Far tougher. Repairs itself even while under attack."
 
 [sub_resource type="Resource" id="wall_thorned"]
 script = ExtResource("2")
 id = "wall_thorned"
-display_name = "Thorned Wall"
+display_name = "Returns damage"
 tier = 3
 branch = "A2"
 parent_branch = "A"
 hp = 300
 special = {"self_repair": 5, "repair_out_of_combat": true, "reflect_pct": 200}
-description = "Reflects 20% melee damage; keeps out-of-combat repair"
+description = "Tougher. Returns {reflect_pct:pct} of each blow to the attacker. Still repairs itself when left alone."
 
 [sub_resource type="Resource" id="wall_shock"]
 script = ExtResource("2")
 id = "wall_shock"
-display_name = "Shock Wall"
+display_name = "Longer stuns"
 tier = 3
 branch = "B1"
 parent_branch = "B"
 hp = 150
 special = {"stun_on_hit_ms": 1000, "stun_cooldown_ms": 5000}
-description = "Stuns attackers 1s (5s cooldown)"
+description = "Tougher. Stuns an attacker for {stun_on_hit_ms:time} and recharges in {stun_cooldown_ms:time}."
 
 [sub_resource type="Resource" id="wall_tar"]
 script = ExtResource("2")
 id = "wall_tar"
-display_name = "Tar Wall"
+display_name = "Slows enemies"
 tier = 3
 branch = "B2"
 parent_branch = "B"
 hp = 150
 special = {"stun_on_hit_ms": 500, "stun_cooldown_ms": 8000, "tar_slow": 400, "tar_radius": 2}
-description = "40% slow in 2-tile radius"
+description = "Tougher. Slows ground enemies within {tar_radius} tiles by {tar_slow:pct}. Still stuns attackers."
 
 [resource]
 script = ExtResource("1")
 id = "wall"
 display_name = "Wall"
-description = "Plain stone laid across the road. The horde must go around it, or through it."
+description = "Wall. Blocks one tile, so ground enemies take a longer way round under fire. Flyers pass over it and wreckers smash it."
 base_cost = 10
 hp = 100
 upgrade_cost_t2 = 40

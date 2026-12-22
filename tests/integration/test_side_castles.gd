@@ -1,6 +1,7 @@
 extends GutTest
 
-## Each side defends its own castle. Quick play, with no side, keeps the original keep.
+## Each side defends its own castle. Quick play shows the saved side's castle,
+## and a battle without any side shows the Light one, like its towers.
 
 const SAVE := "user://test_side_castles.save"
 const SCREEN := preload("res://ui/screens/battle_screen.tscn")
@@ -116,18 +117,43 @@ func test_battle_campaign_with_a_dark_save_shows_the_dark_castle() -> void:
 	assert_eq(battle.art["keep"], CastleArt.texture("dark"))
 
 
-func test_battle_quick_play_with_a_sided_save_shows_the_original_castle() -> void:
+func test_quick_play_shows_the_saved_sides_castle_without_its_rules() -> void:
+	var plain_hp: int = _open(false).game_state.shrine.max_hp
+	for side: String in ["light", "dark"]:
+		_remove_save()
+		_reset()
+		_load_save_with(side)
+
+		var battle: BattleScreen = _open(false)
+
+		assert_eq(battle.art["keep"], CastleArt.texture(side))
+		assert_eq(BoardPainter.CASTLE_ROWS[battle.painter.castle_row()], side)
+		assert_eq(battle.painter._towers, DefenseSkin.sheet(side), "Castle and towers match")
+		assert_eq(battle.game_state.talents.side, "", "Quick play has no talent side")
+		assert_eq(battle.game_state.shrine.max_hp, plain_hp)
+
+
+func test_battle_without_a_side_shows_the_light_castle() -> void:
+	for campaign: bool in [false, true]:
+		var battle: BattleScreen = _open(campaign)
+
+		assert_eq(battle.art["keep"], CastleArt.texture("light"))
+		assert_eq(BoardPainter.CASTLE_ROWS[battle.painter.castle_row()], "light")
+		assert_eq(battle.game_state.talents.side, "")
+
+
+func test_tapping_the_quick_play_castle_still_only_explains() -> void:
 	_load_save_with("dark")
+	var battle: BattleScreen = _open(false)
+	var visited: Array[String] = []
+	battle.castle.navigate = func(scene: String) -> void: visited.append(scene)
 
-	var battle := _open(false)
+	battle.castle.tap()
 
-	assert_eq(battle.art["keep"], KEEP)
-
-
-func test_battle_campaign_without_a_side_shows_the_original_castle() -> void:
-	var battle := _open(true)
-
-	assert_eq(battle.art["keep"], KEEP)
+	assert_eq(battle.wheel.notice, "Quick play runs without talents")
+	assert_true(visited.is_empty())
+	battle.game_state.damage_shrine(1)
+	assert_eq(battle.painter._struck, battle.painter.clock, "A hit still shakes it")
 
 
 func test_battle_castle_health_is_the_same_for_every_side() -> void:

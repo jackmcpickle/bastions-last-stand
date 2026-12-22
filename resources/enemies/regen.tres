@@ -6,7 +6,8 @@
 script = ExtResource("1")
 id = "regen"
 display_name = "Regenerator"
-description = "Its flesh closes as fast as you can cut it."
+description = "Heals itself without stopping, so weak hits never finish it. Aim several strong towers at it at once."
+flavor = "Cut it and it grows back. Usually bigger."
 hp = 120
 speed = 700
 armor = 0

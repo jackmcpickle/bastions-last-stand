@@ -84,6 +84,6 @@ static func battle_controls(tall: bool, controls: Array, buttons: Array) -> void
 			if tall
 			else Vector2(880, 226 + row * 51)
 		)
-		button.add_theme_font_size_override("font_size", 22 if tall else 17)
+		button.add_theme_font_size_override("font_size", 19 if tall else 14)
 		button.size = Vector2(334, 62) if tall else Vector2(340, 46)
 		row += 1

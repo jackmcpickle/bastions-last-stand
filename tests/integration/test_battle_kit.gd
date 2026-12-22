@@ -113,7 +113,7 @@ func test_show_actions_locked_tier_three_tower_option_is_shown_disabled() -> voi
 		assert_true(battle.actions[index].visible, "Option %d stays on the wheel" % index)
 		assert_true(battle.actions[index].disabled)
 		assert_string_contains(battle.actions[index].text, "Locked")
-	assert_string_contains(battle.wheel.titles[battle.actions[0]], "Sniper")
+	assert_string_contains(battle.wheel.titles[battle.actions[0]], "Last Rites")
 	battle._action(0)
 	assert_eq(tower.tier, 2)
 

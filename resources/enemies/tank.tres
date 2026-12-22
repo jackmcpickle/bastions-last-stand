@@ -6,7 +6,8 @@
 script = ExtResource("1")
 id = "tank"
 display_name = "Tank"
-description = "Clad in heavy plate that turns aside a good part of every blow."
+description = "Slow and heavy. Its armor blocks {armor:pct} of every hit. Slow it and aim several towers at the same stretch of road."
+flavor = "Whoever climbed into the armor never climbed out. The fire did."
 hp = 300
 speed = 600
 armor = 300

@@ -6,7 +6,8 @@
 script = ExtResource("1")
 id = "boss_golem"
 display_name = "Stone Golem"
-description = "An ancient guardian of living rock that heals as it walks."
+description = "Boss. Its armor blocks {armor:pct} of every hit and it heals as it walks. Only steady, heavy damage brings it down."
+flavor = "An angel of stone that was thrown down and got up again."
 hp = 1500
 speed = 400
 armor = 400

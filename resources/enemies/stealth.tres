@@ -6,7 +6,8 @@
 script = ExtResource("1")
 id = "stealth"
 display_name = "Shadow"
-description = "A shadow on the road. Towers cannot aim at it until a blast catches it or a Support tower reveals it."
+description = "Hidden, so towers cannot aim at it. A support tower nearby reveals it, and so does any blast that catches it. Frail once seen."
+flavor = "An empty cloak with two knives and somewhere to be."
 hp = 50
 speed = 1400
 armor = 0

@@ -5,8 +5,9 @@
 [resource]
 script = ExtResource("1")
 id = "mini"
-display_name = "Mini"
-description = "Fragments of a splitter. Quick, frail and spiteful."
+display_name = "Shard Imp"
+description = "A small, quick piece of a Splitter. Very weak, but several appear at once where the Splitter died. Any blast clears them."
+flavor = "Off the chain at last, and furious about it."
 hp = 25
 speed = 1200
 armor = 0

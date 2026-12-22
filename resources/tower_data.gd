@@ -5,8 +5,8 @@ extends Resource
 ## All numeric values use fixed-point x1000 for determinism where noted
 
 @export var id: String
-@export var display_name: String
-@export_multiline var description: String  # Codex entry
+@export var display_name: String  # The kind of tower; DefenseSkin has each side's name
+@export_multiline var description: String  # Plain explanation, read through FieldGuide
 @export var base_cost: int  # Gold cost
 @export var hp: int = 100  # Raw HP (not x1000), same as walls/enemies
 

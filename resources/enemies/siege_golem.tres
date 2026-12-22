@@ -6,7 +6,8 @@
 script = ExtResource("1")
 id = "siege_golem"
 display_name = "Siege Golem"
-description = "A walking siege engine of stone and iron. Very slow, and very hard to stop."
+description = "A huge wrecker that smashes walls and towers. Its armor blocks {armor:pct} of every hit and nothing slows it, but stuns still work."
+flavor = "A quarry that got up, picked up a wrecking ball and left."
 hp = 800
 speed = 300
 armor = 500

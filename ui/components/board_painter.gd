@@ -7,7 +7,6 @@ extends RefCounted
 ## last two steps, plays walk and idle cycles and adds small reactions. It only reads the
 ## battle, so none of this changes a result.
 
-const TOWERS := preload("res://assets/pixel/towers.png")
 const ENEMIES := preload("res://assets/pixel/enemies.png")
 const CASTLES := preload("res://assets/pixel/castles.png")
 const TOWER_ROWS: Array[String] = [
@@ -36,6 +35,8 @@ const FLOATING: Array[String] = ["flyer", "swarm_queen", "phase_phantom", "steal
 ## Runs whenever the battle is not paused, including between waves
 var clock := 0.0
 var _battle: BattleScreen
+## The idle frames of the side's towers and wall
+var _towers: Texture2D
 ## Where each enemy stood one step ago, whether it faces left and when it was last hurt
 var _before := {}
 var _left := {}
@@ -57,6 +58,7 @@ var _planned := false
 
 func _init(battle: BattleScreen) -> void:
 	_battle = battle
+	_towers = DefenseSkin.sheet(battle._music_side())
 	var state := battle.game_state
 	state.tower_placed.connect(pop)
 	state.wall_placed.connect(pop)
@@ -230,6 +232,11 @@ func _diamond(center: Vector2, reach: int, color: Color) -> void:
 		_battle.draw_rect(Rect2(center + Vector2(-half, row - 1), Vector2(half * 2, 2)), color)
 
 
+## The castle matches the towers. Quick play has no talent side, so this must not ask it.
+func castle_row() -> int:
+	return CASTLE_ROWS.find(DefenseSkin.resolve(_battle._music_side()))
+
+
 func draw_castle() -> void:
 	var moving := not SceneManager.reduced_motion
 	var state := _battle.game_state
@@ -247,7 +254,7 @@ func draw_castle() -> void:
 		)
 	var ache := clampf(1 - (clock - _struck) / 0.35, 0, 1) if moving else 0.0
 	var shake := Vector2(roundf(sin(clock * 70) * 4 * ache), 0)
-	var row := maxi(0, CASTLE_ROWS.find(state.talents.side))
+	var row := castle_row()
 	_battle.draw_texture_rect_region(
 		CASTLES,
 		Rect2(center + Vector2(-40, -50) + shake, Vector2(80, 80)),
@@ -300,7 +307,7 @@ func _draw_structure(
 	# Feet stay planted while the body stretches.
 	var foot := center + Vector2(0, 31) + kick
 	_battle.draw_texture_rect_region(
-		TOWERS,
+		_towers,
 		Rect2((foot - Vector2(size.x / 2, size.y)).round(), size),
 		Rect2(
 			_frame(4.5, structure.position.x * 1.7 + structure.position.y, moving) * 32,

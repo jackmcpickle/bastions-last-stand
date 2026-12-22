@@ -194,7 +194,7 @@ func detail_lines() -> Array[String]:
 	if focus:
 		return _upgrade_lines(focus)
 	var entry: Resource = _entries[tab][index]
-	var lines: Array[String] = [entry.display_name]
+	var lines: Array[String] = [_title(entry)]
 	if tab == "bestiary":
 		if not _is_known(entry):
 			lines.append("Bestiary entry  ·  unrecorded")
@@ -206,6 +206,16 @@ func detail_lines() -> Array[String]:
 		lines.append("Build one in battle to record its secrets.")
 		return lines
 	return lines + _defense_lines(entry)
+
+
+## A line of lore under the name of a recorded entry
+func flavor() -> String:
+	var entry: Resource = _entries[tab][index]
+	if focus or not _is_known(entry):
+		return ""
+	if entry is EnemyData:
+		return entry.flavor
+	return DefenseSkin.lore(entry.id, ProgressionManager.side())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -235,12 +245,12 @@ func _defense_lines(entry: Resource) -> Array[String]:
 	var lines: Array[String] = []
 	if entry is WallData:
 		lines.append("Defense  ·  %d gold" % entry.base_cost)
-		lines.append(entry.description)
+		lines.append(FieldGuide.text(entry))
 		lines.append("Health  %d" % entry.hp)
 		lines.append("Blocks the road for ground foes")
 		return lines
-	lines.append("Tower  ·  %d gold" % entry.base_cost)
-	lines.append(entry.description)
+	lines.append("%s  ·  %d gold" % [entry.display_name, entry.base_cost])
+	lines.append(FieldGuide.text(entry))
 	lines.append_array(_attack_lines(entry))
 	return lines
 
@@ -271,9 +281,9 @@ func _upgrade_lines(upgrade: Resource) -> Array[String]:
 	var base: Resource = _entries[tab][index]
 	var cost: int = base.upgrade_cost_t2 if upgrade.tier == 2 else base.upgrade_cost_t3
 	var lines: Array[String] = [
-		upgrade.display_name,
+		_title(upgrade),
 		"Tier %d upgrade  ·  %d gold" % [upgrade.tier, cost],
-		upgrade.description,
+		FieldGuide.text(upgrade),
 	]
 	if upgrade is TowerUpgradeData:
 		lines.append_array(_attack_lines(base, upgrade))
@@ -285,7 +295,7 @@ func _upgrade_lines(upgrade: Resource) -> Array[String]:
 func _enemy_lines(enemy: EnemyData) -> Array[String]:
 	var lines: Array[String] = [
 		"Boss" if enemy.is_boss else "Foe",
-		enemy.description,
+		FieldGuide.text(enemy),
 		"Health  %d" % enemy.hp,
 		"Armor  %d%%" % (enemy.armor / 10),
 		"Speed  %.1f tiles/s" % (enemy.speed / 1000.0),
@@ -366,7 +376,7 @@ func _build_index() -> void:
 		var column := i / rows if two_columns else 0
 		var rect := Rect2(column * 262, (i % rows) * step, width, step - 6)
 		var b := _flat_button(
-			entry.display_name, rect, 24 if _portrait else 16, _on_entry_pressed.bind(i)
+			_title(entry), rect, 24 if _portrait else 16, _on_entry_pressed.bind(i)
 		)
 		b.reparent(_index_list, false)
 		# Pass touches on so dragging a row scrolls the list
@@ -398,7 +408,7 @@ func _build_tree() -> void:
 	root.disabled = not known
 	for upgrade in entry.upgrades:
 		var learned := known and ProgressionManager.codex.knows("upgrades", upgrade.id)
-		var caption: String = upgrade.display_name if learned else "? ? ?"
+		var caption: String = _title(upgrade) if learned else "? ? ?"
 		var b := _flat_button(
 			caption, _node_rect(upgrade.branch), 14, _on_upgrade_pressed.bind(upgrade)
 		)
@@ -416,8 +426,16 @@ func _node_rect(branch: String) -> Rect2:
 
 
 func _art(entry: Resource) -> Texture2D:
-	var key: String = entry.id
-	return load("res://assets/pixel/%s.png" % key) if key != "" else null
+	if entry is EnemyData:
+		return load("res://assets/pixel/%s.png" % entry.id)
+	return DefenseSkin.texture(entry.id, ProgressionManager.side())
+
+
+## Defenses and upgrades go by the active side's names, enemies by their own.
+func _title(entry: Resource) -> String:
+	if entry is EnemyData:
+		return entry.display_name
+	return DefenseSkin.title(entry.id, ProgressionManager.side())
 
 
 func _on_ribbon_pressed(key: String) -> void:
@@ -593,15 +611,25 @@ func _draw_detail(font: Font) -> void:
 	draw_string(
 		font, Vector2(808, 158), lines[1], HORIZONTAL_ALIGNMENT_LEFT, 380, 16, Color(RUBRIC, fade)
 	)
+	draw_multiline_string(
+		font,
+		Vector2(808, 180),
+		flavor(),
+		HORIZONTAL_ALIGNMENT_LEFT,
+		380,
+		14,
+		2,
+		Color(INK, fade * 0.75)
+	)
 	_draw_rule(Vector2(676, 214), 504)
 	draw_multiline_string(
 		font, Vector2(676, 248), lines[2], HORIZONTAL_ALIGNMENT_LEFT, 504, 17, 3, ink
 	)
 	for i in range(3, lines.size()):
 		var row := i - 3
-		var pos := Vector2(676 + (row % 2) * 256, 324 + (row / 2) * 26)
+		var pos := Vector2(676 + (row % 2) * 256, 330 + (row / 2) * 26)
 		if i == lines.size() - 1 and lines[i].contains("·"):
-			pos = Vector2(676, 324 + ceili(row / 2.0) * 26)
+			pos = Vector2(676, 330 + ceili(row / 2.0) * 26)
 		draw_string(font, pos, lines[i], HORIZONTAL_ALIGNMENT_LEFT, 504, 16, ink)
 	if tab == "defenses":
 		_draw_tree(fade)

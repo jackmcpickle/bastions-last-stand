@@ -72,7 +72,7 @@ func test_selecting_a_tower_shows_each_upgrade_path_with_its_price() -> void:
 		assert_false(button.disabled)
 		assert_eq(
 			button.text,
-			"%s   ·   %d g" % [options[i].display_name, _price(battle, 2)],
+			"%s   ·   %d g" % [battle.skin_name(options[i].id), _price(battle, 2)],
 		)
 	assert_true(panel.repair.visible)
 	assert_eq(panel.repair.text, "Repair   ·   0 g\nAlready at full HP")
@@ -94,7 +94,9 @@ func test_clicking_upgrade_buys_the_path_and_gold_the_hotkey_buys() -> void:
 	assert_eq(by_button.game_state.gold, 500 - _price(by_button, 2))
 	assert_eq(by_button.selected, clicked, "The tower stays selected")
 	var next := clicked.get_available_upgrades()[0]
-	assert_string_contains(by_button.selection_actions.upgrades[0].text, next.display_name)
+	assert_string_contains(
+		by_button.selection_actions.upgrades[0].text, by_button.skin_name(next.id)
+	)
 
 
 func test_upgrade_works_during_a_wave() -> void:
@@ -273,6 +275,8 @@ func test_a_three_line_path_description_pushes_the_next_button_down() -> void:
 	var battle := _battle()
 	_select_tower(battle, 1000)
 	var panel: SelectionActions = battle.selection_actions
+	battle.actions[0].tooltip_text = "Short."
+	panel.refresh()
 	var short_top := panel.upgrades[1].position.y
 	battle.actions[0].tooltip_text = "A path whose effect needs every line it can get. ".repeat(4)
 

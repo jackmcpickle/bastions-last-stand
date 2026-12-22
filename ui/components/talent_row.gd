@@ -12,6 +12,8 @@ const TEXT_WIDTH := 372
 const TEXT_PX := 13
 ## Rows are laid out for two lines of text for each of "Now" and "Next".
 const TEXT_LINES := 2
+## Width and font size of that text on tall screens
+const TALL_TEXT := Vector2(374, 15)
 
 var talent_id := ""
 var rank := 0
@@ -76,6 +78,8 @@ func layout(tall: bool) -> void:
 			child.set_meta("px", child.get_theme_font_size("font_size"))
 		var px: int = child.get_meta("px")
 		child.add_theme_font_size_override("font_size", maxi(px, 16) if tall else px)
+		if tall and child in [_now, _next]:
+			child.add_theme_font_size_override("font_size", int(TALL_TEXT.y))
 		if tall:
 			if child == _buy:
 				box.size.y = 70
@@ -86,6 +90,7 @@ func layout(tall: bool) -> void:
 				box.size.y = 48
 				if child in [_now, _next]:
 					box.position.x = 66
+					box.size.x = TALL_TEXT.x
 		child.position = box.position
 		child.size = box.size
 

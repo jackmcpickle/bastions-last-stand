@@ -301,11 +301,12 @@ func test_hold_on_a_tower_offers_round_upgrades_and_sale() -> void:
 	for option: Button in battle.wheel.options:
 		assert_almost_eq(option.size.x, option.size.y, 0.5, "Round")
 		assert_between(option.size.x, 44.0, 72.0)
-	assert_string_contains(battle.wheel.titles[battle.actions[0]], "Marksman")
+	assert_string_contains(battle.wheel.titles[battle.actions[0]], "Seraph's Eye")
 	# Both upgrades show the tower's own icon, so each is named beside its circle
-	assert_eq(battle.wheel.labels[battle.actions[0]], "Marksman")
+	assert_eq(battle.wheel.labels[battle.actions[0]], "Seraph's Eye")
 	assert_eq(
-		battle.wheel.labels[battle.actions[1]], tower.get_available_upgrades()[1].display_name
+		battle.wheel.labels[battle.actions[1]],
+		battle.skin_name(tower.get_available_upgrades()[1].id)
 	)
 	assert_false(battle.wheel.labels.has(battle.actions[2]), "Sell names itself")
 	var gold := state.gold

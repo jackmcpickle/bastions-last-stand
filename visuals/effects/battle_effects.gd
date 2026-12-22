@@ -24,14 +24,29 @@ const ROWS := [
 	"necromancer",
 	"iron_colossus"
 ]
+## Each side's shots, blasts and auras. Fire stays warm and frost stays cold on both. The Dark
+## aura is ember so it does not blur into the violet light its towers stand on.
 const COLORS := {
-	"archer": Color("ffe497"),
-	"cannon": Color("ff9342"),
-	"flame": Color("ff5a27"),
-	"frost": Color("71e6ff"),
-	"lightning": Color("bc90ff"),
-	"support": Color("75fbd0")
+	"light":
+	{
+		"archer": Color("ffe9a8"),
+		"cannon": Color("ffc04a"),
+		"flame": Color("ff9a2e"),
+		"frost": Color("71e6ff"),
+		"lightning": Color("fff27a"),
+		"support": Color("ffe08a")
+	},
+	"dark":
+	{
+		"archer": Color("c98bff"),
+		"cannon": Color("ff7a2a"),
+		"flame": Color("f0352a"),
+		"frost": Color("9fc4ff"),
+		"lightning": Color("b86bff"),
+		"support": Color("ffa04a")
+	}
 }
+const EMBER := Color("ffe497")
 const TILE := 68
 ## One frame of the sheet in art pixels, drawn at two screen pixels each like every unit
 const CELL := 72
@@ -42,12 +57,14 @@ var shots: Array[Dictionary] = []
 var deaths: Array[Dictionary] = []
 var time := 0.0
 var _origin: Vector2
+var _colors: Dictionary = COLORS.light
 var _arrival := {}
 var _kick := {}
 
 
-func bind(state: GameState, origin: Vector2) -> void:
+func bind(state: GameState, origin: Vector2, side := "") -> void:
 	_origin = origin
+	_colors = COLORS[DefenseSkin.resolve(side)]
 	state.volley_fired.connect(_fire)
 	state.enemy_killed.connect(_die)
 	state.blast_triggered.connect(_blast)
@@ -152,7 +169,7 @@ func draw_status(canvas: CanvasItem, enemy: SimEnemy, point: Vector2) -> void:
 	if time < arrival and arrival != INF:
 		return
 	if enemy.slow_duration_ms > 0:
-		_ring(canvas, point + Vector2(0, 14), 19, COLORS.frost, 0.38)
+		_ring(canvas, point + Vector2(0, 14), 19, _colors.frost, 0.38)
 	if enemy.burn_duration_ms > 0 or not enemy.burn_stacks.is_empty():
 		for j in 4:
 			var t := fmod(time * 3 + j * 0.27, 1.0)
@@ -160,20 +177,20 @@ func draw_status(canvas: CanvasItem, enemy: SimEnemy, point: Vector2) -> void:
 				canvas,
 				point + Vector2(sin(j * 5 + t) * 12, 14 - 25 * t),
 				4,
-				COLORS.flame if j % 2 else COLORS.archer
+				_colors.flame if j % 2 else EMBER
 			)
 	if arrival != INF:
 		_sparks(canvas, point, (time - arrival) / 0.12, 15, IVORY, 5)
 
 
 func draw_ground_burn(canvas: CanvasItem, point: Vector2, radius: float) -> void:
-	_ring(canvas, point, radius * TILE, Color(COLORS.flame, 0.5), 0.8)
+	_ring(canvas, point, radius * TILE, Color(_colors.flame, 0.5), 0.8)
 	for i in 15:
 		var t := fmod(time * 2.1 + i * 0.37, 1.0)
 		var p := point + Vector2.from_angle(i * 2.4) * radius * TILE * sqrt(i / 15.0)
 		p.y -= t * 18
-		_dot(canvas, p, 10 - 8 * t, Color(COLORS.flame, 1 - t))
-		_dot(canvas, p - Vector2(0, 3), 5 - 4 * t, Color(COLORS.archer, 1 - t))
+		_dot(canvas, p, 10 - 8 * t, Color(_colors.flame, 1 - t))
+		_dot(canvas, p - Vector2(0, 3), 5 - 4 * t, Color(EMBER, 1 - t))
 
 
 func draw_shrine(canvas: CanvasItem, center: Vector2, tint: Color) -> void:
@@ -188,11 +205,11 @@ func draw_shrine(canvas: CanvasItem, center: Vector2, tint: Color) -> void:
 
 func draw_aura(canvas: CanvasItem, point: Vector2) -> void:
 	var t := fmod(time, 1.3) / 1.3
-	_ring(canvas, point + Vector2(0, 17), 22 + 38 * t, Color(COLORS.support, 1 - t), 0.5)
+	_ring(canvas, point + Vector2(0, 17), 32 + 28 * t, Color(_colors.support, 1 - t), 0.5)
 	for i in 3:
 		var p := point + Vector2((i - 1) * 29, 18 - fmod(t + i * 0.3, 1.0) * 53)
-		_line(canvas, p - Vector2(4, 0), p + Vector2(4, 0), COLORS.support, 3)
-		_line(canvas, p - Vector2(0, 4), p + Vector2(0, 4), COLORS.support, 3)
+		_line(canvas, p - Vector2(4, 0), p + Vector2(4, 0), _colors.support, 3)
+		_line(canvas, p - Vector2(0, 4), p + Vector2(0, 4), _colors.support, 3)
 
 
 func draw(canvas: CanvasItem) -> void:
@@ -218,7 +235,7 @@ func _projectile(c: CanvasItem, shot: Dictionary, t: float) -> void:
 	var p := a.lerp(b, t)
 	var dir := a.direction_to(b)
 	var side := dir.orthogonal()
-	var color: Color = COLORS[shot.key]
+	var color: Color = _colors[shot.key]
 	if t < 0.38:
 		_sparks(c, a, t / 0.38, 16, color, 6)
 	match shot.key:
@@ -243,7 +260,7 @@ func _projectile(c: CanvasItem, shot: Dictionary, t: float) -> void:
 				var u := maxf(0, t - i * 0.026)
 				var ember := a.lerp(b, u) + side * sin(i * 2.2 + time * 24) * (4 + u * 8)
 				_dot(c, ember, 14 - i * 0.5, color)
-				_dot(c, ember, 8 - i * 0.25, COLORS.archer if i % 3 else IVORY)
+				_dot(c, ember, 8 - i * 0.25, EMBER if i % 3 else IVORY)
 		"frost":
 			for i in 5:
 				_dot(
@@ -259,7 +276,7 @@ func _projectile(c: CanvasItem, shot: Dictionary, t: float) -> void:
 
 func _impact(c: CanvasItem, shot: Dictionary, t: float) -> void:
 	var p: Vector2 = shot.end
-	var color := Color(COLORS[shot.key], 1 - t * t)
+	var color := Color(_colors[shot.key], 1 - t * t)
 	match shot.key:
 		"archer":
 			_sparks(c, p, t, 25, color, 7)
@@ -275,7 +292,7 @@ func _impact(c: CanvasItem, shot: Dictionary, t: float) -> void:
 		"flame":
 			for i in 12:
 				var q := p + Vector2(sin(i * 8.6 + t) * 18, 10 - t * (21 + i * 3))
-				_dot(c, q, 10 * (1 - t), color if i % 2 else Color(COLORS.archer, 1 - t))
+				_dot(c, q, 10 * (1 - t), color if i % 2 else Color(EMBER, 1 - t))
 		"frost":
 			_ring(c, p, shot.radius * sqrt(t), color, 0.6)
 			for i in 6:

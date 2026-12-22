@@ -5,11 +5,8 @@ const TALENTS_SCENE := "res://ui/screens/talents.tscn"
 const SETTINGS_SCENE := "res://ui/screens/settings.tscn"
 const SIDE_PICKER_SCENE := "res://ui/screens/team_select.tscn"
 const ROW := preload("res://ui/screens/level_select.gd")
-const BADGES := [
-	preload("res://assets/pixel/archer.png"),
-	preload("res://assets/pixel/flame.png"),
-	preload("res://assets/pixel/lightning.png")
-]
+## The defense drawn beside each chapter's name, in the saved side's skin
+const BADGES := ["archer", "flame", "lightning"]
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
 const PANEL := Color("14182ff2")
@@ -24,12 +21,15 @@ var castle := CastleArt.texture("")
 ## Tests set this to see where the Story and Talents buttons go without changing scene.
 var navigate := Callable()
 var _portrait := false
+var _badges: Array[Texture2D] = []
 var _rows: Array[Button] = []
 var _wide_rows: Array[Vector2] = []
 
 
 func _ready() -> void:
 	ValleyBackdrop.behind(self, ProgressionManager.side())
+	for id: String in BADGES:
+		_badges.append(DefenseSkin.texture(id, ProgressionManager.side()))
 	var number := 0
 	var recommended: Button
 	for i in ProgressionManager.all_chapters.size():
@@ -229,7 +229,7 @@ func _draw() -> void:
 		var chapter: ChapterData = ProgressionManager.all_chapters[i]
 		var x := 64 + 384 * i
 		RuneBox.paint(self, Rect2(x, 224, 368, 374), PANEL, GOLD)
-		draw_texture_rect(BADGES[i], Rect2(x + 10, 234, 64, 64), false)
+		draw_texture_rect(_badges[i], Rect2(x + 10, 234, 64, 64), false)
 		_text(x + 78, 257, "CHAPTER  %02d" % (i + 1), 14, GOLD)
 		_text(x + 78, 283, chapter.display_name, 22)
 	RuneBox.paint(self, Rect2(444, 618, 756, 50), PANEL, Color("6d76a0"))
