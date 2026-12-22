@@ -58,7 +58,7 @@ const OMENS := {
 	{
 		"name": "War Drums",
 		"power": {"haste_pct": 100},
-		"threat": {"ground_count_pct": 100, "enemy_hp_pct": 50},
+		"threat": {"ground_count_pct": 200, "enemy_hp_pct": 50},
 	},
 	"reapers_toll":
 	{
