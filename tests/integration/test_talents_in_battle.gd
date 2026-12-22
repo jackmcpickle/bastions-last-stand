@@ -169,7 +169,7 @@ func test_place_tower_other_side_ranks_do_nothing() -> void:
 	var wrong_side := BattleTalents.of("light", dark_ranks)
 	var no_side := BattleTalents.of("", dark_ranks)
 
-	for target: String in ["archer", "wall", "team"]:
+	for target: String in ["archer", "cannon", "wall", "team"]:
 		var plain := _measure(target, [], null)
 		assert_eq(_measure(target, [], wrong_side), plain, target + " with the other side")
 		assert_eq(_measure(target, [], no_side), plain, target + " with no side")
@@ -263,13 +263,26 @@ func test_upgrade_tower_clarity_slow_duration_survives_upgrades() -> void:
 
 func test_upgrade_tower_hex_armor_pen_survives_upgrades() -> void:
 	var state := _state(BattleTalents.of("dark", {"nightmare_hex": 3}))
-	var archer := state.place_tower(TOWER_TILE, "archer")
+	var cannon := state.place_tower(TOWER_TILE, "cannon")
 
-	assert_eq(archer.special.armor_pen, 300)
-	_buy(state, archer, ["archer_marksman", "archer_sniper"])
-	assert_eq(archer.special.armor_pen, 300, "added once, not once per upgrade")
-	assert_eq(archer.special.crit_chance, 500)
-	assert_eq(archer.special.instakill_threshold, 100)
+	assert_eq(cannon.special.armor_pen, 300)
+	_buy(state, cannon, ["cannon_mortar", "cannon_cluster"])
+	assert_eq(cannon.special.armor_pen, 300, "added once, not once per upgrade")
+	assert_eq(cannon.special.cluster, 4)
+	assert_eq(cannon.special.cluster_spread, 2000)
+
+
+func test_process_tower_attacks_hex_flame_hits_armor_harder() -> void:
+	var lost: Array[int] = []
+	for talents: BattleTalents in [null, BattleTalents.of("dark", {"nightmare_hex": 5})]:
+		var state := _state(talents)
+		var flame := state.place_tower(TOWER_TILE, "flame")
+		_buy(state, flame, ["flame_focused"])
+		var enemy := _enemy(state, TestHelpers.create_armored_enemy_data(500))
+		Combat.process_tower_attacks(state, 100)
+		lost.append(enemy.max_hp - enemy.hp)
+
+	assert_eq(lost, [12, 18], "25 damage into 50% armor, then into half of it")
 
 
 func test_upgrade_tower_combined_armor_pen_and_crit_chance_cap_at_1000() -> void:
@@ -287,7 +300,7 @@ func test_upgrade_tower_combined_armor_pen_and_crit_chance_cap_at_1000() -> void
 
 func test_process_tower_attacks_armor_pen_against_full_armor_does_not_divide_by_zero() -> void:
 	var state := _state(BattleTalents.of("dark", {"nightmare_hex": 5}))
-	state.place_tower(TOWER_TILE, "archer")
+	state.place_tower(TOWER_TILE, "cannon")
 	var enemy := _enemy(state, TestHelpers.create_armored_enemy_data(1000))
 
 	Combat.process_tower_attacks(state, 100)

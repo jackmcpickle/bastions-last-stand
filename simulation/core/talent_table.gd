@@ -1,7 +1,8 @@
 class_name TalentTable
 extends RefCounted
 
-## Talent data. The player picks one side for good, then spends points in its two schools.
+## Talent data. Each side has its own campaign, whose points are spent in its two schools.
+## The player can switch sides; ranks, points and gold stay with the side that earned them.
 ##
 ## A talent is a team rule with a weight per tower in x1000 fixed point. A tower that is
 ## missing from the weights gets nothing. The value for a tower is
@@ -277,7 +278,8 @@ const TALENTS: Dictionary = {
 			{
 				"stat": "special_add:armor_pen",
 				"per_rank": 100,
-				"towers": {"archer": 1000, "cannon": 1000},
+				# Not archers: Cleansing gives them armor penetration on the light side.
+				"towers": {"cannon": 1000, "flame": 1000},
 			},
 		],
 	},
