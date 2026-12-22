@@ -40,7 +40,7 @@ static func process_boss_abilities(game_state: GameState, delta_ms: int) -> void
 	for enemy in game_state.enemies:
 		if not enemy.is_boss:
 			continue
-		if enemy.is_stunned:
+		if enemy.is_disabled or enemy.is_stunned or enemy.is_dead():
 			continue
 
 		# Swarm Queen spawning

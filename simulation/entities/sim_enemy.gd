@@ -22,7 +22,7 @@ var dark_taken: int = 1000  # x1000: Dark affinity damage taken
 ## Movement
 var path: Array[Vector2i] = []
 var path_index: int = 0
-var path_progress: float = 0.0  # 0-1 along total path
+var path_progress: float = 0.0  # 0-1: distance walked out of the whole way to the shrine
 var breach_tiles: Dictionary = {}  # Structure tiles on a siege route -> true
 var is_breaching: bool = false  # Halted beside a breach tile, attacking it
 
@@ -32,6 +32,7 @@ var slow_duration_ms: int = 0
 var burn_dps: int = 0  # x1000 (legacy single burn)
 var burn_duration_ms: int = 0
 var burn_stacks: Array = []  # [{dps: int, remaining_ms: int}]
+var burn_carry: int = 0  # x1000: burn damage below one HP, kept for the next tick
 var pool_burn_ms: int = 0  # Time until another ground pool may burn this enemy
 var is_stunned: bool = false
 var stun_duration_ms: int = 0
@@ -229,8 +230,19 @@ func move(delta_ms: int) -> void:
 			move_distance = 0
 
 	# Update progress
-	if not path.is_empty():
-		path_progress = float(path_index) / float(path.size())
+	_update_progress()
+
+
+func _update_progress() -> void:
+	## By distance, not by waypoint: a direct path has only two waypoints, and a new path
+	## after a build starts at its first waypoint again.
+	var remaining := 0.0
+	var from := grid_pos
+	for i in range(path_index, path.size()):
+		remaining += from.distance_to(Vector2(path[i]))
+		from = Vector2(path[i])
+	var whole := distance_traveled + remaining
+	path_progress = distance_traveled / whole if whole > 0.0 else 1.0
 
 
 func process_status_effects(delta_ms: int) -> int:
@@ -283,9 +295,15 @@ func process_status_effects(delta_ms: int) -> int:
 		shield_hp = mini(shield_hp + shield_regen_carry / 1000, max_shield_hp)
 		shield_regen_carry %= 1000
 
-	# Apply DOT damage
+	# Apply DOT damage. A tick is often worth less than one HP after armor, and an enemy
+	# drops fractions, so the rest is carried to the next tick.
 	if damage_taken > 0:
-		take_damage(damage_taken)
+		var dealt := damage_taken * (1000 - armor) / 1000
+		burn_carry += dealt
+		var whole := burn_carry / 1000 * 1000
+		burn_carry -= whole
+		take_damage(0, whole)
+		total_damage_taken += dealt - whole  # The tally keeps the fraction at once
 
 	return damage_taken
 

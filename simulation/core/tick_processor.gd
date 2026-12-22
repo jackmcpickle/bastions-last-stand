@@ -196,14 +196,4 @@ func _apply_delayed_damage(entry: Dictionary) -> void:
 	if radius <= 0:
 		return
 
-	game_state.blast_triggered.emit(pos, radius)
-	var radius_sq := radius * radius
-
-	for enemy in game_state.enemies:
-		var dx := enemy.grid_pos.x - pos.x
-		var dy := enemy.grid_pos.y - pos.y
-		var dist_sq := dx * dx + dy * dy
-
-		if dist_sq <= radius_sq:
-			enemy.take_damage(damage)
-			game_state.total_damage_dealt += damage
+	Combat.blast(pos, radius, damage, game_state)

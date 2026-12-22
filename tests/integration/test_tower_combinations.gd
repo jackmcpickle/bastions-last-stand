@@ -28,8 +28,9 @@ func _board(enemy_id: String, count: int, hp_multiplier: float, interval_ms: int
 	return state
 
 
+## Packed close enough that slowed runners bunch up under a cannon's splash.
 func _runners() -> GameState:
-	return _board("runner", 30, 1.0, 500)
+	return _board("runner", 30, 1.0, 300)
 
 
 func _grunts() -> GameState:

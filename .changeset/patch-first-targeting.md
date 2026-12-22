@@ -1,0 +1,1 @@
+Towers set to "First" now judge flyers and wall breakers by how far along their own route they really are, Howitzer cluster and barrage blasts gain Support bonuses, and campaign levels 2, 3, 7 and 10 are rebalanced to match.

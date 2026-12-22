@@ -384,3 +384,24 @@ func test_landscape_layout_builds_on_the_touched_cell_after_rotating_back() -> v
 	assert_eq(_shift, Vector2.ZERO)
 	_touch_build(MIDDLE, "archer")
 	_assert_archer_at(MIDDLE)
+
+
+func test_tap_across_a_slow_frame_still_opens_the_build_wheel() -> void:
+	var battle := _open()
+	var point: Vector2 = BoardGeometry.center(MIDDLE)
+	_touch(point, true)
+
+	battle.wheel._process(0.5)
+	_touch(point, false)
+
+	assert_true(battle.wheel.opened, "one slow frame does not turn a tap into a hold")
+
+
+func test_hold_still_opens_the_build_wheel_when_every_frame_is_slow() -> void:
+	var battle := _open()
+	_touch(BoardGeometry.center(MIDDLE), true)
+
+	for _frame in 4:
+		battle.wheel._process(0.3)
+
+	assert_true(battle.wheel.opened)
