@@ -50,7 +50,7 @@ var walls: Array[SimWall] = []
 var enemies: Array[SimEnemy] = []
 var ground_effects: Array = []  # Array of SimGroundEffect
 var delayed_damage_queue: Array[Dictionary] = []  # {time_ms, position, damage, aoe_radius}
-var dead_enemies: Array[Dictionary] = []  # {id, position} for necromancer resurrection
+var dead_enemies: Array[Dictionary] = []  # {id, position, unpaid} for necromancer resurrection
 
 ## Tracking
 var total_gold_earned: int = 0
@@ -583,7 +583,9 @@ func track_dead_enemy(enemy: SimEnemy) -> void:
 	if enemy.id == "mini" or enemy.is_boss:
 		return
 
-	dead_enemies.append({"id": enemy.id, "position": enemy.grid_pos})
+	dead_enemies.append(
+		{"id": enemy.id, "position": enemy.grid_pos, "unpaid": enemy.gold_value == 0}
+	)
 
 	# Limit tracked enemies
 	while dead_enemies.size() > MAX_DEAD_ENEMIES:

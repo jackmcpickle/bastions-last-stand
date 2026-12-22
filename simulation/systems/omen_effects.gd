@@ -72,6 +72,7 @@ static func on_spawn(state: GameState, enemy: SimEnemy) -> void:
 	enemy.shield_hp += shield
 	enemy.max_shield_hp += shield
 	enemy.leak_pct = state.omens.value("leak_pct")
+	enemy.omen_hp_pct = state.omens.value("enemy_hp_pct")
 	enemy.execute_pct = state.omens.value("execute_pct")
 	enemy.slowed_damage_pct = state.omens.value("slowed_damage_pct")
 

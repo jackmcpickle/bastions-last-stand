@@ -22,7 +22,7 @@ extends RefCounted
 ##   the nearest whole enemy. Bosses never come in greater numbers. The wave spawns faster
 ##   to match, so it takes as long to arrive as before. A Rush keeps its own fixed pace.
 ##   The extra enemies carry no gold, so a threat never turns into income.
-## - leak_pct: shrine damage of a leak.
+## - leak_pct: shrine damage of a leak. Health from enemy_hp_pct does not add to it.
 ## - enemy_hp_pct: health of every enemy, bosses and reinforcements included.
 ## - shield_pct: a shield worth this share of max health, on top of any the enemy has.
 ## - rise_every: every Nth enemy slain rises once with half its health and pays no gold.

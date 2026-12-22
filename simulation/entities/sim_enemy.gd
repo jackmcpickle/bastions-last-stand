@@ -45,6 +45,7 @@ var talent_kill_seen: bool = false  # Its death has been handled for kill talent
 
 ## Omens, set when it spawns by OmenEffects
 var leak_pct: int = 0  # x1000: extra shrine damage when it leaks
+var omen_hp_pct: int = 0  # x1000: health it gained from omens, which a leak ignores
 var execute_pct: int = 0  # x1000: dies outright at or below this share of max health
 var slowed_damage_pct: int = 0  # x1000: extra damage taken while slowed
 var is_risen: bool = false  # Came back from the dead and will not again

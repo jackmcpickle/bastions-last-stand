@@ -102,17 +102,47 @@ func test_glass_bastion_raises_burns_with_talents() -> void:
 	assert_eq(late.damage, early.damage)
 
 
-func test_glass_bastion_multiplies_leak_damage() -> void:
-	var state := _state("glass_bastion")
-	var enemy := _dummy(state, Vector2(5, 5))
-	enemy.path_index = enemy.path.size()
-	var plain := state.balance_config.enemy_shrine_damage + enemy.max_hp / 50
-	var before := state.shrine.hp
-
-	Combat.process_enemy_leaks(state)
-
+func test_glass_bastion_leaks_grow_by_exactly_what_the_card_says() -> void:
+	# The card also raises health, which must not make a leak hurt more on top.
 	var pct := _stat("glass_bastion", "threat", "leak_pct")
-	assert_eq(before - state.shrine.hp, plain * (1000 + pct) / 1000)
+	for id: String in ["grunt", "tank", "iron_colossus"]:
+		var lost := {}
+		for omen: String in ["", "glass_bastion"]:
+			var state := _state(omen)
+			state.shrine.max_hp = 100000
+			state.shrine.hp = 100000
+			var enemy := state.spawn_enemy_at_position(id, Vector2(5, 5))
+			enemy.path_index = enemy.path.size()
+			Combat.process_enemy_leaks(state)
+			lost[omen] = 100000 - state.shrine.hp
+		assert_gt(int(lost[""]), 0, id)
+		assert_eq(lost["glass_bastion"], lost[""] * (1000 + pct) / 1000, id)
+
+
+func test_unpaid_enemies_stay_unpaid_when_they_split_or_are_revived() -> void:
+	for paid: bool in [true, false]:
+		var state := _state()
+		var splitter := _dummy(state, Vector2(5, 5), "splitter")
+		var grunt := _dummy(state, Vector2(8, 8))
+		if not paid:
+			splitter.gold_value = 0
+			grunt.gold_value = 0
+		splitter.hp = 0
+		grunt.hp = 0
+		Combat.process_enemy_deaths(state)
+		var minis := state.enemies.filter(func(e: SimEnemy) -> bool: return e.id == "mini")
+		assert_gt(minis.size(), 0)
+		for mini: SimEnemy in minis:
+			assert_eq(mini.gold_value > 0, paid, "mini")
+		state.enemies.clear()
+		state.dead_enemies = state.dead_enemies.filter(
+			func(dead: Dictionary) -> bool: return dead.id == "grunt"
+		)
+		var necromancer := _dummy(state, Vector2(8, 8), "necromancer")
+		EnemyAbilities._resurrect_nearby_dead(necromancer, state)
+		var revived := state.enemies.filter(func(e: SimEnemy) -> bool: return e.id == "grunt")
+		assert_eq(revived.size(), 1)
+		assert_eq(revived[0].gold_value > 0, paid, "revived")
 
 
 func test_blood_moon_raises_health_of_every_spawn() -> void:

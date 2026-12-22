@@ -526,7 +526,11 @@ static func process_enemy_deaths(game_state: GameState) -> void:
 				var offset := Vector2(
 					game_state.rng.randf_range(-0.3, 0.3), game_state.rng.randf_range(-0.3, 0.3)
 				)
-				game_state.spawn_enemy_at_position(enemy.splits_into, enemy.grid_pos + offset)
+				var part := game_state.spawn_enemy_at_position(
+					enemy.splits_into, enemy.grid_pos + offset
+				)
+				if part and enemy.gold_value == 0:
+					part.gold_value = 0
 
 		# Track for necromancer resurrection, unless an omen has raised it already
 		if not OmenEffects.rise(game_state, enemy):
@@ -553,8 +557,10 @@ static func process_enemy_leaks(game_state: GameState) -> void:
 static func shrine_damage(enemy: SimEnemy, config: BalanceConfig) -> int:
 	## Damage an enemy deals to the shrine on reaching it; stronger enemies hit harder
 	var damage := config.enemy_shrine_damage if config else 1
-	if enemy.max_hp > 100:
-		damage += enemy.max_hp / 50
+	var whole := 1000 + enemy.omen_hp_pct
+	var hp := (enemy.max_hp * 1000 + whole - 1) / whole  # Rounds up to undo the omen exactly
+	if hp > 100:
+		damage += hp / 50
 	return BattleTalents.scaled(damage, enemy.leak_pct)
 
 

@@ -130,6 +130,8 @@ static func _resurrect_nearby_dead(enemy: SimEnemy, game_state: GameState) -> vo
 			var new_enemy := game_state.spawn_enemy_at_position(dead_info.id, dead_pos)
 			if new_enemy:
 				new_enemy.hp = new_enemy.max_hp * enemy.resurrect_hp_percent / 100
+				if dead_info.get("unpaid", false):
+					new_enemy.gold_value = 0
 			resurrected_idx = i
 			break
 
