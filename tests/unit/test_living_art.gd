@@ -24,7 +24,8 @@ func _battle() -> BattleScreen:
 
 func test_every_unit_has_four_drawn_frames() -> void:
 	for sheet: Array in [
-		[BoardPainter.TOWERS, BattleScreen.KIT.keys(), BoardPainter.TOWER_ROWS, 32],
+		[DefenseSkin.sheet("light"), BattleScreen.KIT.keys(), BoardPainter.TOWER_ROWS, 32],
+		[DefenseSkin.sheet("dark"), BattleScreen.KIT.keys(), BoardPainter.TOWER_ROWS, 32],
 		[BoardPainter.ENEMIES, _battle().game_state.enemy_registry.keys(), FX.ROWS, 32],
 		[BoardPainter.CASTLES, BoardPainter.CASTLE_ROWS, BoardPainter.CASTLE_ROWS, 40]
 	]:
@@ -169,7 +170,8 @@ func test_castles_keep_their_outline_on_every_edge() -> void:
 			for i in 40:
 				for edge: Vector2i in [Vector2i(0, i), Vector2i(39, i), Vector2i(i, 39)]:
 					var color := image.get_pixelv(at + edge)
-					if color.a > 0 and not color.is_equal_approx(Color("1a1636")):
+					# A side's glow and steam are part clear; walls and roofs are not.
+					if color.a == 1.0 and not color.is_equal_approx(Color("1a1636")):
 						gaps += 1
 			assert_eq(gaps, 0, "castle %d frame %d" % [row, column])
 

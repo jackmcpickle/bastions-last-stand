@@ -6,7 +6,8 @@
 script = ExtResource("1")
 id = "runner"
 display_name = "Runner"
-description = "Light-footed scouts that sprint past slow towers. Strike them early."
+description = "Very fast but frail. It dashes past towers that reload slowly. Slow it with frost, or meet it with quick bolts near the gate."
+flavor = "A starved hound with a piston where its haunch should be."
 hp = 40
 speed = 2000
 armor = 0

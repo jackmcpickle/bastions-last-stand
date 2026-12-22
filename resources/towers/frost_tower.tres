@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="frost_blizzard"]
 script = ExtResource("2")
 id = "frost_blizzard"
-display_name = "Blizzard"
+display_name = "Slows a group"
 tier = 2
 branch = "A"
 parent_branch = ""
@@ -16,12 +16,12 @@ range_tiles = 4
 aoe_radius = 1500
 hp = 150
 special = {"slow": 400, "slow_duration_ms": 2500}
-description = "Slows every enemy within 1.5 tiles of its target"
+description = "Chills every enemy close to its target, not just one."
 
 [sub_resource type="Resource" id="frost_ice_shard"]
 script = ExtResource("2")
 id = "frost_ice_shard"
-display_name = "Ice Shard"
+display_name = "Harder hits"
 tier = 2
 branch = "B"
 parent_branch = ""
@@ -31,12 +31,12 @@ range_tiles = 4
 aoe_radius = 0
 hp = 150
 special = {"slow": 250, "slow_duration_ms": 2000}
-description = "Balanced damage and slow"
+description = "Hits much harder, but less often, and slows enemies less."
 
 [sub_resource type="Resource" id="frost_permafrost"]
 script = ExtResource("2")
 id = "frost_permafrost"
-display_name = "Permafrost"
+display_name = "Can freeze enemies"
 tier = 3
 branch = "A1"
 parent_branch = "A"
@@ -46,12 +46,12 @@ range_tiles = 5
 aoe_radius = 1500
 hp = 200
 special = {"slow": 500, "slow_duration_ms": 3000, "freeze_chance": 100}
-description = "50% area slow + 10% freeze chance"
+description = "Slows more and reaches further. Each hit has a {freeze_chance:pct} chance to freeze an enemy still."
 
 [sub_resource type="Resource" id="frost_frostbite"]
 script = ExtResource("2")
 id = "frost_frostbite"
-display_name = "Frostbite"
+display_name = "Hurts the slowed"
 tier = 3
 branch = "A2"
 parent_branch = "A"
@@ -61,12 +61,12 @@ range_tiles = 4
 aoe_radius = 1500
 hp = 200
 special = {"slow": 400, "slow_duration_ms": 2500, "slow_damage_amp": 1000}
-description = "Area slow; hits slowed enemies for double damage"
+description = "Hits harder, and does {slow_damage_amp:pct} more damage to enemies already slowed."
 
 [sub_resource type="Resource" id="frost_cryo_cannon"]
 script = ExtResource("2")
 id = "frost_cryo_cannon"
-display_name = "Cryo Cannon"
+display_name = "Strong on one enemy"
 tier = 3
 branch = "B1"
 parent_branch = "B"
@@ -76,12 +76,12 @@ range_tiles = 5
 aoe_radius = 0
 hp = 200
 special = {"slow": 350, "slow_duration_ms": 2500}
-description = "High damage frost attack"
+description = "Faster, harder hits with more reach and a stronger slow."
 
 [sub_resource type="Resource" id="frost_shatter"]
 script = ExtResource("2")
 id = "frost_shatter"
-display_name = "Shatter"
+display_name = "Kills burst"
 tier = 3
 branch = "B2"
 parent_branch = "B"
@@ -91,13 +91,13 @@ range_tiles = 4
 aoe_radius = 0
 hp = 200
 special = {"slow": 250, "slow_duration_ms": 2000, "shatter_damage": 80000}
-description = "Kills shatter into AOE damage"
+description = "Hits harder. Enemies it kills burst into ice and hurt others nearby."
 
 [resource]
 script = ExtResource("1")
 id = "frost"
-display_name = "Frost Tower"
-description = "A crystal spire that bleeds cold into the air. Whatever it strikes moves as if wading through snow."
+display_name = "Frost tower"
+description = "Frost tower. Hits one enemy lightly and slows it for a few seconds. Build it beside damage towers so they get more shots."
 base_cost = 100
 hp = 100
 damage = 8000

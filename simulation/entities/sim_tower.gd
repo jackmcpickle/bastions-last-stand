@@ -8,6 +8,8 @@ extends RefCounted
 const BEAM_SKIPPED := ["stun_chance", "freeze_chance", "crit_chance"]
 ## Shares of 1000 that talents must not push past the whole
 const CAPPED := ["armor_pen", "crit_chance"]
+## Specials that hold flat damage, so damage bonuses scale them
+const FLAT_DAMAGE := ["burn_dps", "shatter_damage"]
 
 var id: String
 var data: TowerData
@@ -68,18 +70,22 @@ var _damage_multiplier: float = 1.0
 ## Talent modifiers for this tower id, and the merged specials before they are applied
 var _mods: Dictionary = {}
 var _own_special: Dictionary = {}
+## Powers of the omens in force (OmenTable), last to scale any stat
+var _omens: Dictionary = {}
 
 
 func initialize(
 	p_data: TowerData,
 	p_position: Vector2i,
 	damage_multiplier: float = 1.0,
-	talents: BattleTalents = null
+	talents: BattleTalents = null,
+	omens: BattleOmens = null
 ) -> void:
 	data = p_data
 	id = data.id
 	position = p_position
 	_mods = talents.mods(id) if talents else {}
+	_omens = omens.power() if omens else {}
 	if talents and talents.side in TalentTable.SIDES:
 		# Set even at a zero share: a support tower's aura can lend this tower one.
 		affinity_kind = talents.side
@@ -162,7 +168,7 @@ func attack(target: SimEnemy, all_enemies: Array[SimEnemy]) -> Array[SimEnemy]:
 
 func _get_chain_targets(target: SimEnemy, all_enemies: Array[SimEnemy]) -> Array[SimEnemy]:
 	## Returns list of chain targets starting from primary target
-	var chain_count: int = special.get("chain", 1)
+	var chain_count: int = special.get("chain", 1) + omen_stat("chain_add")
 	var chain_range: float = special.get("chain_range", 2.0)
 
 	var hit: Array[SimEnemy] = [target]
@@ -245,6 +251,27 @@ func talent_stat(stat: String) -> int:
 	return _mods.get(stat, 0)
 
 
+## Value of an omen power for this tower, or 0 without it.
+func omen_stat(stat: String) -> int:
+	return _omens.get(stat, 0)
+
+
+## An omen was taken while this tower stood: catch up to a tower placed after it.
+func join_omen(power: Dictionary) -> void:
+	for stat: String in power:
+		_omens[stat] = omen_stat(stat) + power[stat]
+	var pct: int = power.get("damage_pct", 0)
+	if pct == 0:
+		return
+	damage = BattleTalents.scaled(damage, pct)
+	var own := special if _mods.is_empty() else _own_special
+	for key: String in FLAT_DAMAGE:
+		if own.has(key):
+			own[key] = BattleTalents.scaled(own[key], pct)
+	if not _mods.is_empty():
+		special = _with_talents(_own_special)
+
+
 func is_support_tower() -> bool:
 	return special.get("support_aura", false)
 
@@ -266,7 +293,8 @@ func get_dps() -> float:
 	## Returns theoretical DPS for display
 	if attack_speed_ms <= 0:
 		return 0.0
-	return (float(damage) / 1000.0) / (float(attack_speed_ms) / 1000.0)
+	var dps := (float(damage) / 1000.0) / (float(attack_speed_ms) / 1000.0)
+	return dps * (1000 + omen_stat("haste_pct")) / 1000.0
 
 
 ## Upgrade methods
@@ -293,7 +321,8 @@ func can_upgrade_to(upgrade: TowerUpgradeData) -> bool:
 ## Flat damage after the battle's multiplier and the damage_pct talent stat
 func scaled_damage(base_damage: int) -> int:
 	var scaled := roundi(base_damage * _damage_multiplier)
-	return BattleTalents.scaled(scaled, _mods.get("damage_pct", 0))
+	scaled = BattleTalents.scaled(scaled, _mods.get("damage_pct", 0))
+	return BattleTalents.scaled(scaled, omen_stat("damage_pct"))
 
 
 # Only scale incoming flat damage. Inherited effects are already scaled.
@@ -301,7 +330,7 @@ func _merge_special(incoming: Dictionary) -> void:
 	# Without talents the live dictionary is merged in place, as it always was.
 	var merged := special if _mods.is_empty() else _own_special
 	for key in incoming:
-		if key in ["burn_dps", "shatter_damage"]:
+		if key in FLAT_DAMAGE:
 			merged[key] = scaled_damage(incoming[key])
 		else:
 			merged[key] = incoming[key]

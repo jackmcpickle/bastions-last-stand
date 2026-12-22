@@ -5,7 +5,7 @@ extends Resource
 
 @export var id: String = "wall"
 @export var display_name: String = "Wall"
-@export_multiline var description: String  # Codex entry
+@export_multiline var description: String  # Plain explanation, read through FieldGuide
 @export var base_cost: int = 10
 @export var hp: int = 100
 

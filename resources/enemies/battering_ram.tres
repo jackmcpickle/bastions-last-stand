@@ -6,7 +6,8 @@
 script = ExtResource("1")
 id = "battering_ram"
 display_name = "Battering Ram"
-description = "A ram on iron wheels, driven at the gates by hands no one has seen."
+description = "Speeds up near walls and towers, and its first blow lands {charge_impact_bonus:pct} harder. Stun it or kill it before it hits."
+flavor = "A steam engine wearing a demon's head."
 hp = 300
 speed = 600
 armor = 200

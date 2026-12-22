@@ -18,16 +18,16 @@ The game uses **3D pixel art rendering** - 3D models rendered at low resolution 
 | Pillar | Description |
 |--------|-------------|
 | **Readability** | Enemies, towers, and paths must be instantly distinguishable |
-| **Charm** | Chunky pixels, bold outlines, satisfying animations |
-| **Atmosphere** | Dynamic lighting sells the medieval fantasy mood |
+| **Weight** | Chunky pixels, bold outlines, heavy machines. Grim and imposing, never cute, no gore |
+| **Atmosphere** | Steam, embers and lamplight sell a war of angels against demons |
 | **Faction Identity** | Light and Dark themes are visually distinct at a glance |
 
-### 1.3 Medieval Fantasy Theme
+### 1.3 Angels, Demons and Steam
 
-- Stone castles, wooden palisades, thatched roofs
-- Knights, archers, mages, siege weapons
-- Enchanted forests, rolling hills, ancient ruins
-- Magic effects: glowing runes, ethereal particles, elemental bursts
+- Angels against demons, with steam-age machinery on both sides
+- Boilers, cogs, organ pipes, chains, rivets, cathedrals and foundries
+- Steampunk, not cyberpunk: no neon, holograms, circuitry or chrome
+- A third army, the corruption, attacks both
 
 ---
 
@@ -232,177 +232,161 @@ Dark Faction Base Palette:
 ### 3.1 Overview
 
 Players choose their faction at the start of a campaign. This affects:
-- Tower visual appearance (models, textures, effects)
-- Projectile and ability visuals
-- Shrine design
-- Wall appearance
+- Tower and wall names, lore and sprites
+- Shot, blast and aura colors
+- Castle design
 - UI theme colors
 
-**Gameplay mechanics remain identical** - this is purely cosmetic.
+**Tower stats, costs and rules are identical** on both sides. `ui/components/defense_skin.gd` holds the names and lore, and `scripts/unit_art.py` draws the sprites. Quick play uses the saved side’s towers and castle. A save without a side uses the Light skins.
+
+Each side also names its own 42 upgrades (see 3.4). Their ids keep the old names (`cannon_railgun`, `support_emp_field`), since saves store them, and both sides share one plain description.
 
 ### 3.2 The Radiant Order (Light Faction)
 
-**Theme**: Holy knights, divine magic, righteous defense
-**Color Scheme**: Gold, white, silver, sky blue
-**Architecture**: White stone, golden trim, blue banners, crystalline elements
-**Magic Style**: Glowing light, holy symbols, cleansing fire, protective barriers
+**Theme**: Angelic clockwork
+**Color Scheme**: Ivory, polished brass and gold, sky-blue glass
+**Architecture**: Cathedral shapes: lancet windows, pointed arches, buttresses, cornices
+**Machinery**: Mechanical feathered wings, gear halos, organ pipes, clean white steam
+**Silhouette**: Tall, pointed and symmetrical
 
-#### Tower Reskins
+#### Defenses
 
-| Base Tower | Radiant Name | Visual Description |
-|------------|--------------|---------------------|
-| Archer | **Lightbow Spire** | Elegant white stone tower, golden bow motif, archers in silver armor |
-| Cannon | **Divine Ballista** | Ornate siege weapon with holy symbols, fires golden bolts |
-| Frost | **Crystal Sanctum** | Shimmering ice-blue crystals, protective holy magic that slows |
-| Lightning | **Judgment Pillar** | Tall golden obelisk, calls down holy lightning |
-| Flame | **Radiant Pyre** | Sacred brazier with cleansing white-gold flames |
-| Support | **Blessed Altar** | Floating holy book/relic, radiates golden aura |
-| Wall | **Sanctified Bulwark** | White stone blocks with golden runes |
+| Id | Name | Sprite | Idle motion |
+|----|------|--------|-------------|
+| archer | **Seraph Ballista** | A bow made of two brass wings, with a blue-tipped bolt | Wings flex, cog turns |
+| cannon | **Judgment Cannon** | A long ivory gun banded in brass on a cog carriage | Cogs turn, steam vents |
+| frost | **Frost Censer** | A cold glass orb hanging in a pointed arch | Orb sways, frost pours |
+| flame | **Sunforge** | A forge mouth ringed by sun rays | Rays turn, fire licks |
+| lightning | **Halo Coil** | A wound column under a floating halo | Halo bobs, bolts jump |
+| support | **Choir Engine** | A steam organ with stepped pipes | Pipes puff in turn |
+| wall | **Brass Bulwark** | Ivory blocks strapped in brass, pointed battlements | Central cog turns |
 
-#### Upgrade Visual Progression
+#### Effects
 
-**Lightbow Spire (Archer)**
-```
-Tier 1: Simple white stone tower, single archer
-   │
-   ├─ Marksman → Tier 2A: Taller spire, scope/lens mounted
-   │      ├─ Sniper → Tier 3A1: Massive crystalline telescope, glowing sight
-   │      └─ Hunter → Tier 3A2: Beast motifs, tracking runes on arrows
-   │
-   └─ Rapid Fire → Tier 2B: Multiple bow slots, mechanical elements
-          ├─ Machine Bow → Tier 3B1: Spinning golden mechanism, arrow storm
-          └─ Splinter Shot → Tier 3B2: Split-tip crystalline arrows
-```
+Pale gold bolts, golden blasts and auras, warm fire, cyan frost and yellow-white lightning.
 
-**Judgment Pillar (Lightning)**
-```
-Tier 1: Golden obelisk with single crystal cap
-   │
-   ├─ Tesla Coil → Tier 2A: Ring of floating crystals
-   │      ├─ Storm Spire → Tier 3A1: Massive crystal crown, constant arcs
-   │      └─ Overload → Tier 3A2: Single huge crystal, charges visibly
-   │
-   └─ Arc Pylon → Tier 2B: Beam-focusing lens array
-          ├─ Disruptor → Tier 3B1: Holy symbol projects, silencing aura
-          └─ Capacitor → Tier 3B2: Pulsing core, dramatic charge/release
-```
+#### Castle: the Lightwell
 
-#### Projectiles & Effects
-
-| Tower | Projectile/Effect |
-|-------|-------------------|
-| Archer | Golden arrow with light trail |
-| Cannon | Golden bolt with holy explosion (white-gold burst) |
-| Frost | Crystalline shards, blue-white frost aura |
-| Lightning | White-gold lightning bolts, holy symbols flash |
-| Flame | White-gold cleansing fire, purifying sparks |
-| Support | Golden light rays, floating holy symbols |
-
-#### Shrine Design
-
-**The Lightwell**
-- Elegant white marble fountain
-- Floating golden orb at center
-- Radiating light beams
-- Angel wing motifs on base
-- Damage state: Cracks appear, light dims, wings chip
+A winged clockwork cathedral. A clock turns in the nave, a cog halo circles the spire and the Lightwell glows behind the gate.
 
 ---
 
 ### 3.3 The Shadow Covenant (Dark Faction)
 
-**Theme**: Dark sorcerers, forbidden magic, corrupted power
-**Color Scheme**: Purple, black, dark red, sickly green
-**Architecture**: Dark stone, bone/skull motifs, twisted metal, glowing runes
-**Magic Style**: Dark energy, fire and brimstone, poison clouds, void portals
+**Theme**: Infernal industry
+**Color Scheme**: Black iron, dark red, furnace orange, purple
+**Architecture**: Foundries, smokestacks, riveted plate, claw feet
+**Machinery**: Boilers, spiked gears, horns, chains, soot and embers
+**Silhouette**: Squat, horned and spiked
 
-#### Tower Reskins
+#### Defenses
 
-| Base Tower | Shadow Name | Visual Description |
-|------------|-------------|---------------------|
-| Archer | **Hex Crossbow** | Dark iron tower, skull decorations, fires cursed bolts |
-| Cannon | **Doom Mortar** | Jagged metal and bone, launches explosive skulls |
-| Frost | **Soul Cage** | Spectral prison that drains speed, ghostly chains |
-| Lightning | **Void Obelisk** | Black stone pillar, purple void lightning |
-| Flame | **Hellfire Spout** | Demonic brazier, dark red and orange flames |
-| Support | **Dark Altar** | Floating grimoire, skull totems, purple aura |
-| Wall | **Blighted Barrier** | Black stone with purple veins, skull spikes |
+| Id | Name | Sprite | Idle motion |
+|----|------|--------|-------------|
+| archer | **Hex Crossbow** | A crossbow strung between two iron horns, aimed by a hexed lens | String draws, lens pulses |
+| cannon | **Doom Mortar** | A squat spiked mortar that fires straight up | Muzzle glows, embers rise |
+| frost | **Soul Condenser** | A trapped blue ghost in a rimed iron still | Ghost bobs, rime drips |
+| flame | **Hellfire Boiler** | A riveted red boiler with a barred firebox and a burning stack | Firebox and stack flicker |
+| lightning | **Void Dynamo** | A spiked flywheel round a purple void | Wheel turns, arcs jump |
+| support | **Dread Engine** | A louvred iron throat between two trumpets | Trumpets pulse |
+| wall | **Blackiron Wall** | Riveted plate and spikes on the towers' lit foot | Runelight runs along the foot |
 
-#### Upgrade Visual Progression
+#### Effects
 
-**Hex Crossbow (Archer)**
-```
-Tier 1: Dark iron tower, hooded cultist with crossbow
-   │
-   ├─ Marksman → Tier 2A: Larger crossbow, glowing purple scope
-   │      ├─ Sniper → Tier 3A1: Massive soul-seeking bolt launcher
-   │      └─ Hunter → Tier 3A2: Beast skull mount, tracking hexes
-   │
-   └─ Rapid Fire → Tier 2B: Multiple rotating crossbows
-          ├─ Machine Bow → Tier 3B1: Mechanical nightmare, bolt storm
-          └─ Splinter Shot → Tier 3B2: Bolts split into shadow shards
-```
+Violet bolts and lightning, orange blasts, ember auras, red fire and pale blue frost.
 
-**Void Obelisk (Lightning)**
-```
-Tier 1: Black stone pillar, single void crack
-   │
-   ├─ Tesla Coil → Tier 2A: Multiple void rifts orbiting
-   │      ├─ Storm Spire → Tier 3A1: Full void portal crown, chaos arcs
-   │      └─ Overload → Tier 3A2: Massive void eye, devastating pulse
-   │
-   └─ Arc Pylon → Tier 2B: Focused dark beam lens
-          ├─ Disruptor → Tier 3B1: Silencing runes, draining aura
-          └─ Capacitor → Tier 3B2: Void heart charges, implosion release
-```
+#### Castle: the Soul Crucible
 
-#### Projectiles & Effects
+A foundry with a horned crown. The gate is a spiked furnace mouth, a cog with a violet core turns above it and three stacks smoke.
 
-| Tower | Projectile/Effect |
-|-------|-------------------|
-| Archer | Purple-black bolt with shadow trail, curse particles |
-| Cannon | Flaming skull projectile, dark explosion with bone shrapnel |
-| Frost | Ghostly chains, spectral fog, souls drain speed |
-| Lightning | Purple void lightning, dark rifts flash |
-| Flame | Dark red/orange hellfire, ember particles, smoke |
-| Support | Purple energy rays, floating skulls, dark runes |
+---
 
-#### Shrine Design
+### 3.4 Upgrade Names
 
-**The Soul Crucible**
-- Dark iron cauldron/vessel
-- Swirling purple soul energy inside
-- Skull pedestals around base
-- Chains and dark runes
-- Damage state: Cracks leak soul energy, chains break, flames gutter
+The names live beside the tower names in `defense_skin.gd`. No name is used twice, or shared with a tower, talent or enemy.
+
+| Id | What it adds | Light | Dark |
+|----|--------------|-------|------|
+| archer_marksman | Reach, critical hits | Seraph's Eye | Evil Eye |
+| archer_rapid_fire | Faster shots | Quick Wings | Frenzy Crank |
+| archer_sniper | Finishes the weak | Last Rites | Executioner |
+| archer_hunter | Beats fast enemies | Swift Justice | Bloodhound |
+| archer_machine_bow | Nonstop light bolts | Clockwork Volley | Chain Repeater |
+| archer_splinter_shot | Pierces several | Dawn Piercer | Impaler |
+| cannon_mortar | Bigger blasts | Cathedral Gun | Grand Bombard |
+| cannon_artillery | Longer reach | Long Barrel | Long Maw |
+| cannon_siege | Beats wall smashers | Siegebreaker | Wrecker's Doom |
+| cannon_cluster | Extra blasts | Starburst Shell | Bone Shrapnel |
+| cannon_railgun | Hits a whole line | Steam Lance | Iron Skewer |
+| cannon_howitzer | Rains shells | Organ Gun | Iron Rain |
+| frost_blizzard | Slows a group | Blizzard Veil | Howling Cold |
+| frost_ice_shard | Harder hits | Glass Icicle | Ice Fang |
+| frost_permafrost | Can freeze enemies | Frozen Vigil | Frozen Chains |
+| frost_frostbite | Hurts the slowed | Bitter Frost | Frostbite |
+| frost_cryo_cannon | Strong on one enemy | Glacial Spear | Black Icicle |
+| frost_shatter | Kills burst | Shattered Glass | Soulshatter |
+| flame_inferno | Hotter burn | Noonday Fire | Inferno |
+| flame_focused | Stronger direct fire | Focused Sun | Searing Jet |
+| flame_hellfire | Burning ground | Blazing Ground | Scorched Earth |
+| flame_napalm | Burns stack up | Sacred Oil | Clinging Pitch |
+| flame_plasma | Melts armor | Gilded Smelter | Iron Melter |
+| flame_dragon | Longer reach | Solar Flare | Dragon Breath |
+| lightning_tesla | Hits more enemies | Linked Halos | Storm Chains |
+| lightning_arc_pylon | Steady beam | Arc Lantern | Endless Arc |
+| lightning_storm_spire | Stuns many | Storm Spire | Thunder Crown |
+| lightning_overload | Huge single zaps | Heaven's Bolt | Overload |
+| lightning_disruptor | Blocks powers | Silencing Light | Hex of Silence |
+| lightning_capacitor | Slow, wide burst | Thunder Jar | Storm Cauldron |
+| support_war_banner | Damage and speed | War Hymn | War Howl |
+| support_tech_relay | Marks enemies | Marking Bell | Death Mark |
+| support_command_post | Bigger boost | Grand Chorus | Taskmaster |
+| support_rally_point | Repairs towers | Mending Chorus | Black Smithy |
+| support_scanner | Marks for double hits | All-Seeing Eye | Thousand Eyes |
+| support_emp_field | Slows, strips shields | Crushing Toll | Wardbreaker |
+| wall_reinforced | Tougher, self-repair | Brass Bracing | Riveted Plate |
+| wall_reactive | Stuns attackers | Stunning Chime | Jolt Plates |
+| wall_fortress | Toughest, self-repair | Cathedral Wall | Black Fortress |
+| wall_thorned | Returns damage | Mirrored Brass | Spiked Wall |
+| wall_shock | Longer stuns | Thunder Gate | Shock Wall |
+| wall_tar | Slows enemies | Sticky Amber | Tar Wall |
+
+### 3.5 Telling Sides Apart at a Glance
+
+- Both sides' defenses and castles stand in one pixel of soft light outside the ink: gold for Light, violet for Dark. Enemies have none.
+- Every Dark defense stands on the same wide iron slab with a band of violet runelight along its foot. Its iron has pale violet lit edges, so it reads on the volcanic ground.
+- Dark defenses have no skulls, bone or faces. Those belong to the corruption, along with rust and yellow-green eyes.
+- Violet means "Dark and mine". Enemies avoid it: the Phase Phantom and Shadow are grey-green. The Dark support aura is ember orange. Affinity is shown in words, not color.
 
 ---
 
 ## 4. Shared Elements
 
-### 4.1 Enemies (Universal Design)
+### 4.1 Enemies: the Corruption
 
-Enemies are NOT faction-specific - they're the invading force both factions defend against.
+Enemies are not faction-specific. They are one army of demons, fallen angels and rusted war engines that attacks both sides, so none of them carries a sun or a crescent. Rust, bone, ash and dull iron set them apart from ivory and from black and red. Every one has the same sick yellow-green light behind its eyes (`ROT` in `scripts/unit_art.py`).
 
-**Enemy Theme**: Corrupted creatures, twisted beasts, elemental horrors
-
-| Enemy | Visual Description |
-|-------|---------------------|
-| Grunt | Goblin-like creature, tattered armor, crude weapon |
-| Runner | Lean wolf-like beast, fast and feral |
-| Tank | Armored ogre/troll, heavy plating, slow lumber |
-| Swarm | Tiny imps/rats, flood of small bodies |
-| Flyer | Bat-winged demon, gargoyle-like |
-| Healer | Floating eye/wisp with healing tendrils |
-| Shielded | Knight with magical barrier, bubble visible |
-| Stealth | Shadow creature, semi-transparent, red eyes |
-| Splitter | Slime/blob creature, visibly unstable |
-| Regen | Mushroom creature with regenerating caps |
-
-**Breakers & Bosses**
-- Larger, more detailed models
-- Unique silhouettes for instant recognition
-- Boss health bars with portrait
+| Id | Name | Sprite | What shows its role |
+|----|------|--------|---------------------|
+| grunt | Grunt | Hunched horned soldier | Cleaver |
+| runner | Runner | Starved hound with a piston haunch | Low, stretched gallop |
+| tank | Tank | Tall knight of bright steel | Wide bull horns, furnace grille for a jaw |
+| flyer | Flyer | Fallen angel, cracked halo | Wide wings, floats |
+| swarm | Swarm | Clockwork scarab | Tiny |
+| stealth | Shadow | Empty cloak with two knives | Hood, translucent until revealed |
+| breaker | Breaker | Bull-horned brute | Steam maul bigger than its head |
+| siege_golem | Siege Golem | Hunched sandstone blocks | Low and wide, drags a wrecking ball |
+| battering_ram | Battering Ram | Steam ram on wheels | Ram's head and curled horns |
+| healer | Healer | Fallen priest | White cross and green lamp |
+| shielded | Shielded | Hell knight | Blue ward as tall as itself |
+| splitter | Splitter | Three imps on one chain | Three faces |
+| regen | Regenerator | Stitched hulk | Swelling green growths |
+| mini | Shard Imp | One loose imp | One of the Splitter's faces |
+| boss_golem | Stone Golem | Broken stone angel | Glowing cracks |
+| swarm_queen | Swarm Queen | Iron wasp | Lit hatchery cells |
+| frost_wyrm | Frost Wyrm | Frozen skeletal wyrm | Ice spines |
+| phase_phantom | Phase Phantom | Masked, bodiless seraph | Cracked mask, smoke wings |
+| necromancer | Necromancer | Crowned skull in a shroud | Green soul lantern |
+| iron_colossus | Iron Colossus | Walking foundry | Barred furnace chest |
 
 ### 4.2 Map Terrain (Universal)
 
@@ -693,28 +677,27 @@ All existing animations (attack pulse, stealth transparency, damage flash) work 
 ## Appendix: Quick Faction Reference Card
 
 ```
-╔═══════════════════════════════════════════════════════════════╗
-║  THE RADIANT ORDER              THE SHADOW COVENANT           ║
-╠═══════════════════════════════════════════════════════════════╣
-║  Colors: Gold, White, Blue      Colors: Purple, Black, Red    ║
-║  Stone: White marble            Stone: Dark basalt            ║
-║  Metal: Gold, Silver            Metal: Dark iron, Bronze      ║
-║  Magic: Holy light, Crystals    Magic: Void, Fire, Poison     ║
-╠═══════════════════════════════════════════════════════════════╣
-║  Archer → Lightbow Spire        Archer → Hex Crossbow         ║
-║  Cannon → Divine Ballista       Cannon → Doom Mortar          ║
-║  Frost  → Crystal Sanctum       Frost  → Soul Cage            ║
-║  Lightning → Judgment Pillar    Lightning → Void Obelisk      ║
-║  Flame  → Radiant Pyre          Flame  → Hellfire Spout       ║
-║  Support → Blessed Altar        Support → Dark Altar          ║
-║  Wall   → Sanctified Bulwark    Wall   → Blighted Barrier     ║
-╠═══════════════════════════════════════════════════════════════╣
-║  Shrine: The Lightwell          Shrine: The Soul Crucible     ║
-║  (Marble fountain, golden orb)  (Iron cauldron, soul energy)  ║
-╚═══════════════════════════════════════════════════════════════╝
+╔════════════════════════════════════════════════════════════════════╗
+║  THE RADIANT ORDER               THE SHADOW COVENANT               ║
+╠════════════════════════════════════════════════════════════════════╣
+║  Colors: Ivory, Brass, Sky blue  Colors: Black, Red, Purple        ║
+║  Stone: Ivory cathedral          Stone: Riveted black iron         ║
+║  Machines: Wings, halos, organs  Machines: Boilers, horns, spikes  ║
+║  Smoke: Clean white steam        Smoke: Soot and embers            ║
+╠════════════════════════════════════════════════════════════════════╣
+║  Archer → Seraph Ballista        Archer → Hex Crossbow             ║
+║  Cannon → Judgment Cannon        Cannon → Doom Mortar              ║
+║  Frost → Frost Censer            Frost → Soul Condenser            ║
+║  Lightning → Halo Coil           Lightning → Void Dynamo           ║
+║  Flame → Sunforge                Flame → Hellfire Boiler           ║
+║  Support → Choir Engine          Support → Dread Engine            ║
+║  Wall → Brass Bulwark            Wall → Blackiron Wall             ║
+╠════════════════════════════════════════════════════════════════════╣
+║  Castle: Clockwork cathedral     Castle: Horned foundry            ║
+╚════════════════════════════════════════════════════════════════════╝
 ```
 
 ---
 
-*Art Direction Document v1.1 - February 2026*
+*Art Direction Document v1.2 - December 2026*
 *For use with Bastion's Last Stand GDD*

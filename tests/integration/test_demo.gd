@@ -137,7 +137,7 @@ func test_buy_and_upgrade_both_structures_in_combat() -> void:
 	battle.build(Vector2i(9, 9))
 	battle.build(Vector2i(9, 9))
 	assert_eq(battle.selected, state.walls[0])
-	assert_string_contains(battle.wheel.titles[battle.actions[0]], "Reinforced")
+	assert_string_contains(battle.wheel.titles[battle.actions[0]], "Brass Bracing")
 	battle.actions[0].pressed.emit()
 	assert_eq(state.walls[0].max_hp, 250)
 	assert_eq(state.gold, 0)
@@ -260,7 +260,7 @@ func test_switching_defenses_updates_previews_and_sale_access() -> void:
 	battle.build(tower.position)
 	assert_string_contains(battle.actions[0].tooltip_text, "Direct DPS")
 	assert_string_contains(battle.actions[0].tooltip_text, "Range  6")
-	assert_eq(battle.selection.title(), "Archer  •  Tier 1")
+	assert_eq(battle.selection.title(), "Seraph Ballista  •  Tier 1")
 	tower.kills += 1
 	assert_string_contains(battle.selection.status(), "Kills 1")
 	assert_eq(tower.tier, 1)
@@ -270,7 +270,7 @@ func test_switching_defenses_updates_previews_and_sale_access() -> void:
 	assert_string_contains(battle.actions[0].tooltip_text, "Restores full HP.")
 	assert_true(battle.actions[2].visible)
 	assert_eq(battle.selected, wall)
-	assert_eq(battle.selection.title(), "Wall  •  Tier 1")
+	assert_eq(battle.selection.title(), "Brass Bulwark  •  Tier 1")
 	wall.hp -= 1
 	assert_eq(battle.selection.status(), "HP   99 / 100")
 	assert_eq(state.walls.size(), 1)

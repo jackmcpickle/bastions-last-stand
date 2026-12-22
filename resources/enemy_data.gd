@@ -6,7 +6,8 @@ extends Resource
 
 @export var id: String
 @export var display_name: String
-@export_multiline var description: String  # Codex entry
+@export_multiline var description: String  # Plain explanation, read through FieldGuide
+@export_multiline var flavor: String  # A line of lore for the codex
 
 ## Base stats
 @export var hp: int  # Raw HP value (not fixed-point)

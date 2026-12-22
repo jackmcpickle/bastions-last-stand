@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="cannon_mortar"]
 script = ExtResource("2")
 id = "cannon_mortar"
-display_name = "Mortar"
+display_name = "Bigger blasts"
 tier = 2
 branch = "A"
 parent_branch = ""
@@ -16,12 +16,12 @@ range_tiles = 5
 aoe_radius = 2500
 hp = 150
 special = {}
-description = "Larger AOE, slower fire rate"
+description = "Bigger blasts, heavier shells and more reach, but a longer reload."
 
 [sub_resource type="Resource" id="cannon_artillery"]
 script = ExtResource("2")
 id = "cannon_artillery"
-display_name = "Artillery"
+display_name = "Longer reach"
 tier = 2
 branch = "B"
 parent_branch = ""
@@ -31,12 +31,12 @@ range_tiles = 6
 aoe_radius = 1500
 hp = 150
 special = {}
-description = "Extended range bombardment"
+description = "Heavier shells that fly much further, but a longer reload."
 
 [sub_resource type="Resource" id="cannon_siege"]
 script = ExtResource("2")
 id = "cannon_siege"
-display_name = "Siege Cannon"
+display_name = "Beats wall smashers"
 tier = 3
 branch = "A1"
 parent_branch = "A"
@@ -46,12 +46,12 @@ range_tiles = 5
 aoe_radius = 3500
 hp = 200
 special = {"breaker_bonus": 1000}
-description = "Massive damage, 100% bonus vs breakers"
+description = "Huge blasts, slowest reload. {breaker_bonus:pct} more damage to enemies that smash walls."
 
 [sub_resource type="Resource" id="cannon_cluster"]
 script = ExtResource("2")
 id = "cannon_cluster"
-display_name = "Cluster Bomb"
+display_name = "Extra blasts"
 tier = 3
 branch = "A2"
 parent_branch = "A"
@@ -61,12 +61,12 @@ range_tiles = 5
 aoe_radius = 1500
 hp = 200
 special = {"cluster": 4, "cluster_spread": 2000}
-description = "Scatters 4 bomblets 2 tiles around the blast"
+description = "The shell bursts into {cluster} more blasts around the target. Each blast is smaller."
 
 [sub_resource type="Resource" id="cannon_railgun"]
 script = ExtResource("2")
 id = "cannon_railgun"
-display_name = "Railgun"
+display_name = "Hits a whole line"
 tier = 3
 branch = "B1"
 parent_branch = "B"
@@ -76,12 +76,12 @@ range_tiles = 7
 aoe_radius = 0
 hp = 200
 special = {"pierce_line": true}
-description = "Piercing shot hits all enemies in a line"
+description = "One piercing shot hits every enemy in a straight line, instead of a blast."
 
 [sub_resource type="Resource" id="cannon_howitzer"]
 script = ExtResource("2")
 id = "cannon_howitzer"
-display_name = "Howitzer"
+display_name = "Rains shells"
 tier = 3
 branch = "B2"
 parent_branch = "B"
@@ -91,13 +91,13 @@ range_tiles = 6
 aoe_radius = 2000
 hp = 200
 special = {"barrage": true}
-description = "Fires barrage of 4 shells over 3 seconds"
+description = "After each shot, more shells rain on the same spot. Each shell is lighter."
 
 [resource]
 script = ExtResource("1")
 id = "cannon"
-display_name = "Cannon Tower"
-description = "A squat iron mouth that lobs shot into the thick of a column. Slow to reload, ruinous where foes bunch together."
+display_name = "Cannon tower"
+description = "Cannon tower. Each shot hurts every enemy around its target, hidden ones too. Great against tight groups, but slow to reload."
 base_cost = 120
 hp = 100
 damage = 25000

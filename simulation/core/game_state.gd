@@ -33,6 +33,9 @@ var kit := DefenseKit.new()
 ## The team talents this battle runs with; none by default. Set it before initialize, which
 ## sizes the shrine from it. Survives initialize so a replay keeps its talents.
 var talents := BattleTalents.new()
+## The omens this battle offers and has taken; none by default. Set it before initialize,
+## which keeps the offers and forgets what was taken.
+var omens := BattleOmens.new()
 
 ## Core systems
 var pathfinding: SimPathfinding
@@ -47,7 +50,7 @@ var walls: Array[SimWall] = []
 var enemies: Array[SimEnemy] = []
 var ground_effects: Array = []  # Array of SimGroundEffect
 var delayed_damage_queue: Array[Dictionary] = []  # {time_ms, position, damage, aoe_radius}
-var dead_enemies: Array[Dictionary] = []  # {id, position} for necromancer resurrection
+var dead_enemies: Array[Dictionary] = []  # {id, position, unpaid} for necromancer resurrection
 
 ## Tracking
 var total_gold_earned: int = 0
@@ -117,6 +120,7 @@ func initialize_with_config(
 	wave_shrine_damaged = false
 	wave_seconds_early = 0.0
 	bounty_carry = 0
+	omens.reset()
 
 
 func register_tower_data(data: TowerData) -> void:
@@ -158,7 +162,7 @@ func place_tower(pos: Vector2i, tower_id: String) -> SimTower:
 
 	var data := get_tower_data(tower_id)
 	var tower := SimTower.new()
-	tower.initialize(data, pos, balance_config.tower_damage_multiplier, talents)
+	tower.initialize(data, pos, balance_config.tower_damage_multiplier, talents, omens)
 
 	gold -= data.base_cost
 	total_gold_spent += data.base_cost
@@ -365,10 +369,10 @@ func _get_wall_upgrade_cost(wall: SimWall, upgrade: WallUpgradeData) -> int:
 
 ## Wave management
 func start_wave(wave_number: int, seconds_early: float = 0.0) -> bool:
-	if wave_in_progress:
+	if wave_in_progress or not omens.offer(self).is_empty():
 		return false
 
-	var wave := wave_data.get_wave(wave_number)
+	var wave := OmenEffects.wave(self, wave_number)
 	if not wave:
 		return false
 
@@ -401,7 +405,8 @@ func start_wave(wave_number: int, seconds_early: float = 0.0) -> bool:
 				{
 					"enemy_id": spawn_group.enemy_id,
 					"spawn_point": map_data.spawn_points[spawn_point_idx],
-					"delay_remaining": spawn_delay
+					"delay_remaining": spawn_delay,
+					"unpaid": i >= spawn_group.count - spawn_group.unpaid
 				}
 			)
 			spawn_delay += spawn_interval_ms
@@ -430,7 +435,11 @@ func process_spawns(delta_ms: int) -> void:
 	for i in range(spawn_queue.size()):
 		spawn_queue[i].delay_remaining -= delta_ms
 		if spawn_queue[i].delay_remaining <= 0:
-			spawn_enemy_at_position(spawn_queue[i].enemy_id, Vector2(spawn_queue[i].spawn_point))
+			var enemy := spawn_enemy_at_position(
+				spawn_queue[i].enemy_id, Vector2(spawn_queue[i].spawn_point)
+			)
+			if enemy and spawn_queue[i].get("unpaid", false):
+				enemy.gold_value = 0
 			to_remove.push_front(i)  # Remove from back to front
 
 	for idx in to_remove:
@@ -542,11 +551,9 @@ func spawn_enemy_at_position(enemy_id: String, pos: Vector2) -> SimEnemy:
 	if not enemy.is_flying and not enemy.is_wall_breaker:
 		Siege.assign_route(self, enemy)
 	var wave := wave_data.get_wave(current_wave) if wave_data else null
-	var wave_number := wave.wave_number if wave and wave.wave_number > 0 else current_wave
-	enemy.max_hp = balance_config.scaled_enemy_hp(
-		data, wave_number, wave.health_multiplier_for(data) if wave else 1.0
-	)
+	enemy.max_hp = OmenEffects.enemy_hp(self, data, wave)
 	enemy.hp = enemy.max_hp
+	OmenEffects.on_spawn(self, enemy)
 
 	enemies.append(enemy)
 	enemy_spawned.emit(enemy)
@@ -576,7 +583,9 @@ func track_dead_enemy(enemy: SimEnemy) -> void:
 	if enemy.id == "mini" or enemy.is_boss:
 		return
 
-	dead_enemies.append({"id": enemy.id, "position": enemy.grid_pos})
+	dead_enemies.append(
+		{"id": enemy.id, "position": enemy.grid_pos, "unpaid": enemy.gold_value == 0}
+	)
 
 	# Limit tracked enemies
 	while dead_enemies.size() > MAX_DEAD_ENEMIES:

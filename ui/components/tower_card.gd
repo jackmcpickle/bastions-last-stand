@@ -15,24 +15,6 @@ const TOWER_ICONS := {
 	"flame": "🔥",
 }
 
-## Light faction tower names
-const LIGHT_NAMES := {
-	"archer": "Lightbow Spire",
-	"cannon": "Divine Ballista",
-	"frost": "Crystal Sanctum",
-	"lightning": "Holy Storm Tower",
-	"flame": "Sacred Pyre",
-}
-
-## Dark faction tower names
-const DARK_NAMES := {
-	"archer": "Hex Crossbow",
-	"cannon": "Doom Mortar",
-	"frost": "Soul Cage",
-	"lightning": "Blight Spire",
-	"flame": "Infernal Brazier",
-}
-
 @export var tower_id: String = ""
 @export var current_tier: int = 1
 
@@ -63,18 +45,8 @@ func _update_display() -> void:
 	if not tower_data:
 		return
 
-	var faction := SceneManager.current_faction
-	var names: Dictionary
-	match faction:
-		SceneManager.Faction.LIGHT:
-			names = LIGHT_NAMES
-		SceneManager.Faction.DARK:
-			names = DARK_NAMES
-		_:
-			names = {}
-
 	icon_label.text = TOWER_ICONS.get(tower_id, "🗼")
-	name_label.text = names.get(tower_id, tower_data.display_name)
+	name_label.text = DefenseSkin.title(tower_id, ProgressionManager.side())
 	tier_label.text = "T%d" % current_tier
 	cost_label.text = "%dg" % tower_data.base_cost
 

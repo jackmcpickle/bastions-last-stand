@@ -19,9 +19,25 @@ static func stats(tower: SimTower) -> String:
 @abstract class PanelData:
 	@abstract func target() -> RefCounted
 
-	func title() -> String:
+	func title(side := "") -> String:
 		var structure := target()
-		return "%s  •  Tier %d" % [structure.data.id.capitalize(), structure.tier]
+		return "%s  •  Tier %d" % [DefenseSkin.title(structure.data.id, side), structure.tier]
+
+	## The upgrade bought last, or the defense itself before the first one
+	func form() -> Resource:
+		var structure := target()
+		for upgrade: Resource in structure.data.upgrades:
+			if upgrade.branch == structure.branch:
+				return upgrade
+		return structure.data
+
+	## A few words under the title: what it does, or its upgrade's name and what that adds
+	func role(side := "") -> String:
+		var data: Resource = target().data
+		var now := form()
+		if now == data:
+			return BattleScreen.KIT.get(data.id, "")
+		return "%s  •  %s" % [DefenseSkin.title(now.id, side), now.display_name]
 
 	func can_sell(state: GameState) -> bool:
 		return Purchases.can_sell(state)
@@ -33,7 +49,7 @@ static func stats(tower: SimTower) -> String:
 		return Economy.get_sell_value(target(), state.balance_config.sell_rate_percent)
 
 	func tooltip(option: Resource, _state: GameState) -> String:
-		return option.description
+		return FieldGuide.text(option)
 
 	@abstract func status() -> String
 
@@ -65,13 +81,14 @@ class Tower:
 			_tower.data,
 			_tower.position,
 			state.balance_config.tower_damage_multiplier,
-			state.talents
+			state.talents,
+			state.omens
 		)
 		preview.damage = _tower.damage
 		preview.range_tiles = _tower.range_tiles
 		preview.attack_speed_ms = _tower.attack_speed_ms
 		preview.apply_upgrade(option)
-		return option.description + DefenseSelection.stats(preview) + "     Full repair"
+		return FieldGuide.text(option) + DefenseSelection.stats(preview) + "     Full repair"
 
 
 class Wall:
@@ -91,4 +108,4 @@ class Wall:
 		return state.upgrade_wall(_wall, id)
 
 	func tooltip(option: Resource, _state: GameState) -> String:
-		return option.description + "\nRestores full HP."
+		return FieldGuide.text(option) + "\nRestores full HP."

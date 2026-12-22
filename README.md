@@ -4,7 +4,7 @@ Tower defense game with dynamic maze building and deep tower upgrade trees. Buil
 
 [**Play in your browser**](https://jackmcpickle.github.io/bastions-last-stand/) · [Download desktop builds](https://github.com/jackmcpickle/bastions-last-stand/releases/latest)
 
-Use a WebGL 2 browser with a mouse or trackpad. Choose **First Steps**, select an archer, click a tile near a red gate and press Space to start. Build during waves, hold Shift to place several towers or walls, and click a structure to upgrade it. Use **Pause & settings** to choose 1× to 4× speed. Progress is stored in this browser.
+Use a WebGL 2 browser with a mouse or trackpad. Choose **First Steps**, select the first tower, click a tile near a red gate and press Space to start. Build during waves, hold Shift to place several towers or walls, and click a structure to upgrade it. Use **Pause & settings** to choose 1× to 4× speed. Progress is stored in this browser.
 
 ## Download
 
@@ -22,9 +22,9 @@ Keep the executable and its .pck file together. Windows may show a publisher war
 
 On macOS, double-click **Play Demo.command** with Godot 4.8 installed. On other platforms, import project.godot in Godot 4.8 and run main.tscn.
 
-Choose **First Steps** to start the ten-level campaign with ten waves per level or **Quick play** for the standalone ten-wave siege. Place an archer near each red gate and press Space. See [controls and design decisions](docs/demo.md).
+Choose **First Steps** to start the ten-level campaign with ten waves per level or **Quick play** for the standalone ten-wave siege. Place a bolt tower (the first in the list) near each red gate and press Space. See [controls and design decisions](docs/demo.md).
 
-![An archer and a wall defending the castle in First Steps](docs/demo.png)
+![A Seraph Ballista and a Brass Bulwark defending the castle in First Steps](docs/demo.png)
 
 ## Development Setup
 

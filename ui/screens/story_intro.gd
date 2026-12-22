@@ -1,9 +1,11 @@
 extends Control
 
 ## The chosen side's story, typed out after the pick. A tap or key shows all of the
-## text, the next one continues; the button leaves at once. Then the hub.
+## text, the next one continues; the button leaves at once. Then the hub. Below the text
+## are the side's comics that the player has unlocked, to watch again.
 
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
+const SCENE := "res://ui/screens/story_intro.tscn"
 const PAPER := Color("ead9b2")
 const INK := Color("3b2a1a")
 const PAGE := Rect2(150, 40, 980, 560)
@@ -42,6 +44,7 @@ var _page := PAGE
 var _emblem: Control
 var _story: Label
 var _button: Button
+var _comics: Array[Button] = []
 
 
 func _ready() -> void:
@@ -73,6 +76,16 @@ func _ready() -> void:
 	_button.focus_mode = Control.FOCUS_NONE
 	_button.pressed.connect(finish)
 	add_child(_button)
+	for id in ComicLibrary.unlocked():
+		var comic := FactionCard.action_button(ComicLibrary.COMICS[id].title, Rect2(), accent)
+		comic.name = id
+		comic.add_theme_font_size_override("font_size", 20)
+		comic.tooltip_text = "Watch this comic again"
+		comic.focus_mode = Control.FOCUS_NONE
+		comic.pressed.connect(_watch.bind(id))
+		add_child(comic)
+		_comics.append(comic)
+	_layout(false)
 	PortraitLayout.bind(self, _layout)
 	if _text == "":
 		reveal()
@@ -86,6 +99,14 @@ func _layout(tall: bool) -> void:
 	if _emblem:
 		_emblem.position = _page.position + Vector2(40, 30)
 	_button.position = Vector2(230, 1140) if tall else Vector2(490, 616)
+	# Room for the four comics each side is planned to have.
+	for i in _comics.size():
+		var row := i >> 1 if tall else 0
+		var column := i % 2 if tall else i
+		var width := 300 if tall else 216
+		var step := Vector2(column * (width + 16), -row * 80)
+		_comics[i].size = Vector2(width, 68 if tall else 56)
+		_comics[i].position = Vector2(_page.position.x + 40, _page.end.y - 96) + step
 	queue_redraw()
 
 
@@ -126,6 +147,13 @@ func finish() -> void:
 	SceneManager.go_to(MAIN_HUB_SCENE, navigate)
 
 
+func _watch(id: String) -> void:
+	if _leaving:
+		return
+	_leaving = true
+	SceneManager.go_to(ComicLibrary.route(id, SCENE), navigate)
+
+
 func _process(delta: float) -> void:
 	if is_complete():
 		return
@@ -143,6 +171,9 @@ func _input(event: InputEvent) -> void:
 	var click: bool = (
 		event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 	)
+	# A press on a comic's button belongs to the button.
+	for comic in _comics:
+		click = click and not comic.get_global_rect().has_point(event.position)
 	if key or click:
 		advance()
 

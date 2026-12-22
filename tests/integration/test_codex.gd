@@ -75,7 +75,7 @@ func test_unbuilt_tower_shows_its_name_but_no_stats() -> void:
 
 	var lines: Array[String] = codex.detail_lines()
 
-	assert_eq(lines[0], "Archer Tower")
+	assert_eq(lines[0], "Seraph Ballista")
 	assert_false(_any_line_contains(lines, "Damage"))
 	assert_true(_any_line_contains(lines, "Build one"))
 
@@ -87,7 +87,7 @@ func test_built_tower_shows_stats_and_description() -> void:
 	var lines: Array[String] = codex.detail_lines()
 
 	assert_true(_any_line_contains(lines, "Damage"))
-	assert_true(_any_line_contains(lines, "Steady bowmen"))
+	assert_true(_any_line_contains(lines, "Fires quickly at one enemy"))
 
 
 func test_upgrade_tree_hides_upgrades_until_bought() -> void:
@@ -95,7 +95,7 @@ func test_upgrade_tree_hides_upgrades_until_bought() -> void:
 	ProgressionManager.codex.record("upgrades", "archer_marksman")
 	var codex = add_child_autofree(CODEX.instantiate())
 
-	assert_eq(codex.tree_buttons["archer_marksman"].text, "Marksman")
+	assert_eq(codex.tree_buttons["archer_marksman"].text, "Seraph's Eye")
 	assert_eq(codex.tree_buttons["archer_sniper"].text, "? ? ?")
 	assert_true(codex.tree_buttons["archer_sniper"].disabled)
 
@@ -107,8 +107,8 @@ func test_choosing_a_known_upgrade_shows_its_details() -> void:
 
 	codex.tree_buttons["archer_marksman"].pressed.emit()
 
-	assert_eq(codex.detail_lines()[0], "Marksman")
-	assert_true(_any_line_contains(codex.detail_lines(), "crit"))
+	assert_eq(codex.detail_lines()[0], "Seraph's Eye")
+	assert_true(_any_line_contains(codex.detail_lines(), "double damage"))
 
 
 func test_unmet_enemy_shows_only_its_name() -> void:
@@ -199,7 +199,7 @@ func test_zero_damage_upgrade_shows_attack_stats_not_an_aura() -> void:
 
 	var lines: Array[String] = codex.detail_lines()
 
-	assert_eq(lines[0], "Blizzard")
+	assert_eq(lines[0], "Blizzard Veil")
 	assert_false(_any_line_contains(lines, "Aura"), "Frost is not a support tower")
 	assert_true(_any_line_contains(lines, "Attacks every"))
 

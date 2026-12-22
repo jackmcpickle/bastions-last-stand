@@ -72,11 +72,11 @@ static func hit_damage(
 ## A cooldown ends on a whole tick, so the part a tick cuts off is carried to the next
 ## shot and even a small haste adds up to its exact share over time.
 static func after_shot(tower: SimTower, delta_ms: int) -> void:
-	if not tower.has_talents():
+	var haste := tower.omen_stat("haste_pct")
+	if not tower.has_talents() and haste == 0:
 		return
 	var was_waiting := tower.haste_idle_ms > delta_ms
 	tower.haste_idle_ms = 0
-	var haste := 0
 	if tower.kill_haste_ms > 0:
 		haste += tower.talent_stat("kill_haste_pct")
 	var ramp := tower.talent_stat("ramp_haste_pct")

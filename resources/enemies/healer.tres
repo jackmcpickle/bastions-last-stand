@@ -6,7 +6,8 @@
 script = ExtResource("1")
 id = "healer"
 display_name = "Healer"
-description = "Mends the wounds of every ally nearby. Bring it down first."
+description = "Heals every other enemy close to it, all the time. Weak on its own, so kill it first or the rest will not stay hurt."
+flavor = "A fallen priest. The lamp still works, for the wrong side."
 hp = 60
 speed = 800
 armor = 0

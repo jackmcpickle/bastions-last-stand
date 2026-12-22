@@ -14,6 +14,10 @@ const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
 const SEED := 12345
 const SEEDS: Array[int] = [12345, 1, 7, 99, 2024]
 const LEVELS := 10
+## Omen policies for play(): take none, take a random card at each offer, or, with an omen
+## id, put that omen in force after the first offer round and take no second one.
+const NO_OMENS := ""
+const RANDOM_OMENS := "random"
 const STRATEGIES: Array[String] = ["idle", "hoarder", "spammer", "upgrader", "mazer", "planner"]
 ## Talent purchases in order of preference, one rank at a time, for a player who spreads
 ## points over the useful talents of their side. No talent goes past MAX_TALENT_RANK.
@@ -105,12 +109,16 @@ static func play_campaign_with_talents(side: String, run_seed := SEED) -> Array[
 	return runs
 
 
-static func new_state(number: int, run_seed: int, talents: BattleTalents = null) -> GameState:
+static func new_state(
+	number: int, run_seed: int, talents: BattleTalents = null, omens := NO_OMENS
+) -> GameState:
 	var data := level(number)
 	var state := GameState.new()
 	if talents:
 		state.talents = talents
 	state.kit = CAMPAIGN.kit_for(number)
+	if omens == RANDOM_OMENS:
+		state.omens = CAMPAIGN.omens_for(data, run_seed)
 	ContentRegistry.register(state)
 	state.initialize_with_config(
 		CAMPAIGN.map_for(data), CAMPAIGN.waves_for_level(data), CAMPAIGN.for_level(data), run_seed
@@ -126,9 +134,11 @@ static func play(
 	number: int,
 	player: CampaignStrategies.Strategy,
 	run_seed := SEED,
-	talents: BattleTalents = null
+	talents: BattleTalents = null,
+	omens := NO_OMENS
 ) -> Dictionary:
-	var state := new_state(number, run_seed, talents)
+	var state := new_state(number, run_seed, talents, omens)
+	var picks := RandomManager.new(run_seed).create_child(-1)
 	var tally := {"spawned": 0, "killed": 0}
 	state.enemy_spawned.connect(
 		func(enemy: SimEnemy) -> void: tally.spawned += enemy.max_hp + enemy.max_shield_hp
@@ -150,6 +160,7 @@ static func play(
 	}
 	var processor := TickProcessor.new(state)
 	for round_number in range(1, CAMPAIGN.ROUNDS + 1):
+		_pick_omen(state, omens, picks)
 		player.build(state, round_number)
 		result.unspent.append(state.gold)
 		tally.spawned = 0
@@ -164,6 +175,7 @@ static func play(
 			result.lost_round = round_number
 			break
 	result.won = result.lost_round == 0
+	result.omens = state.omens.taken.duplicate()
 	result.shrine = state.shrine.hp
 	result.shrine_max = state.shrine.max_hp
 	result.shrine_pct = 100 * state.shrine.hp / state.shrine.max_hp
@@ -177,10 +189,26 @@ static func play(
 	return result
 
 
+## Between rounds: answers an offer at random, or puts the forced omen in force. The pick
+## has its own random stream, like the offer.
+static func _pick_omen(state: GameState, omens: String, picks: RandomManager) -> void:
+	if omens == RANDOM_OMENS:
+		var cards := state.omens.offer(state)
+		if not cards.is_empty():
+			OmenEffects.take(state, picks.pick(cards))
+	elif omens in OmenTable.OMENS and state.current_wave == CAMPAIGN.OMEN_ROUNDS[0]:
+		if OmenEffects.matters(state, omens):
+			OmenEffects.grant(state, omens)
+
+
 static func play_id(
-	strategy_id: String, number: int, run_seed := SEED, talents: BattleTalents = null
+	strategy_id: String,
+	number: int,
+	run_seed := SEED,
+	talents: BattleTalents = null,
+	omens := NO_OMENS
 ) -> Dictionary:
-	return play(number, strategy(strategy_id, number), run_seed, talents)
+	return play(number, strategy(strategy_id, number), run_seed, talents, omens)
 
 
 ## Share of the enemy health spawned in rounds 1..last that was killed, in percent.

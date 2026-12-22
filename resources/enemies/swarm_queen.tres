@@ -6,7 +6,8 @@
 script = ExtResource("1")
 id = "swarm_queen"
 display_name = "Swarm Queen"
-description = "Mother of the swarm. Every few heartbeats she births more."
+description = "Boss. Releases a new Swarm every {spawn_interval_ms:time}, {spawn_count} in all. Use blasts on the brood while others hit her."
+flavor = "An iron wasp. The lights in her belly are the next brood."
 hp = 1500
 speed = 500
 armor = 0

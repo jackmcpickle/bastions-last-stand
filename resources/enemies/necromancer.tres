@@ -6,7 +6,8 @@
 script = ExtResource("1")
 id = "necromancer"
 display_name = "Necromancer"
-description = "Raises the fallen to march again."
+description = "Boss. Every {resurrect_interval_ms:time} it raises a dead enemy near it with half its health. Kill it before others fall around it."
+flavor = "It keeps the souls of the fallen in a lamp."
 hp = 800
 speed = 600
 armor = 0

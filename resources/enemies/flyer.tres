@@ -6,7 +6,8 @@
 script = ExtResource("1")
 id = "flyer"
 display_name = "Flyer"
-description = "Winged raiders that pass over walls and mazes alike."
+description = "Flies straight to your castle over walls and mazes. Any tower that shoots can hit it, so keep some close to the castle."
+flavor = "It fell a long way and kept the wings."
 hp = 45
 speed = 1200
 armor = 0

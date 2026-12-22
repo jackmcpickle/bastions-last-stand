@@ -2,6 +2,7 @@ class_name BattleScreen
 extends Control
 
 const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
+const SCENE := "res://ui/screens/battle_screen.tscn"
 const ORIGIN := BoardGeometry.ORIGIN
 const EFFECTS := preload("res://visuals/effects/battle_effects.gd")
 const TILE := BoardGeometry.TILE
@@ -10,16 +11,18 @@ const NO_TILE := BoardGeometry.NO_TILE
 const GOLD := Color("ffd585")
 const MINT := Color("82ecd3")
 const INK := Color("14182f")
+const WARM := Color("fff1d8")
 ## Frames a second while nothing is fighting: enough for flags, runes and embers
 const IDLE_FRAME := 1.0 / 12.0
+## What each defense does in a few plain words, in build order
 const KIT := {
-	"archer": "Steady single-target fire",
-	"cannon": "Splash damage",
-	"frost": "Slow the front line",
-	"flame": "Burn clustered enemies",
-	"lightning": "Chain damage",
-	"support": "Boost nearby towers",
-	"wall": "Redirect enemies • 1 tile"
+	"archer": "Quick shots at one enemy",
+	"cannon": "Blasts groups, slow reload",
+	"frost": "Slows enemies down",
+	"flame": "Burns at short range",
+	"lightning": "Zaps several enemies",
+	"support": "Boosts nearby towers",
+	"wall": "Blocks ground enemies"
 }
 
 var game_state := GameState.new()
@@ -57,6 +60,8 @@ var speed := 1
 var elapsed := 0.0
 var effects := EFFECTS.new()
 var painter: BoardPainter
+## Draws the details of a selection or enemy, and the result
+var panel: BattlePanel
 var valley: ValleyBackdrop
 var wheel := preload("res://ui/components/defense_wheel.gd").new()
 var board: BoardInput
@@ -98,11 +103,15 @@ var inspected: SimEnemy:
 		focus.inspected = value
 ## "+N talent points" after a campaign win that beat the level's best band, or "".
 var talent_line := ""
+## The story comic this battle's first win plays on the way out, or ""
+var comic := ""
 ## Opens the talents from a tap on the castle
 var castle: CastleTalents
+## Seeds the omen cards. Below 0 each attempt draws its own, so a retry offers new ones.
+var omen_seed := -1
+var omen_picker: OmenPicker
+var omen_badges: OmenBadges
 var _idle := 0.0
-## When the result panel first showed, on the painter's clock, or -1
-var _result_at := -1.0
 
 
 func _ready() -> void:
@@ -123,12 +132,14 @@ func _ready() -> void:
 		game_state.talents = BattleTalents.of(
 			ProgressionManager.side(), ProgressionManager.talent_ranks()
 		)
+	game_state.omens = CAMPAIGN.omens_for(level, omen_seed if omen_seed >= 0 else randi())
 	ContentRegistry.register(game_state)
 	var waves := CAMPAIGN.waves_for_level(level)
 	game_state.initialize_with_config(CAMPAIGN.map_for(level), waves, config, 12345)
 	processor = TickProcessor.new(game_state)
-	effects.bind(game_state, ORIGIN)
+	effects.bind(game_state, ORIGIN, _music_side())
 	painter = BoardPainter.new(self)
+	panel = BattlePanel.new(self)
 	var side := ProgressionManager.side()
 	add_child(
 		BattleGround.new(terrain, stage, game_state.map_data, side), false, INTERNAL_MODE_FRONT
@@ -137,9 +148,11 @@ func _ready() -> void:
 	game_state.tower_placed.connect(_on_game_state_tower_placed)
 	game_state.wall_placed.connect(_on_game_state_wall_placed)
 	game_state.enemy_spawned.connect(_on_game_state_enemy_spawned)
-	for key in KIT.keys() + ["keep"] + game_state.enemy_registry.keys():
+	for key in KIT:
+		art[key] = DefenseSkin.texture(key, _music_side())
+	for key in game_state.enemy_registry:
 		art[key] = load("res://assets/pixel/%s.png" % key)
-	art["keep"] = CastleArt.texture(game_state.talents.side)
+	art["keep"] = CastleArt.texture(DefenseSkin.resolve(_music_side()))
 	MusicPlayer.play_calm(_music_side())
 	var row := 0
 	var offered := KIT.keys().filter(kit.allows)
@@ -148,24 +161,22 @@ func _ready() -> void:
 		var b := _button(
 			Vector2(880, 226 + row * 51),
 			340,
-			"  %s     %d g" % [key.capitalize(), cost],
+			"%s   ·   %d g\n%s" % [skin_name(key), cost, KIT[key]],
 			choose.bind(key)
 		)
 		b.icon = art[key]
 		b.add_theme_constant_override("icon_max_width", 32)
 		b.expand_icon = true
-		b.tooltip_text = KIT[key]
-		if key != "wall":
-			b.tooltip_text += DefenseSelection.stats(_preview(key))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_constant_override("line_spacing", -4)
 		b.set_drag_forwarding(_drag_defense.bind(key), Callable(), Callable())
 		buttons[key] = b
 		var item := _button(Vector2.ZERO, 64, "%d g" % cost, _buy.bind(key))
 		item.icon = art[key]
-		item.tooltip_text = b.tooltip_text
 		wheel.add_item(key, item)
-		wheel.titles[item] = "%s  •  %d g" % [key.capitalize(), cost]
-		b.tooltip_text += "\nKey  %d" % (row + 1)
+		wheel.titles[item] = "%s  •  %d g" % [skin_name(key), cost]
 		row += 1
+	describe_builds()
 	for i in 3:
 		actions.append(_button(Vector2.ZERO, 64, "", _action.bind(i)))
 		wheel.adopt(actions[i], wheel.OPTION if i < 2 else wheel.SMALL)
@@ -188,6 +199,10 @@ func _ready() -> void:
 	menu.resume_requested.connect(_toggle_pause)
 	menu.levels_requested.connect(_levels)
 	menu.speed_requested.connect(_set_speed)
+	omen_badges = OmenBadges.new(self)
+	omen_picker = OmenPicker.new(self)
+	add_child(omen_badges)
+	add_child(omen_picker)
 	add_child(wheel)
 	add_child(menu)
 	_set_speed(SceneManager.game_speed)
@@ -205,6 +220,7 @@ func _layout(tall: bool) -> void:
 	valley.position = Vector2(60, -120) if tall else Vector2.ZERO
 	valley.size = Vector2(PortraitLayout.TALL if tall else PortraitLayout.WIDE)
 	wheel.view_bounds = Rect2(72, 4, 736, 712) if tall else wheel.VIEW
+	wheel.tip_scale = 1.5 if tall else 1.0
 	PortraitLayout.battle_controls(
 		tall, [add_button, launch, levels_button, pace, pause_button], buttons.values()
 	)
@@ -232,11 +248,15 @@ func _draw_mobile() -> void:
 	if selected:
 		return  # The selection's buttons fill the right column
 	_text(464, 953, "BATTLE REPORT" if ended else "FIELD GUIDE", 20, GOLD)
+	if inspected and not ended:
+		var end := panel.paragraph(464, 970, FieldGuide.text(inspected.data), 20, 316)
+		panel.paragraph(464, end + 12, "Tap a tile to return to the wave roster.", 20, 316, MINT)
+		return
 	_text(464, 999, "%d kills   •   %d leaks" % [s.enemies_killed, s.enemies_leaked], 21)
 	if not ended:
 		var guide := "Tap a tile to build.\nHold a defense to upgrade."
-		if inspected:
-			guide = "Tap a tile to return\nto the wave roster."
+		if omen_picker.visible:
+			guide = "Take an omen before\nthe next wave."
 		elif not s.wave_in_progress and not _preview_breaches().is_empty():
 			guide = "Route sealed. Red marks\nshow the breach."
 		elif castle.waiting():
@@ -253,14 +273,36 @@ func _draw_mobile() -> void:
 		)
 
 
+## What the player's side calls a defense or an upgrade
+func skin_name(key: String) -> String:
+	return DefenseSkin.title(key, _music_side())
+
+
 func _preview(key: String) -> SimTower:
 	## The tower as it will be once placed, talents included
 	var preview := SimTower.new()
 	var multiplier := game_state.balance_config.tower_damage_multiplier
 	preview.initialize(
-		game_state.get_tower_data(key), Vector2i.ZERO, multiplier, game_state.talents
+		game_state.get_tower_data(key),
+		Vector2i.ZERO,
+		multiplier,
+		game_state.talents,
+		game_state.omens
 	)
 	return preview
+
+
+## Tooltips of the build list and wheel, again whenever an omen changes the towers
+func describe_builds() -> void:
+	for key: String in buttons:
+		var data: Resource = game_state.wall_data
+		if key != "wall":
+			data = game_state.get_tower_data(key)
+		var words := FieldGuide.text(data)
+		if key != "wall":
+			words += DefenseSelection.stats(_preview(key))
+		wheel.items[key].tooltip_text = words
+		buttons[key].tooltip_text = words + "\nKey  %d" % (buttons.keys().find(key) + 1)
 
 
 func _button(pos: Vector2, width: int, caption: String, callback: Callable) -> Button:
@@ -325,7 +367,7 @@ func untouched() -> bool:
 func _return_to_levels() -> void:
 	ProgressionManager.current_level = null
 	ProgressionManager.save_progression()
-	get_tree().change_scene_to_file("res://ui/screens/main_hub.tscn")
+	SceneManager.go_to(ComicLibrary.route(comic, SceneManager.HUB_SCENE), castle.navigate)
 
 
 func _toggle_add() -> void:
@@ -405,8 +447,8 @@ func _show_actions() -> void:
 		var cost := Economy.upgrade_price(selected.data, option.tier, game_state.talents)
 		actions[i].text = "Locked" if locked else "%d g" % cost
 		actions[i].icon = art[selected.data.id]
-		wheel.titles[actions[i]] = "%s  •  Tier %d" % [option.display_name, option.tier]
-		wheel.labels[actions[i]] = option.display_name
+		wheel.titles[actions[i]] = "%s  •  Tier %d" % [skin_name(option.id), option.tier]
+		wheel.labels[actions[i]] = skin_name(option.id)
 		actions[i].tooltip_text = selection.tooltip(option, game_state)
 		actions[i].disabled = refusal.refused()
 		actions[i].show()
@@ -431,6 +473,8 @@ func _show_repair() -> void:
 
 
 func _refresh() -> void:
+	omen_picker.refresh()
+	omen_badges.refresh()
 	painter.forget_routes()
 	var active := game_state.wave_in_progress
 	for key in buttons:
@@ -475,6 +519,7 @@ func _refresh() -> void:
 	launch.get_theme_stylebox("normal").bg_color = (
 		Color("995836") if active and not ended else Color("197368")
 	)
+	omen_picker.hold_controls()
 	queue_redraw()
 
 
@@ -487,7 +532,7 @@ func _speed() -> void:
 	if paused:
 		return
 	if ended:
-		get_tree().reload_current_scene()
+		SceneManager.go_to(ComicLibrary.route(comic, SCENE), castle.navigate)
 		return
 	_set_speed(speed % 4 + 1)
 
@@ -508,10 +553,12 @@ func press_launch() -> void:
 	if ended:
 		if following:
 			ProgressionManager.current_level = following
-		get_tree().reload_current_scene()
+		SceneManager.go_to(ComicLibrary.route(comic, SCENE), castle.navigate)
 		return
 	if paused or game_state.wave_in_progress:
 		_toggle_pause()
+		return
+	if omen_picker.visible:
 		return
 	wheel.cancel()
 	focus.start_wave()
@@ -594,6 +641,8 @@ func _finish() -> void:
 		)
 		talent_line = TalentText.points_gained(settlement.points_gained)
 		following = settlement.following
+		if settlement.first_win:
+			comic = ComicLibrary.after_win(ProgressionManager.side(), level.id)
 	else:
 		# Quick play still saves the codex entries the battle recorded
 		ProgressionManager.save_progression()
@@ -779,80 +828,7 @@ func _draw() -> void:
 			SceneManager.reduced_motion or (effects.deaths.is_empty() and effects.shots.is_empty())
 		)
 	):
-		_draw_result()
-
-
-## The result opens like a scroll. On a campaign win its stars land one by one.
-func _draw_result() -> void:
-	if _result_at < 0:
-		_result_at = painter.clock
-	var age := INF if SceneManager.reduced_motion else painter.clock - _result_at
-	var open := 1.0 - pow(1.0 - clampf(age / 0.35, 0, 1), 3)
-	draw_rect(BOARD, Color("0b1025", 0.59 * open))
-	if level:  # Lit above the shade, since a tap on it opens the talents
-		painter.draw_castle()
-	var won := not game_state.is_game_over()
-	var height := roundf(184 * open)
-	var edge := GOLD if won else Color("ff806c")
-	# Below the castle so it stays in reach
-	RuneBox.paint(self, Rect2(180, 544 - height / 2, 520, height), Color(INK, 0.97), edge)
-	if open < 1.0:
-		return
-	var banner := "Shrine defended" if won else "Shrine lost"
-	var prompt := "Tap Retry to play again" if portrait else "Press Space to retry"
-	if following:
-		prompt = "Next   •   " + following.display_name
-	elif level and won:
-		banner = "Campaign cleared"
-		prompt = "Return to Levels or replay this battle"
-	_text(218, 516, banner, 36, edge)
-	_text(218, 558, prompt, 21)
-	if level:
-		_text(218, 604, castle.prompt(), 19, MINT)
-	if not (level and won):
-		return
-	var stars := ProgressionManager.calculate_stars(game_state.shrine.hp, game_state.shrine.max_hp)
-	for i in 3:
-		var land := clampf((age - 0.45 - i * 0.22) / 0.2, 0, 1)
-		var at := Vector2(552 + i * 50, 502)
-		UiGlyphs.draw_star(self, at + Vector2(0, 3), 24, INK, true)
-		UiGlyphs.draw_star(self, at, 20, Color("5a6088"), false)
-		if i < stars and land > 0:
-			UiGlyphs.draw_star(self, at, 22 + 30 * (1 - land), Color(GOLD, land), true)
-
-
-func _draw_inspected() -> void:
-	var lines := EnemyInspection.describe(inspected, game_state.balance_config)
-	_text(880, 294, lines[0], 19)
-	_text(880, 319, lines[1], 16, MINT)
-	_meter(Rect2(880, 326, 244, 8), float(inspected.hp) / inspected.max_hp, Color("ff806c"))
-	for i in range(2, lines.size()):
-		_text(880, 333 + (i - 1) * 24, lines[i], 15, GOLD if i >= 4 else Color("fff1d8"))
-
-
-func _draw_upgrades() -> void:
-	## Each path's effect. In landscape it sits under the path's button, which names it.
-	var options := _options()
-	for i in options.size():
-		var y := 360 + i * 98
-		var line := 23
-		var font := 16
-		if portrait:
-			_text(880, y, "QE"[i] + "   " + options[i].display_name, 18, GOLD)
-		else:
-			font = selection_actions.DESCRIPTION_FONT
-			y = int(selection_actions.description_rect(i).position.y)
-			line = int(ThemeDB.fallback_font.get_ascent(font))
-		draw_multiline_string(
-			ThemeDB.fallback_font,
-			Vector2(880, y + line),
-			actions[i].tooltip_text,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			340,
-			font,
-			selection_actions.DESCRIPTION_LINES,
-			Color("fff1d8")
-		)
+		panel.draw_result()
 
 
 func _draw_status() -> void:
@@ -880,6 +856,8 @@ func _draw_status() -> void:
 		var guide := "Tap to build  •  hold a defense to upgrade"
 		if inspected:
 			guide = "Inspecting enemy"
+		elif omen_picker.visible:
+			guide = "Take an omen before the next wave"
 		elif build_tile != NO_TILE:
 			guide = "Tap a defense, or slide to it and release"
 			if wheel.items.values().all(func(item: Button) -> bool: return item.disabled):
@@ -894,26 +872,26 @@ func _draw_status() -> void:
 func _draw_details(wave: int) -> void:
 	var s := game_state
 	if selection:
-		_text(880, 294, selection.title(), 19)
-		_text(880, 319, selection.status(), 16, MINT)
-		_draw_upgrades()
+		_text(880, 292, selection.title(_music_side()), 19)
+		_text(880, 312, selection.role(_music_side()), 15, GOLD)
+		_text(880, 332, selection.status(), 15, MINT)
+		panel.draw_upgrades()
 	elif inspected:
-		_draw_inspected()
+		panel.draw_inspected()
 	else:
 		if not portrait:
 			_text(880, 297, "%d kills     %d leaks" % [s.enemies_killed, s.enemies_leaked])
 		if not ended:
-			var data := s.wave_data.get_wave(wave)
+			var data := OmenEffects.wave(s, wave)
 			_text(880, 349, "RUSH" if data.is_rush else "ENEMY ROSTER", 16, GOLD)
 			_text(1188, 349, "HP", 14, GOLD)
 			var step := mini(42, int(152.0 / data.spawns.size()))
 			for i in data.spawns.size():
 				var spawn := data.spawns[i]
+				var enemy := game_state.get_enemy_data(spawn.enemy_id)
 				var icon: Texture2D = art[spawn.enemy_id]
 				_sprite(spawn.enemy_id, Vector2(898, 367 + i * step), icon.get_width())
-				_text(
-					924, 373 + i * step, "%d  %s" % [spawn.count, spawn.enemy_id.capitalize()], 14
-				)
+				_text(924, 373 + i * step, "%d  %s" % [spawn.count, enemy.display_name], 14)
 				_text(1188, 373 + i * step, str(roster_hp(data, spawn.enemy_id)), 14, MINT)
 		else:
 			_text(
@@ -947,10 +925,7 @@ func _preview_breaches() -> Array[Vector2i]:
 ## The health an enemy of the roster spawns with, using the same multiplier as the spawn,
 ## so a boss shows its own health rather than the round's.
 func roster_hp(wave: SingleWaveData, enemy_id: String) -> int:
-	var enemy := game_state.get_enemy_data(enemy_id)
-	return game_state.balance_config.scaled_enemy_hp(
-		enemy, wave.wave_number, wave.health_multiplier_for(enemy)
-	)
+	return OmenEffects.enemy_hp(game_state, game_state.get_enemy_data(enemy_id), wave)
 
 
 func _create_result(won: bool) -> GameResult:

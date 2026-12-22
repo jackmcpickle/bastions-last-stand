@@ -338,6 +338,7 @@ static func _process_beam_tower(tower: SimTower, game_state: GameState, delta_ms
 	# damage is DPS, delta_ms is tick time
 	var was_dead := target.is_dead()
 	var tick_damage: int = _with_support(tower, target, tower.damage * delta_ms / 1000)
+	tick_damage = BattleTalents.scaled(tick_damage, tower.omen_stat("haste_pct"))
 	tick_damage = TalentEffects.hit_damage(tower, target, tick_damage, true, true)
 
 	game_state.volley_fired.emit(tower, target, [target])
@@ -363,7 +364,7 @@ static func _process_capacitor_tower(tower: SimTower, game_state: GameState, del
 	if in_range.is_empty():
 		return
 
-	tower.capacitor_charge_ms += delta_ms
+	tower.capacitor_charge_ms += BattleTalents.scaled(delta_ms, tower.omen_stat("haste_pct"))
 	var charge_needed: int = tower.special.get("charge_ms", tower.attack_speed_ms)
 	if charge_needed <= 0:
 		charge_needed = tower.attack_speed_ms
@@ -515,6 +516,7 @@ static func process_enemy_deaths(game_state: GameState) -> void:
 	for enemy in game_state.enemies:
 		if enemy.is_dead():
 			to_remove.append(enemy)
+	OmenEffects.burst(game_state, to_remove)
 
 	for enemy in to_remove:
 		TalentEffects.spread_status(enemy, game_state)
@@ -524,10 +526,15 @@ static func process_enemy_deaths(game_state: GameState) -> void:
 				var offset := Vector2(
 					game_state.rng.randf_range(-0.3, 0.3), game_state.rng.randf_range(-0.3, 0.3)
 				)
-				game_state.spawn_enemy_at_position(enemy.splits_into, enemy.grid_pos + offset)
+				var part := game_state.spawn_enemy_at_position(
+					enemy.splits_into, enemy.grid_pos + offset
+				)
+				if part and enemy.gold_value == 0:
+					part.gold_value = 0
 
-		# Track for necromancer resurrection
-		game_state.track_dead_enemy(enemy)
+		# Track for necromancer resurrection, unless an omen has raised it already
+		if not OmenEffects.rise(game_state, enemy):
+			game_state.track_dead_enemy(enemy)
 
 		game_state.remove_enemy(enemy, true)
 
@@ -550,9 +557,11 @@ static func process_enemy_leaks(game_state: GameState) -> void:
 static func shrine_damage(enemy: SimEnemy, config: BalanceConfig) -> int:
 	## Damage an enemy deals to the shrine on reaching it; stronger enemies hit harder
 	var damage := config.enemy_shrine_damage if config else 1
-	if enemy.max_hp > 100:
-		damage += enemy.max_hp / 50
-	return damage
+	var whole := 1000 + enemy.omen_hp_pct
+	var hp := (enemy.max_hp * 1000 + whole - 1) / whole  # Rounds up to undo the omen exactly
+	if hp > 100:
+		damage += hp / 50
+	return BattleTalents.scaled(damage, enemy.leak_pct)
 
 
 static func process_status_effects(game_state: GameState, delta_ms: int) -> void:
