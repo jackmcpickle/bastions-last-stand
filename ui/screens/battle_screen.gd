@@ -652,6 +652,11 @@ func _finish() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# "Next level" and "Start wave 1" are one button, so quick clicks land on it too.
+	var press := event is InputEventMouseButton or event is InputEventScreenTouch
+	if press and launch.get_global_rect().has_point(event.position) and input_grace.holds(event):
+		get_viewport().set_input_as_handled()
+		return
 	# Buttons intercept GUI motion off the board; drags and hotkeys still need the tile.
 	if event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION:
 		hover = BoardGeometry.tile_at(make_input_local(event).position)

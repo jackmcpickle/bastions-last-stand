@@ -231,6 +231,54 @@ func test_story_screen_replays_a_comic_from_its_number_key() -> void:
 	assert_eq(_visited, [PLAYER] as Array[String])
 
 
+func test_comic_opens_from_the_number_pad() -> void:
+	_reach_level_3("light")
+	ProgressionManager.mark_story_seen(COMIC)
+	var story := _open(STORY)
+	story.reveal()
+	var press := InputEventKey.new()
+	press.keycode = KEY_KP_1
+	press.physical_keycode = KEY_KP_1
+	press.pressed = true
+
+	story._input(press)
+
+	assert_eq(_visited, [PLAYER] as Array[String])
+
+
+func test_quick_clicks_through_the_comic_do_not_start_the_next_wave() -> void:
+	_reach_level_3("light")
+	ProgressionManager.current_level = ProgressionManager.campaign_levels()[3]
+	# Its own viewport: the test runner's panel would take the clicks.
+	var view: SubViewport = add_child_autofree(SubViewport.new())
+	view.size = Vector2i(1280, 720)
+	var battle: BattleScreen = load(BATTLE).instantiate()
+	view.add_child(battle)
+	battle.set_process(false)
+
+	for tall: bool in [false, true]:
+		battle._layout(tall)
+		battle.input_grace.duration_ms = 60000
+		_click(view, battle.launch)
+		assert_false(battle.game_state.wave_in_progress)
+	battle._layout(false)
+	battle.input_grace.duration_ms = 0
+	_click(view, battle.launch)
+
+	assert_true(battle.game_state.wave_in_progress)
+
+
+## A real click, so the button gets it unless the screen takes it first.
+func _click(view: SubViewport, button: Button) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = button.get_global_rect().get_center()
+		event.global_position = event.position
+		view.push_input(event, true)
+
+
 func test_comic_number_key_goes_by_position_on_an_azerty_keyboard() -> void:
 	_reach_level_3("light")
 	ProgressionManager.mark_story_seen(COMIC)
