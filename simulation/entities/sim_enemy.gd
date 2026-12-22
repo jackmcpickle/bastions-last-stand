@@ -43,6 +43,12 @@ var status_spread_pct: int = 0  # x1000: share of slow and burn time passed on a
 var burn_source: RefCounted = null  # SimTower that last burned this enemy
 var talent_kill_seen: bool = false  # Its death has been handled for kill talents
 
+## Omens, set when it spawns by OmenEffects
+var leak_pct: int = 0  # x1000: extra shrine damage when it leaks
+var execute_pct: int = 0  # x1000: dies outright at or below this share of max health
+var slowed_damage_pct: int = 0  # x1000: extra damage taken while slowed
+var is_risen: bool = false  # Came back from the dead and will not again
+
 ## Tracking
 var total_damage_taken: int = 0  # x1000
 var distance_traveled: float = 0.0
@@ -298,11 +304,11 @@ func process_status_effects(delta_ms: int) -> int:
 	# Apply DOT damage. A tick is often worth less than one HP after armor, and an enemy
 	# drops fractions, so the rest is carried to the next tick.
 	if damage_taken > 0:
-		var dealt := damage_taken * (1000 - armor) / 1000
+		var dealt := _while_slowed(damage_taken * (1000 - armor) / 1000)
 		burn_carry += dealt
 		var whole := burn_carry / 1000 * 1000
 		burn_carry -= whole
-		take_damage(0, whole)
+		_lose(whole)
 		total_damage_taken += dealt - whole  # The tally keeps the fraction at once
 
 	return damage_taken
@@ -311,7 +317,17 @@ func process_status_effects(delta_ms: int) -> int:
 func take_damage(amount: int, unmitigated: int = 0) -> void:
 	## amount and unmitigated are x1000 fixed-point
 	# Apply armor to amount only; unmitigated (affinity) damage ignores it
-	var effective_damage := amount * (1000 - armor) / 1000 + unmitigated
+	_lose(_while_slowed(amount * (1000 - armor) / 1000 + unmitigated))
+
+
+func _while_slowed(damage: int) -> int:
+	if slowed_damage_pct <= 0 or slow_amount <= 0:
+		return damage
+	return damage * (1000 + slowed_damage_pct) / 1000
+
+
+func _lose(effective_damage: int) -> void:
+	## Damage after armor (x1000), taken from the shield and then from health
 	total_damage_taken += effective_damage
 
 	# Convert to actual HP (HP is not fixed-point)
@@ -327,6 +343,8 @@ func take_damage(amount: int, unmitigated: int = 0) -> void:
 			shield_hp = 0
 
 	hp -= hp_damage
+	if execute_pct > 0 and hp > 0 and hp * 1000 <= max_hp * execute_pct:
+		hp = 0
 
 	# Reveal stealth on damage
 	if is_stealth and not is_revealed:

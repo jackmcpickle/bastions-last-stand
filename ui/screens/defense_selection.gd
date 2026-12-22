@@ -81,7 +81,8 @@ class Tower:
 			_tower.data,
 			_tower.position,
 			state.balance_config.tower_damage_multiplier,
-			state.talents
+			state.talents,
+			state.omens
 		)
 		preview.damage = _tower.damage
 		preview.range_tiles = _tower.range_tiles
