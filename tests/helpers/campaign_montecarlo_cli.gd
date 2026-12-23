@@ -152,7 +152,8 @@ func _load_parts(jobs: Array[Dictionary], paths: PackedStringArray) -> bool:
 			return false
 		_results.merge(file.get_var())
 	for job in jobs:
-		if not _results.has(_key(job)):
+		# Godot carries on after a script error, which leaves null for that battle.
+		if _results.get(_key(job)) == null:
 			push_error("No result for %s" % _key(job))
 			return false
 	return true

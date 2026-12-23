@@ -1,6 +1,7 @@
 """Keep the real configuration and network out of balance regression tests."""
 
 import json
+import re
 import subprocess
 import sys
 from unittest.mock import Mock
@@ -10,7 +11,13 @@ import pytest
 import optimizer
 from config_manager import ConfigManager
 from logger import Logger
-from simulation_runner import SimulationRunner, merge_results, split_runs
+from simulation_runner import (
+    PROJECT_PATH,
+    STRATEGY_ORDER,
+    SimulationRunner,
+    merge_results,
+    split_runs,
+)
 
 
 @pytest.mark.parametrize("dry_run", [True, False])
@@ -77,7 +84,7 @@ def test_runner_output(monkeypatch, tmp_path, code, stdout, error):
     assert command.call_args.kwargs["cwd"] == tmp_path
 
 
-def play(seeds, order=("b", "a")):
+def play(seeds, order=("a", "b")):
     """What Godot prints for these seeds: keys sorted, ties broken by its own order."""
     results = {
         "a": [{"won": seed % 3 > 0, "hp": seed * 7 % 11} for seed in seeds],
@@ -111,6 +118,34 @@ def test_split_runs_merge_into_one_run(count):
     assert [seed for part in seeds for seed in part] == list(range(50, 50 + count))
     assert len(shares) == min(count, 4)
     assert merge_results([play(part) for part in seeds]) == play(range(50, 50 + count))
+
+
+def test_overall_ties_follow_godots_order_not_a_shares_pick():
+    def share(best, wins):
+        stats = play([0])["strategies"]["a"] | {"runs": 2}
+        strategies = {
+            name: stats | {"wins": won, "win_rate": won / 2}
+            for name, won in wins.items()
+        }
+        return {"strategies": strategies, "best_strategy": best, "total_duration_ms": 1}
+
+    first = share("archer_machine", {"archer_machine": 2, "archer_sniper": 1})
+    second = share("archer_sniper", {"archer_machine": 1, "archer_sniper": 2})
+    assert merge_results([first, second])["best_strategy"] == "archer_sniper"
+
+
+def test_strategy_order_matches_main_gd():
+    source = (PROJECT_PATH / "main.gd").read_text()
+    baseline = re.search(r'strategies_to_run = (\["a".*?\])', source)
+    upgrades = re.search(
+        r"_get_upgrade_strategy_ids\(\) -> .*?return (\[.*?\])", source, re.S
+    )
+    siege = re.search(
+        r"_get_siege_strategy_ids\(\) -> .*?return (\[.*?\])", source, re.S
+    )
+    assert baseline and upgrades and siege
+    names = [re.findall(r'"(\w+)"', found[1]) for found in (baseline, upgrades, siege)]
+    assert [name for group in names for name in group] == STRATEGY_ORDER
 
 
 def test_runner_splits_the_runs_over_processes(monkeypatch, tmp_path):

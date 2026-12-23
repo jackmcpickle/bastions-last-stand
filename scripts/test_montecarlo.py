@@ -45,11 +45,13 @@ class RunTest(unittest.TestCase):
         self.processes: list[subprocess.Popen[bytes]] = []
 
         def start(
-            _godot: str, options: Sequence[str], _home: Path
+            _godot: str, options: Sequence[str], _home: Path, log: Path | None = None
         ) -> subprocess.Popen[bytes]:
             started.append(list(options))
             out = next((o[4:] for o in options if o.startswith("out=")), "")
             code = share_code if out else "pass"
+            if log:
+                log.touch()
             self.processes.append(python(f"out = {out!r}\n{code}"))
             return self.processes[-1]
 
@@ -75,6 +77,13 @@ class RunTest(unittest.TestCase):
         )
         self.assertEqual((code, len(started)), (1, 2))
         self.assertTrue(all(p.returncode for p in self.processes))
+
+    def test_a_script_error_in_a_share_prints_no_table(self) -> None:
+        code, started = self.run_with(
+            "open(out, 'w').close()\n"
+            "open(out[:-3] + 'log', 'w').write('SCRIPT ERROR: Invalid call')"
+        )
+        self.assertEqual((code, len(started)), (1, 2))
 
     def test_a_share_that_saves_nothing_prints_no_table(self) -> None:
         code, started = self.run_with("pass")

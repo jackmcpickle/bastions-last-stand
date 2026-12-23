@@ -8,6 +8,7 @@ parts=N sets the number of processes. The default is the CPU count, at most 4. I
 project first.
 """
 
+import contextlib
 import os
 import re
 import shutil
@@ -52,7 +53,9 @@ def find_godot() -> str:
     return found
 
 
-def start(godot: str, options: Sequence[str], home: Path) -> subprocess.Popen[bytes]:
+def start(
+    godot: str, options: Sequence[str], home: Path, log: Path | None = None
+) -> subprocess.Popen[bytes]:
     """Start the CLI with an empty home, so it cannot reach a player's save."""
     folders = {
         "HOME": home,
@@ -64,7 +67,15 @@ def start(godot: str, options: Sequence[str], home: Path) -> subprocess.Popen[by
         folder.mkdir(parents=True, exist_ok=True)
     env = os.environ | {name: str(folder) for name, folder in folders.items()}
     command = [godot, "--headless", "--no-header", "-s", CLI, "--", *options]
-    return subprocess.Popen(command, cwd=ROOT, env=env, stdin=subprocess.DEVNULL)
+    with log.open("wb") if log else contextlib.nullcontext() as output:
+        return subprocess.Popen(
+            command,
+            cwd=ROOT,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=output,
+            stderr=subprocess.STDOUT if output else None,
+        )
 
 
 def wait(processes: Sequence[subprocess.Popen[bytes]]) -> bool:
@@ -88,7 +99,8 @@ def run(godot: str, parts: int, options: Sequence[str], folder: Path) -> int:
     try:
         for number, path in enumerate(paths, 1):
             share = [*options, f"part={number}/{parts}", f"out={path}"]
-            processes.append(start(godot, share, folder / f"home-{number}"))
+            home, log = folder / f"home-{number}", path.with_suffix(".log")
+            processes.append(start(godot, share, home, log))
     finally:
         # Also reached when a start fails or is interrupted: never leave one running.
         played = len(processes) == parts and wait(processes)
@@ -96,7 +108,14 @@ def run(godot: str, parts: int, options: Sequence[str], folder: Path) -> int:
             for process in processes:
                 process.kill()
                 process.wait()
-    if not played or not all(path.exists() for path in paths):
+    logs = [
+        path.with_suffix(".log").read_text(encoding="utf-8", errors="replace")
+        for path in paths[: len(processes)]
+    ]
+    print("".join(logs), end="", file=sys.stderr)
+    # Godot exits normally after a script error, but the battle it hit is not to be trusted.
+    broken = any("SCRIPT ERROR" in log for log in logs)
+    if not played or broken or not all(path.exists() for path in paths):
         print("A Godot process failed, so there is no table.", file=sys.stderr)
         return 1
     results = "results=" + ",".join(map(str, paths))

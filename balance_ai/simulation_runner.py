@@ -11,6 +11,32 @@ from typing import Any
 GODOT_PATH = "godot"
 PROJECT_PATH = Path(__file__).parent.parent
 MAX_PARTS = 4
+# The order main.gd plays "all" in, where the first of equals is the best strategy. Its
+# JSON sorts the names, so the order is kept here; a test compares it with main.gd.
+STRATEGY_ORDER = [
+    "a",
+    "b",
+    "c",
+    "d",
+    "archer_sniper",
+    "archer_machine",
+    "cannon_siege",
+    "cannon_railgun",
+    "frost_permafrost",
+    "frost_cryo",
+    "lightning_storm",
+    "lightning_disruptor",
+    "flame_hellfire",
+    "flame_plasma",
+    "wall_fortress",
+    "wall_tar",
+    "rush_aoe",
+    "smash_maze",
+    "sealed_ring",
+    "sealed_spawns",
+    "sealed_line",
+    "open_detour",
+]
 AVERAGES = ("avg_shrine_hp", "avg_gold", "avg_killed", "avg_leaked", "avg_duration_ms")
 
 
@@ -54,12 +80,11 @@ def merge_results(parts: Sequence[dict[str, Any]]) -> dict[str, Any]:
     }
     merged["strategies"] = strategies
     merged["total_duration_ms"] = max(part["total_duration_ms"] for part in parts)
-    top = max((stats["win_rate"] for stats in strategies.values()), default=0)
-    tied = [name for name, stats in strategies.items() if stats["win_rate"] == top]
-    # Godot breaks ties by its own strategy order, which its sorted output hides. A part
-    # that picked one of the tied strategies followed that order, so take its pick.
-    picks = [part["best_strategy"] for part in parts if part["best_strategy"] in tied]
-    merged["best_strategy"] = next(iter(picks + tied), "")
+    order = [name for name in STRATEGY_ORDER if name in strategies]
+    order += [name for name in strategies if name not in order]
+    merged["best_strategy"] = max(
+        order, key=lambda name: strategies[name]["win_rate"], default=""
+    )
     return merged
 
 
@@ -111,7 +136,7 @@ class SimulationRunner:
             capture_output=True,
             text=True,
             cwd=self.project_path,
-            timeout=300,  # 5 minute timeout
+            timeout=300 + 5 * count,  # Slow machines take about 3 seconds a run
         )
 
         if result.returncode != 0:
