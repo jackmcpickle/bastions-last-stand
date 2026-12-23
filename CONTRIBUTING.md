@@ -41,6 +41,16 @@ Use `mise exec -- scripts/verify CHECK` with a name below or `all`. No API keys 
 
 Parts are balanced by the rough times in `WEIGHTS` in `scripts/run_gut.py`. Add a file there when it shows up among the slowest files a run prints. One file cannot be split, so keep long simulations in separate files. A test must not rely on another file having run before it.
 
+### Balance simulations
+
+`scripts/montecarlo.py` plays simulated campaign battles over one Godot process per CPU core, at most four, and prints the tables quoted in `docs/demo.md`. Every battle has a fixed seed, so the numbers do not depend on the number of processes. `parts=N` chooses another number. Import the project first; `scripts/verify godot-tests` does that.
+
+```sh
+mise exec -- balance_ai/.venv/bin/python scripts/montecarlo.py levels=1-10 runs=100
+```
+
+The other options are listed in `tests/helpers/campaign_montecarlo_cli.gd`. The balance optimizer in `balance_ai` splits its runs the same way.
+
 ### Mutation testing
 
 Line coverage shows which code ran; mutation testing shows whether a test would notice a bug in it. `scripts/mutate.py` copies the project to temporary directories, makes one small change at a time (a flipped comparison, a swapped operator, a constant off by one, a deleted statement and so on) and runs the GUT tests for that file. Tests that fail kill the mutant. A survivor is a change no test notices.

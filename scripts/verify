@@ -35,7 +35,7 @@ case "${1:-all}" in
     python-tests)
         (cd balance_ai && uv run --locked pytest -q --cov --cov-report=term --cov-report=json --cov-fail-under=90)
         "${py[@]}" python scripts/check_complexity.py
-        "${py[@]}" python -m unittest scripts/test_mutate.py scripts/test_run_gut.py
+        "${py[@]}" python -m unittest scripts/test_mutate.py scripts/test_run_gut.py scripts/test_montecarlo.py
         ;;
     mutation)
         # Slow and optional: pass files and options such as --min-score after the name.
