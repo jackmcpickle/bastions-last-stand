@@ -669,7 +669,7 @@ func _input(event: InputEvent) -> void:
 		return
 	# Buttons intercept GUI motion off the board; drags and hotkeys still need the tile.
 	if event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION:
-		hover = BoardGeometry.tile_at(make_input_local(event).position)
+		hover = hud.tile_at(make_input_local(event).position)
 		if dragging:
 			queue_redraw()
 	if not event is InputEventKey or event.echo:

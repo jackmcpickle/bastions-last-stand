@@ -41,7 +41,7 @@ func pointer(event: InputEvent) -> void:
 	if not _steers(event):
 		return
 	if event is InputEventMouseMotion or event is InputEventScreenDrag:
-		battle.hover = BoardGeometry.tile_at(event.position)
+		battle.hover = battle.hud.tile_at(event.position)
 		wheel.drag(event.position)
 		battle.queue_redraw()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
@@ -51,7 +51,7 @@ func pointer(event: InputEvent) -> void:
 		event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT
 		or event is InputEventScreenTouch
 	):
-		battle.hover = BoardGeometry.tile_at(event.position)
+		battle.hover = battle.hud.tile_at(event.position)
 		battle.queue_redraw()
 		if event.canceled:
 			wheel.cancel()

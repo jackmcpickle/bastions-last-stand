@@ -58,6 +58,11 @@ func covers(point: Vector2) -> bool:
 	)
 
 
+## The tile under a point, or NO_TILE behind the details, so hotkeys never build unseen.
+func tile_at(point: Vector2) -> Vector2i:
+	return BoardGeometry.NO_TILE if covers(point) else BoardGeometry.tile_at(point)
+
+
 func draw(wave: int, label: String, guide: String) -> void:
 	var s := _battle.game_state
 	RuneBox.paint(_battle, BAR, Color("16192ff7"), _battle.GOLD)

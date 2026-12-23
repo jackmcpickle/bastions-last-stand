@@ -4,6 +4,7 @@ extends GutTest
 ## screen.
 
 const SCREEN := preload("res://ui/screens/battle_screen.tscn")
+const HUB := preload("res://ui/screens/main_hub.tscn")
 const SCREEN_RECT := Rect2(0, 0, 1280, 720)
 const LEFT_TILE := Vector2i(3, 3)
 const RIGHT_TILE := Vector2i(15, 3)
@@ -101,6 +102,40 @@ func test_a_press_on_the_details_does_not_reach_the_board() -> void:
 
 	assert_same(_battle.selected, selected)
 	assert_eq(_battle.build_tile, BoardGeometry.NO_TILE)
+
+
+func test_a_number_key_does_not_build_behind_the_details() -> void:
+	_battle.buy_at(LEFT_TILE, "archer")
+	_tap(LEFT_TILE)
+	var motion := InputEventMouseMotion.new()
+	motion.position = WideHud.DETAILS.get_center()
+	_battle.board.pointer(motion)
+	assert_eq(_battle.hover, BoardGeometry.NO_TILE)
+	var gold := _battle.game_state.gold
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_1
+	key.pressed = true
+
+	_battle.board.hotkey(key)
+
+	assert_eq(_battle.game_state.gold, gold)
+	assert_eq(_battle.game_state.towers.size(), 1)
+
+
+func test_the_hub_opens_the_wide_map_and_quick_play_returns_to_the_standard_one() -> void:
+	SceneManager.full_screen = false
+	var visited: Array[String] = []
+	var hub: Control = HUB.instantiate()
+	hub.navigate = func(scene: String) -> void: visited.append(scene)
+	add_child_autofree(hub)
+
+	hub.get_node("FullScreen").pressed.emit()
+
+	assert_true(SceneManager.full_screen)
+	assert_eq(visited.size(), 1)
+	var again: Control = HUB.instantiate()
+	add_child_autofree(again)
+	assert_false(SceneManager.full_screen)
 
 
 func test_a_wave_plays_to_its_end_on_the_wide_map() -> void:
