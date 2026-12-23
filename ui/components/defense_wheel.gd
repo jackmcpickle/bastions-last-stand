@@ -91,6 +91,13 @@ func _init() -> void:
 	_top.draw.connect(_draw_top)
 
 
+## Draw on more of the screen than the standard board, up to `corner`.
+func cover(corner: Vector2) -> void:
+	size = corner
+	_ring.size = corner
+	_top.size = corner
+
+
 func _process(delta: float) -> void:
 	advance(delta, minf(delta, HOLD_FRAME))
 

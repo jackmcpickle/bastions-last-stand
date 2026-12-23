@@ -19,7 +19,7 @@ func test_portrait_controls_clear_board_and_restore_after_rotation() -> void:
 	battle._toggle_add()
 	battle._layout(true)
 	var viewport := Rect2(Vector2.ZERO, Vector2(PortraitLayout.TALL))
-	var board: Rect2 = Rect2(battle.position + battle.ORIGIN, battle.BOARD.size)
+	var board: Rect2 = Rect2(battle.position + BoardGeometry.origin, BoardGeometry.board.size)
 	assert_true(viewport.encloses(board))
 	var controls := [
 		battle.launch, battle.add_button, battle.pause_button, battle.pace, battle.levels_button

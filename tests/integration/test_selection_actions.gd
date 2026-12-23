@@ -228,7 +228,7 @@ func test_buttons_fit_each_layout_with_touch_sized_targets() -> void:
 	for tall in [false, true]:
 		battle._layout(tall)
 		var view := Vector2(PortraitLayout.TALL if tall else PortraitLayout.WIDE)
-		var board: Rect2 = Rect2(battle.position + battle.ORIGIN, battle.BOARD.size)
+		var board: Rect2 = Rect2(battle.position + BoardGeometry.origin, BoardGeometry.board.size)
 		var used: Array[Rect2] = [board]
 		for control: Button in [battle.launch, battle.add_button, battle.pause_button]:
 			used.append(control.get_global_rect())

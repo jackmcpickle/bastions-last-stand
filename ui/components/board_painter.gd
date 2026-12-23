@@ -12,7 +12,6 @@ const CASTLES := preload("res://assets/pixel/castles.png")
 const TOWER_ROWS := DefenseSkin.ROWS
 const CASTLE_ROWS: Array[String] = ["", "light", "dark"]
 const TILE := BoardGeometry.TILE
-const BOARD := BoardGeometry.BOARD
 const GOLD := Color("ffd585")
 const MINT := Color("82ecd3")
 const INK := Color("14182f")
@@ -283,7 +282,7 @@ func _draw_tower(tower: SimTower, moving: bool) -> void:
 		for i in 48:
 			var out := Vector2.from_angle(i * TAU / 48 + beat_clock() * 0.12) * reach
 			var spot := Rect2((center + out).round() - Vector2(2, 2), Vector2(4, 4))
-			if BOARD.encloses(spot):
+			if BoardGeometry.board.encloses(spot):
 				_battle.draw_rect(spot.grow(1), Color(INK, 0.6))
 				_battle.draw_rect(spot, MINT)
 
@@ -372,12 +371,12 @@ func _draw_plans() -> void:
 	if _battle.choice.is_empty() or _battle.ended or not state.map_data.is_in_bounds(hover):
 		return
 	var valid := _battle._valid_preview()
-	var box := Rect2(BoardGeometry.ORIGIN + Vector2(hover) * TILE, Vector2.ONE * TILE)
+	var box := Rect2(BoardGeometry.origin + Vector2(hover) * TILE, Vector2.ONE * TILE)
 	if valid and not _battle.dragging:
 		_battle.draw_texture_rect(
 			_battle.art[_battle.choice], box.grow(-2), false, Color(1, 1, 1, 0.55)
 		)
-	_corners(box.intersection(BOARD), MINT if valid else Color("ff897c"))
+	_corners(box.intersection(BoardGeometry.board), MINT if valid else Color("ff897c"))
 
 
 func _draw_enemy(enemy: SimEnemy, moving: bool) -> void:
@@ -440,10 +439,15 @@ func _draw_banner() -> void:
 	if t >= 1.0 or _battle.ended:
 		return
 	var fade := clampf(minf(t * 5, (1 - t) * 4), 0, 1)
-	var middle := Vector2(BOARD.get_center().x, BOARD.position.y + 150)
+	var middle := Vector2(BoardGeometry.board.get_center().x, BoardGeometry.board.position.y + 150)
 	for i in 6:
 		_battle.draw_rect(
-			Rect2(BOARD.position.x + i * 34, middle.y - 38, BOARD.size.x - i * 68, 58),
+			Rect2(
+				BoardGeometry.board.position.x + i * 34,
+				middle.y - 38,
+				BoardGeometry.board.size.x - i * 68,
+				58
+			),
 			Color(INK, 0.13 * fade)
 		)
 	var reach := 210 * (1 - pow(1 - minf(1, t * 3), 3))
@@ -454,10 +458,10 @@ func _draw_banner() -> void:
 	for drop: Array in [[3, Color(INK, fade)], [0, Color("fff4de", fade)]]:
 		_battle.draw_string(
 			ThemeDB.fallback_font,
-			Vector2(BOARD.position.x, middle.y + 4 + drop[0]),
+			Vector2(BoardGeometry.board.position.x, middle.y + 4 + drop[0]),
 			_banner,
 			HORIZONTAL_ALIGNMENT_CENTER,
-			BOARD.size.x,
+			BoardGeometry.board.size.x,
 			36,
 			drop[1]
 		)

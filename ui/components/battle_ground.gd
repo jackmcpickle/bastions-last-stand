@@ -7,7 +7,6 @@ extends Control
 
 const TUFTS := preload("res://assets/pixel/tufts.png")
 const PORTAL := preload("res://assets/pixel/portal.png")
-const BOARD := BoardGeometry.BOARD
 const TILE := BoardGeometry.TILE
 const FRAME := 1.0 / 12.0
 const INK := Color("12152d")
@@ -38,7 +37,7 @@ func _init(terrain: Texture2D, stage: int, map: MapData, side: String) -> void:
 	show_behind_parent = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	size = Vector2(880, 720)
+	size = Vector2(maxf(880, BoardGeometry.board.end.x + 12), 720)
 	_terrain = terrain
 	_gates.assign(map.spawn_points)
 	_row = biome(stage, side)
@@ -58,10 +57,12 @@ func _plant() -> void:
 	var image := _terrain.get_image()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 411
-	for i in TUFT_COUNT * 2:
-		if _tufts.size() >= TUFT_COUNT:
+	var area := image.get_size()
+	var count := TUFT_COUNT * area.x * area.y / (340 * 340)
+	for i in count * 2:
+		if _tufts.size() >= count:
 			break
-		var at := Vector2i(rng.randi_range(6, 332), rng.randi_range(10, 336))
+		var at := Vector2i(rng.randi_range(6, area.x - 8), rng.randi_range(10, area.y - 4))
 		if image.get_pixelv(at).a8 == 255:
 			_tufts.append(Vector3i(at.x, at.y, rng.randi_range(0, 1)))
 	_tufts.sort_custom(func(a: Vector3i, b: Vector3i) -> bool: return a.y < b.y)
@@ -83,12 +84,14 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	_draw_frame()
-	draw_texture_rect(_terrain, BOARD, false)
+	draw_texture_rect(_terrain, BoardGeometry.board, false)
 	for tuft in _tufts:
 		var lean := clampi(ValleyBackdrop.bend(tuft.x * 1.6 + tuft.y * 0.5, clock), -2, 2)
 		draw_texture_rect_region(
 			TUFTS,
-			Rect2(BOARD.position + Vector2(tuft.x - 6, tuft.y - 9) * 2, Vector2(24, 20)),
+			Rect2(
+				BoardGeometry.board.position + Vector2(tuft.x - 6, tuft.y - 9) * 2, Vector2(24, 20)
+			),
 			Rect2((lean + 2) * 12, (_row * 2 + tuft.z) * 10, 12, 10)
 		)
 	for gate in _gates:
@@ -99,11 +102,11 @@ func _draw() -> void:
 
 ## A stone frame with runes that light in turn, like a pulse running round the board.
 func _draw_frame() -> void:
-	draw_rect(BOARD.grow(12), INK)
-	draw_rect(BOARD.grow(10), STONE.darkened(0.35))
-	draw_rect(BOARD.grow(10), STONE, false, 2)
-	draw_rect(BOARD.grow(3), INK)
-	var rim := BOARD.grow(6.5)
+	draw_rect(BoardGeometry.board.grow(12), INK)
+	draw_rect(BoardGeometry.board.grow(10), STONE.darkened(0.35))
+	draw_rect(BoardGeometry.board.grow(10), STONE, false, 2)
+	draw_rect(BoardGeometry.board.grow(3), INK)
+	var rim := BoardGeometry.board.grow(6.5)
 	for i in 40:
 		var along := (i % 10 + 0.5) / 10.0
 		var at := rim.position + Vector2(rim.size.x * along, 0)
@@ -132,11 +135,13 @@ func _draw_gate(gate: Vector2i) -> void:
 
 
 func _draw_cloud(i: int) -> void:
-	var span := 340.0 + 90.0
+	var art := BoardGeometry.board.size / 2
+	var span := art.x + 90.0
 	var x := fposmod(i * 171.0 + clock * (5.0 + i), span) - 85.0
-	var y := fposmod(i * 131.0 + 20, 300.0)
+	var y := fposmod(i * 131.0 + 20, art.y - 40.0)
 	for part in CLOUD:
 		var spot := Rect2(
-			BOARD.position + (part.position + Vector2(x, y).floor()) * 2, part.size * 2
+			BoardGeometry.board.position + (part.position + Vector2(x, y).floor()) * 2,
+			part.size * 2
 		)
-		draw_rect(spot.intersection(BOARD), Color(0.05, 0.06, 0.2, 0.13))
+		draw_rect(spot.intersection(BoardGeometry.board), Color(0.05, 0.06, 0.2, 0.13))

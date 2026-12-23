@@ -47,8 +47,11 @@ static func ground(side: String) -> Texture2D:
 	return layers(side).ground
 
 
-## Load only the current stage. Quick play retains the side's original ground.
-static func battlefield(stage: int, side: String) -> Texture2D:
+## Load only the current stage. Quick play retains the side's original ground, and has a
+## larger one for the map that fills the screen.
+static func battlefield(stage: int, side: String, wide := false) -> Texture2D:
+	if wide:
+		return load("res://assets/pixel/%s_wide.png" % ("slate" if side == "dark" else "meadow"))
 	if stage < 1 or stage > 10:
 		return ground(side)
 	return load("res://assets/pixel/terrain_%02d.png" % stage)

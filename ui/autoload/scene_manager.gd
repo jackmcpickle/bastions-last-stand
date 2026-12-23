@@ -33,6 +33,8 @@ var sfx_muted: bool = false
 var health_bars := true
 var reduced_motion := false
 var game_speed := 1
+## Quick play on the map that fills the screen, until the player returns to the level list
+var full_screen := false
 var settings_path := SETTINGS_PATH  # Tests point this at a throwaway file
 
 ## Edge of the focused button. Clear until the player uses keys, so it never marks a

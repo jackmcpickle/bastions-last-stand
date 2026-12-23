@@ -24,13 +24,19 @@ func draw_result() -> void:
 		_result_at = _battle.painter.clock
 	var age := INF if SceneManager.reduced_motion else _battle.painter.clock - _result_at
 	var open := 1.0 - pow(1.0 - clampf(age / 0.35, 0, 1), 3)
-	_battle.draw_rect(BoardGeometry.BOARD, Color("0b1025", 0.59 * open))
+	_battle.draw_rect(BoardGeometry.board, Color("0b1025", 0.59 * open))
 	if _battle.level:  # Lit above the shade, since a tap on it opens the talents
 		_battle.painter.draw_castle()
 	var won := not _battle.game_state.is_game_over()
 	var height := roundf(184 * open)
 	var edge := GOLD if won else Color("ff806c")
-	# Below the castle so it stays in reach
+	# Below the castle so it stays in reach. The numbers are for the standard board.
+	_battle.draw_set_transform(BoardGeometry.board.get_center() - BoardGeometry.BOARD.get_center())
+	_draw_scroll(age, open, won, height, edge)
+	_battle.draw_set_transform(Vector2.ZERO)
+
+
+func _draw_scroll(age: float, open: float, won: bool, height: float, edge: Color) -> void:
 	RuneBox.paint(_battle, Rect2(180, 544 - height / 2, 520, height), Color(INK, 0.97), edge)
 	if open < 1.0:
 		return

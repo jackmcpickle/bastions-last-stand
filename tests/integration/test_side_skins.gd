@@ -108,7 +108,7 @@ func test_wheel_tooltips_fit_on_the_tall_screen() -> void:
 		battle._layout(true)
 		for tile in [Vector2i(5, 5), Vector2i(1, 8), Vector2i(8, 1)]:
 			var center := BoardGeometry.center(tile)
-			battle.wheel.open(center, battle.BOARD, battle.wheel.items.values(), true)
+			battle.wheel.open(center, BoardGeometry.board, battle.wheel.items.values(), true)
 			for option: Button in battle.wheel.options:
 				battle.wheel.highlighted = option
 				var tip: Rect2 = battle.wheel.tooltip_rect()

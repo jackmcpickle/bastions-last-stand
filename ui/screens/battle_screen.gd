@@ -3,10 +3,8 @@ extends Control
 
 const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
 const SCENE := "res://ui/screens/battle_screen.tscn"
-const ORIGIN := BoardGeometry.ORIGIN
 const EFFECTS := preload("res://visuals/effects/battle_effects.gd")
 const TILE := BoardGeometry.TILE
-const BOARD := BoardGeometry.BOARD
 const NO_TILE := BoardGeometry.NO_TILE
 const GOLD := Color("ffd585")
 const MINT := Color("82ecd3")
@@ -94,6 +92,9 @@ var hint: String:
 		focus.hint = value
 var levels_button: Button
 var portrait := false
+## The map fills the screen, so the controls sit in a bar above it
+var wide := false
+var hud := WideHud.new(self)
 var dragging := false
 var hover := Vector2i(-1, -1)
 var inspected: SimEnemy:
@@ -117,15 +118,20 @@ var _idle := 0.0
 
 
 func _ready() -> void:
+	level = ProgressionManager.current_level
+	var map := CAMPAIGN.map_for(level)
+	if not level and SceneManager.full_screen:
+		map = WideMap.create()
+	wide = BoardGeometry.is_wide(map)
+	BoardGeometry.fit(map)
 	add_child(audio)
 	valley = ValleyBackdrop.behind(self, _music_side())
 	board = BoardInput.new(self)
 	castle = CastleTalents.new(self)
 	add_button = _button(Vector2(880, 171), 340, "+   Add", _toggle_add)
 	pause_button = _button(Vector2(1108, 648), 112, "Settings", _toggle_pause)
-	level = ProgressionManager.current_level
 	var stage := CAMPAIGN.level_number(level)
-	terrain = ValleyArt.battlefield(stage, ProgressionManager.side())
+	terrain = ValleyArt.battlefield(stage, ProgressionManager.side(), wide)
 	var config := CAMPAIGN.for_level(level)
 	if not kit:
 		kit = CAMPAIGN.kit_for(CAMPAIGN.level_number(level))
@@ -137,9 +143,9 @@ func _ready() -> void:
 	game_state.omens = CAMPAIGN.omens_for(level, omen_seed if omen_seed >= 0 else randi())
 	ContentRegistry.register(game_state)
 	var waves := CAMPAIGN.waves_for_level(level)
-	game_state.initialize_with_config(CAMPAIGN.map_for(level), waves, config, 12345)
+	game_state.initialize_with_config(map, waves, config, 12345)
 	processor = TickProcessor.new(game_state)
-	effects.bind(game_state, ORIGIN, _music_side())
+	effects.bind(game_state, BoardGeometry.origin, _music_side())
 	painter = BoardPainter.new(self)
 	panel = BattlePanel.new(self)
 	var side := ProgressionManager.side()
@@ -210,7 +216,10 @@ func _ready() -> void:
 	_set_speed(SceneManager.game_speed)
 	add_child(leave_dialog)
 	choose(choice)
-	PortraitLayout.bind(self, _layout)
+	if wide:  # A phone held upright shows this map small, across its width
+		hud.place()
+	else:
+		PortraitLayout.bind(self, _layout)
 	input_grace = InputGrace.new()  # Counts from here: the setup above can take a while
 
 
@@ -495,7 +504,7 @@ func _refresh() -> void:
 	repair_button.visible = selected != null
 	if selected:
 		_show_repair()
-	add_button.visible = not ended
+	add_button.visible = not ended and not wide  # The wheel builds everything
 	add_button.text = "Close build list" if adding else "+   Add"
 	if selected:
 		_show_actions()
@@ -512,7 +521,7 @@ func _refresh() -> void:
 	if active:
 		launch.text = "Resume" if paused else "Pause     ·     Space"
 		launch.icon = UiGlyphs.icon("play" if paused else "pause")
-	if portrait:
+	if portrait or wide:
 		launch.text = launch.text.trim_suffix("     ·     Space")
 	if ended:
 		launch.text = "Next level" if following else "Retry"
@@ -594,6 +603,7 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	BoardGeometry.fit()
 	MusicPlayer.ducked = false
 	MusicPlayer.play_calm(ProgressionManager.side())
 
@@ -757,7 +767,7 @@ func _gui_input(event: InputEvent) -> void:
 
 func enemy_at(point: Vector2) -> SimEnemy:
 	## Closest enemy under the pointer, measured from sprite centres
-	var cell := (point - ORIGIN) / TILE - Vector2(0.5, 0.5)
+	var cell := (point - BoardGeometry.origin) / TILE - Vector2(0.5, 0.5)
 	var tile := BoardGeometry.tile_at(point)
 	var closest: SimEnemy
 	var best := INF
@@ -828,6 +838,8 @@ func _draw() -> void:
 	painter.draw()
 	if portrait:
 		_draw_mobile()
+	elif wide:
+		_draw_status()
 	else:
 		RuneBox.paint(self, Rect2(852, 14, 396, 692), Color("16192ff7"), GOLD)
 		_draw_status()
@@ -849,6 +861,9 @@ func _draw_status() -> void:
 		label = "PAUSED" if paused else "IN BATTLE"
 	if ended:
 		label = "DEFEAT" if s.is_game_over() else "VICTORY"
+	if wide:
+		hud.draw(wave, label, _guide())
+		return
 	_text(880, 51, level.display_name if level else "Quick play", 23)
 	if adding:
 		var message := _placement_hint()
@@ -862,20 +877,25 @@ func _draw_status() -> void:
 		return
 	_draw_details(wave)
 	if not ended and not selected:  # A selection's Sell and Repair buttons fill this row
-		var guide := "Tap to build  •  hold a defense to upgrade"
-		if inspected:
-			guide = "Inspecting enemy"
-		elif omen_picker.visible:
-			guide = "Take an omen before the next wave"
-		elif build_tile != NO_TILE:
-			guide = "Tap a defense, or slide to it and release"
-			if wheel.items.values().all(func(item: Button) -> bool: return item.disabled):
-				guide = "No defenses available on this tile"
-		elif not s.wave_in_progress and not _preview_breaches().is_empty():
-			guide = "Sealed  •  red marks show the breach"
-		elif castle.waiting():
-			guide = "Unspent talents  •  tap the castle"
-		_text(880, 253, guide, 16, MINT)
+		_text(880, 253, _guide(), 16, MINT)
+
+
+## What the player can do now, in one line
+func _guide() -> String:
+	var guide := "Tap to build  •  hold a defense to upgrade"
+	if inspected:
+		guide = "Inspecting enemy"
+	elif omen_picker.visible:
+		guide = "Take an omen before the next wave"
+	elif build_tile != NO_TILE:
+		guide = "Tap a defense, or slide to it and release"
+		if wheel.items.values().all(func(item: Button) -> bool: return item.disabled):
+			guide = "No defenses available on this tile"
+	elif not game_state.wave_in_progress and not _preview_breaches().is_empty():
+		guide = "Sealed  •  red marks show the breach"
+	elif castle.waiting():
+		guide = "Unspent talents  •  tap the castle"
+	return guide
 
 
 func _draw_details(wave: int) -> void:
