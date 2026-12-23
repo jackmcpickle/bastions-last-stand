@@ -1,8 +1,10 @@
 class_name SimPathfinding
 extends RefCounted
 
-## A* pathfinding for the simulation grid
-## Caches paths per spawn point, invalidates on wall changes
+## Pathfinding for the simulation grid.
+## One search outward from the shrine measures every tile, and each road then walks
+## downhill from its start, so a hundred enemies cost little more than one. Searches and
+## roads are kept until a tile is blocked or freed.
 
 const DIRECTIONS := [
 	Vector2i(0, -1),  # Up
@@ -10,12 +12,17 @@ const DIRECTIONS := [
 	Vector2i(-1, 0),  # Left
 	Vector2i(1, 0),  # Right
 ]
+const UNSEEN := -1
+const CLOSED := 0x7fffffff  # Blocked, or in the border around the grid
 
 var _width: int
 var _height: int
 var _blocked: Dictionary = {}  # Vector2i -> bool
 var _path_cache: Dictionary = {}  # spawn_point (Vector2i) -> path (Array[Vector2i])
 var _siege_cache: Dictionary = {}  # start (Vector2i) -> path through breakable tiles
+var _field := PackedInt32Array()  # See _measure. Empty until a road is asked for
+var _siege_field := PackedInt32Array()
+var _siege_costs := {}  # The breach costs _siege_field was measured with
 var _shrine_pos: Vector2i
 
 
@@ -46,11 +53,7 @@ func is_blocked(pos: Vector2i) -> bool:
 
 
 func is_walkable(pos: Vector2i) -> bool:
-	if pos.x < 0 or pos.x >= _width:
-		return false
-	if pos.y < 0 or pos.y >= _height:
-		return false
-	return not _blocked.has(pos)
+	return _in_grid(pos) and not _blocked.has(pos)
 
 
 func get_path(from: Vector2i) -> Array[Vector2i]:
@@ -58,7 +61,9 @@ func get_path(from: Vector2i) -> Array[Vector2i]:
 	if _path_cache.has(from):
 		return _path_cache[from]
 
-	var path := _compute_path(from, _shrine_pos)
+	if _field.is_empty():
+		_field = _measure({})
+	var path := _walk(from, _field)
 	_path_cache[from] = path
 	return path
 
@@ -71,85 +76,96 @@ func has_valid_path(from: Vector2i) -> bool:
 func get_siege_path(from: Vector2i, breach_costs: Dictionary) -> Array[Vector2i]:
 	## Cheapest route to the shrine when blocked tiles listed in breach_costs
 	## (tile -> extra steps to break it) may be crossed. Cached until a tile
-	## is blocked or freed, so every enemy from one tile picks the same breach.
+	## is blocked or freed, so every enemy from one tile picks the same breach. A new
+	## start weighs the breaches as they are now, since damage makes them cheaper.
 	if not _siege_cache.has(from):
-		_siege_cache[from] = _compute_path(from, _shrine_pos, breach_costs)
+		if _siege_field.is_empty() or breach_costs != _siege_costs:
+			_siege_field = _measure(breach_costs)
+			_siege_costs = breach_costs.duplicate()
+		_siege_cache[from] = _walk(from, _siege_field)
 	return _siege_cache[from]
 
 
 func invalidate_cache() -> void:
 	_path_cache.clear()
 	_siege_cache.clear()
+	_field.clear()
+	_siege_field.clear()
 
 
-func _compute_path(
-	start: Vector2i, goal: Vector2i, breach_costs: Dictionary = {}
-) -> Array[Vector2i]:
-	## A*; tiles in breach_costs are passable at 1 + their extra cost
-	if not is_walkable(start):
-		return []
-	if start == goal:
-		return [goal]
+func _measure(breach_costs: Dictionary) -> PackedInt32Array:
+	## For every tile, the steps from a neighbor to the shrine by way of that tile.
+	## Tiles in breach_costs are passable at 1 + their extra cost. The grid has a closed
+	## border one tile wide, so a neighbor's index is always valid.
+	var stride := _width + 2
+	var field := PackedInt32Array()
+	field.resize(stride * (_height + 2))
+	field.fill(CLOSED)
+	for y in _height:
+		for x in _width:
+			field[_index(Vector2i(x, y))] = UNSEEN
+	for tile: Vector2i in _blocked:
+		if _in_grid(tile) and not breach_costs.has(tile):
+			field[_index(tile)] = CLOSED
+	var extra := {}  # index -> extra steps
+	for tile: Vector2i in breach_costs:
+		if _in_grid(tile):
+			extra[_index(tile)] = breach_costs[tile]
 
-	var open_set: Array[Vector2i] = [start]
-	var came_from: Dictionary = {}
-	var g_score: Dictionary = {start: 0}
-	var f_score: Dictionary = {start: _heuristic(start, goal)}
-
-	while not open_set.is_empty():
-		var current := _get_lowest_f(open_set, f_score)
-
-		if current == goal:
-			return _reconstruct_path(came_from, current)
-
-		open_set.erase(current)
-
-		for direction in DIRECTIONS:
-			var neighbor: Vector2i = current + direction
-
-			if not is_walkable(neighbor) and not breach_costs.has(neighbor):
-				continue
-
-			var tentative_g: int = g_score[current] + 1 + breach_costs.get(neighbor, 0)
-
-			if tentative_g < g_score.get(neighbor, 999999):
-				came_from[neighbor] = current
-				g_score[neighbor] = tentative_g
-				f_score[neighbor] = tentative_g + _heuristic(neighbor, goal)
-
-				if neighbor not in open_set:
-					open_set.append(neighbor)
-
-	# No path found
-	return []
-
-
-func _heuristic(a: Vector2i, b: Vector2i) -> int:
-	## Manhattan distance
-	return absi(a.x - b.x) + absi(a.y - b.y)
-
-
-func _get_lowest_f(open_set: Array[Vector2i], f_score: Dictionary) -> Vector2i:
-	var lowest: Vector2i = open_set[0]
-	var lowest_f: int = f_score.get(lowest, 999999)
-
-	for pos in open_set:
-		var f: int = f_score.get(pos, 999999)
-		if f < lowest_f:
-			lowest_f = f
-			lowest = pos
-
-	return lowest
+	var goal := _index(_shrine_pos)
+	if not _in_grid(_shrine_pos) or field[goal] == CLOSED:
+		return field
+	field[goal] = 1 + extra.get(goal, 0)
+	# Tiles by their value. Taking the lowest first means the first tile to reach a
+	# neighbor is on its shortest road, so each tile is measured once.
+	var waiting := {field[goal]: PackedInt32Array([goal])}
+	var steps: int = field[goal]
+	while not waiting.is_empty():
+		if not waiting.has(steps):
+			steps += 1
+			continue
+		var tiles: PackedInt32Array = waiting[steps]
+		waiting.erase(steps)
+		for index in tiles:
+			for neighbor: int in [index - stride, index + stride, index - 1, index + 1]:
+				if field[neighbor] != UNSEEN:
+					continue
+				var value: int = steps + 1 + extra.get(neighbor, 0)
+				field[neighbor] = value
+				if not waiting.has(value):
+					waiting[value] = PackedInt32Array()
+				waiting[value].append(neighbor)
+		steps += 1
+	return field
 
 
-func _reconstruct_path(came_from: Dictionary, current: Vector2i) -> Array[Vector2i]:
-	var path: Array[Vector2i] = [current]
-
-	while came_from.has(current):
-		current = came_from[current]
-		path.push_front(current)
-
+func _walk(start: Vector2i, field: PackedInt32Array) -> Array[Vector2i]:
+	## The shortest road from `start`. Between equal roads the earlier entry in
+	## DIRECTIONS wins, so walkers close the vertical gap first.
+	var path: Array[Vector2i] = []
+	if not is_walkable(start) or field[_index(start)] in [UNSEEN, CLOSED]:
+		return path
+	path.append(start)
+	var current := start
+	while current != _shrine_pos:
+		var best := CLOSED
+		var next := current
+		for direction: Vector2i in DIRECTIONS:
+			var value := field[_index(current + direction)]
+			if value < best:
+				best = value
+				next = current + direction
+		current = next
+		path.append(current)
 	return path
+
+
+func _index(tile: Vector2i) -> int:
+	return (tile.y + 1) * (_width + 2) + tile.x + 1
+
+
+func _in_grid(tile: Vector2i) -> bool:
+	return tile.x >= 0 and tile.x < _width and tile.y >= 0 and tile.y < _height
 
 
 ## Debug: Get all blocked positions

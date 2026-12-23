@@ -36,7 +36,7 @@ static func assign_route(game_state: GameState, enemy: SimEnemy) -> void:
 	enemy.breach_tiles = {}
 	enemy.is_breaching = false
 	for tile in enemy.path:
-		if game_state.structure_at(tile):
+		if game_state.pathfinding.is_blocked(tile) and game_state.structure_at(tile):
 			enemy.breach_tiles[tile] = true
 
 
