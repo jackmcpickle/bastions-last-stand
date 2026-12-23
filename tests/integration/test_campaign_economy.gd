@@ -10,6 +10,21 @@ const GENEROUS_UNSPENT := 250
 ## round late may keep at most.
 const LATE_SHRINE_SHARE := 85
 
+## The Planner with earned talents on every level, by side, played once for the suite and
+## only read by the tests.
+var _talented := {}
+## The same without talents. Index 0 is level 1.
+var _untalented: Array[Dictionary] = []
+
+
+func before_all() -> void:
+	for side: String in TalentTable.SIDES:
+		_talented[side] = CampaignHarness.play_campaign_with_talents(side, SEED)
+	for number in range(1, CampaignHarness.LEVELS + 1):
+		_untalented.append(_planner(number))
+	TestHelpers.lock(_talented)
+	TestHelpers.lock(_untalented)
+
 
 func _planner(number: int, run_seed := SEED, talents: BattleTalents = null) -> Dictionary:
 	return CampaignHarness.play_id("planner", number, run_seed, talents)
@@ -51,7 +66,7 @@ func test_play_final_gold_is_starting_gold_plus_earned_minus_spent() -> void:
 
 func test_planner_leaves_under_250_gold_unspent_per_round_on_levels_one_five_and_ten() -> void:
 	for number in [1, 5, 10]:
-		var run := _planner(number)
+		var run := _untalented[number - 1]
 
 		var unspent := CampaignHarness.mean_unspent(run)
 
@@ -59,7 +74,7 @@ func test_planner_leaves_under_250_gold_unspent_per_round_on_levels_one_five_and
 
 
 func test_planner_with_earned_talents_kills_over_90_percent_of_enemy_health() -> void:
-	var runs := CampaignHarness.play_campaign_with_talents("light", SEED)
+	var runs: Array[Dictionary] = _talented.light
 
 	for number in [1, 5, 10]:
 		var run: Dictionary = runs[number - 1]
@@ -71,7 +86,7 @@ func test_planner_spending_a_round_late_keeps_much_less_shrine_over_the_campaign
 	for side: String in TalentTable.SIDES:
 		var on_time_total := 0
 		var late_total := 0
-		for on_time in CampaignHarness.play_campaign_with_talents(side, SEED):
+		for on_time: Dictionary in _talented[side]:
 			var talents := CampaignHarness.realistic_talents(side, on_time.points)
 
 			var late := _lagged_planner(on_time.level, talents)
@@ -84,10 +99,8 @@ func test_planner_spending_a_round_late_keeps_much_less_shrine_over_the_campaign
 
 func test_planner_needs_earned_talents_to_win_from_level_three() -> void:
 	for side: String in TalentTable.SIDES:
-		var talented := CampaignHarness.play_campaign_with_talents(side, SEED)
-
-		for run in talented:
-			var without := _planner(run.level)
+		for run: Dictionary in _talented[side]:
+			var without := _untalented[run.level - 1]
 			var label := "%s level %d" % [side, run.level]
 			assert_true(run.won, label)
 			assert_eq(without.won, run.level <= 2, label)
@@ -95,7 +108,7 @@ func test_planner_needs_earned_talents_to_win_from_level_three() -> void:
 
 
 func test_talent_points_add_the_band_each_earlier_level_earned() -> void:
-	var runs := CampaignHarness.play_campaign_with_talents("light", SEED)
+	var runs: Array[Dictionary] = _talented.light
 
 	assert_eq(runs[0].points, 0, "level 1 has no talents")
 	for i in range(1, runs.size()):

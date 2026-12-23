@@ -1,10 +1,12 @@
 """Tests for scripts/music.py, the side music generator."""
 
 import importlib.util
+import multiprocessing
 import struct
 import sys
 import wave
 from array import array
+from concurrent.futures import ProcessPoolExecutor
 from itertools import pairwise
 from pathlib import Path
 
@@ -19,11 +21,26 @@ SPEC.loader.exec_module(music)
 NAMES = ["light_calm", "light_action", "dark_calm", "dark_action"]
 
 
+def _write_twice(first: Path, second: Path, name: str) -> None:
+    music.write(first, [name])
+    music.write(second, [name])
+
+
 @pytest.fixture(scope="module")
-def rendered(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    root = tmp_path_factory.mktemp("first")
-    music.write(root)
-    return root / "assets" / "music"
+def renders(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
+    """Every track rendered twice in a row by one process per track."""
+    first = tmp_path_factory.mktemp("first")
+    second = tmp_path_factory.mktemp("second")
+    spawn = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(len(NAMES), mp_context=spawn) as pool:
+        for job in [pool.submit(_write_twice, first, second, name) for name in NAMES]:
+            job.result()
+    return first / "assets" / "music", second / "assets" / "music"
+
+
+@pytest.fixture(scope="module")
+def rendered(renders: tuple[Path, Path]) -> Path:
+    return renders[0]
 
 
 def _chunks(data: bytes) -> list[tuple[bytes, bytes]]:
@@ -44,9 +61,8 @@ def _samples(path: Path) -> tuple[tuple[int, int, int], array]:
         return params, array("h", audio.readframes(audio.getnframes()))
 
 
-def test_generator_is_deterministic(rendered: Path, tmp_path: Path) -> None:
-    music.write(tmp_path)
-    second = tmp_path / "assets" / "music"
+def test_generator_is_deterministic(renders: tuple[Path, Path]) -> None:
+    rendered, second = renders
     files = sorted(p.relative_to(rendered) for p in rendered.rglob("*.*"))
     assert len(files) == 8
     for name in files:

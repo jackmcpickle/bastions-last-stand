@@ -104,7 +104,7 @@ Each side has two looping themes. The calm theme plays on the title, side choice
 - **Lullaby of the Soul Crucible** (Dark calm): a slow waltz around E with a flat fifth, 60 bpm. A warped, out-of-tune music box over sliding ghost voices, a low murk, a slow heartbeat, wind and a cracked funeral bell.
 - **Siege of the Shadow Covenant** (Dark action): D minor with a flat fifth in a lurching 5/4, 105 bpm. A low chant and a growling bass under sliding wails, string shrieks, dragging chains and the music box from the calm theme.
 
-`scripts/music.py` holds the note data. It writes one MIDI file per theme to `assets/music/src/` and renders each to a 16-bit mono 22,050 Hz WAV loop with a small synthesizer. Note tails and echoes wrap around the loop point.
+`scripts/music.py` holds the note data. It writes one MIDI file per theme, or only for the themes named as arguments, to `assets/music/src/` and renders each to a 16-bit mono 22,050 Hz WAV loop with a small synthesizer. Note tails and echoes wrap around the loop point.
 
 ## Story comics
 

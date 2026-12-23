@@ -16,22 +16,28 @@ const FIXED_UPGRADES: Array[String] = [
 	"flame_napalm",
 ]
 
+## Every defense and upgrade, measured once for the suite and only read by the tests.
+var _rows: Array[Dictionary] = []
+
+
+func before_all() -> void:
+	_rows = TowerBench.measure_all()
+	TestHelpers.lock(_rows)
+
 
 func test_measure_all_covers_seven_defenses_and_their_42_upgrades() -> void:
-	var rows := TowerBench.measure_all()
-
 	var ids := {}
 	var upgrades := 0
-	for row in rows:
+	for row in _rows:
 		ids[row.id] = true
 		upgrades += 1 if row.tier > 1 else 0
-	assert_eq(rows.size(), 49)
+	assert_eq(_rows.size(), 49)
 	assert_eq(ids.size(), 49, "Every row is a different defense or upgrade")
 	assert_eq(upgrades, 42)
 
 
 func test_measure_all_leaves_no_fixed_upgrade_in_the_outlier_list() -> void:
-	var outliers := TowerBench.find_outliers(TowerBench.measure_all())
+	var outliers := TowerBench.find_outliers(_rows)
 
 	for upgrade_id in FIXED_UPGRADES:
 		for outlier in outliers:

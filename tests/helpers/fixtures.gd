@@ -447,3 +447,17 @@ static func create_swarm_enemy_data() -> EnemyData:
 	data.speed = 1500
 	data.gold_value = 2
 	return data
+
+
+## Makes a result that several tests share read-only, with everything inside it. A test that
+## changed it could hide a failure in another, so the engine logs an error, which fails the
+## run.
+static func lock(value: Variant) -> void:
+	if value is Dictionary:
+		for key: Variant in value:
+			lock(value[key])
+		value.make_read_only()
+	elif value is Array:
+		for item: Variant in value:
+			lock(item)
+		value.make_read_only()
