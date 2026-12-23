@@ -50,8 +50,10 @@ func _ready() -> void:
 			_wide_rows.append(row.position)
 			if not row.disabled and not complete and not recommended:
 				recommended = row
+	SceneManager.full_screen = false
 	var demo := _button("Quick play    •    10 waves", Vector2(64, 618), 368, _play.bind(null))
 	demo.name = "QuickPlay"
+	_button("Full-screen map  •  Trial", Vector2(448, 618), 368, _play_wide).name = "FullScreen"
 	sound = _button("", Vector2(1081, 42), 135, _toggle_sound)
 	music = _button("", Vector2(1081, 96), 135, _toggle_music)
 	music.name = "Music"
@@ -92,7 +94,8 @@ func _layout(tall: bool) -> void:
 		get_node("Settings"),
 		get_node("Title"),
 		get_node_or_null("SwitchSide"),
-		get_node("QuickPlay")
+		get_node("QuickPlay"),
+		get_node("FullScreen")
 	]
 	for i in _stories.size():
 		var story := _stories[i]
@@ -112,7 +115,7 @@ func _layout(tall: bool) -> void:
 			box = (
 				Rect2(44 + 171 * (i % 4), 1116 + 86 * floori(i / 4.0), 159, 76)
 				if i < 8
-				else Rect2(44, 1008, 672, 80)
+				else Rect2(44 + 341 * (i - 8), 1008, 331, 80)
 			)
 		button.add_theme_font_size_override("font_size", 22 if tall else 18)
 		button.position = box.position
@@ -229,6 +232,11 @@ func _open_codex() -> void:
 	get_tree().change_scene_to_file("res://ui/screens/codex.tscn")
 
 
+func _play_wide() -> void:
+	SceneManager.full_screen = true
+	_play(null)
+
+
 func _play(level: LevelData) -> void:
 	if level and not ProgressionManager.is_level_unlocked(level.id):
 		return
@@ -273,5 +281,5 @@ func _draw() -> void:
 		draw_texture_rect(_badges[i], Rect2(x + 10, 234, 64, 64), false)
 		_text(x + 78, 257, "CHAPTER  %02d" % (i + 1), 14, GOLD)
 		_text(x + 78, 283, chapter.display_name, 22)
-	RuneBox.paint(self, Rect2(444, 618, 756, 50), PANEL, Color("6d76a0"))
-	_text(466, 650, "Play a standalone siege without changing campaign progress.", 17)
+	RuneBox.paint(self, Rect2(832, 618, 368, 50), PANEL, Color("6d76a0"))
+	_text(852, 649, "Neither changes campaign progress.", 17)

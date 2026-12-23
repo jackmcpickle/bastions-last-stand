@@ -21,8 +21,8 @@ func _init(stage: int, side: String) -> void:
 	name = "Weather"
 	_kind = BattleGround.biome(stage, side)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	position = BoardGeometry.BOARD.position
-	size = BoardGeometry.BOARD.size
+	position = BoardGeometry.board.position
+	size = BoardGeometry.board.size
 	clip_contents = true
 
 
@@ -43,8 +43,13 @@ func _draw() -> void:
 			continue
 		var drift := 150.0 if _kind < 2 else 60.0
 		var at := Vector2(
-			fposmod(seed_x * 760 + phase * drift + sin(clock * 1.4 + i) * 14, 720) - 20,
-			phase * 720 - 20
+			(
+				fposmod(
+					seed_x * (size.x + 80) + phase * drift + sin(clock * 1.4 + i) * 14, size.x + 40
+				)
+				- 20
+			),
+			phase * (size.y + 40) - 20
 		)
 		at = (at / 2).floor() * 2
 		tint.a = 0.75 * minf(1.0, sin(phase * PI) * 3)
@@ -58,9 +63,11 @@ func _draw() -> void:
 
 ## Embers climb; fireflies wander. Both glow and fade.
 func _draw_glow(i: int, seed_x: float, phase: float, tint: Color) -> void:
-	var at := Vector2(seed_x * 680 + sin(clock + i * 2.0) * 18, 690 - phase * 700)
+	var at := Vector2(
+		seed_x * size.x + sin(clock + i * 2.0) * 18, size.y + 10 - phase * (size.y + 20)
+	)
 	if _kind == 4:
-		at.y = fposmod(i * 0.754, 1.0) * 680 + sin(clock * 0.7 + i) * 22
+		at.y = fposmod(i * 0.754, 1.0) * size.y + sin(clock * 0.7 + i) * 22
 	at = (at / 2).floor() * 2
 	var glow := clampf(sin(phase * PI) * (0.65 + 0.35 * sin(clock * 5 + i)), 0, 1)
 	draw_rect(Rect2(at - Vector2(2, 2), Vector2(6, 6)), Color(tint, glow * 0.2))

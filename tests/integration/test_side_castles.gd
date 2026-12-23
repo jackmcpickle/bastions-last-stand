@@ -194,7 +194,7 @@ func test_each_campaign_stage_loads_its_own_ground_with_the_same_playable_grid()
 		assert_eq(texture.resource_path, "res://assets/pixel/terrain_%02d.png" % (i + 1))
 		assert_false(seen.has(texture))
 		seen[texture] = true
-		assert_eq(texture.get_size() * 2, battle.BOARD.size)
+		assert_eq(texture.get_size() * 2, BoardGeometry.board.size)
 		for y in 10:
 			for x in 10:
 				var cell := Vector2i(x, y)

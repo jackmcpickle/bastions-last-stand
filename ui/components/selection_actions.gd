@@ -139,10 +139,11 @@ func _place() -> void:
 				_fit(button, box, 20)
 				row += 1
 		return
-	_fit(sell, WIDE_SELL, 14)
-	_fit(repair, WIDE_REPAIR, 14)
+	var shift: Vector2 = _battle.hud.shift()
+	_fit(sell, Rect2(WIDE_SELL.position + shift, WIDE_SELL.size), 14)
+	_fit(repair, Rect2(WIDE_REPAIR.position + shift, WIDE_REPAIR.size), 14)
 	for i in upgrades.size():
-		var box := WIDE_UPGRADE
+		var box := Rect2(WIDE_UPGRADE.position + shift, WIDE_UPGRADE.size)
 		if i > 0:
 			box.position.y = description_rect(i - 1).end.y + WIDE_GAP
 		_fit(upgrades[i], box, 15)

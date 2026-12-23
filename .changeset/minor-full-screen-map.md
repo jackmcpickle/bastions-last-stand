@@ -1,0 +1,1 @@
+Try a map that fills the screen: Full-screen map on the level list is an 18x9 battle with enemies from both ends, controls in a bar along the top and details that open beside the action. It does not change campaign progress.

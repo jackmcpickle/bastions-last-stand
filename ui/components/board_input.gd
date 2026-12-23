@@ -41,7 +41,7 @@ func pointer(event: InputEvent) -> void:
 	if not _steers(event):
 		return
 	if event is InputEventMouseMotion or event is InputEventScreenDrag:
-		battle.hover = BoardGeometry.tile_at(event.position)
+		battle.hover = battle.hud.tile_at(event.position)
 		wheel.drag(event.position)
 		battle.queue_redraw()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
@@ -51,7 +51,7 @@ func pointer(event: InputEvent) -> void:
 		event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT
 		or event is InputEventScreenTouch
 	):
-		battle.hover = BoardGeometry.tile_at(event.position)
+		battle.hover = battle.hud.tile_at(event.position)
 		battle.queue_redraw()
 		if event.canceled:
 			wheel.cancel()
@@ -139,8 +139,9 @@ func _press(pressed: bool, point: Vector2, shift: bool) -> void:
 	if pressed and wheel.opened:
 		wheel.press(point)
 		return
-	if not battle.game_state.map_data.is_in_bounds(tile):
-		if pressed and battle.selected:
+	var covered: bool = battle.hud.covers(point)
+	if covered or not battle.game_state.map_data.is_in_bounds(tile):
+		if pressed and battle.selected and not covered:
 			battle.choose("")
 		return
 	if pressed:
@@ -195,12 +196,12 @@ func _on_wheel_held(point: Vector2) -> void:
 		var actions: Array = battle.actions
 		wheel.open(
 			center,
-			BoardGeometry.BOARD,
+			BoardGeometry.board,
 			[actions[0], actions[1], battle.repair_button, actions[2]],
 			false
 		)
 	elif battle.build_tile != BoardGeometry.NO_TILE:
-		wheel.open(center, BoardGeometry.BOARD, wheel.items.values(), true)
+		wheel.open(center, BoardGeometry.board, wheel.items.values(), true)
 
 
 func _on_wheel_chosen(option: Button, keep_tool: bool) -> void:

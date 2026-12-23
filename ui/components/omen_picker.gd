@@ -26,8 +26,8 @@ var _offer: Array[String] = []
 
 func _init(battle: BattleScreen) -> void:
 	_battle = battle
-	position = BoardGeometry.BOARD.position
-	size = BoardGeometry.BOARD.size
+	position = BoardGeometry.board.position
+	size = BoardGeometry.board.size
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	accept.focus_mode = Control.FOCUS_NONE
 	accept.position = ACCEPT.position

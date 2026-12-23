@@ -132,20 +132,24 @@ def rock(d: ImageDraw.ImageDraw, x: int, y: int) -> None:
     d.ellipse((x - 3, y - 3, x + 1, y - 1), ink("#c9cad8"))
 
 
-def meadow(rng: Random, colors: tuple[str, ...]) -> Image.Image:
+def meadow(
+    rng: Random, colors: tuple[str, ...], size: tuple[int, int] = (SIDE, SIDE)
+) -> Image.Image:
     """Soft patches of light and shade with small strokes of ground cover."""
     ground, shade, bright = colors[:3]
-    board = Image.new("RGBA", (SIDE, SIDE), ground)
+    wide, high = size
+    spread = 100 * wide * high // SIDE**2  # Percent of a standard board
+    board = Image.new("RGBA", size, ground)
     d = ImageDraw.Draw(board)
-    for tone, count in [(shade, 24), (bright, 24)]:
+    for tone, count in [(shade, 24 * spread // 100), (bright, 24 * spread // 100)]:
         for _ in range(count):
-            x, y = rng.randrange(SIDE), rng.randrange(SIDE)
+            x, y = rng.randrange(wide), rng.randrange(high)
             for _ in range(7):
                 a, b = x + rng.randrange(-24, 25), y + rng.randrange(-12, 13)
                 r = rng.randrange(6, 15)
                 d.ellipse((a - r, b - r * 0.55, a + r, b + r * 0.55), tone)
-    for _ in range(420):
-        x, y = rng.randrange(SIDE), rng.randrange(SIDE)
+    for _ in range(420 * spread // 100):
+        x, y = rng.randrange(wide), rng.randrange(high)
         here = board.getpixel((x, y))
         up = bright if here == (*ink(shade)[:3], 255) else shade
         d.line([(x - 2, y - 1), (x - 1, y), (x, y - 2)], up)
@@ -184,8 +188,8 @@ def grid(board: Image.Image) -> None:
     """Mown squares: every other tile a touch darker, with a tick at each corner."""
     veil = Image.new("RGBA", board.size)
     d = ImageDraw.Draw(veil)
-    for i in range(10):
-        for j in range(10):
+    for i in range(board.width // TILE):
+        for j in range(board.height // TILE):
             x, y = i * TILE, j * TILE
             if (i + j) % 2:
                 d.rectangle((x, y, x + 33, y + 33), "#14143c17")
@@ -241,16 +245,18 @@ def campaign_ground(level: int) -> None:
     board.save(OUT + f"terrain_{level:02d}.png")
 
 
-def quick_ground(name: str, seed: int, colors: tuple[str, ...]) -> None:
+def quick_ground(
+    name: str, seed: int, colors: tuple[str, ...], cols: int = 10, rows: int = 10
+) -> None:
     """Quick play has no road, only a ring of old paving around the shrine's hill."""
     rng = Random(seed)
-    board = meadow(rng, colors)
+    board = meadow(rng, colors, (cols * TILE, rows * TILE))
     d = ImageDraw.Draw(board)
-    for j in range(10):
-        for i in range(10):
+    for j in range(rows):
+        for i in range(cols):
             if rng.random() < 0.1:
                 rock(d, i * TILE + 8, j * TILE + 9)
-            elif (i in (0, 9) or j in (0, 9)) and rng.random() < 0.3:
+            elif (i in (0, cols - 1) or j in (0, rows - 1)) and rng.random() < 0.3:
                 shrub(d, i * TILE + rng.choice([11, 23]), j * TILE + 30, colors, False)
     grid(board)
     board.save(OUT + name + ".png")
@@ -282,4 +288,6 @@ if __name__ == "__main__":
         campaign_ground(stage)
     quick_ground("meadow", 52, BIOMES[0])
     quick_ground("slate", 52, NIGHT)
+    quick_ground("meadow_wide", 53, BIOMES[0], 18, 9)
+    quick_ground("slate_wide", 53, NIGHT, 18, 9)
     tufts()
