@@ -2,6 +2,8 @@ extends SceneTree
 
 ## Plays many skilled players (CampaignSkilledPlayer) on campaign levels and prints the win
 ## rate and the spread of shrine left. Run from the repository root:
+##   mise exec -- balance_ai/.venv/bin/python scripts/montecarlo.py levels=1-10 runs=100
+## That plays the battles over several Godot processes and prints the same tables as one:
 ##   godot --headless -s tests/helpers/campaign_montecarlo_cli.gd -- levels=1-10 runs=100
 ## Options: levels=A-B, runs=N, talents=none|skilled|both|chained, csv=path. "skilled"
 ## gives each run the talents a skilled player has earned by then
@@ -16,51 +18,162 @@ extends SceneTree
 ## round 4, and the win rate in random play of the runs that took it. Levels before
 ## CampaignBalance.OMEN_FIRST_LEVEL offer none, so "each" prints only their plain rate.
 ## Percentiles are nearest-rank.
+##
+## scripts/montecarlo.py uses two more options: part=K/N with out=path plays only share K of
+## the battles and saves them, and results=path,path prints the tables from saved shares.
 
 ## Tries a chained player gets at one level before giving up.
 const MAX_ATTEMPTS := 5
 
 var _omens := CampaignHarness.RANDOM_OMENS
+var _results := {}  # job key -> what _play(job) returned
 
 
 func _initialize() -> void:
 	var args := _args()
 	var bounds: PackedStringArray = args.get("levels", "1-10").split("-")
+	var first := int(bounds[0])
+	var last := int(bounds[-1])
 	var runs := int(args.get("runs", "100"))
 	var modes: Array[String] = ["none", "skilled"]
 	_omens = args.get("omens", _omens)
 	if _omens == "none":
 		_omens = CampaignHarness.NO_OMENS
-	if _omens == "each":
-		_each_omen(int(bounds[0]), int(bounds[-1]), runs)
-		quit()
-		return
 	if args.get("talents", "both") != "both":
 		modes = [args.talents]
-	if args.get("talents", "") == "chained":
-		_chained(int(bounds[0]), int(bounds[-1]), runs)
-		quit()
+	var chained: bool = args.get("talents", "") == "chained"
+
+	var jobs: Array[Dictionary] = []
+	if _omens == "each":
+		jobs = _omen_jobs(first, last, runs)
+	elif chained:
+		jobs = _chained_jobs(first, last, runs)
+	else:
+		jobs = _level_jobs(first, last, runs, modes)
+
+	if args.has("part"):
+		quit(_save_part(jobs, args.part, args.out))
 		return
+	if args.has("results"):
+		if not _load_parts(jobs, args.results.split(",")):
+			quit(1)
+			return
+	else:
+		for job in jobs:
+			_results[_key(job)] = _play(job)
+
+	if _omens == "each":
+		_each_omen(first, last, runs)
+	elif chained:
+		_chained(first, last, runs)
+	else:
+		_levels(first, last, runs, modes, args.get("csv", ""))
+	quit()
+
+
+func _level_jobs(first: int, last: int, runs: int, modes: Array[String]) -> Array[Dictionary]:
+	var jobs: Array[Dictionary] = []
+	for number in range(first, last + 1):
+		for mode in modes:
+			for i in runs:
+				jobs.append(_job(number, mode, i, _omens))
+	return jobs
+
+
+func _omen_jobs(first: int, last: int, runs: int) -> Array[Dictionary]:
+	var jobs: Array[Dictionary] = []
+	for number in range(first, last + 1):
+		var policies := [CampaignHarness.NO_OMENS, CampaignHarness.RANDOM_OMENS]
+		policies.append_array(_omens_on(number))
+		for omens: String in policies:
+			for i in runs:
+				jobs.append(_job(number, "skilled", i, omens))
+	return jobs
+
+
+func _chained_jobs(first: int, last: int, runs: int) -> Array[Dictionary]:
+	var jobs: Array[Dictionary] = []
+	for i in runs:
+		jobs.append({"chain": i, "first": first, "last": last, "runs": runs, "omens": _omens})
+	return jobs
+
+
+static func _job(number: int, mode: String, i: int, omens: String) -> Dictionary:
+	return {"level": number, "talents": mode, "run": i, "omens": omens}
+
+
+static func _key(job: Dictionary) -> String:
+	return JSON.stringify(job)
+
+
+## Plays one job. Jobs share nothing, so they can run in any order and any process.
+static func _play(job: Dictionary) -> Variant:
+	if job.has("chain"):
+		return _play_chain(job)
+	var number: int = job.level
+	var i: int = job.run
+	var player := CampaignSkilledPlayer.new(number, 7919 * i + number)
+	var talents := _talents(job.talents, number, i)
+	var run := CampaignHarness.play(number, player, 1000 * number + i, talents, job.omens)
+	run.swaps = player.swaps
+	run.lagged = player.lagged
+	return run
+
+
+## Whether share `part` of `parts` (from 1) plays the job at `index`. Each round of `parts`
+## jobs starts one share later, so no share gets only Light or only Dark players.
+static func _in_part(index: int, part: int, parts: int) -> bool:
+	return (index + index / parts) % parts == part - 1
+
+
+## Plays the "K/N" share of `jobs` and saves it to `path`. Returns the exit code.
+static func _save_part(jobs: Array[Dictionary], share: String, path: String) -> int:
+	var bounds := share.split("/")
+	var played := {}
+	for index in jobs.size():
+		if _in_part(index, int(bounds[0]), int(bounds[-1])):
+			played[_key(jobs[index])] = _play(jobs[index])
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if not file:
+		push_error("Cannot write %s" % path)
+		return 1
+	file.store_var(played)
+	file.close()
+	return 0
+
+
+## Reads every share into _results. False when a battle is missing, so a table is never
+## printed from part of the runs.
+func _load_parts(jobs: Array[Dictionary], paths: PackedStringArray) -> bool:
+	for path in paths:
+		var file := FileAccess.open(path, FileAccess.READ)
+		if not file:
+			push_error("Cannot read %s" % path)
+			return false
+		_results.merge(file.get_var())
+	for job in jobs:
+		if not _results.has(_key(job)):
+			push_error("No result for %s" % _key(job))
+			return false
+	return true
+
+
+func _levels(first: int, last: int, runs: int, modes: Array[String], csv_path: String) -> void:
 	var csv: FileAccess = null
-	if args.has("csv"):
-		csv = FileAccess.open(args.csv, FileAccess.WRITE)
+	if csv_path != "":
+		csv = FileAccess.open(csv_path, FileAccess.WRITE)
 		csv.store_line("level,talents,run,swaps,lagged,won,lost_round,shrine_pct,leaks,omens")
 	print("level talents  runs  win%  shrine p10/p50/p90  lost-round median  leaks avg")
-	for number in range(int(bounds[0]), int(bounds[-1]) + 1):
+	for number in range(first, last + 1):
 		for mode in modes:
-			var results: Array[Dictionary] = []
-			for i in runs:
-				var player := CampaignSkilledPlayer.new(number, 7919 * i + number)
-				var talents := _talents(mode, number, i)
-				var run := CampaignHarness.play(number, player, 1000 * number + i, talents, _omens)
-				results.append(run)
-				if csv:
-					var row := [number, mode, i, player.swaps, int(player.lagged), int(run.won)]
-					row.append_array([run.lost_round, run.shrine_pct, run.leaks])
-					row.append("+".join(run.omens))
-					csv.store_line(",".join(row.map(func(v: Variant) -> String: return str(v))))
+			var results := _runs(number, runs, _omens, mode)
+			for i in runs if csv else 0:
+				var run := results[i]
+				var row := [number, mode, i, run.swaps, int(run.lagged), int(run.won)]
+				row.append_array([run.lost_round, run.shrine_pct, run.leaks])
+				row.append("+".join(run.omens))
+				csv.store_line(",".join(row.map(func(v: Variant) -> String: return str(v))))
 			print(_summary(number, mode, results))
-	quit()
 
 
 ## Win rates with earned talents: each omen forced on every player, beside no omens at all.
@@ -72,13 +185,7 @@ func _each_omen(first: int, last: int, runs: int) -> void:
 		var mixed := _runs(number, runs, CampaignHarness.RANDOM_OMENS)
 		print("L%-4d %-14s %9d%%  %6s  %9d%%" % [number, "none", _wins(plain), "", _shrine(plain)])
 		print("L%-4d %-14s %9d%%" % [number, "random", _wins(mixed)])
-		if number < CampaignHarness.CAMPAIGN.OMEN_FIRST_LEVEL:
-			continue
-		var start := CampaignHarness.new_state(number, 0)
-		start.current_wave = CampaignHarness.CAMPAIGN.OMEN_ROUNDS[0]
-		for id: String in OmenTable.OMENS:
-			if not OmenEffects.matters(start, id):
-				continue
+		for id in _omens_on(number):
 			var forced := _runs(number, runs, id)
 			var took := mixed.filter(func(run: Dictionary) -> bool: return id in run.omens)
 			print(
@@ -97,12 +204,23 @@ func _each_omen(first: int, last: int, runs: int) -> void:
 			)
 
 
-func _runs(number: int, runs: int, omens: String) -> Array[Dictionary]:
+## The omens worth forcing on level `number`; none before omens are offered.
+static func _omens_on(number: int) -> Array[String]:
+	var ids: Array[String] = []
+	if number < CampaignHarness.CAMPAIGN.OMEN_FIRST_LEVEL:
+		return ids
+	var start := CampaignHarness.new_state(number, 0)
+	start.current_wave = CampaignHarness.CAMPAIGN.OMEN_ROUNDS[0]
+	for id: String in OmenTable.OMENS:
+		if OmenEffects.matters(start, id):
+			ids.append(id)
+	return ids
+
+
+func _runs(number: int, runs: int, omens: String, mode := "skilled") -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
 	for i in runs:
-		var player := CampaignSkilledPlayer.new(number, 7919 * i + number)
-		var talents := _talents("skilled", number, i)
-		results.append(CampaignHarness.play(number, player, 1000 * number + i, talents, omens))
+		results.append(_results[_key(_job(number, mode, i, omens))])
 	return results
 
 
@@ -126,35 +244,50 @@ static func _shrine(results: Array) -> int:
 	return total / maxi(results.size(), 1)
 
 
-## Plays `runs` players through levels first..last, carrying the points each win earns.
+## Plays one player through the levels, carrying the points each win earns. Returns
+## arriving points, tries and won for each level reached.
+static func _play_chain(job: Dictionary) -> Array:
+	var i: int = job.chain
+	var points := 0
+	var levels := []
+	for number in range(job.first, job.last + 1):
+		var level := {"points": points, "tries": 0, "won": false}
+		levels.append(level)
+		var talents := CampaignHarness.realistic_talents(TalentTable.SIDES[i % 2], points)
+		for attempt in MAX_ATTEMPTS:
+			var seed_offset: int = 7919 * (i + job.runs * attempt)
+			var player := CampaignSkilledPlayer.new(number, seed_offset + number)
+			var run := CampaignHarness.play(
+				number, player, seed_offset + 1000 * number, talents, job.omens
+			)
+			level.tries += 1
+			if run.won:
+				level.won = true
+				points += TalentProgress.band(run.shrine, run.shrine_max)
+				break
+		if not level.won:
+			break
+	return levels
+
+
 func _chained(first: int, last: int, runs: int) -> void:
-	var points: Array[int] = []
-	var playing: Array[int] = []
-	for i in runs:
-		points.append(0)
-		playing.append(i)
+	var chains := _chained_jobs(first, last, runs).map(
+		func(job: Dictionary) -> Array: return _results[_key(job)]
+	)
 	print("level  players  first-try win%  tries avg  points p10/p50/p90  gave up")
 	for number in range(first, last + 1):
-		var arriving := points.duplicate()
 		var first_wins := 0
 		var tries := 0
-		var still: Array[int] = []
+		var gave_up := 0
 		var arrived: Array[int] = []
-		for i in playing:
-			arrived.append(arriving[i])
-			var talents := CampaignHarness.realistic_talents(TalentTable.SIDES[i % 2], arriving[i])
-			for attempt in MAX_ATTEMPTS:
-				var seed_offset := 7919 * (i + runs * attempt)
-				var player := CampaignSkilledPlayer.new(number, seed_offset + number)
-				var run := CampaignHarness.play(
-					number, player, seed_offset + 1000 * number, talents, _omens
-				)
-				tries += 1
-				if run.won:
-					first_wins += int(attempt == 0)
-					points[i] += TalentProgress.band(run.shrine, run.shrine_max)
-					still.append(i)
-					break
+		for levels: Array in chains:
+			if levels.size() <= number - first:
+				continue
+			var level: Dictionary = levels[number - first]
+			arrived.append(level.points)
+			tries += level.tries
+			first_wins += int(level.won and level.tries == 1)
+			gave_up += int(not level.won)
 		arrived.sort()
 		var n := arrived.size()
 		if n == 0:
@@ -170,11 +303,10 @@ func _chained(first: int, last: int, runs: int) -> void:
 					arrived[_rank(n, 10)],
 					arrived[_rank(n, 50)],
 					arrived[_rank(n, 90)],
-					n - still.size(),
+					gave_up,
 				]
 			)
 		)
-		playing = still
 
 
 ## Index of the nearest-rank `percent` percentile in `n` sorted values.

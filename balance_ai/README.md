@@ -61,7 +61,7 @@ Legend: S=Spawn T=Tower X=Shrine .=Empty
 
 - `optimizer.py` - main entry point
 - `haiku_client.py` - Claude API wrapper
-- `simulation_runner.py` - runs Godot subprocess
+- `simulation_runner.py` - splits the runs over parallel Godot processes and merges the results
 - `config_manager.py` - reads/writes balance_config.json
 - `logger.py` - logging with board visualization
 - `prompts.py` - Haiku prompt templates

@@ -1,12 +1,66 @@
 """Runs Godot simulations and parses output."""
 
 import json
+import os
 import subprocess
+from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
 GODOT_PATH = "godot"
 PROJECT_PATH = Path(__file__).parent.parent
+MAX_PARTS = 4
+AVERAGES = ("avg_shrine_hp", "avg_gold", "avg_killed", "avg_leaked", "avg_duration_ms")
+
+
+def split_runs(count: int, seed: int, parts: int) -> list[tuple[int, int]]:
+    """Share `count` runs out as (runs, first seed). Run i always uses seed + i."""
+    parts = max(1, min(parts, count))
+    shares = []
+    for part in range(parts):
+        runs = count // parts + (part < count % parts)
+        shares.append((runs, seed))
+        seed += runs
+    return shares
+
+
+def merge_strategy(parts: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Combine one strategy's results. The totals behind the averages are whole numbers,
+    so rounding recovers them and the result equals a single run's."""
+    runs = sum(part["runs"] for part in parts)
+    merged = dict(parts[0])
+    merged["runs"] = runs
+    merged["wins"] = sum(part["wins"] for part in parts)
+    merged["win_rate"] = merged["wins"] / runs
+    for name in AVERAGES:
+        merged[name] = sum(round(part[name] * part["runs"]) for part in parts) / runs
+    paths: dict[str, Any] = {}
+    for part in parts:
+        for path, uses in part["upgrade_path_counts"].items():
+            paths[path] = paths.get(path, 0) + uses
+    merged["upgrade_path_counts"] = paths
+    return merged
+
+
+def merge_results(parts: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Combine the output of several processes into the output of one."""
+    if len(parts) == 1:
+        return parts[0]
+    merged = dict(parts[0])
+    strategies = {
+        name: merge_strategy([part["strategies"][name] for part in parts])
+        for name in parts[0]["strategies"]
+    }
+    merged["strategies"] = strategies
+    merged["total_duration_ms"] = max(part["total_duration_ms"] for part in parts)
+    top = max((stats["win_rate"] for stats in strategies.values()), default=0)
+    tied = [name for name, stats in strategies.items() if stats["win_rate"] == top]
+    # Godot breaks ties by its own strategy order, which its sorted output hides. A part
+    # that picked one of the tied strategies followed that order, so take its pick.
+    picks = [part["best_strategy"] for part in parts if part["best_strategy"] in tied]
+    merged["best_strategy"] = next(iter(picks + tied), "")
+    return merged
 
 
 class SimulationRunner:
@@ -21,8 +75,19 @@ class SimulationRunner:
         seed: int = 12345,
         config_path: str = "balance_config.json",
     ) -> dict[str, Any]:
-        """Run simulations and return parsed JSON results."""
+        """Run simulations over parallel Godot processes and return the merged results."""
+        shares = split_runs(count, seed, min(os.cpu_count() or 1, MAX_PARTS))
+        with ThreadPoolExecutor(len(shares)) as pool:
+            jobs = [
+                pool.submit(self._run_part, runs, strategy, first, config_path)
+                for runs, first in shares
+            ]
+            return merge_results([job.result() for job in jobs])
 
+    def _run_part(
+        self, count: int, strategy: str, seed: int, config_path: str
+    ) -> dict[str, Any]:
+        """Run one Godot process and parse its JSON."""
         cmd = [
             self.godot_path,
             "--headless",
