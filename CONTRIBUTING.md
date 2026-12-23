@@ -51,6 +51,16 @@ mise exec -- balance_ai/.venv/bin/python scripts/montecarlo.py levels=1-10 runs=
 
 The other options are listed in `tests/helpers/campaign_montecarlo_cli.gd`. The balance optimizer in `balance_ai` splits its runs the same way.
 
+### Battle rules
+
+`tests/helpers/battle_rules.gd` plays campaign levels with a random player and checks rules that must hold in every battle after each tick: gold adds up, no enemy is killed or leaked twice, health stays in range, structures and the path map agree, every wave ends and the same seed gives the same battle. The tests play 20 battles. After changing combat or the economy, play more:
+
+```sh
+mise exec -- godot --headless -s tests/helpers/battle_rules_cli.gd -- levels=1-10 seeds=100-199
+```
+
+A broken rule prints its level, seed, round and tick, and `BattleRules.play(level, seed)` replays it. The checks cannot tell whether a battle is balanced or fun.
+
 ### Mutation testing
 
 Line coverage shows which code ran; mutation testing shows whether a test would notice a bug in it. `scripts/mutate.py` copies the project to temporary directories, makes one small change at a time (a flipped comparison, a swapped operator, a constant off by one, a deleted statement and so on) and runs the GUT tests for that file. Tests that fail kill the mutant. A survivor is a change no test notices.
