@@ -94,6 +94,69 @@ func test_get_siege_path_reuses_the_computed_road_until_the_grid_changes() -> vo
 	assert_true(is_same(first, again))
 
 
+func test_roads_are_as_short_as_the_engines_own_on_random_boards() -> void:
+	for board in 40:
+		_check_against_engine(board, false)
+
+
+func test_siege_roads_are_as_cheap_as_the_engines_own_on_random_boards() -> void:
+	for board in 40:
+		_check_against_engine(board, true)
+
+
+func test_a_walker_part_way_along_a_road_keeps_to_it_after_replanning() -> void:
+	for y in range(3, 18):
+		_pathfinding.set_blocked(Vector2i(10, y), true)
+	var road := _pathfinding.get_path(Vector2i(5, 10))
+
+	for step in road.size():
+		assert_eq(_pathfinding.get_path(road[step]), road.slice(step))
+
+
+func _check_against_engine(board: int, siege: bool) -> void:
+	## Compares every tile's road on an 18x10 board with AStarGrid2D's
+	var rng := RandomNumberGenerator.new()
+	rng.seed = board
+	var size := Vector2i(18, 10)
+	var shrine := Vector2i(8, 4)
+	var ours := SimPathfinding.new(size.x, size.y)
+	ours.set_shrine_position(shrine)
+	var engine := AStarGrid2D.new()
+	engine.region = Rect2i(Vector2i.ZERO, size)
+	engine.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	engine.default_estimate_heuristic = AStarGrid2D.HEURISTIC_MANHATTAN
+	engine.update()
+	var costs := {}
+	for i in size.x * size.y:
+		var tile := Vector2i(i % size.x, i / size.x)
+		if tile == shrine or rng.randf() > 0.4:
+			continue
+		ours.set_blocked(tile, true)
+		if siege and rng.randf() < 0.7:
+			costs[tile] = rng.randi_range(0, 20)
+			engine.set_point_weight_scale(tile, 1 + costs[tile])
+		else:
+			engine.set_point_solid(tile)
+	var wrong: Array[Vector2i] = []
+	for i in size.x * size.y:
+		var tile := Vector2i(i % size.x, i / size.x)
+		if not ours.is_walkable(tile):
+			continue
+		var road := ours.get_siege_path(tile, costs) if siege else ours.get_path(tile)
+		if _cost(road, costs) != _cost(engine.get_id_path(tile, shrine), costs):
+			wrong.append(tile)
+	assert_eq(wrong, [] as Array[Vector2i], "board %d" % board)
+
+
+func _cost(road: Array[Vector2i], costs: Dictionary) -> int:
+	## Steps along the road, or -1 if there is none
+	var total := -1 if road.is_empty() else 0
+	for i in range(1, road.size()):
+		assert_eq((road[i] - road[i - 1]).length_squared(), 1, "one tile a step")
+		total += 1 + costs.get(road[i], 0)
+	return total
+
+
 func _column(x: int, from_y: int, to_y: int) -> Array[Vector2i]:
 	var tiles: Array[Vector2i] = []
 	var step := 1 if to_y >= from_y else -1
