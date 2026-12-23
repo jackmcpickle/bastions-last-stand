@@ -3,10 +3,31 @@ extends SceneTree
 ## Plays many random battles through BattleRules and prints every broken rule. Run from the
 ## repository root:
 ##   godot --headless -s tests/helpers/battle_rules_cli.gd -- levels=1-10 seeds=100-199
-## Every seed is played on every level. The exit code is 1 when a rule was broken.
+## Every seed is played on every level. The exit code is 1 when a rule was broken or the
+## game logged an error: Godot carries on after one, so the battle would look fine.
+
+
+class ErrorCount:
+	extends Logger
+	var count := 0
+
+	func _log_error(
+		_function: String,
+		_file: String,
+		_line: int,
+		_code: String,
+		_rationale: String,
+		_editor_notify: bool,
+		error_type: int,
+		_backtraces: Array[ScriptBacktrace]
+	) -> void:
+		if error_type != ERROR_TYPE_WARNING:
+			count += 1
 
 
 func _initialize() -> void:
+	var errors := ErrorCount.new()
+	OS.add_logger(errors)
 	var args := {"levels": "1-10", "seeds": "100-199"}
 	for arg in OS.get_cmdline_user_args():
 		var pair := arg.split("=", true, 1)
@@ -27,4 +48,6 @@ func _initialize() -> void:
 				broken += 1
 				print(battle.broken)
 	print("%d battles, %d broke a rule. Seen: %s" % [battles, broken, seen])
-	quit(int(broken > 0))
+	print("%d errors logged" % errors.count)
+	OS.remove_logger(errors)
+	quit(int(broken > 0 or errors.count > 0))

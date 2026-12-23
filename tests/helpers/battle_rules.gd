@@ -39,6 +39,7 @@ var _paid := {}  # structure -> gold spent on building and upgrading it
 var _spawned := 0
 var _gone := {}  # enemy -> "killed" or "leaked"
 var _wave_gold := 0
+var _wave_shrine := 0  # Shrine health when the wave started
 var _last_shrine := 0
 var _last_damage := 0
 var _trace := 0
@@ -66,7 +67,8 @@ func _init(p_level: int, p_seed: int) -> void:
 		state.shrine.max_hp *= STURDY_SHRINE
 		state.shrine.hp = state.shrine.max_hp
 	_last_shrine = state.shrine.hp
-	state.enemy_spawned.connect(func(_enemy: SimEnemy) -> void: _spawned += 1)
+	# Methods, not lambdas: a lambda would keep the battle alive forever.
+	state.enemy_spawned.connect(_on_enemy_spawned)
 	state.enemy_killed.connect(_on_enemy_killed)
 	state.enemy_reached_shrine.connect(_on_enemy_reached_shrine)
 
@@ -103,9 +105,9 @@ func _prepare(number: int) -> void:
 func _play_wave(processor: TickProcessor, number: int) -> bool:
 	var earned_before := state.total_gold_earned
 	_wave_gold = 0
-	_require(
-		state.start_wave(number, _rng.randf_range(0.0, 40.0)), "wave %d did not start" % number
-	)
+	_wave_shrine = state.shrine.hp
+	var early := _rng.randf_range(0.0, 40.0)
+	_require(state.start_wave(number, early), "wave %d did not start" % number)
 	_require(not state.start_wave(number), "a wave started during a wave")
 	for tick in MAX_WAVE_TICKS:
 		if broken:
@@ -120,18 +122,23 @@ func _play_wave(processor: TickProcessor, number: int) -> bool:
 			_count("lost")
 			return false
 		if result == TickProcessor.TickResult.WAVE_COMPLETE:
-			_check_wave_income(state.total_gold_earned - earned_before)
+			_check_wave_income(state.total_gold_earned - earned_before, number, early)
 			_count("round")
 			return not broken
 	_require(false, "the wave never ended; still there: %s" % _describe_enemies())
 	return false
 
 
-## The bonuses at the end of a wave: 25% for a perfect wave, at most 50% for an early start
-## or twice that in a Rush, and at most 50 interest.
-func _check_wave_income(earned: int) -> void:
+## The bonuses at the end of a wave: 25% for a perfect wave, 10% for every 5 seconds of an
+## early start up to 50%, twice that in a Rush, and at most 50 interest.
+func _check_wave_income(earned: int, number: int, early: float) -> void:
 	var bonus := earned - _wave_gold
-	var most := _wave_gold * 5 / 4 + Economy.INTEREST_CAP
+	var percent := mini(int(early / 5.0) * 10, 50)
+	if state.wave_data.get_wave(number).is_rush:
+		percent *= 2
+	if state.shrine.hp == _wave_shrine:
+		percent += 25
+	var most := _wave_gold * percent / 100 + Economy.INTEREST_CAP
 	_require(bonus >= 0 and bonus <= most, "a wave paid %d on top of %d" % [bonus, _wave_gold])
 
 
@@ -167,6 +174,7 @@ func _build() -> void:
 		tile = state.shrine.position + Vector2i(_rng.randi_range(-3, 3), _rng.randi_range(-3, 3))
 	var allowed := Purchases.can_build(state, tile, key)
 	var gold := state.gold
+	var before := _snapshot()
 	var built := Purchases.build(state, tile, key)
 	_require((built != null) == allowed, "building %s disagreed with can_build" % key)
 	var price := Purchases.price(state, key) if built else 0
@@ -174,6 +182,8 @@ func _build() -> void:
 	if built:
 		_paid[built] = price
 		_count(key)
+	else:
+		_require(_snapshot() == before, "refusing %s changed something" % key)
 
 
 func _upgrade() -> void:
@@ -183,6 +193,7 @@ func _upgrade() -> void:
 	var upgrade: Resource = _pick(structure.data.upgrades)
 	var gold := state.gold
 	var tier: int = structure.tier
+	var before := _snapshot()
 	var done: bool
 	if structure is SimTower:
 		done = state.upgrade_tower(structure, upgrade.id)
@@ -190,7 +201,7 @@ func _upgrade() -> void:
 		done = state.upgrade_wall(structure, upgrade.id)
 	var price := gold - state.gold
 	if not done:
-		_require(price == 0, "a refused upgrade to %s cost %d" % [upgrade.id, price])
+		_require(_snapshot() == before, "refusing %s changed something" % upgrade.id)
 		return
 	_require(price > 0, "the upgrade to %s was free" % upgrade.id)
 	_require(structure.tier == tier + 1, "the upgrade to %s skipped a tier" % upgrade.id)
@@ -203,7 +214,7 @@ func _repair() -> void:
 	if not structure:
 		return
 	var gold := state.gold
-	var hp: int = structure.hp
+	var before := _snapshot()
 	var done := Economy.repair(structure, state)
 	var price := gold - state.gold
 	if done:
@@ -212,7 +223,7 @@ func _repair() -> void:
 		_require(structure.hp == structure.max_hp, "a repair left damage")
 		_count("repair")
 	else:
-		_require(price == 0 and structure.hp == hp, "a refused repair changed something")
+		_require(_snapshot() == before, "refusing a repair changed something")
 
 
 func _sell() -> void:
@@ -236,6 +247,18 @@ func _pick(from: Array) -> Variant:
 	return null if from.is_empty() else from[_rng.randi_range(0, from.size() - 1)]
 
 
+## Everything a purchase could change, to compare before and after.
+func _snapshot() -> Array:
+	var all := [state.gold, state.total_gold_spent, state.shrine.hp, state.current_wave]
+	for structure: RefCounted in state.towers + state.walls:
+		all.append_array([structure.position, structure.tier, structure.branch, structure.hp])
+		all.append_array([structure.max_hp, structure.total_cost, structure.build_phase_cost])
+		all.append(structure.special.hash())
+	for enemy in state.enemies:
+		all.append_array([enemy.id, enemy.grid_pos, enemy.hp, enemy.shield_hp, enemy.path_index])
+	return all
+
+
 func _bill(key: String, price: int, gold: int) -> Array:
 	return [key, price, gold - state.gold]
 
@@ -248,7 +271,7 @@ func check() -> void:
 	_check_shrine()
 	_check_enemies()
 	_check_structures()
-	_trace = hash([_trace, state.gold, state.shrine.hp, state.total_damage_dealt, _spawned])
+	_trace = hash([_trace, _snapshot(), state.total_damage_dealt, _spawned])
 
 
 func _check_gold() -> void:
@@ -328,6 +351,10 @@ func _check_structures() -> void:
 		blocked.size() == tiles.size() and tiles.has_all(blocked),
 		"the path map and the structures disagree"
 	)
+
+
+func _on_enemy_spawned(_enemy: SimEnemy) -> void:
+	_spawned += 1
 
 
 func _on_enemy_killed(enemy: SimEnemy, gold: int) -> void:

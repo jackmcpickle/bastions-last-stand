@@ -34,6 +34,21 @@ func test_the_same_seed_plays_the_same_battle() -> void:
 # The checks below break one thing by hand: a checker that misses it is worth nothing.
 
 
+func test_notices_a_refusal_that_changes_something() -> void:
+	_start()
+	var before := _battle._snapshot()
+	assert_eq(_battle._snapshot(), before)
+	_spawn()
+
+	assert_ne(_battle._snapshot(), before)
+
+
+func test_a_finished_battle_is_freed() -> void:
+	var battle: WeakRef = weakref(BattleRules.play(1, 1))
+
+	assert_null(battle.get_ref())
+
+
 func test_notices_gold_from_nowhere() -> void:
 	_start()
 	_battle.state.gold += 1
