@@ -104,6 +104,18 @@ func test_siege_roads_are_as_cheap_as_the_engines_own_on_random_boards() -> void
 		_check_against_engine(board, true)
 
 
+func test_get_siege_path_from_a_new_start_weighs_damage_done_since() -> void:
+	var costs := {}
+	for y in 20:
+		_pathfinding.set_blocked(Vector2i(10, y), true)
+		costs[Vector2i(10, y)] = 5
+	var first := _pathfinding.get_siege_path(Vector2i(0, 10), costs)
+	costs[Vector2i(10, 4)] = 0
+
+	assert_true(_pathfinding.get_siege_path(Vector2i(0, 5), costs).has(Vector2i(10, 4)))
+	assert_true(is_same(_pathfinding.get_siege_path(Vector2i(0, 10), costs), first))
+
+
 func test_a_walker_part_way_along_a_road_keeps_to_it_after_replanning() -> void:
 	for y in range(3, 18):
 		_pathfinding.set_blocked(Vector2i(10, y), true)

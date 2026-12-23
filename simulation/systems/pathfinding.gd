@@ -22,6 +22,7 @@ var _path_cache: Dictionary = {}  # spawn_point (Vector2i) -> path (Array[Vector
 var _siege_cache: Dictionary = {}  # start (Vector2i) -> path through breakable tiles
 var _field := PackedInt32Array()  # See _measure. Empty until a road is asked for
 var _siege_field := PackedInt32Array()
+var _siege_costs := {}  # The breach costs _siege_field was measured with
 var _shrine_pos: Vector2i
 
 
@@ -75,10 +76,12 @@ func has_valid_path(from: Vector2i) -> bool:
 func get_siege_path(from: Vector2i, breach_costs: Dictionary) -> Array[Vector2i]:
 	## Cheapest route to the shrine when blocked tiles listed in breach_costs
 	## (tile -> extra steps to break it) may be crossed. Cached until a tile
-	## is blocked or freed, so every enemy weighs the breaches alike.
+	## is blocked or freed, so every enemy from one tile picks the same breach. A new
+	## start weighs the breaches as they are now, since damage makes them cheaper.
 	if not _siege_cache.has(from):
-		if _siege_field.is_empty():
+		if _siege_field.is_empty() or breach_costs != _siege_costs:
 			_siege_field = _measure(breach_costs)
+			_siege_costs = breach_costs.duplicate()
 		_siege_cache[from] = _walk(from, _siege_field)
 	return _siege_cache[from]
 
