@@ -29,7 +29,8 @@ case "${1:-all}" in
         if grep -E '(SCRIPT ERROR|ERROR|WARNING):' results/import.log; then exit 1; fi
         rm -rf "$home"
         # Replace this shell, so a signal sent to the check reaches the runner's cleanup.
-        exec python3 scripts/run_gut.py "$godot"
+        uv sync --project balance_ai --locked
+        exec balance_ai/.venv/bin/python scripts/run_gut.py "$godot"
         ;;
     python-tests)
         (cd balance_ai && uv run --locked pytest -q --cov --cov-report=term --cov-report=json --cov-fail-under=90)

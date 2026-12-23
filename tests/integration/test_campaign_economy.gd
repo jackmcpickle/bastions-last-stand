@@ -20,17 +20,10 @@ var _untalented: Array[Dictionary] = []
 func before_all() -> void:
 	for side: String in TalentTable.SIDES:
 		_talented[side] = CampaignHarness.play_campaign_with_talents(side, SEED)
-		_lock(_talented[side])
 	for number in range(1, CampaignHarness.LEVELS + 1):
 		_untalented.append(_planner(number))
-	_lock(_untalented)
-
-
-## A test that changed a shared run could hide a failure in another, so it logs an error.
-func _lock(runs: Array[Dictionary]) -> void:
-	for run in runs:
-		run.make_read_only()
-	runs.make_read_only()
+	TestHelpers.lock(_talented)
+	TestHelpers.lock(_untalented)
 
 
 func _planner(number: int, run_seed := SEED, talents: BattleTalents = null) -> Dictionary:

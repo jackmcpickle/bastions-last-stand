@@ -1,10 +1,14 @@
 """Check how run_gut.py splits files and judges logs, without launching Godot."""
 
+import contextlib
 import importlib.util
+import io
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SPEC = importlib.util.spec_from_file_location(
     "run_gut", Path(__file__).resolve().with_name("run_gut.py")
@@ -95,6 +99,20 @@ class LogTest(unittest.TestCase):
                 "GUT did not finish; last running: res://tests/unit/test_a.gd test_one",
                 "Godot was killed by signal 11",
             ],
+        )
+
+    def test_stopping_a_hung_part_names_the_test_that_was_running(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            hung = subprocess.Popen(["sleep", "60"], start_new_session=True)
+            part = run_gut.Part(3, ["test_a.gd"], hung, 0.0)
+            with mock.patch.object(run_gut, "RESULTS", Path(folder)):
+                part.log.write_text(PASSED.split("ERROR")[0])
+                with contextlib.redirect_stdout(io.StringIO()) as said:
+                    run_gut.stop([part])
+        self.assertIsNotNone(hung.poll())
+        self.assertEqual(
+            said.getvalue(),
+            "STOPPED part 3; last running: res://tests/unit/test_a.gd test_one\n",
         )
 
     def test_report_lists_failed_tests(self) -> None:

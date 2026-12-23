@@ -1,6 +1,6 @@
 """Run every GUT test file, split over parallel Godot processes, and check the logs.
 
-    python3 scripts/run_gut.py /path/to/godot
+    uv run --project balance_ai --locked python scripts/run_gut.py /path/to/godot
 
 GUT_PARTS sets the number of processes. The default is the CPU count, at most 4. Each
 process gets its own empty home, because tests write fixed names under user:// and must
@@ -200,10 +200,14 @@ def start(godot: str, number: int, files: list[str], home: Path) -> Part:
 
 
 def stop(parts: Sequence[Part]) -> None:
+    """Kill the parts still running, and say where each one was in case it hung."""
     for part in parts:
         if part.process.poll() is None:
             os.killpg(part.process.pid, signal.SIGKILL)
             part.process.wait()
+            log = part.log.read_text(encoding="utf-8", errors="replace")
+            running = last_running(lines_of(log))
+            print(f"STOPPED part {part.number}; last running: {running}", flush=True)
 
 
 def finish(part: Part) -> tuple[list[str], str]:
