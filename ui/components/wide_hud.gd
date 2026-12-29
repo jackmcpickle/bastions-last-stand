@@ -101,7 +101,8 @@ func shift() -> Vector2:
 	return LEFT if _battle.camera.center(at).x > MIDDLE else Vector2.ZERO
 
 
-## True when the bar or the details lie over this point, so the board must not take the press.
+## True when the bar, the roster or the details lie over this point, so the board must not
+## take the press.
 func covers(point: Vector2) -> bool:
 	if not _battle.wide:
 		return false
@@ -109,6 +110,7 @@ func covers(point: Vector2) -> bool:
 		return not _battle.camera.view.has_point(point)
 	return (
 		BAR.has_point(point)
+		or roster_box().has_point(point)
 		or (
 			not _battle.ended
 			and (_battle.selected != null or _battle.inspected != null)
@@ -131,7 +133,9 @@ func draw(wave: int, label: String, guide: String) -> void:
 	_battle._text(390, 62, "%d gold" % s.gold, 19, _battle.GOLD)
 	_battle._text(540, 36, "Shrine  %d / %d" % [s.shrine.hp, s.shrine.max_hp], 18)
 	_battle._meter(Rect2(540, 48, 188, 10), float(s.shrine.hp) / s.shrine.max_hp, _battle.MINT)
-	if _battle.ended:
+	if _battle.ended:  # In the room the zoom buttons leave
+		_battle._text(996, 36, "%d kills" % s.enemies_killed, 17)
+		_battle._text(996, 62, "%d leaks" % s.enemies_leaked, 17)
 		return
 	if not (_battle.selected or _battle.inspected):
 		if not s.wave_in_progress:
@@ -145,10 +149,24 @@ func draw(wave: int, label: String, guide: String) -> void:
 	_battle.draw_set_transform(Vector2.ZERO)
 
 
+## Where the next wave's roster lies, or an empty box while it is hidden
+func roster_box() -> Rect2:
+	var s := _battle.game_state
+	var hidden := _battle.portrait or _battle.ended or s.wave_in_progress
+	hidden = hidden or s.current_wave >= s.wave_data.get_total_waves()
+	if hidden or _battle.selected or _battle.inspected:
+		return Rect2()
+	return _roster_rect(OmenEffects.wave(s, s.current_wave + 1))
+
+
+func _roster_rect(wave: SingleWaveData) -> Rect2:
+	var width := 12 + ROSTER.size.x * wave.spawns.size() + (56.0 if wave.is_rush else 0.0)
+	return Rect2(ROSTER.position, Vector2(width, ROSTER.size.y))
+
+
 ## Who comes in the next wave, and how many of each
 func _draw_roster(wave: SingleWaveData) -> void:
-	var box := ROSTER
-	box.size.x = 12 + ROSTER.size.x * wave.spawns.size() + (56.0 if wave.is_rush else 0.0)
+	var box := _roster_rect(wave)
 	_battle.draw_rect(box, Color("11162bd9"))
 	var x := int(box.position.x) + 8
 	if wave.is_rush:

@@ -13,8 +13,9 @@ const CREAM := Color("fff4de")
 const CARD := Rect2(14, 92, 652, 160)
 const CARD_STEP := 168
 const ACCEPT := Rect2(14, 600, 652, 64)
-## Its corner on a wide screen over a map that fills it
-const WIDE_CORNER := Vector2(300, 20)
+## Its corner and size over a map that fills the screen: under the bar and beside the roster
+const WIDE_CORNER := Vector2(640, 88)
+const WIDE_SCALE := 0.9
 
 var cards: Array[OmenCard] = []
 var accept := Button.new()
@@ -53,9 +54,9 @@ func refresh() -> void:
 	var offer := _battle.game_state.omens.offer(_battle.game_state)
 	if offer != _offer:
 		_deal(offer)
-	position = BoardGeometry.BOARD.position
-	if _battle.wide and not _battle.portrait:
-		position = WIDE_CORNER
+	var beside := _battle.wide and not _battle.portrait
+	position = WIDE_CORNER if beside else BoardGeometry.BOARD.position
+	scale = Vector2.ONE * (WIDE_SCALE if beside else 1.0)
 	for card in cards:
 		card.large = _battle.portrait
 

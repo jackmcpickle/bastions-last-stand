@@ -131,9 +131,32 @@ func test_the_omen_cards_stay_on_screen_and_keep_the_board_still() -> void:
 	state.current_wave = BattleScreen.CAMPAIGN.OMEN_ROUNDS[0]
 	_battle._refresh()
 	assert_true(_battle.omen_picker.visible)
-	assert_true(Rect2(0, 0, 1280, 720).encloses(_battle.omen_picker.get_rect()))
+	var picker := _battle.omen_picker.get_rect()
+	assert_true(Rect2(0, 0, 1280, 720).encloses(picker))
+	assert_false(picker.intersects(WideHud.BAR))
 
 	_tap(Vector2i(17, 6))
 
 	assert_false(_battle.wheel.opened)
 	assert_eq(state.towers.size(), 0)
+
+
+func test_the_omen_cards_leave_every_roster_in_sight() -> void:
+	for number in range(BattleScreen.CAMPAIGN.OMEN_FIRST_LEVEL, 11):
+		_battle.free()
+		_battle = _open(number)
+		for wave: int in BattleScreen.CAMPAIGN.OMEN_ROUNDS:
+			_battle.game_state.current_wave = wave
+			_battle._refresh()
+			var roster := _battle.hud.roster_box()
+
+			assert_true(roster.has_area(), "level %d" % number)
+			assert_false(_battle.omen_picker.get_rect().intersects(roster), "level %d" % number)
+
+
+func test_a_campaign_win_names_its_gold_and_talent_points() -> void:
+	_battle.talent_line = "+3 talent points"
+	assert_string_contains(_battle.panel.rewards(), "campaign gold   •   +3 talent points")
+
+	_battle.talent_line = ""
+	assert_true(_battle.panel.rewards().ends_with("campaign gold"))

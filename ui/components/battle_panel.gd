@@ -73,6 +73,8 @@ func _draw_scroll(age: float, open: float, won: bool, height: float, edge: Color
 		_battle._text(218, 604, _battle.castle.prompt(), 19, MINT)
 	if not (_battle.level and won):
 		return
+	if not _battle.portrait:  # Upright, the panel below the board shows them
+		_battle._text(218, 582, rewards(), 16, GOLD)
 	var stars := ProgressionManager.calculate_stars(
 		_battle.game_state.shrine.hp, _battle.game_state.shrine.max_hp
 	)
@@ -83,6 +85,13 @@ func _draw_scroll(age: float, open: float, won: bool, height: float, edge: Color
 		UiGlyphs.draw_star(_battle, at, 20, Color("5a6088"), false)
 		if i < stars and land > 0:
 			UiGlyphs.draw_star(_battle, at, 22 + 30 * (1 - land), Color(GOLD, land), true)
+
+
+## What a campaign win paid: its gold, and any talent points it added.
+func rewards() -> String:
+	var difficulty: String = ProgressionManager.current_difficulty
+	var line := "+%d campaign gold" % _battle.level.difficulty_modifiers[difficulty].gold
+	return line + "   •   " + _battle.talent_line if _battle.talent_line else line
 
 
 ## Wrapped text whose first line's top is at `y`. Returns where it ends.

@@ -103,6 +103,20 @@ func test_a_press_on_the_details_does_not_reach_the_board() -> void:
 	assert_eq(_battle.build_tile, BoardGeometry.NO_TILE)
 
 
+func test_a_press_on_the_roster_does_not_reach_the_board() -> void:
+	var point := WideHud.ROSTER.get_center()
+	point.y = WideHud.ROSTER.end.y - 2  # Over the first row of tiles
+	assert_true(BoardGeometry.board.has_point(Vector2(BoardGeometry.board.position.x, point.y)))
+	assert_true(_battle.hud.covers(point))
+
+	_click(point)
+	assert_eq(_battle.build_tile, BoardGeometry.NO_TILE)
+
+	_battle.press_launch()  # The roster goes, and the board is free again
+	assert_eq(_battle.hud.roster_box(), Rect2())
+	assert_false(_battle.hud.covers(point))
+
+
 func test_a_number_key_does_not_build_behind_the_details() -> void:
 	_battle.buy_at(LEFT_TILE, "archer")
 	_tap(LEFT_TILE)
