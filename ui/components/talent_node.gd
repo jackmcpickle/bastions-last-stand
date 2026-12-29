@@ -5,6 +5,9 @@ extends Button
 ## has not reached it, its defense and the level it waits for once it has, and in full
 ## color when it can be bought or has ranks.
 
+## Enter was pressed here, so keyboard players can go straight to buying
+signal entered
+
 const SIDE := 80.0
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
@@ -79,6 +82,11 @@ func advance(delta: float) -> void:
 	clock += delta
 	flash = maxf(0, flash - delta)
 	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_accept"):
+		entered.emit()
 
 
 func _draw() -> void:

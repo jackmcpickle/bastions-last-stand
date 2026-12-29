@@ -81,6 +81,17 @@ func show_talent(new_talent_id: String) -> void:
 	refresh()
 
 
+## Enter on a talent comes here, unless it cannot be bought.
+func focus_buy() -> void:
+	if not _buy.disabled:
+		_buy.grab_focus()
+
+
+## Up from Buy returns to the talent it buys.
+func leads_back_to(node: Control) -> void:
+	_buy.focus_neighbor_top = _buy.get_path_to(node)
+
+
 func layout(tall: bool) -> void:
 	var place := TALL if tall else WIDE
 	position = place.position

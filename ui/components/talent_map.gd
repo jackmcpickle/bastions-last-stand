@@ -6,6 +6,7 @@ extends Control
 ## the player takes the talents along them.
 
 signal picked(talent_id: String)
+signal entered
 
 const WIDE_AREA := Rect2(24, 104, 1232, 448)
 const TALL_AREA := Rect2(24, 262, 712, 836)
@@ -42,6 +43,7 @@ func _init(side: String, accent: Color) -> void:
 		var node := TalentNode.new(id, accent)
 		node.pressed.connect(picked.emit.bind(id))
 		node.focus_entered.connect(picked.emit.bind(id))
+		node.entered.connect(entered.emit)
 		add_child(node)
 		nodes[id] = node
 	for school in schools:

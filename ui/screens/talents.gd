@@ -56,6 +56,7 @@ func _ready() -> void:
 	add_child(_map)
 	_details = TalentRow.new(accent)
 	add_child(_details)
+	_map.entered.connect(_details.focus_buy)
 	_build_confirmation()
 	PortraitLayout.bind(self, _layout)
 	ProgressionManager.talents_changed.connect(refresh)
@@ -67,6 +68,7 @@ func _ready() -> void:
 func choose(talent_id: String) -> void:
 	_map.choose(talent_id)
 	_details.show_talent(talent_id)
+	_details.leads_back_to(_map.nodes[talent_id])
 
 
 ## A talent the player can buy now, or the start of the first path.

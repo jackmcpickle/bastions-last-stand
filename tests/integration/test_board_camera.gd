@@ -220,6 +220,53 @@ func test_holding_still_opens_the_wheel_when_close() -> void:
 	assert_eq(_battle.camera.transform(), before)
 
 
+func test_holding_still_anywhere_on_a_close_tile_chooses_nothing() -> void:
+	_battle.buy_at(TILE, "archer")
+	_battle.game_state.structure_at(TILE).hp = 1
+	_battle.camera.zoom_by(BoardCamera.CLOSEST, _battle.camera.center(TILE))
+	_battle.show_view()
+	var gold := _battle.game_state.gold
+	for tile: Vector2i in [TILE, TILE + Vector2i.RIGHT]:
+		for x in range(-4, 5):
+			for y in range(-4, 5):
+				var point := _battle.camera.center(tile) + Vector2(x, y) * 20
+				if _battle.hud.covers(point):
+					continue
+				_touch(0, point, true)
+				_battle.wheel.advance(0.25)
+				assert_true(_battle.wheel.opened)
+				_slide(0, point + Vector2(5, 5))
+				_touch(0, point + Vector2(5, 5), false)
+				assert_eq(_battle.game_state.gold, gold, "%s %s" % [tile, point])
+				_battle.choose("")
+
+
+func test_holding_then_sliding_to_an_option_still_builds_when_close() -> void:
+	_battle.camera.zoom_by(BoardCamera.CLOSEST, _battle.camera.center(TILE))
+	_battle.show_view()
+	var point := _battle.camera.center(TILE) + Vector2(60, 60)
+	_touch(0, point, true)
+	_battle.wheel.advance(0.25)
+	var option: Button = _battle.wheel.items.archer
+	var goal: Vector2 = _battle.wheel.center + _battle.wheel.slots[option]
+	_slide(0, goal)
+	_touch(0, goal, false)
+
+	assert_not_null(_battle.game_state.structure_at(TILE))
+
+
+func test_small_trackpad_turns_zoom_a_little() -> void:
+	for i in 10:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_WHEEL_UP
+		event.position = SPOT
+		event.pressed = true
+		event.factor = 0.1
+		_battle._gui_input(event)
+
+	assert_almost_eq(_battle.camera.zoom, BoardCamera.NOTCH, 0.001)
+
+
 func test_a_quick_slide_on_the_whole_board_still_opens_the_wheel() -> void:
 	_touch(0, SPOT, true)
 	_slide(0, SPOT + Vector2(40, 0))

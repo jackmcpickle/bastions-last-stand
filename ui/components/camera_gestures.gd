@@ -115,16 +115,17 @@ func _grip() -> Array:
 
 
 func _turned(event: InputEventMouseButton) -> bool:
-	var ways := {
-		MOUSE_BUTTON_WHEEL_UP: BoardCamera.NOTCH, MOUSE_BUTTON_WHEEL_DOWN: 1 / BoardCamera.NOTCH
-	}
+	var ways := {MOUSE_BUTTON_WHEEL_UP: 1.0, MOUSE_BUTTON_WHEEL_DOWN: -1.0}
 	if event.button_index == MOUSE_BUTTON_MIDDLE and event.pressed:
 		grab(event.position)
 		return true
 	if not ways.has(event.button_index):
 		return false
 	if event.pressed:
-		_moved(_battle.camera.zoom_by(ways[event.button_index], event.position))
+		# A trackpad in the browser sends many small turns, each a fraction of a notch
+		var notches := minf(event.factor, 1.0) if event.factor > 0 else 1.0
+		var factor := pow(BoardCamera.NOTCH, ways[event.button_index] * notches)
+		_moved(_battle.camera.zoom_by(factor, event.position))
 	return true
 
 
