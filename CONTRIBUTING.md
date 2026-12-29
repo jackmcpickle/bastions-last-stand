@@ -75,7 +75,7 @@ With no paths it mutates the simulation rules listed in `DEFAULT_TARGETS`. Each 
 
 Run `mise exec -- uv run --project balance_ai --locked ruff format balance_ai scripts` and `mise exec -- uv run --project balance_ai --locked gdformat game maps resources simulation tests ui visuals main.gd` to format locally. Review `ruff check --fix` changes before committing.
 
-Update tool pins in `mise.toml` and run `mise lock --platform linux-x64,macos-arm64`. Update Python dependencies in `balance_ai/pyproject.toml` and run `mise exec -- uv lock --project balance_ai`. The resolver requires wheels and applies a three-day release delay. Keep action SHA comments and the mise Linux binary checksum in sync with their releases.
+Update tool pins in `mise.toml` and run `mise lock --platform linux-x64,macos-arm64`. Update Python dependencies in `balance_ai/pyproject.toml` and run `mise exec -- uv lock --project balance_ai`. The resolver requires wheels and applies a three-day release delay. uv also checks packages against the OSV malware list, so `uv run` and `uv sync` stop when OSV cannot be reached. Offline, or during an outage, set `UV_MALWARE_CHECK=0` for that command. Keep action SHA comments and the mise Linux binary checksum in sync with their releases.
 
 Use PR titles such as `fix(ui): clear tower selection`. After the first successful hosted run, require the six job names above in the main branch ruleset. Trivy SARIF uploads run on pushes to main.
 
