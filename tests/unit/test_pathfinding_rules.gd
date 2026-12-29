@@ -175,3 +175,71 @@ func _column(x: int, from_y: int, to_y: int) -> Array[Vector2i]:
 	for y in range(from_y, to_y + step, step):
 		tiles.append(Vector2i(x, y))
 	return tiles
+
+
+func _chasm() -> SimPathfinding:
+	## A 7x5 grid, its shrine at (6, 2), with open air at (3, 1), (3, 2) and (3, 3)
+	var pathfinding := SimPathfinding.new(7, 5)
+	pathfinding.set_shrine_position(Vector2i(6, 2))
+	for y in range(1, 4):
+		pathfinding.set_air(Vector2i(3, y))
+	return pathfinding
+
+
+func test_open_air_is_closed_to_walkers() -> void:
+	var pathfinding := _chasm()
+
+	assert_true(pathfinding.is_blocked(Vector2i(3, 2)))
+	assert_eq(pathfinding.get_path(Vector2i(0, 2)).size(), 11)
+
+
+func test_a_breaker_heads_straight_through_structures() -> void:
+	var pathfinding := SimPathfinding.new(7, 5)
+	pathfinding.set_shrine_position(Vector2i(6, 2))
+	for y in 5:
+		pathfinding.set_blocked(Vector2i(3, y), true)
+
+	assert_eq(pathfinding.get_breaker_path(Vector2i(0, 2)), [Vector2i(0, 2), Vector2i(6, 2)])
+
+
+func test_a_breaker_goes_round_open_air_by_its_corners() -> void:
+	var pathfinding := _chasm()
+	var path := pathfinding.get_breaker_path(Vector2i(0, 2))
+
+	assert_eq(path[0], Vector2i(0, 2))
+	assert_eq(path[-1], Vector2i(6, 2))
+	assert_between(path.size(), 3, 5)
+	for i in range(1, path.size()):
+		for step in 101:
+			var at := Vector2(path[i - 1]).lerp(Vector2(path[i]), step / 100.0)
+			assert_false(pathfinding.is_blocked(Vector2i(at.round())), str(at))
+
+
+func test_structures_never_turn_a_breaker_from_its_way_round() -> void:
+	var pathfinding := _chasm()
+	var before := pathfinding.get_breaker_path(Vector2i(0, 2)).duplicate()
+	var walled := _chasm()
+	for y: int in [0, 4]:
+		walled.set_blocked(Vector2i(3, y), true)
+
+	assert_eq(walled.get_breaker_path(Vector2i(0, 2)), before)
+
+
+func test_new_air_or_a_moved_shrine_changes_a_breakers_way() -> void:
+	var pathfinding := SimPathfinding.new(7, 5)
+	pathfinding.set_shrine_position(Vector2i(6, 2))
+	assert_eq(pathfinding.get_breaker_path(Vector2i(0, 2)).size(), 2)
+
+	pathfinding.set_air(Vector2i(3, 2))
+	assert_gt(pathfinding.get_breaker_path(Vector2i(0, 2)).size(), 2)
+
+	pathfinding.set_shrine_position(Vector2i(0, 4))
+	assert_eq(pathfinding.get_breaker_path(Vector2i(0, 2)), [Vector2i(0, 2), Vector2i(0, 4)])
+
+
+func test_a_breaker_cut_off_by_air_still_heads_for_the_shrine() -> void:
+	var pathfinding := _chasm()
+	for y: int in [0, 4]:
+		pathfinding.set_air(Vector2i(3, y))
+
+	assert_eq(pathfinding.get_breaker_path(Vector2i(0, 2)), [Vector2i(0, 2), Vector2i(6, 2)])

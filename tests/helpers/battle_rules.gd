@@ -319,6 +319,8 @@ func _enemy_fault(enemy: SimEnemy) -> String:
 		fault = "left the board, at %s" % enemy.grid_pos
 	elif not (enemy.path_progress >= 0.0 and enemy.path_progress <= 1.0001):
 		fault = "has walked %f of its way" % enemy.path_progress
+	elif not enemy.is_flying and not state.map_data.is_ground(enemy.get_current_tile()):
+		fault = "walks on open air, at %s" % enemy.grid_pos
 	elif walks and enemy.path.is_empty():
 		fault = "has no way to the shrine, at %s" % enemy.grid_pos
 	return fault

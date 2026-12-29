@@ -119,7 +119,7 @@ const STAGES := [
 		"damage": 3.0,
 		"shrine": 400,
 		"leak": 6,
-		"health": Vector2(10.4, 21.7),
+		"health": Vector2(10.0, 20.7),
 		"interval": Vector2i(540, 330),
 		"enemies":
 		{

@@ -56,6 +56,27 @@ func test_every_gate_has_a_road_of_nine_to_eighteen_steps_on_the_ground() -> voi
 				assert_true(state.map_data.is_ground(tile), "level %d %s" % [number, tile])
 
 
+func test_wall_breakers_go_round_open_air_from_every_gate() -> void:
+	var bent := {}
+	for number in range(1, LEVELS + 1):
+		var state := _state(number)
+		for enemy_id: String in ["breaker", "battering_ram"]:
+			for gate in state.map_data.spawn_points:
+				var enemy := state.spawn_enemy_at_position(enemy_id, Vector2(gate))
+				if enemy.path.size() > 2:
+					bent[number] = true
+				for i in 2000:
+					if enemy.has_reached_shrine():
+						break
+					enemy.move(50)
+					var tile := enemy.get_current_tile()
+					if not state.map_data.is_ground(tile):
+						fail_test("Level %d %s walks on air at %s" % [number, enemy_id, tile])
+						return
+				assert_true(enemy.has_reached_shrine(), "level %d gate %s" % [number, gate])
+	assert_true(bent.has(8), "The causeway's chasms stand in the way of a straight line")
+
+
 func test_every_gate_stands_on_the_edge_of_the_ground() -> void:
 	for number in range(1, LEVELS + 1):
 		var map := CampaignMaps.create(number)

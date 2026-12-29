@@ -18,8 +18,10 @@ const CLOSED := 0x7fffffff  # Blocked, or in the border around the grid
 var _width: int
 var _height: int
 var _blocked: Dictionary = {}  # Vector2i -> bool
+var _air: Dictionary = {}  # Blocked tiles with no ground, which nothing can clear
 var _path_cache: Dictionary = {}  # spawn_point (Vector2i) -> path (Array[Vector2i])
 var _siege_cache: Dictionary = {}  # start (Vector2i) -> path through breakable tiles
+var _breaker_cache: Dictionary = {}  # start (Vector2i) -> path; structures never change it
 var _field := PackedInt32Array()  # See _measure. Empty until a road is asked for
 var _siege_field := PackedInt32Array()
 var _siege_costs := {}  # The breach costs _siege_field was measured with
@@ -33,6 +35,7 @@ func _init(width: int, height: int) -> void:
 
 func set_shrine_position(pos: Vector2i) -> void:
 	_shrine_pos = pos
+	_breaker_cache.clear()
 	invalidate_cache()
 
 
@@ -46,6 +49,13 @@ func set_blocked(pos: Vector2i, blocked: bool) -> void:
 	else:
 		_blocked.erase(pos)
 	invalidate_cache()
+
+
+func set_air(pos: Vector2i) -> void:
+	## Closes a tile for good: it has no ground to walk or build on
+	_air[pos] = true
+	_breaker_cache.clear()
+	set_blocked(pos, true)
 
 
 func is_blocked(pos: Vector2i) -> bool:
@@ -84,6 +94,47 @@ func get_siege_path(from: Vector2i, breach_costs: Dictionary) -> Array[Vector2i]
 			_siege_costs = breach_costs.duplicate()
 		_siege_cache[from] = _walk(from, _siege_field)
 	return _siege_cache[from]
+
+
+func get_breaker_path(from: Vector2i) -> Array[Vector2i]:
+	## The way of a wall breaker, which heads straight for the shrine through every
+	## structure but has to go around open air. Its corners only, not every tile.
+	if not _breaker_cache.has(from):
+		_breaker_cache[from] = _breaker_road(from)
+	return _breaker_cache[from]
+
+
+func _breaker_road(from: Vector2i) -> Array[Vector2i]:
+	var direct: Array[Vector2i] = [from, _shrine_pos]
+	if _is_solid_line(from, _shrine_pos):
+		return direct
+	var ground := SimPathfinding.new(_width, _height)
+	for tile: Vector2i in _air:
+		ground.set_blocked(tile, true)
+	ground.set_shrine_position(_shrine_pos)
+	var road := ground.get_path(from)
+	if road.is_empty():
+		return direct
+	var path: Array[Vector2i] = [from]
+	var at := 0
+	while at < road.size() - 1:
+		var ahead := road.size() - 1
+		while ahead > at + 1 and not _is_solid_line(road[at], road[ahead]):
+			ahead -= 1
+		path.append(road[ahead])
+		at = ahead
+	return path
+
+
+func _is_solid_line(from: Vector2i, to: Vector2i) -> bool:
+	## True when the straight line between two tile centers crosses no open air
+	var start := Vector3(from.x, from.y, 0)
+	var end := Vector3(to.x, to.y, 0)
+	for tile: Vector2i in _air:
+		var box := AABB(Vector3(tile.x - 0.5, tile.y - 0.5, -1), Vector3(1, 1, 2))
+		if box.intersects_segment(start, end):
+			return false
+	return true
 
 
 func invalidate_cache() -> void:
