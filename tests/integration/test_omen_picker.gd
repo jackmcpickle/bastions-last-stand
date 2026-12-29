@@ -90,6 +90,9 @@ func test_keyboard_chooses_and_accepts() -> void:
 func test_pointer_chooses_then_accepts_in_both_layouts() -> void:
 	var window := get_tree().root
 	var before := window.size
+	var report: CanvasLayer = window.get_node_or_null("GutRunner/GutLayer")
+	if report:
+		report.hide()  # GUT's own window lies over the right half and takes the clicks
 	for tall: bool in [false, true]:
 		window.size = PortraitLayout.TALL if tall else PortraitLayout.WIDE
 		window.content_scale_size = window.size
@@ -108,6 +111,8 @@ func test_pointer_chooses_then_accepts_in_both_layouts() -> void:
 		assert_eq(battle.game_state.omens.taken.size(), 1, "tall %s" % tall)
 		battle.queue_free()
 		await get_tree().process_frame
+	if report:
+		report.show()
 	window.size = before
 	window.content_scale_size = PortraitLayout.WIDE
 
