@@ -320,7 +320,7 @@ func test_barrage_schedules_delayed_damage() -> void:
 	tower.range_tiles = 10
 	tower.position = Vector2i(5, 5)
 	_place_tower_in_state(tower)
-	var enemy := _spawn_enemy_at(Vector2(8, 8))
+	_spawn_enemy_at(Vector2(8, 8))
 
 	Combat.process_tower_attacks(_game_state, 100)
 
@@ -334,7 +334,7 @@ func test_barrage_4_hits_over_3_seconds() -> void:
 	tower.range_tiles = 10
 	tower.position = Vector2i(5, 5)
 	_place_tower_in_state(tower)
-	var enemy := _spawn_enemy_at(Vector2(8, 8))
+	_spawn_enemy_at(Vector2(8, 8))
 
 	Combat.process_tower_attacks(_game_state, 100)
 

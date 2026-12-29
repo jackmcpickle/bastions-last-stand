@@ -27,19 +27,19 @@ static func find_target(
 	if in_range.is_empty():
 		return null
 
+	var best: SimEnemy = in_range[0]
 	match priority:
 		Priority.FIRST:
-			return _get_first(in_range)
+			best = _get_first(in_range)
 		Priority.LAST:
-			return _get_last(in_range)
+			best = _get_last(in_range)
 		Priority.STRONGEST:
-			return _get_strongest(in_range)
+			best = _get_strongest(in_range)
 		Priority.WEAKEST:
-			return _get_weakest(in_range)
+			best = _get_weakest(in_range)
 		Priority.CLOSEST:
-			return _get_closest(tower_pos, in_range)
-
-	return in_range[0]
+			best = _get_closest(tower_pos, in_range)
+	return best
 
 
 static func get_enemies_in_range(

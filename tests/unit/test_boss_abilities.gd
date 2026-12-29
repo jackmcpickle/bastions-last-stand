@@ -102,7 +102,6 @@ func test_cc_immune_takes_damage() -> void:
 
 func test_frost_wyrm_freezes_towers() -> void:
 	# Create tower
-	var tower_data := TestHelpers.create_basic_tower_data()
 	var tower := _game_state.place_tower(Vector2i(5, 8), "archer")
 	assert_not_null(tower)
 
