@@ -142,6 +142,39 @@ func test_the_wheel_stays_on_screen_when_close() -> void:
 	assert_true(_battle.wheel.opened)
 	for item: Button in _battle.wheel.options:
 		assert_true(Rect2(0, 0, 1280, 720).encloses(item.get_rect()), item.text)
+	for rect: Rect2 in _battle.wheel.option_rects():
+		assert_true(BoardCamera.VIEW.grow(1).encloses(rect), str(rect))
+
+
+func test_the_wheel_grows_with_the_tiles_and_never_shrinks_below_its_usual_size() -> void:
+	var usual := 0.0
+	for zoom: float in [1.0, 1.5, 2.0]:
+		_battle.camera.zoom_by(zoom / _battle.camera.zoom, _battle.camera.center(TILE))
+		_battle.show_view()
+		_battle.board._on_wheel_held(_battle.camera.center(TILE))
+		_battle.wheel.advance(1.0)
+		var option: Button = _battle.wheel.options[0]
+		if zoom == 1.0:
+			usual = _battle.wheel.radius
+
+		assert_almost_eq(_battle.wheel.radius, usual * zoom, 0.1, "ring at %s" % zoom)
+		assert_almost_eq(option.scale.x, zoom, 0.01, "options at %s" % zoom)
+		var rim: Vector2 = _battle.wheel.center + _battle.wheel.slots[option]
+		assert_same(_battle.wheel.option_at(rim + Vector2(0, -30 * zoom)), option)
+		_battle.wheel.cancel()
+
+	_battle.wheel.tile = BoardGeometry.TILE * 0.5
+	_battle.wheel.open(SPOT, BoardCamera.VIEW, _battle.wheel.items.values(), true)
+	assert_eq(_battle.wheel.grown, 1.0)
+
+
+func test_the_grown_wheel_leaves_room_on_screen_at_the_closest_view() -> void:
+	_battle.camera.zoom_by(100.0, _battle.camera.center(TILE))
+	_battle.show_view()
+	_battle.board._on_wheel_held(_battle.camera.center(TILE))
+
+	assert_gt(_battle.wheel.grown, 1.9)
+	assert_lte(_battle.wheel._reach() * 2, BoardCamera.VIEW.size.y * 0.8 + 0.1)
 
 
 func test_two_fingers_zoom_and_never_build() -> void:
