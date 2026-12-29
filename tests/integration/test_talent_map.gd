@@ -157,3 +157,25 @@ func test_rotation_puts_the_map_back() -> void:
 	assert_false(strip.get_global_rect().intersects(screen.get_node("Map").get_global_rect()))
 	screen._layout(false)
 	assert_eq([node.position, strip.get_rect()], wide)
+
+
+func test_enter_on_a_talent_goes_to_buy_and_up_returns() -> void:
+	_start("light", 3)
+	var screen := _open()
+	var buy: Button = screen.get_node("Details/Buy")
+	var enter := InputEventAction.new()
+	enter.action = "ui_accept"
+	enter.pressed = true
+	for id: String in ["righteousness_smite", "purity_lightwells_grace"]:
+		var node := _node(screen, id)
+		node.grab_focus()
+		node._gui_input(enter)
+
+		assert_true(buy.has_focus(), id)
+		assert_eq(screen.get_node("Details").talent_id, id)
+		assert_eq(buy.get_node(buy.focus_neighbor_top), node)
+
+	var shut := _node(screen, "purity_benediction")
+	shut.grab_focus()
+	shut._gui_input(enter)
+	assert_true(shut.has_focus(), "Nothing to buy yet")

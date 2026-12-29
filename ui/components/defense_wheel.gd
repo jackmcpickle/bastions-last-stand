@@ -77,6 +77,9 @@ var notice := ""
 
 var _pending := false
 var _press := Vector2.ZERO
+## The press moved, or began on an option. A finger held still chooses nothing, even when
+## an option of the wheel opened under it.
+var _aimed := false
 var _held := 0.0
 var _notice_at := Vector2.ZERO
 var _notice_left := 0.0
@@ -199,6 +202,7 @@ func press(point: Vector2) -> void:
 		var option := option_at(point)
 		if option:
 			holding = true
+			_aimed = true
 			_highlight(option)
 		else:
 			close()
@@ -206,10 +210,12 @@ func press(point: Vector2) -> void:
 	holding = true
 	_pending = true
 	_press = point
+	_aimed = false
 	_held = 0.0
 
 
 func drag(point: Vector2) -> void:
+	_aim(point)
 	if _pending and point.distance_to(_press) > SLIDE:
 		_pending = false
 		if yields:
@@ -217,7 +223,7 @@ func drag(point: Vector2) -> void:
 			slid.emit(_press)
 			return
 		held.emit(_press)
-	if opened:
+	if opened and (_aimed or not holding):
 		_highlight(option_at(point))
 
 
@@ -229,12 +235,17 @@ func release(point: Vector2, keep_tool := false) -> void:
 		_pending = false
 		tapped.emit(_press)
 		return
-	var option := option_at(point)
+	_aim(point)
+	var option := option_at(point) if _aimed else null
 	if option and option.disabled:
 		refused.emit(option)
 	elif option:
 		chosen.emit(option, keep_tool)
 	close()
+
+
+func _aim(point: Vector2) -> void:
+	_aimed = _aimed or point.distance_to(_press) > SLIDE
 
 
 func advance(delta: float, hold_delta := delta) -> void:
