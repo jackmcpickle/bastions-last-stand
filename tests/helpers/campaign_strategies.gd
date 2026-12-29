@@ -10,7 +10,7 @@ extends RefCounted
 ## Tiles beside the two default roads, nearest the shrine first. With the board's default
 ## gates (quick play) the roads run down columns 2 and 7 to row 4 and along row 4 to the
 ## shrine at (4, 4); campaign levels have their own gates (CampaignBalance.map_for), so there
-## these are simply tiles around the shrine.
+## these are simply tiles around the shrine, moved there by Strategy.at().
 const ROADSIDE: Array[Vector2i] = [
 	Vector2i(3, 3),
 	Vector2i(5, 3),
@@ -103,6 +103,10 @@ class Strategy:
 	func build(_state: GameState, _round: int) -> void:
 		pass
 
+	## Where a tile of the standard board lies on this map, counted from the shrine
+	func at(state: GameState, pos: Vector2i) -> Vector2i:
+		return pos + state.shrine.position - CampaignPlans.HOME
+
 	## Gold this strategy will spend now. The lagged Planner spends less.
 	func spendable(state: GameState) -> int:
 		return state.gold
@@ -141,7 +145,7 @@ class Hoarder:
 
 	func build(state: GameState, _round: int) -> void:
 		if state.towers.is_empty():
-			place(state, "archer", ROADSIDE[0])
+			place(state, "archer", at(state, ROADSIDE[0]))
 
 
 ## The cheapest tower on every free roadside tile it can afford; never upgrades.
@@ -153,7 +157,8 @@ class Spammer:
 
 	func build(state: GameState, _round: int) -> void:
 		var cheapest := _cheapest(state)
-		for pos in ROADSIDE:
+		for spot in ROADSIDE:
+			var pos := at(state, spot)
 			if state.gold < state.get_tower_data(cheapest).base_cost:
 				return
 			if state.structure_at(pos) == null:
@@ -188,7 +193,7 @@ class Upgrader:
 
 	func _first_unfinished(state: GameState) -> Dictionary:
 		for entry: Array in UPGRADER_TOWERS:
-			var tower := state.structure_at(entry[1]) as SimTower
+			var tower := state.structure_at(at(state, entry[1])) as SimTower
 			if tower:
 				var next := next_on_path(tower, entry[2])
 				if next != "":
@@ -197,8 +202,8 @@ class Upgrader:
 
 	func _build_next(state: GameState) -> bool:
 		for entry: Array in UPGRADER_TOWERS:
-			if state.structure_at(entry[1]) == null:
-				return place(state, entry[0], entry[1]) != null
+			if state.structure_at(at(state, entry[1])) == null:
+				return place(state, entry[0], at(state, entry[1])) != null
 		return false
 
 
@@ -210,14 +215,17 @@ class Mazer:
 		label = "mazer"
 
 	func build(state: GameState, _round: int) -> void:
-		for pos in MAZE_WALLS:
+		for spot in MAZE_WALLS:
+			var pos := at(state, spot)
 			if state.structure_at(pos) == null and wall(state, pos) == null:
 				return
 		var towers: Array[SimTower] = []
 		for entry: Array in MAZE_TOWERS:
-			var tower := state.structure_at(entry[1]) as SimTower
+			if not state.map_data.is_ground(at(state, entry[1])):
+				continue
+			var tower := state.structure_at(at(state, entry[1])) as SimTower
 			if tower == null:
-				tower = place(state, entry[0], entry[1])
+				tower = place(state, entry[0], at(state, entry[1]))
 			if tower == null:
 				break
 			towers.append(tower)

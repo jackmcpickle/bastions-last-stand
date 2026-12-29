@@ -8,6 +8,8 @@ const GOLD := BattleScreen.GOLD
 const MINT := BattleScreen.MINT
 const INK := BattleScreen.INK
 const WARM := BattleScreen.WARM
+## The result's place on the standard board
+const SCROLL := Rect2(180, 452, 520, 184)
 
 var _battle: BattleScreen
 ## When the result first showed, on the painter's clock, or -1
@@ -24,20 +26,38 @@ func draw_result() -> void:
 		_result_at = _battle.painter.clock
 	var age := INF if SceneManager.reduced_motion else _battle.painter.clock - _result_at
 	var open := 1.0 - pow(1.0 - clampf(age / 0.35, 0, 1), 3)
-	_battle.draw_rect(BoardGeometry.board, Color("0b1025", 0.59 * open))
+	var area := _battle.camera.area()
+	_battle.draw_rect(area, Color("0b1025", 0.59 * open))
 	if _battle.level:  # Lit above the shade, since a tap on it opens the talents
+		_battle.draw_set_transform_matrix(_battle.camera.transform())
 		_battle.painter.draw_castle()
+		_battle.draw_set_transform_matrix(Transform2D.IDENTITY)
 	var won := not _battle.game_state.is_game_over()
 	var height := roundf(184 * open)
 	var edge := GOLD if won else Color("ff806c")
-	# Below the castle so it stays in reach. The numbers are for the standard board.
-	_battle.draw_set_transform(BoardGeometry.board.get_center() - BoardGeometry.BOARD.get_center())
+	_battle.draw_set_transform(scroll_box().position - SCROLL.position)
 	_draw_scroll(age, open, won, height, edge)
 	_battle.draw_set_transform(Vector2.ZERO)
 
 
+## Where the result lies: low in the middle of the board, but clear of the castle, which
+## stays in reach.
+func scroll_box() -> Rect2:
+	var area := _battle.camera.area()
+	var box := SCROLL
+	box.position += area.get_center() - BoardGeometry.BOARD.get_center()
+	var castle := Rect2(_battle.camera.center(_battle.game_state.shrine.position), Vector2.ZERO)
+	castle = castle.grow(BoardGeometry.TILE * 0.75 * _battle.camera.zoom)
+	if box.intersects(castle):
+		box.position.y = castle.position.y - box.size.y
+		if box.position.y < area.position.y:
+			box.position.y = castle.end.y
+	return box
+
+
 func _draw_scroll(age: float, open: float, won: bool, height: float, edge: Color) -> void:
-	RuneBox.paint(_battle, Rect2(180, 544 - height / 2, 520, height), Color(INK, 0.97), edge)
+	var box := SCROLL.grow_individual(0, (height - 184) / 2, 0, (height - 184) / 2)
+	RuneBox.paint(_battle, box, Color(INK, 0.97), edge)
 	if open < 1.0:
 		return
 	var banner := "Shrine defended" if won else "Shrine lost"

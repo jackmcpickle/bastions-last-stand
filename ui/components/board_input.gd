@@ -79,7 +79,7 @@ func hotkey(event: InputEventKey) -> bool:
 		if wheel.opened and not wheel.building:
 			return true
 		var cell: Vector2i = battle.build_tile if wheel.opened else battle.hover
-		if battle.game_state.map_data.is_in_bounds(cell):
+		if battle.game_state.map_data.is_ground(cell):
 			battle.buy_at(cell, key, event.shift_pressed)
 		return true
 	var selected: RefCounted = battle.selected
@@ -153,7 +153,7 @@ func _press(pressed: bool, point: Vector2, shift: bool) -> void:
 		wheel.press(point)
 		return
 	var covered: bool = battle.hud.covers(point)
-	if covered or not battle.game_state.map_data.is_in_bounds(tile):
+	if covered or not battle.game_state.map_data.is_ground(tile):
 		if pressed and battle.selected and not covered:
 			battle.choose("")
 		return
@@ -199,7 +199,7 @@ func _on_wheel_tapped(point: Vector2) -> void:
 
 func _on_wheel_held(point: Vector2) -> void:
 	var tile: Vector2i = battle.camera.tile_at(point)
-	if battle.paused or battle.ended or not battle.game_state.map_data.is_in_bounds(tile):
+	if battle.paused or battle.ended or not battle.game_state.map_data.is_ground(tile):
 		return
 	var structure: RefCounted = battle.game_state.structure_at(tile)
 	var wheel_tile := BoardGeometry.NO_TILE if structure or not _buildable(tile) else tile

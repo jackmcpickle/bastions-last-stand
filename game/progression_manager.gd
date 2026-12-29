@@ -187,6 +187,7 @@ func _load_chapter_data() -> void:
 	for level in campaign_levels():
 		level.wave_start = start
 		level.wave_end = start + CAMPAIGN.ROUNDS - 1
+		level.map_id = CAMPAIGN.map_for(level).id
 		start += CAMPAIGN.ROUNDS
 
 
@@ -228,7 +229,6 @@ func _create_level(
 	level.display_name = display_name
 	level.chapter_id = chapter_id
 	level.level_in_chapter = level_in_chapter
-	level.map_id = "test_map"
 
 	level.description = description
 	level.recommended_towers = recommended_towers

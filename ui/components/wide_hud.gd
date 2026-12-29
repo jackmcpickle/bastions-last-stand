@@ -1,9 +1,11 @@
 class_name WideHud
 extends RefCounted
 
-## The battle's controls when the map fills the screen: a bar along the top, and the
-## details of a selected defense or inspected enemy over the half of the board it is not in.
-## The panel draws at its usual place beside the standard board, moved by `shift()`.
+## The battle's controls when the map fills the screen: a bar along the top, the next wave's
+## enemies under it, and the details of a selected defense or inspected enemy over the half
+## of the board it is not in. The panel draws at its usual place beside the standard board,
+## moved by `shift()`. On a phone held upright the controls keep their places above and below
+## the board, as on the standard one, and only the zoom buttons lie over it.
 
 const BAR := Rect2(16, 6, 1248, 70)
 const DETAILS := Rect2(852, 206, 396, 392)
@@ -11,7 +13,13 @@ const DETAILS := Rect2(852, 206, 396, 392)
 const LEFT := Vector2(-820, 0)
 ## The wheel and its notices may use the whole screen
 const VIEW := Rect2(4, 4, 1272, 712)
+const TALL_VIEW := Rect2(72, 4, 736, 712)
 const MIDDLE := 640.0
+## Where the roster starts, and the room each kind of enemy takes in it
+const ROSTER := Rect2(16, 78, 78, 36)
+## How far inside the view the markers of gates out of sight stand
+const MARGIN := 34.0
+const CORAL := Color("ff897c")
 
 var closer: Button
 var further: Button
@@ -23,10 +31,26 @@ func _init(battle: BattleScreen) -> void:
 
 
 func place() -> void:
-	_battle.wheel.view_bounds = VIEW
 	_battle.wheel.cover(VIEW.end)
 	closer = _zoom_button("+", "Closer (+)", BoardCamera.STEP)
 	further = _zoom_button("-", "Further (-)", 1 / BoardCamera.STEP)
+	layout(false)
+
+
+## Fits the view and the controls to a wide or a tall screen.
+func layout(tall: bool) -> void:
+	_battle.camera.frame(BoardCamera.TALL_VIEW if tall else BoardCamera.VIEW)
+	_battle.wheel.view_bounds = TALL_VIEW if tall else VIEW
+	var weather: Control = _battle.get_node("Weather")  # Never over the controls
+	weather.position = _battle.camera.view.position
+	weather.size = _battle.camera.view.size
+	if tall:
+		closer.position = Vector2(742, 560)
+		further.position = Vector2(742, 634)
+		closer.size = Vector2(66, 66)
+		further.size = Vector2(66, 66)
+		refresh()
+		return
 	var boxes := {
 		_battle.launch: Rect2(748, 18, 230, 46),
 		further: Rect2(992, 18, 56, 46),
@@ -81,6 +105,8 @@ func shift() -> Vector2:
 func covers(point: Vector2) -> bool:
 	if not _battle.wide:
 		return false
+	if _battle.portrait:
+		return not _battle.camera.view.has_point(point)
 	return (
 		BAR.has_point(point)
 		or (
@@ -99,13 +125,17 @@ func tile_at(point: Vector2) -> Vector2i:
 func draw(wave: int, label: String, guide: String) -> void:
 	var s := _battle.game_state
 	RuneBox.paint(_battle, BAR, Color("16192ff7"), _battle.GOLD)
-	_battle._text(36, 36, "Full screen", 20)
+	_battle._text(36, 36, _battle.level.display_name if _battle.level else "Quick play", 20)
 	_battle._text(36, 62, label if s.wave_in_progress or _battle.ended else guide, 15, _battle.MINT)
 	_battle._text(390, 36, "Wave  %d / %d" % [wave, s.wave_data.get_total_waves()], 19)
 	_battle._text(390, 62, "%d gold" % s.gold, 19, _battle.GOLD)
 	_battle._text(540, 36, "Shrine  %d / %d" % [s.shrine.hp, s.shrine.max_hp], 18)
 	_battle._meter(Rect2(540, 48, 188, 10), float(s.shrine.hp) / s.shrine.max_hp, _battle.MINT)
-	if _battle.ended or not (_battle.selected or _battle.inspected):
+	if _battle.ended:
+		return
+	if not (_battle.selected or _battle.inspected):
+		if not s.wave_in_progress:
+			_draw_roster(OmenEffects.wave(s, wave))
 		return
 	RuneBox.paint(
 		_battle, Rect2(DETAILS.position + shift(), DETAILS.size), Color("16192ff7"), _battle.GOLD
@@ -113,3 +143,33 @@ func draw(wave: int, label: String, guide: String) -> void:
 	_battle.draw_set_transform(shift())
 	_battle._draw_details(wave)
 	_battle.draw_set_transform(Vector2.ZERO)
+
+
+## Who comes in the next wave, and how many of each
+func _draw_roster(wave: SingleWaveData) -> void:
+	var box := ROSTER
+	box.size.x = 12 + ROSTER.size.x * wave.spawns.size() + (56.0 if wave.is_rush else 0.0)
+	_battle.draw_rect(box, Color("11162bd9"))
+	var x := int(box.position.x) + 8
+	if wave.is_rush:
+		_battle._text(x, 102, "RUSH", 16, _battle.GOLD)
+		x += 56
+	for spawn in wave.spawns:
+		_battle._sprite(spawn.enemy_id, Vector2(x + 16, 96), 32)
+		_battle._text(x + 36, 102, "x%d" % spawn.count, 15, _battle.WARM)
+		x += int(ROSTER.size.x)
+
+
+## An arrow at the edge of the view toward every enemy gate that is out of sight.
+func draw_gates() -> void:
+	if not _battle.camera.free or _battle.ended:
+		return
+	var inner := _battle.camera.view.grow(-MARGIN)
+	for gate in _battle.game_state.map_data.spawn_points:
+		var there := _battle.camera.center(gate)
+		if _battle.camera.view.has_point(there):
+			continue
+		var at := there.clamp(inner.position, inner.end)
+		var heading := (there - at).normalized()
+		UiGlyphs.draw_arrow(_battle, at + Vector2(0, 2), 34, _battle.INK, heading)
+		UiGlyphs.draw_arrow(_battle, at, 28, CORAL, heading)

@@ -1,0 +1,1 @@
+Every campaign level now has its own full-screen map. From level 4 the maps run past the screen in different shapes, so pinch and drag to move around them, held either way up. Red arrows point to enemy gates out of sight, and the next wave is listed under the bar. The trial map is gone, and enemy strength is retuned for the longer roads.

@@ -35,7 +35,7 @@ func _open(level_number: int) -> BattleScreen:
 
 
 func _castle(battle: BattleScreen) -> Vector2:
-	return BoardGeometry.center(battle.game_state.shrine.position)
+	return battle.camera.center(battle.game_state.shrine.position)
 
 
 func _click(battle: BattleScreen, point: Vector2, down: bool) -> void:

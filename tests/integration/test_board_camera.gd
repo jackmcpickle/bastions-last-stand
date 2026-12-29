@@ -6,30 +6,29 @@ const SCREEN := preload("res://ui/screens/battle_screen.tscn")
 const TILE := Vector2i(12, 5)
 const SPOT := Vector2(700, 400)
 
-var _level: LevelData
+var _sandbox := ProgressionSandbox.new("user://test_board_camera.save")
 var _reduced := false
 var _battle: BattleScreen
 
 
 func before_each() -> void:
-	_level = ProgressionManager.current_level
+	_sandbox.enter()
 	_reduced = SceneManager.reduced_motion
 	SceneManager.reduced_motion = false
-	ProgressionManager.current_level = null
-	SceneManager.full_screen = true
-	_battle = _open()
+	_battle = _open(ProgressionManager.campaign_levels()[0])
 
 
 func after_each() -> void:
 	if is_instance_valid(_battle):
 		_battle.free()
-	SceneManager.full_screen = false
 	SceneManager.reduced_motion = _reduced
-	ProgressionManager.current_level = _level
+	_sandbox.leave()
 
 
-func _open() -> BattleScreen:
+func _open(level: LevelData) -> BattleScreen:
+	ProgressionManager.current_level = level
 	var battle: BattleScreen = SCREEN.instantiate()
+	battle.kit = BattleScreen.CAMPAIGN.kit_for(0)  # Every defense, as in quick play
 	add_child(battle)
 	battle.game_state.gold = 5000
 	return battle
@@ -105,7 +104,7 @@ func test_the_view_never_leaves_the_board() -> void:
 
 
 func test_a_map_larger_than_the_screen_fits_at_first() -> void:
-	var map := WideMap.create()
+	var map := TestMap.create()
 	map.width = 40
 	map.height = 24
 	BoardGeometry.fit(map)
@@ -332,8 +331,7 @@ func test_the_ground_follows_the_camera_and_the_result_shows_the_whole_board() -
 
 func test_a_standard_board_does_not_move() -> void:
 	_battle.free()
-	SceneManager.full_screen = false
-	_battle = _open()
+	_battle = _open(null)
 	_mouse(MOUSE_BUTTON_WHEEL_UP, SPOT, true)
 	_key(KEY_EQUAL)
 
@@ -343,8 +341,7 @@ func test_a_standard_board_does_not_move() -> void:
 func test_speed_and_levels_live_in_settings_until_the_battle_ends() -> void:
 	for wide: bool in [true, false]:
 		_battle.free()
-		SceneManager.full_screen = wide
-		_battle = _open()
+		_battle = _open(ProgressionManager.campaign_levels()[0] if wide else null)
 		assert_true(_battle.pause_button.visible)
 		assert_false(_battle.levels_button.visible)
 		assert_false(_battle.retry_button.visible)

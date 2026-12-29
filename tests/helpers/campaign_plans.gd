@@ -5,11 +5,11 @@ extends RefCounted
 ##
 ## A step is [tower id, x, y] to build, ["wall", x, y] or [upgrade id, x, y] for the tower
 ## at that tile. The Planner buys steps in order and saves for the first one it cannot
-## afford. The orders were first tuned for the default gates, whose roads run down columns 2
-## and 7 and along row 4 into the shrine at (4, 4). Each level now has its own gates
-## (CampaignBalance.map_for), and the core six tiles (3..5, 3) and (3..5, 5) still ring the
-## shrine that every road ends at.
+## afford. The orders are written for quick play's board, whose shrine stands at HOME, and
+## for_level() moves them to the shrine of the level's own map (CampaignMaps). The core six
+## tiles (3..5, 3) and (3..5, 5) ring the shrine that every road ends at.
 
+const HOME := Vector2i(4, 4)
 ## Named build orders. Each was the strongest of several sensible mixes on its levels, and
 ## each uses only the defenses and tiers its level offers (CampaignBalance.UNLOCKS); the
 ## Planner skips any step the kit refuses.
@@ -52,21 +52,25 @@ const ORDERS := {
 		["archer_rapid_fire", 3, 5],
 		["archer_rapid_fire", 5, 5],
 	],
-	# Level 3 adds cannons: blast the slowed rush.
-	"frost_cannon":
+	# Level 3 adds cannons: archers along the roads, with a frost and a cannon for the rush.
+	"rush":
 	[
-		["frost", 4, 3],
+		["archer", 4, 3],
 		["archer", 3, 3],
-		["cannon", 5, 3],
-		["frost_blizzard", 4, 3],
-		["cannon", 4, 5],
-		["archer_rapid_fire", 3, 3],
-		["cannon_mortar", 5, 3],
+		["archer", 5, 3],
+		["frost", 4, 5],
 		["archer", 3, 5],
-		["cannon_mortar", 4, 5],
+		["archer", 5, 5],
+		["cannon", 6, 3],
+		["archer", 6, 5],
+		["archer", 2, 5],
+		["frost_blizzard", 4, 5],
+		["cannon_mortar", 6, 3],
+		["archer_rapid_fire", 4, 3],
+		["archer_rapid_fire", 3, 3],
+		["archer_rapid_fire", 5, 3],
 		["archer_rapid_fire", 3, 5],
-		["frost", 5, 5],
-		["frost_blizzard", 5, 5],
+		["archer_rapid_fire", 5, 5],
 	],
 	# Level 5 adds Support, which reveals the stealth enemies.
 	"mixed":
@@ -216,7 +220,7 @@ const ORDERS := {
 const LEVEL_ORDERS: Array[String] = [
 	"archers",  # 1 First Steps: grunts. Archers and walls only.
 	"archer_frost",  # 2 Speed Threat: runners. Frost opens.
-	"frost_cannon",  # 3 Rush Defense: a runner rush. Cannons open.
+	"rush",  # 3 Rush Defense: a runner rush. Cannons open.
 	"heavy",  # 4 Heavy Units: tanks, flyers and the swarm queen. Lightning opens.
 	"mixed",  # 5 Mixed Army: stealth from round 5. Support opens.
 	"support_first",  # 6 Air Raid: flyers and stealth throughout. Flame and tier 3 open.
@@ -264,4 +268,8 @@ const TAIL := [
 
 
 static func for_level(number: int) -> Array:
-	return ORDERS[LEVEL_ORDERS[number - 1]] + TAIL
+	var move := CampaignMaps.create(number).shrine_zone_start - HOME
+	var steps := []
+	for step: Array in ORDERS[LEVEL_ORDERS[number - 1]] + TAIL:
+		steps.append([step[0], step[1] + move.x, step[2] + move.y])
+	return steps

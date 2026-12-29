@@ -139,22 +139,6 @@ func test_map_for_quick_play_keeps_the_board_gates() -> void:
 	assert_eq(map.spawn_points, TestMap.create().spawn_points)
 
 
-func test_every_gate_is_on_the_board_edge_six_to_eight_tiles_from_the_shrine_zone() -> void:
-	for number in range(1, 11):
-		var map := CAMPAIGN.map_for(_level(number))
-		for gate: Vector2i in map.spawn_points:
-			var dx := maxi(
-				maxi(map.shrine_zone_start.x - gate.x, gate.x - map.shrine_zone_end.x), 0
-			)
-			var dy := maxi(
-				maxi(map.shrine_zone_start.y - gate.y, gate.y - map.shrine_zone_end.y), 0
-			)
-			var edge := gate.x in [0, map.width - 1] or gate.y in [0, map.height - 1]
-
-			assert_true(edge, "level %d gate %s" % [number, gate])
-			assert_between(dx + dy, 6, 8, "level %d gate %s" % [number, gate])
-
-
 func test_each_level_has_a_different_set_of_gates_from_the_one_before() -> void:
 	for number in range(2, 11):
 		var before := CAMPAIGN.map_for(_level(number - 1)).spawn_points

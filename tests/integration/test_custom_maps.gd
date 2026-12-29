@@ -1,0 +1,139 @@
+extends GutTest
+
+## Playing on campaign maps that run past the screen, on wide and tall screens.
+
+const SCREEN := preload("res://ui/screens/battle_screen.tscn")
+const LEVEL := 7
+## A tile of open air beside level 7's lower arm, and one of ground near the shrine
+const AIR := Vector2i(6, 10)
+const GROUND := Vector2i(11, 5)
+
+var _sandbox := ProgressionSandbox.new("user://test_custom_maps.save")
+var _battle: BattleScreen
+
+
+func before_each() -> void:
+	_sandbox.enter()
+	ProgressionManager.choose_side("light")
+	_battle = _open(LEVEL)
+
+
+func after_each() -> void:
+	if is_instance_valid(_battle):
+		_battle.free()
+	_sandbox.leave()
+
+
+func _open(number: int) -> BattleScreen:
+	ProgressionManager.current_level = ProgressionManager.campaign_levels()[number - 1]
+	var battle: BattleScreen = SCREEN.instantiate()
+	battle.omen_seed = 1
+	add_child(battle)
+	battle.game_state.gold = 5000
+	return battle
+
+
+func _touch(point: Vector2, down: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.position = point
+	event.pressed = down
+	_battle._gui_input(event)
+
+
+func _tap(tile: Vector2i) -> void:
+	var point := _battle.camera.center(tile)
+	_touch(point, true)
+	_touch(point, false)
+
+
+func test_a_large_map_opens_at_playing_distance_with_the_shrine_in_view() -> void:
+	var camera := _battle.camera
+
+	assert_eq(camera.zoom, 1.0)
+	assert_true(camera.is_close())
+	assert_true(camera.view.has_point(camera.center(_battle.game_state.shrine.position)))
+	assert_false(camera.view.has_point(camera.center(_battle.game_state.map_data.spawn_points[0])))
+
+
+func test_one_finger_moves_a_large_map_from_the_start() -> void:
+	var from := _battle.camera.center(GROUND)
+	var before := _battle.camera.offset
+	_touch(from, true)
+	var slide := InputEventScreenDrag.new()
+	for step in 4:
+		slide.position = from + Vector2(-30, 0) * (step + 1)
+		_battle._gui_input(slide)
+	_touch(slide.position, false)
+
+	assert_lt(_battle.camera.offset.x, before.x)
+	assert_eq(_battle.game_state.towers.size(), 0)
+
+
+func test_a_tap_on_open_air_opens_nothing() -> void:
+	_battle.camera.fit(true)
+	_battle.show_view()
+	_tap(AIR)
+	assert_false(_battle.wheel.opened)
+
+	_tap(GROUND)
+	assert_true(_battle.wheel.opened)
+	assert_eq(_battle.build_tile, GROUND)
+
+
+func test_a_tall_screen_shows_the_board_between_the_heading_and_the_panel() -> void:
+	_battle._layout(true)
+	var camera := _battle.camera
+
+	assert_eq(camera.view, BoardCamera.TALL_VIEW)
+	assert_true(camera.view.encloses(camera.shown()))
+	assert_true(camera.view.has_point(camera.center(_battle.game_state.shrine.position)))
+	for button: Button in [_battle.hud.closer, _battle.hud.further]:
+		assert_true(camera.view.encloses(button.get_rect()), button.text)
+	for button: Button in [_battle.add_button, _battle.launch, _battle.pause_button]:
+		assert_true(button.visible, button.text)
+		assert_false(camera.view.intersects(button.get_rect()), button.text)
+	# The map runs on under the panel, where presses must not reach it
+	assert_true(_battle.hud.covers(Vector2(400, 900)))
+	assert_eq(_battle.hud.tile_at(Vector2(400, 900)), BoardGeometry.NO_TILE)
+
+
+func test_turning_the_phone_keeps_the_place_and_closes_the_build_list() -> void:
+	var middle := _battle.camera.to_board(_battle.camera.view.get_center())
+	_battle._layout(true)
+	assert_almost_eq(_battle.camera.to_board(_battle.camera.view.get_center()), middle, Vector2.ONE)
+	_battle._toggle_add()
+	assert_true(_battle.adding)
+
+	_battle._layout(false)
+
+	assert_false(_battle.adding)
+	assert_false(_battle.add_button.visible)
+	assert_eq(_battle.camera.view, BoardCamera.VIEW)
+	assert_true(WideHud.BAR.encloses(_battle.launch.get_rect()))
+
+
+func test_the_result_never_covers_the_castle() -> void:
+	for number in range(1, 11):
+		_battle.free()
+		_battle = _open(number)
+		for tall: bool in [false, true]:
+			_battle._layout(tall)
+			_battle.camera.fit(true)
+			var box := _battle.panel.scroll_box()
+			var castle := _battle.camera.center(_battle.game_state.shrine.position)
+
+			assert_false(box.has_point(castle), "level %d tall %s" % [number, tall])
+			assert_true(_battle.camera.view.encloses(box), "level %d tall %s" % [number, tall])
+
+
+func test_the_omen_cards_stay_on_screen_and_keep_the_board_still() -> void:
+	var state := _battle.game_state
+	state.current_wave = BattleScreen.CAMPAIGN.OMEN_ROUNDS[0]
+	_battle._refresh()
+	assert_true(_battle.omen_picker.visible)
+	assert_true(Rect2(0, 0, 1280, 720).encloses(_battle.omen_picker.get_rect()))
+
+	_tap(Vector2i(17, 6))
+
+	assert_false(_battle.wheel.opened)
+	assert_eq(state.towers.size(), 0)

@@ -124,11 +124,10 @@ var _idle := 0.0
 func _ready() -> void:
 	level = ProgressionManager.current_level
 	var map := CAMPAIGN.map_for(level)
-	if not level and SceneManager.full_screen:
-		map = WideMap.create()
 	wide = BoardGeometry.is_wide(map)
 	BoardGeometry.fit(map)
 	camera.fit(wide)
+	camera.look_at(map.shrine_zone_start)
 	add_child(audio)
 	valley = ValleyBackdrop.behind(self, _music_side())
 	board = BoardInput.new(self)
@@ -136,7 +135,7 @@ func _ready() -> void:
 	add_button = _button(Vector2(880, 171), 340, "+   Add", _toggle_add)
 	pause_button = _button(Vector2(880, 648), 340, "Settings", _toggle_pause)
 	var stage := CAMPAIGN.level_number(level)
-	terrain = ValleyArt.battlefield(stage, ProgressionManager.side(), wide)
+	terrain = ValleyArt.battlefield(stage, ProgressionManager.side())
 	var config := CAMPAIGN.for_level(level)
 	if not kit:
 		kit = CAMPAIGN.kit_for(CAMPAIGN.level_number(level))
@@ -221,10 +220,10 @@ func _ready() -> void:
 	_set_speed(SceneManager.game_speed)
 	add_child(leave_dialog)
 	choose(choice)
-	if wide:  # A phone held upright shows this map small, across its width
+	if wide:
 		hud.place()
-	else:
-		PortraitLayout.bind(self, _layout)
+		show_view()
+	PortraitLayout.bind(self, _layout)
 	input_grace = InputGrace.new()  # Counts from here: the setup above can take a while
 
 
@@ -242,13 +241,17 @@ func _layout(tall: bool) -> void:
 		tall, [add_button, launch, levels_button, retry_button, pause_button], buttons.values()
 	)
 	menu.set_portrait(tall)
+	if wide:
+		adding = adding and tall  # Only the tall screen has a build list
+		hud.layout(tall)
+		show_view()
 	_refresh()
 
 
 func _draw_mobile() -> void:
 	var s := game_state
 	var wave := s.current_wave + int(not s.wave_in_progress and not ended)
-	draw_rect(Rect2(60, -120, 760, 122), Color("11162bea"))
+	draw_rect(Rect2(60, -120, 760, 122), Color("11162bf7"))
 	_text(100, -72, level.display_name if level else "Quick play", 28)
 	_text(560, -72, "%d gold" % s.gold, 27, GOLD)
 	_text(100, -29, "Wave  %d / %d" % [wave, s.wave_data.get_total_waves()], 23, MINT)
@@ -509,7 +512,7 @@ func _refresh() -> void:
 	repair_button.visible = selected != null
 	if selected:
 		_show_repair()
-	add_button.visible = not ended and not wide  # The wheel builds everything
+	add_button.visible = not ended and (portrait or not wide)  # The wheel builds everything
 	add_button.text = "Close build list" if adding else "+   Add"
 	if selected:
 		_show_actions()
@@ -717,11 +720,7 @@ func _input(event: InputEvent) -> void:
 
 # Touch generates mouse events in project.godot, so both inputs share one drag.
 func _get_drag_data(point: Vector2) -> Variant:
-	if (
-		choice.is_empty()
-		or repeating
-		or not game_state.map_data.is_in_bounds(camera.tile_at(point))
-	):
+	if choice.is_empty() or repeating or not game_state.map_data.is_ground(camera.tile_at(point)):
 		return null
 	return _drag_defense(point, choice)
 
@@ -749,9 +748,9 @@ func _drag_defense(_point: Vector2, key: String) -> Variant:
 func _can_drop_data(point: Vector2, data: Variant) -> bool:
 	if not dragging or paused or ended or leave_dialog.visible or data != choice:
 		return false
-	hover = camera.tile_at(point)
+	hover = hud.tile_at(point)
 	queue_redraw()
-	return game_state.map_data.is_in_bounds(hover) and _valid_preview()
+	return game_state.map_data.is_ground(hover) and _valid_preview()
 
 
 func _valid_preview() -> bool:
@@ -776,7 +775,7 @@ func _notification(what: int) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not (paused or ended or leave_dialog.visible):
+	if not (paused or ended or leave_dialog.visible or omen_picker.visible):
 		board.pointer(event)
 	elif ended and castle.pressed(event):
 		accept_event()
@@ -857,6 +856,7 @@ func _draw() -> void:
 	painter.draw()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	painter.draw_banner()
+	hud.draw_gates()
 	if portrait:
 		_draw_mobile()
 	elif wide:

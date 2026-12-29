@@ -13,6 +13,8 @@ const CREAM := Color("fff4de")
 const CARD := Rect2(14, 92, 652, 160)
 const CARD_STEP := 168
 const ACCEPT := Rect2(14, 600, 652, 64)
+## Its corner on a wide screen over a map that fills it
+const WIDE_CORNER := Vector2(300, 20)
 
 var cards: Array[OmenCard] = []
 var accept := Button.new()
@@ -26,8 +28,7 @@ var _offer: Array[String] = []
 
 func _init(battle: BattleScreen) -> void:
 	_battle = battle
-	position = BoardGeometry.board.position
-	size = BoardGeometry.board.size
+	size = BoardGeometry.BOARD.size
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	accept.focus_mode = Control.FOCUS_NONE
 	accept.position = ACCEPT.position
@@ -52,6 +53,9 @@ func refresh() -> void:
 	var offer := _battle.game_state.omens.offer(_battle.game_state)
 	if offer != _offer:
 		_deal(offer)
+	position = BoardGeometry.BOARD.position
+	if _battle.wide and not _battle.portrait:
+		position = WIDE_CORNER
 	for card in cards:
 		card.large = _battle.portrait
 

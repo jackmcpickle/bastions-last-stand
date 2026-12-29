@@ -1,11 +1,16 @@
 """Paint the battlefields: ten campaign grounds and quick play's two. Run from repo root.
 
+Campaign grounds take their size and shape from the rows in maps/campaign_maps.gd. Open air
+is left transparent.
+
 A ground pixel the wind should leave alone (a road, a rock or a shrub) is saved one step
 short of opaque. Nobody can see that, and the game plants its moving grass elsewhere.
 """
 
 import itertools
+import re
 from math import sin
+from pathlib import Path
 from random import Random
 
 from PIL import Image, ImageDraw
@@ -73,7 +78,8 @@ NIGHT = (
     "#ff9ad6",
 )
 
-# Old paths cross the board laterally, independent of the live invasion routes.
+# Old paths, drawn for a 340 px square and stretched to each map,
+# independent of the live invasion routes.
 TRAILS = [
     [(-12, 74), (74, 105), (116, 156), (202, 196), (275, 184), (352, 223)],
     [(90, 352), (116, 271), (91, 210), (132, 117), (214, 77), (352, 86)],
@@ -86,6 +92,13 @@ TRAILS = [
     [(-12, 100), (75, 68), (130, 126), (101, 219), (201, 270), (261, 211), (352, 193)],
     [(69, 69), (271, 69), (271, 271), (69, 271), (69, 69)],
 ]
+
+
+def layouts() -> list[list[str]]:
+    """The campaign maps' rows of text, by level."""
+    source = Path("maps/campaign_maps.gd").read_text(encoding="utf-8")
+    blocks = source.split("\n\t[")[1:]
+    return [re.findall(r'^\t\t"([.SX ]+)",$', block, re.M) for block in blocks]
 
 
 def ink(color: str) -> tuple[int, int, int, int]:
@@ -158,10 +171,14 @@ def meadow(
 
 
 def trail(
-    d: ImageDraw.ImageDraw, rng: Random, level: int, colors: tuple[str, ...]
+    d: ImageDraw.ImageDraw,
+    rng: Random,
+    level: int,
+    colors: tuple[str, ...],
+    size: tuple[int, int],
 ) -> None:
     """A worn road with a shaded bank, a lit crown and scattered cobbles."""
-    points = TRAILS[level - 1]
+    points = [(x * size[0] / SIDE, y * size[1] / SIDE) for x, y in TRAILS[level - 1]]
     rim, road = ink(colors[3]), ink(colors[4])
     pale = (*tuple(min(255, c + 26) for c in road[:3]), STILL)
     deep = (*tuple(int(c * 0.82) for c in road[:3]), STILL)
@@ -176,7 +193,7 @@ def trail(
         for i, (x, y) in enumerate(walk):
             r = radius + sin(i * 1.7) * 0.9
             d.ellipse((x - r, y - r + drop, x + r, y + r + drop), tone)
-    for _ in range(300):
+    for _ in range(300 * size[0] // SIDE):
         x, y = rng.choice(walk)
         a, b = round(x) + rng.randrange(-9, 9), round(y) + rng.randrange(-8, 8)
         w = rng.randrange(2, 6)
@@ -207,25 +224,26 @@ def grid(board: Image.Image) -> None:
     board.putalpha(alpha)
 
 
-def campaign_ground(level: int) -> None:
+def campaign_ground(level: int, rows: list[str]) -> None:
+    size = wide, high = len(rows[0]) * TILE, len(rows) * TILE
     rng = Random(1080 + level)
     colors = BIOMES[(level - 1) // 3]
-    board = meadow(rng, colors)
+    board = meadow(rng, colors, size)
     d = ImageDraw.Draw(board)
     if level == 10:
-        for _ in range(34):
-            x, y = rng.randrange(SIDE), rng.randrange(SIDE)
+        for _ in range(34 * wide * high // SIDE**2):
+            x, y = rng.randrange(wide), rng.randrange(high)
             crack = [(x, y)]
             for _ in range(rng.randrange(2, 5)):
                 x, y = x + rng.randrange(-13, 14), y + rng.randrange(-3, 11)
                 crack.append((x, y))
             d.line(crack, ink("#a3322f"), 3)
             d.line(crack, ink("#ffb347"), 1)
-    trail(d, rng, level, colors)
+    trail(d, rng, level, colors, size)
     clear = board.copy()
     # Group plants along tile edges, leaving the center for units and route dots.
-    for j in range(10):
-        for i in range(10):
+    for j in range(len(rows)):
+        for i in range(len(rows[0])):
             x, y = TILE * i, TILE * j
             chance = rng.random()
             a = x + rng.choice([11, 23])
@@ -242,21 +260,23 @@ def campaign_ground(level: int) -> None:
                 rock(d, x + 9, y + 9)
                 rock(d, x + 17, y + 13)
     grid(board)
+    for (j, row), i in itertools.product(enumerate(rows), range(len(rows[0]))):
+        if row[i] == " ":
+            box = (i * TILE, j * TILE, (i + 1) * TILE, (j + 1) * TILE)
+            board.paste((0, 0, 0, 0), box)
     board.save(OUT + f"terrain_{level:02d}.png")
 
 
-def quick_ground(
-    name: str, seed: int, colors: tuple[str, ...], cols: int = 10, rows: int = 10
-) -> None:
+def quick_ground(name: str, seed: int, colors: tuple[str, ...]) -> None:
     """Quick play has no road, only a ring of old paving around the shrine's hill."""
     rng = Random(seed)
-    board = meadow(rng, colors, (cols * TILE, rows * TILE))
+    board = meadow(rng, colors)
     d = ImageDraw.Draw(board)
-    for j in range(rows):
-        for i in range(cols):
+    for j in range(10):
+        for i in range(10):
             if rng.random() < 0.1:
                 rock(d, i * TILE + 8, j * TILE + 9)
-            elif (i in (0, cols - 1) or j in (0, rows - 1)) and rng.random() < 0.3:
+            elif (i in (0, 9) or j in (0, 9)) and rng.random() < 0.3:
                 shrub(d, i * TILE + rng.choice([11, 23]), j * TILE + 30, colors, False)
     grid(board)
     board.save(OUT + name + ".png")
@@ -284,10 +304,8 @@ def tufts() -> None:
 
 
 if __name__ == "__main__":
-    for stage in range(1, 11):
-        campaign_ground(stage)
+    for stage, layout in enumerate(layouts(), 1):
+        campaign_ground(stage, layout)
     quick_ground("meadow", 52, BIOMES[0])
     quick_ground("slate", 52, NIGHT)
-    quick_ground("meadow_wide", 53, BIOMES[0], 18, 9)
-    quick_ground("slate_wide", 53, NIGHT, 18, 9)
     tufts()
