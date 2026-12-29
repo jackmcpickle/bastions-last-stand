@@ -6,30 +6,29 @@ const SCREEN := preload("res://ui/screens/battle_screen.tscn")
 const TILE := Vector2i(12, 5)
 const SPOT := Vector2(700, 400)
 
-var _level: LevelData
+var _sandbox := ProgressionSandbox.new("user://test_board_camera.save")
 var _reduced := false
 var _battle: BattleScreen
 
 
 func before_each() -> void:
-	_level = ProgressionManager.current_level
+	_sandbox.enter()
 	_reduced = SceneManager.reduced_motion
 	SceneManager.reduced_motion = false
-	ProgressionManager.current_level = null
-	SceneManager.full_screen = true
-	_battle = _open()
+	_battle = _open(ProgressionManager.campaign_levels()[0])
 
 
 func after_each() -> void:
 	if is_instance_valid(_battle):
 		_battle.free()
-	SceneManager.full_screen = false
 	SceneManager.reduced_motion = _reduced
-	ProgressionManager.current_level = _level
+	_sandbox.leave()
 
 
-func _open() -> BattleScreen:
+func _open(level: LevelData) -> BattleScreen:
+	ProgressionManager.current_level = level
 	var battle: BattleScreen = SCREEN.instantiate()
+	battle.kit = BattleScreen.CAMPAIGN.kit_for(0)  # Every defense, as in quick play
 	add_child(battle)
 	battle.game_state.gold = 5000
 	return battle
@@ -105,7 +104,7 @@ func test_the_view_never_leaves_the_board() -> void:
 
 
 func test_a_map_larger_than_the_screen_fits_at_first() -> void:
-	var map := WideMap.create()
+	var map := TestMap.create()
 	map.width = 40
 	map.height = 24
 	BoardGeometry.fit(map)
@@ -143,6 +142,39 @@ func test_the_wheel_stays_on_screen_when_close() -> void:
 	assert_true(_battle.wheel.opened)
 	for item: Button in _battle.wheel.options:
 		assert_true(Rect2(0, 0, 1280, 720).encloses(item.get_rect()), item.text)
+	for rect: Rect2 in _battle.wheel.option_rects():
+		assert_true(BoardCamera.VIEW.grow(1).encloses(rect), str(rect))
+
+
+func test_the_wheel_grows_with_the_tiles_and_never_shrinks_below_its_usual_size() -> void:
+	var usual := 0.0
+	for zoom: float in [1.0, 1.5, 2.0]:
+		_battle.camera.zoom_by(zoom / _battle.camera.zoom, _battle.camera.center(TILE))
+		_battle.show_view()
+		_battle.board._on_wheel_held(_battle.camera.center(TILE))
+		_battle.wheel.advance(1.0)
+		var option: Button = _battle.wheel.options[0]
+		if zoom == 1.0:
+			usual = _battle.wheel.radius
+
+		assert_almost_eq(_battle.wheel.radius, usual * zoom, 0.1, "ring at %s" % zoom)
+		assert_almost_eq(option.scale.x, zoom, 0.01, "options at %s" % zoom)
+		var rim: Vector2 = _battle.wheel.center + _battle.wheel.slots[option]
+		assert_same(_battle.wheel.option_at(rim + Vector2(0, -30 * zoom)), option)
+		_battle.wheel.cancel()
+
+	_battle.wheel.tile = BoardGeometry.TILE * 0.5
+	_battle.wheel.open(SPOT, BoardCamera.VIEW, _battle.wheel.items.values(), true)
+	assert_eq(_battle.wheel.grown, 1.0)
+
+
+func test_the_grown_wheel_leaves_room_on_screen_at_the_closest_view() -> void:
+	_battle.camera.zoom_by(100.0, _battle.camera.center(TILE))
+	_battle.show_view()
+	_battle.board._on_wheel_held(_battle.camera.center(TILE))
+
+	assert_gt(_battle.wheel.grown, 1.9)
+	assert_lte(_battle.wheel._reach() * 2, BoardCamera.VIEW.size.y * 0.8 + 0.1)
 
 
 func test_two_fingers_zoom_and_never_build() -> void:
@@ -332,8 +364,7 @@ func test_the_ground_follows_the_camera_and_the_result_shows_the_whole_board() -
 
 func test_a_standard_board_does_not_move() -> void:
 	_battle.free()
-	SceneManager.full_screen = false
-	_battle = _open()
+	_battle = _open(null)
 	_mouse(MOUSE_BUTTON_WHEEL_UP, SPOT, true)
 	_key(KEY_EQUAL)
 
@@ -343,8 +374,7 @@ func test_a_standard_board_does_not_move() -> void:
 func test_speed_and_levels_live_in_settings_until_the_battle_ends() -> void:
 	for wide: bool in [true, false]:
 		_battle.free()
-		SceneManager.full_screen = wide
-		_battle = _open()
+		_battle = _open(ProgressionManager.campaign_levels()[0] if wide else null)
 		assert_true(_battle.pause_button.visible)
 		assert_false(_battle.levels_button.visible)
 		assert_false(_battle.retry_button.visible)

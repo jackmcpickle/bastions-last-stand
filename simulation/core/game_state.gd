@@ -86,6 +86,8 @@ func initialize_with_config(
 
 	# Initialize pathfinding
 	pathfinding = SimPathfinding.new(map_data.width, map_data.height)
+	for tile in map_data.blocked_tiles:
+		pathfinding.set_air(tile)
 
 	# Place shrine in center of shrine zone
 	var shrine_x := (map_data.shrine_zone_start.x + map_data.shrine_zone_end.x) / 2

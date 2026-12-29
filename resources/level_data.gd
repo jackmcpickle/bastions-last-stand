@@ -6,7 +6,7 @@ class_name LevelData extends Resource
 @export var level_in_chapter: int
 
 # Gameplay
-@export var map_id: String  # "test_map"
+@export var map_id: String  # "campaign_01"
 @export var wave_start: int  # 1
 @export var wave_end: int  # 10
 @export var difficulty_modifiers: Dictionary = {

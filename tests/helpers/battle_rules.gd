@@ -319,6 +319,8 @@ func _enemy_fault(enemy: SimEnemy) -> String:
 		fault = "left the board, at %s" % enemy.grid_pos
 	elif not (enemy.path_progress >= 0.0 and enemy.path_progress <= 1.0001):
 		fault = "has walked %f of its way" % enemy.path_progress
+	elif not enemy.is_flying and not state.map_data.is_ground(enemy.get_current_tile()):
+		fault = "walks on open air, at %s" % enemy.grid_pos
 	elif walks and enemy.path.is_empty():
 		fault = "has no way to the shrine, at %s" % enemy.grid_pos
 	return fault
@@ -346,7 +348,7 @@ func _check_structures() -> void:
 			structure.total_cost == _paid.get(structure),
 			"%s is worth %d but cost %s" % [name, structure.total_cost, _paid.get(structure)]
 		)
-	var blocked := state.pathfinding.get_all_blocked()
+	var blocked := state.pathfinding.get_all_blocked().filter(state.map_data.is_ground)
 	_require(
 		blocked.size() == tiles.size() and tiles.has_all(blocked),
 		"the path map and the structures disagree"

@@ -8,6 +8,8 @@ const GOLD := BattleScreen.GOLD
 const MINT := BattleScreen.MINT
 const INK := BattleScreen.INK
 const WARM := BattleScreen.WARM
+## The result's place on the standard board
+const SCROLL := Rect2(180, 452, 520, 184)
 
 var _battle: BattleScreen
 ## When the result first showed, on the painter's clock, or -1
@@ -24,20 +26,38 @@ func draw_result() -> void:
 		_result_at = _battle.painter.clock
 	var age := INF if SceneManager.reduced_motion else _battle.painter.clock - _result_at
 	var open := 1.0 - pow(1.0 - clampf(age / 0.35, 0, 1), 3)
-	_battle.draw_rect(BoardGeometry.board, Color("0b1025", 0.59 * open))
+	var area := _battle.camera.area()
+	_battle.draw_rect(area, Color("0b1025", 0.59 * open))
 	if _battle.level:  # Lit above the shade, since a tap on it opens the talents
+		_battle.draw_set_transform_matrix(_battle.camera.transform())
 		_battle.painter.draw_castle()
+		_battle.draw_set_transform_matrix(Transform2D.IDENTITY)
 	var won := not _battle.game_state.is_game_over()
 	var height := roundf(184 * open)
 	var edge := GOLD if won else Color("ff806c")
-	# Below the castle so it stays in reach. The numbers are for the standard board.
-	_battle.draw_set_transform(BoardGeometry.board.get_center() - BoardGeometry.BOARD.get_center())
+	_battle.draw_set_transform(scroll_box().position - SCROLL.position)
 	_draw_scroll(age, open, won, height, edge)
 	_battle.draw_set_transform(Vector2.ZERO)
 
 
+## Where the result lies: low in the middle of the board, but clear of the castle, which
+## stays in reach.
+func scroll_box() -> Rect2:
+	var area := _battle.camera.area()
+	var box := SCROLL
+	box.position += area.get_center() - BoardGeometry.BOARD.get_center()
+	var castle := Rect2(_battle.camera.center(_battle.game_state.shrine.position), Vector2.ZERO)
+	castle = castle.grow(BoardGeometry.TILE * 0.75 * _battle.camera.zoom)
+	if box.intersects(castle):
+		box.position.y = castle.position.y - box.size.y
+		if box.position.y < area.position.y:
+			box.position.y = castle.end.y
+	return box
+
+
 func _draw_scroll(age: float, open: float, won: bool, height: float, edge: Color) -> void:
-	RuneBox.paint(_battle, Rect2(180, 544 - height / 2, 520, height), Color(INK, 0.97), edge)
+	var box := SCROLL.grow_individual(0, (height - 184) / 2, 0, (height - 184) / 2)
+	RuneBox.paint(_battle, box, Color(INK, 0.97), edge)
 	if open < 1.0:
 		return
 	var banner := "Shrine defended" if won else "Shrine lost"
@@ -53,6 +73,8 @@ func _draw_scroll(age: float, open: float, won: bool, height: float, edge: Color
 		_battle._text(218, 604, _battle.castle.prompt(), 19, MINT)
 	if not (_battle.level and won):
 		return
+	if not _battle.portrait:  # Upright, the panel below the board shows them
+		_battle._text(218, 582, rewards(), 16, GOLD)
 	var stars := ProgressionManager.calculate_stars(
 		_battle.game_state.shrine.hp, _battle.game_state.shrine.max_hp
 	)
@@ -63,6 +85,13 @@ func _draw_scroll(age: float, open: float, won: bool, height: float, edge: Color
 		UiGlyphs.draw_star(_battle, at, 20, Color("5a6088"), false)
 		if i < stars and land > 0:
 			UiGlyphs.draw_star(_battle, at, 22 + 30 * (1 - land), Color(GOLD, land), true)
+
+
+## What a campaign win paid: its gold, and any talent points it added.
+func rewards() -> String:
+	var difficulty: String = ProgressionManager.current_difficulty
+	var line := "+%d campaign gold" % _battle.level.difficulty_modifiers[difficulty].gold
+	return line + "   •   " + _battle.talent_line if _battle.talent_line else line
 
 
 ## Wrapped text whose first line's top is at `y`. Returns where it ends.

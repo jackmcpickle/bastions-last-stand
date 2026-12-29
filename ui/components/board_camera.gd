@@ -10,6 +10,8 @@ extends RefCounted
 
 ## The part of the screen the board shows through, under the bar of controls
 const VIEW := Rect2(16, 80, 1248, 636)
+## The same on a phone held upright, between the heading and the panel of controls
+const TALL_VIEW := Rect2(62, 4, 756, 705)
 ## The stone frame round the board, which stays in view at its edges
 const FRAME := 12.0
 ## Closest view: a tile is then 170 px, about a third of the phone's height
@@ -20,6 +22,7 @@ const NOTCH := 1.12
 ## How far an arrow key moves it, in screen pixels
 const NUDGE := 120.0
 
+var view := VIEW
 var zoom := 1.0
 ## Where the board's point (0, 0) is on screen
 var offset := Vector2.ZERO
@@ -35,12 +38,32 @@ func fit(movable: bool) -> void:
 	_settle()
 
 
+## Moves to another part of the screen, keeping the middle of the view where it was.
+func frame(place: Rect2) -> void:
+	if not free or place == view:
+		return
+	var held := to_board(view.get_center())
+	view = place
+	zoom = clampf(zoom, furthest(), CLOSEST)
+	offset = view.get_center() - held * zoom
+	_settle()
+
+
+## Comes close enough to play around `cell`, with every tile at its usual size.
+func look_at(cell: Vector2) -> void:
+	if not free:
+		return
+	zoom = maxf(1.0, furthest())
+	offset = view.get_center() - BoardGeometry.center(cell) * zoom
+	_settle()
+
+
 ## The zoom that shows the whole board, frame included
 func furthest() -> float:
 	if not free:
 		return 1.0
 	var whole := BoardGeometry.board.grow(FRAME).size
-	return minf(1.0, minf(VIEW.size.x / whole.x, VIEW.size.y / whole.y))
+	return minf(1.0, minf(view.size.x / whole.x, view.size.y / whole.y))
 
 
 ## True while part of the board is out of view, so there is somewhere to move to
@@ -71,10 +94,15 @@ func tile_size() -> float:
 	return BoardGeometry.TILE * zoom
 
 
+## The part of the screen that belongs to the board, for banners and results
+func area() -> Rect2:
+	return view if free else BoardGeometry.board
+
+
 ## The board's visible part, in screen points
 func shown() -> Rect2:
 	var board := Rect2(to_screen(BoardGeometry.board.position), BoardGeometry.board.size * zoom)
-	return board.intersection(VIEW) if free else board
+	return board.intersection(view) if free else board
 
 
 func transform() -> Transform2D:
@@ -83,7 +111,7 @@ func transform() -> Transform2D:
 
 ## Zooms by `factor`, keeping the ground under screen point `at` where it is.
 ## Returns true when the view changed.
-func zoom_by(factor: float, at := VIEW.get_center()) -> bool:
+func zoom_by(factor: float, at := view.get_center()) -> bool:
 	if not free:
 		return false
 	var held := to_board(at)
@@ -110,8 +138,8 @@ func _settle() -> void:
 		return
 	var whole := BoardGeometry.board.grow(FRAME)
 	for axis in 2:
-		var room := VIEW.size[axis] - whole.size[axis] * zoom
-		var near := VIEW.position[axis] - whole.position[axis] * zoom
+		var room := view.size[axis] - whole.size[axis] * zoom
+		var near := view.position[axis] - whole.position[axis] * zoom
 		if room >= 0:
 			offset[axis] = near + room / 2
 		else:

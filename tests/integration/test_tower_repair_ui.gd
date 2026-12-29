@@ -4,19 +4,20 @@ extends GutTest
 
 const SCREEN := preload("res://ui/screens/battle_screen.tscn")
 const MIDDLE := Vector2i(2, 6)
-## On level 9 these walls send two routes through PARTING and out by different sides
-const PARTING := Vector2i(7, 5)
-const CRACKED_WALL := Vector2i(6, 4)
+## On level 9 these walls shut in one gate, whose horde breaks out and heads for the cracked
+## wall, while the horde from another gate walks round. They part at PARTING.
+const PARTING := Vector2i(22, 7)
+const CRACKED_WALL := Vector2i(17, 7)
 const PARTING_WALLS: Array[Vector2i] = [
-	Vector2i(8, 8),
-	Vector2i(7, 8),
-	Vector2i(6, 9),
-	Vector2i(6, 3),
+	Vector2i(22, 0),
+	Vector2i(24, 0),
+	Vector2i(23, 1),
+	Vector2i(17, 6),
 	CRACKED_WALL,
-	Vector2i(9, 9),
-	Vector2i(6, 1),
-	Vector2i(7, 2),
-	Vector2i(7, 0),
+	Vector2i(17, 8),
+	Vector2i(17, 9),
+	Vector2i(17, 10),
+	Vector2i(17, 11),
 ]
 
 var _level: LevelData

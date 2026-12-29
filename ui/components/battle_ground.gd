@@ -1,9 +1,9 @@
 class_name BattleGround
 extends Control
 
-## The living ground under a battle: the frame, the terrain, grass that bends in the
-## wind, cloud shadows and the rifts enemies come through. The battle draws its units on
-## top and does not repaint this, nor this them.
+## The living ground under a battle: the frame that follows the ground's shape, the terrain,
+## grass that bends in the wind, cloud shadows and the rifts enemies come through. The
+## battle draws its units on top and does not repaint this, nor this them.
 
 const TUFTS := preload("res://assets/pixel/tufts.png")
 const PORTAL := preload("res://assets/pixel/portal.png")
@@ -13,6 +13,8 @@ const INK := Color("12152d")
 const STONE := Color("4b5278")
 const NIGHT_ROW := 4
 const TUFT_COUNT := 130
+## How far the rock under the ground's lower edges reaches down
+const CLIFF := 16
 
 ## Each cloud's shadow as rectangles in art pixels, so it keeps the ground's grain
 const CLOUD: Array[Rect2] = [
@@ -27,6 +29,10 @@ var clock := 0.0
 var _terrain: Texture2D
 var _gates: Array[Vector2i] = []
 var _tufts: Array[Vector3i] = []
+## The ground's rows of tiles, one box for each unbroken stretch
+var _strips: Array[Rect2] = []
+## Points round the frame, in order, for its rune lights
+var _rim: Array[Vector2] = []
 var _row := 0
 var _accent := Color("ffd585")
 var _wait := 0.0
@@ -37,11 +43,13 @@ func _init(terrain: Texture2D, stage: int, map: MapData, side: String) -> void:
 	show_behind_parent = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	size = Vector2(maxf(880, BoardGeometry.board.end.x + 12), 720)
+	size = (BoardGeometry.board.end + Vector2(12, 12 + CLIFF)).max(Vector2(880, 720))
 	_terrain = terrain
 	_gates.assign(map.spawn_points)
 	_row = biome(stage, side)
 	_accent = Color("ff9ad6") if side == "dark" else Color("ffd585")
+	_strips = strips(map)
+	_rim = rim(map)
 	_plant()
 
 
@@ -100,25 +108,65 @@ func _draw() -> void:
 		_draw_cloud(i)
 
 
-## A stone frame with runes that light in turn, like a pulse running round the board.
+## One box in screen points for every unbroken stretch of ground in a row of `map`.
+static func strips(map: MapData) -> Array[Rect2]:
+	var found: Array[Rect2] = []
+	for y in map.height:
+		var start := -1
+		for x in map.width + 1:
+			var ground := map.is_ground(Vector2i(x, y))
+			if ground and start < 0:
+				start = x
+			elif not ground and start >= 0:
+				var corner := BoardGeometry.origin + Vector2(start, y) * TILE
+				found.append(Rect2(corner, Vector2(x - start, 1) * TILE))
+				start = -1
+	return found
+
+
+## The middle of every tile side along the edge of the ground, moved out onto the frame.
+## They follow each edge clockwise, one edge after another.
+static func rim(map: MapData) -> Array[Vector2]:
+	var sides := {}  # Corner a side starts from -> [corner it ends at, way out]
+	for y in map.height:
+		for x in map.width:
+			var tile := Vector2i(x, y)
+			if not map.is_ground(tile):
+				continue
+			for out: Vector2i in SimPathfinding.DIRECTIONS:
+				if map.is_ground(tile + out):
+					continue
+				var along := Vector2i(-out.y, out.x)
+				# Twice the tile's corner, so halves stay whole numbers
+				var middle := tile * 2 + Vector2i.ONE + out
+				sides.get_or_add(middle - along, []).append([middle + along, out])
+	var points: Array[Vector2] = []
+	while not sides.is_empty():
+		var corner: Vector2i = sides.keys()[0]
+		while sides.has(corner):
+			var side: Array = sides[corner].pop_back()
+			if sides[corner].is_empty():
+				sides.erase(corner)
+			var middle := Vector2(corner + side[0]) / 4
+			points.append(BoardGeometry.origin + middle * TILE + Vector2(side[1]) * 6.5)
+			corner = side[0]
+	return points
+
+
+## A stone frame with runes that light in turn, like a pulse running round the board, on a
+## foot of rock where the ground ends.
 func _draw_frame() -> void:
-	draw_rect(BoardGeometry.board.grow(12), INK)
-	draw_rect(BoardGeometry.board.grow(10), STONE.darkened(0.35))
-	draw_rect(BoardGeometry.board.grow(10), STONE, false, 2)
-	draw_rect(BoardGeometry.board.grow(3), INK)
-	var rim := BoardGeometry.board.grow(6.5)
-	for i in 40:
-		var along := (i % 10 + 0.5) / 10.0
-		var at := rim.position + Vector2(rim.size.x * along, 0)
-		if i >= 30:
-			at = rim.position + Vector2(0, rim.size.y * (1 - along))
-		elif i >= 20:
-			at = rim.end - Vector2(rim.size.x * along, 0)
-		elif i >= 10:
-			at = Vector2(rim.end.x, rim.position.y + rim.size.y * along)
-		var pulse := pow(maxf(0, cos((i / 40.0 - clock * 0.06) * TAU)), 8)
+	for strip in _strips:
+		draw_rect(strip.grow(12).grow_side(SIDE_BOTTOM, CLIFF), INK)
+	for strip in _strips:
+		draw_rect(strip.grow(10).grow_side(SIDE_BOTTOM, CLIFF), STONE.darkened(0.62))
+	for layer: Array in [[12, INK], [10, STONE], [8, STONE.darkened(0.35)], [3, INK]]:
+		for strip in _strips:
+			draw_rect(strip.grow(layer[0]), layer[1])
+	for i in _rim.size():
+		var pulse := pow(maxf(0, cos((i / float(_rim.size()) - clock * 0.06) * TAU)), 8)
 		draw_rect(
-			Rect2(at.round() - Vector2(2, 2), Vector2(4, 4)),
+			Rect2(_rim[i].round() - Vector2(2, 2), Vector2(4, 4)),
 			STONE.lightened(0.15).lerp(_accent, pulse)
 		)
 
@@ -144,4 +192,6 @@ func _draw_cloud(i: int) -> void:
 			BoardGeometry.board.position + (part.position + Vector2(x, y).floor()) * 2,
 			part.size * 2
 		)
-		draw_rect(spot.intersection(BoardGeometry.board), Color(0.05, 0.06, 0.2, 0.13))
+		for strip in _strips:
+			if strip.intersects(spot):
+				draw_rect(spot.intersection(strip), Color(0.05, 0.06, 0.2, 0.13))

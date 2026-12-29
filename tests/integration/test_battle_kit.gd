@@ -133,7 +133,7 @@ func test_show_actions_locked_tier_three_wall_option_is_shown_disabled() -> void
 
 func test_show_actions_open_tier_three_option_shows_its_price() -> void:
 	var battle := _open(6, CAMPAIGN.kit_for(6, true))
-	var tower: SimTower = battle.game_state.place_tower(Vector2i(2, 2), "archer")
+	var tower: SimTower = battle.game_state.place_tower(Vector2i(6, 6), "archer")
 	_select_tier_two(battle, tower, "archer_marksman")
 
 	assert_false(battle.actions[0].disabled)

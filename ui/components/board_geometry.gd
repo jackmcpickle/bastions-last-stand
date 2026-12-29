@@ -32,13 +32,13 @@ static func tile_at(point: Vector2) -> Vector2i:
 	return Vector2i(((point - origin) / TILE).floor())
 
 
-## The way an enemy gate on the board edge faces: into the board, diagonally from a corner.
+## The way an enemy gate on the edge of the ground faces: onto it, diagonally from a corner.
 ## A gate off the edge faces down, as the original top gates did.
 static func inward(gate: Vector2i, map: MapData) -> Vector2:
-	var direction := Vector2(
-		int(gate.x == 0) - int(gate.x == map.width - 1),
-		int(gate.y == 0) - int(gate.y == map.height - 1)
-	)
+	var direction := Vector2.ZERO
+	for way: Vector2i in SimPathfinding.DIRECTIONS:
+		if not map.is_ground(gate + way):
+			direction -= Vector2(way)
 	return direction.normalized() if direction else Vector2.DOWN
 
 

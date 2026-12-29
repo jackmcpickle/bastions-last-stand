@@ -35,11 +35,11 @@ func test_hoarder_loses_levels_one_five_and_ten() -> void:
 		assert_eq(run.towers, 1)
 
 
-func test_spammer_wins_level_one_and_loses_levels_two_and_three() -> void:
-	for number in [1, 2, 3]:
+func test_spammer_wins_the_first_chapter_and_loses_level_four() -> void:
+	for number in [1, 2, 3, 4]:
 		var run := _play("spammer", number)
 
-		assert_eq(run.won, number == 1, "level %d" % number)
+		assert_eq(run.won, number <= 3, "level %d" % number)
 
 
 func test_spammer_loses_levels_five_and_ten_from_round_five_on() -> void:

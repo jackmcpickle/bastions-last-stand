@@ -185,12 +185,12 @@ func initialize(p_data: EnemyData, p_spawn_point: Vector2i, pathfinding: SimPath
 	resurrect_interval_ms = data.special.get("resurrect_interval_ms", 0)
 	resurrect_timer_ms = resurrect_interval_ms
 
-	# Get path (flyers don't need one - they go direct)
-	if not is_flying and not is_wall_breaker:
-		path = pathfinding.get_path(spawn_point)
-	else:
-		# Direct path to shrine
+	if is_flying:
 		path = [spawn_point, pathfinding.get_shrine_position()]
+	elif is_wall_breaker:
+		path = pathfinding.get_breaker_path(spawn_point)
+	else:
+		path = pathfinding.get_path(spawn_point)
 
 	path_index = 0
 	if not path.is_empty():

@@ -4,6 +4,8 @@ extends GutTest
 
 const SCREEN := preload("res://ui/screens/battle_screen.tscn")
 const TILE := Vector2i(2, 2)
+## Ground beside the last level's castle
+const LAST_TILE := Vector2i(12, 7)
 const DARK_LOADOUT := {"infernal_blood_price": 5, "infernal_pact": 5, "nightmare_dread": 4}
 ## The last campaign level offers every defense.
 const LAST_LEVEL := 10
@@ -61,7 +63,7 @@ func test_preview_build_list_tower_matches_the_placed_tower() -> void:
 
 	for key: String in ["archer", "cannon", "frost", "flame", "lightning", "support"]:
 		var preview: SimTower = battle._preview(key)
-		var placed: SimTower = battle.game_state.place_tower(TILE, key)
+		var placed: SimTower = battle.game_state.place_tower(LAST_TILE, key)
 
 		assert_eq(preview.damage, placed.damage, key)
 		assert_eq(preview.max_hp, placed.max_hp, key)
@@ -71,16 +73,16 @@ func test_preview_build_list_tower_matches_the_placed_tower() -> void:
 		battle.game_state.destroy_tower(placed)
 	var plain := SimTower.new()
 	var multiplier: float = battle.game_state.balance_config.tower_damage_multiplier
-	plain.initialize(battle.game_state.get_tower_data("archer"), TILE, multiplier)
+	plain.initialize(battle.game_state.get_tower_data("archer"), LAST_TILE, multiplier)
 	assert_gt(battle._preview("archer").damage, plain.damage, "Blood Price shows in the preview")
 
 
 func test_show_actions_upgrade_tooltip_and_price_match_the_upgraded_tower() -> void:
 	var battle := _open(1)
 	var state: GameState = battle.game_state
-	var archer := state.place_tower(TILE, "archer")
+	var archer := state.place_tower(LAST_TILE, "archer")
 
-	battle.build(TILE)
+	battle.build(LAST_TILE)
 	var tooltip: String = battle.actions[0].tooltip_text
 	var caption: String = battle.actions[0].text
 	var gold_before := state.gold

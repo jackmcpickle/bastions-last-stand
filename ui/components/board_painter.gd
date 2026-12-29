@@ -367,7 +367,7 @@ func _draw_plans() -> void:
 				_battle.draw_line(center - arm, center + arm, INK, 8)
 				_battle.draw_line(center - arm, center + arm, CORAL, 4)
 	var hover := _battle.hover
-	if _battle.choice.is_empty() or _battle.ended or not state.map_data.is_in_bounds(hover):
+	if _battle.choice.is_empty() or _battle.ended or not state.map_data.is_ground(hover):
 		return
 	var valid := _battle._valid_preview()
 	var box := Rect2(BoardGeometry.origin + Vector2(hover) * TILE, Vector2.ONE * TILE)
@@ -441,15 +441,11 @@ func draw_banner() -> void:
 	if t >= 1.0 or _battle.ended:
 		return
 	var fade := clampf(minf(t * 5, (1 - t) * 4), 0, 1)
-	var middle := Vector2(BoardGeometry.board.get_center().x, BoardGeometry.board.position.y + 150)
+	var area := _battle.camera.area()
+	var middle := Vector2(area.get_center().x, area.position.y + 150)
 	for i in 6:
 		_battle.draw_rect(
-			Rect2(
-				BoardGeometry.board.position.x + i * 34,
-				middle.y - 38,
-				BoardGeometry.board.size.x - i * 68,
-				58
-			),
+			Rect2(area.position.x + i * 34, middle.y - 38, area.size.x - i * 68, 58),
 			Color(INK, 0.13 * fade)
 		)
 	var reach := 210 * (1 - pow(1 - minf(1, t * 3), 3))
@@ -460,10 +456,10 @@ func draw_banner() -> void:
 	for drop: Array in [[3, Color(INK, fade)], [0, Color("fff4de", fade)]]:
 		_battle.draw_string(
 			ThemeDB.fallback_font,
-			Vector2(BoardGeometry.board.position.x, middle.y + 4 + drop[0]),
+			Vector2(area.position.x, middle.y + 4 + drop[0]),
 			_banner,
 			HORIZONTAL_ALIGNMENT_CENTER,
-			BoardGeometry.board.size.x,
+			area.size.x,
 			36,
 			drop[1]
 		)

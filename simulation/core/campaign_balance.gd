@@ -7,8 +7,8 @@ extends RefCounted
 ## "boss_health" instead of the round's health; every other enemy, boss or not, follows
 ## the round. "leak" is the base shrine damage of every enemy that
 ## reaches the shrine (1 when absent); stronger enemies add their health / 50 on top.
-## "spawns" lists the level's enemy gates: one on levels 1 and 2, two on 3 to 6 and three
-## from level 7, each 6 to 8 tiles from the shrine zone so no level has a much shorter road.
+## The enemy gates stand on the level's map (CampaignMaps): one on levels 1 and 2, two on 3 to
+## 6 and three from level 7.
 ## Tuned for a skilled player with tests/helpers/campaign_montecarlo_cli.gd: with the
 ## talents earned on the way, 100 skilled players win about 80% to 100% of runs on each
 ## level; without talents they can win levels 1 and 2, sometimes 3 and rarely a later one.
@@ -17,39 +17,35 @@ const ROUNDS := 10
 const STAGES := [
 	# First Steps
 	{
-		"spawns": [Vector2i(2, 0)],
 		"damage": 1.0,
 		"shrine": 20,
-		"health": Vector2(0.92, 1.07),
+		"health": Vector2(0.81, 0.942),
 		"interval": Vector2i(800, 350),
 		"enemies": {"grunt": Vector2i(5, 25)}
 	},
 	# Speed Threat
 	{
-		"spawns": [Vector2i(9, 2)],
 		"damage": 1.0,
 		"shrine": 45,
-		"health": Vector2(1.3, 1.86),
+		"health": Vector2(1.25, 1.78),
 		"interval": Vector2i(760, 310),
 		"enemies": {"grunt": Vector2i(7, 23), "runner": Vector2i(1, 14)}
 	},
 	# Rush Defense
 	{
-		"spawns": [Vector2i(0, 7), Vector2i(7, 0)],
 		"damage": 1.0,
 		"shrine": 60,
-		"health": Vector2(1.68, 4.34),
+		"health": Vector2(1.61, 4.16),
 		"rush": true,
 		"interval": Vector2i(650, 300),
 		"enemies": {"runner": Vector2i(5, 31), "grunt": Vector2i(6, 22)}
 	},
 	{
-		"spawns": [Vector2i(0, 2), Vector2i(9, 7)],
 		"damage": 1.25,
 		"shrine": 130,
-		"health": Vector2(1.72, 4.21),
+		"health": Vector2(1.77, 4.34),
 		"boss": "swarm_queen",
-		"boss_health": 2.49,
+		"boss_health": 2.56,
 		"interval": Vector2i(670, 380),
 		"enemies":
 		{
@@ -62,12 +58,11 @@ const STAGES := [
 		}
 	},
 	{
-		"spawns": [Vector2i(2, 0), Vector2i(7, 9)],
 		"damage": 1.5,
 		"shrine": 200,
-		"health": Vector2(3.11, 9.37),
+		"health": Vector2(3.27, 9.84),
 		"boss": "frost_wyrm",
-		"boss_health": 3.18,
+		"boss_health": 3.34,
 		"interval": Vector2i(600, 350),
 		"enemies":
 		{
@@ -82,11 +77,10 @@ const STAGES := [
 		}
 	},
 	{
-		"spawns": [Vector2i(0, 0), Vector2i(9, 9)],
 		"damage": 2.0,
 		"shrine": 250,
 		"leak": 4,
-		"health": Vector2(4.05, 11.3),
+		"health": Vector2(3.96, 11.1),
 		"interval": Vector2i(600, 340),
 		"enemies":
 		{
@@ -101,13 +95,12 @@ const STAGES := [
 		}
 	},
 	{
-		"spawns": [Vector2i(2, 0), Vector2i(9, 7), Vector2i(0, 7)],
 		"damage": 2.5,
 		"shrine": 350,
 		"leak": 2,
-		"health": Vector2(7.5, 27.0),
+		"health": Vector2(7.12, 25.6),
 		"boss": "phase_phantom",
-		"boss_health": 4.61,
+		"boss_health": 4.38,
 		"rush": true,
 		"interval": Vector2i(520, 300),
 		"enemies":
@@ -123,11 +116,10 @@ const STAGES := [
 		}
 	},
 	{
-		"spawns": [Vector2i(7, 0), Vector2i(0, 2), Vector2i(2, 9)],
 		"damage": 3.0,
 		"shrine": 400,
 		"leak": 6,
-		"health": Vector2(3.41, 7.1),
+		"health": Vector2(10.0, 20.7),
 		"interval": Vector2i(540, 330),
 		"enemies":
 		{
@@ -142,13 +134,12 @@ const STAGES := [
 		}
 	},
 	{
-		"spawns": [Vector2i(0, 0), Vector2i(9, 0), Vector2i(7, 9)],
 		"damage": 4.0,
 		"shrine": 500,
 		"leak": 4,
-		"health": Vector2(5.59, 15.1),
+		"health": Vector2(6.99, 18.9),
 		"boss": "necromancer",
-		"boss_health": 4.8,
+		"boss_health": 6.0,
 		"interval": Vector2i(560, 390),
 		"enemies":
 		{
@@ -163,13 +154,12 @@ const STAGES := [
 		}
 	},
 	{
-		"spawns": [Vector2i(1, 0), Vector2i(8, 0), Vector2i(2, 9)],
 		"damage": 4.0,
 		"shrine": 400,
 		"leak": 8,
-		"health": Vector2(5.49, 12.8),
+		"health": Vector2(8.4, 19.6),
 		"boss": "iron_colossus",
-		"boss_health": 5.17,
+		"boss_health": 7.91,
 		"interval": Vector2i(480, 310),
 		"enemies":
 		{
@@ -210,13 +200,9 @@ static func _stage_index(level: LevelData) -> int:
 	return (level.wave_start - 1) / ROUNDS
 
 
-## The battle map for `level`: the shared board with the level's own enemy gates. Quick
-## play keeps the board's default gates.
+## The battle map for `level`. Quick play has the small standard board.
 static func map_for(level: LevelData) -> MapData:
-	var map := TestMap.create()
-	if level:
-		map.spawn_points.assign(STAGES[_stage_index(level)].spawns)
-	return map
+	return CampaignMaps.create(level_number(level)) if level else TestMap.create()
 
 
 static func level_number(level: LevelData) -> int:

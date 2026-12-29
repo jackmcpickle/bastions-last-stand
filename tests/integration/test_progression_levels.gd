@@ -87,7 +87,7 @@ func test_every_level_pays_more_gold_on_harder_difficulties() -> void:
 
 	for level in ProgressionManager.campaign_levels():
 		assert_eq(level.difficulty_modifiers, expected, level.id)
-		assert_eq(level.map_id, "test_map", level.id)
+		assert_eq(level.map_id, BattleScreen.CAMPAIGN.map_for(level).id, level.id)
 		assert_eq(level.unlock_requirement, "", level.id)
 
 

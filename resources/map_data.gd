@@ -26,6 +26,11 @@ func is_in_bounds(pos: Vector2i) -> bool:
 	return pos.x >= 0 and pos.x < width and pos.y >= 0 and pos.y < height
 
 
+## A tile of the board's own shape. Units, defenses and presses need one.
+func is_ground(pos: Vector2i) -> bool:
+	return is_in_bounds(pos) and not is_blocked(pos)
+
+
 func is_blocked(pos: Vector2i) -> bool:
 	return pos in blocked_tiles
 
@@ -49,9 +54,7 @@ func can_build_tower(pos: Vector2i) -> bool:
 
 func can_build_wall(pos: Vector2i) -> bool:
 	## Walls are 1x1
-	if not is_in_bounds(pos):
-		return false
-	if is_blocked(pos):
+	if not is_ground(pos):
 		return false
 	if is_spawn_point(pos):
 		return false

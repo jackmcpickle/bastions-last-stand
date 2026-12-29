@@ -33,6 +33,8 @@ const GAP := 12.0
 const MIN_RADIUS := 72.0
 const LIFT := 1.15
 const REACH := 6.0
+## The most of the board's shorter side a grown wheel may take, which leaves room for its tip
+const SHARE := 0.8
 const NOTE_TIME := 1.4
 const TIP_WIDTH := 300.0
 ## Tooltips and notices stay left of the battle sidebar, on screen
@@ -70,6 +72,8 @@ var tile := float(TILE)
 var opened := false
 var holding := false
 var highlighted: Button
+## How much larger than usual the open wheel is, so it keeps pace with the tiles
+var grown := 1.0
 ## Open progress from 0 to 1, eased per option
 var bloom := 0.0
 ## The short message shown near a tile, such as "Need 5 more gold"
@@ -283,7 +287,7 @@ func option_at(point: Vector2) -> Button:
 	var nearest := INF
 	for button in options:
 		var distance := point.distance_to(center + slots[button])
-		if button.visible and distance <= button.size.x / 2 + REACH and distance < nearest:
+		if button.visible and distance <= button.size.x / 2 * grown + REACH and distance < nearest:
 			best = button
 			nearest = distance
 	return best
@@ -294,7 +298,7 @@ func option_rects() -> Array[Rect2]:
 	var rects: Array[Rect2] = []
 	for button in options:
 		if button.visible:
-			var side := button.size * LIFT
+			var side := button.size * LIFT * grown
 			rects.append(Rect2(center + slots[button] - side / 2, side))
 	return rects
 
@@ -330,7 +334,7 @@ func _widest() -> float:
 	var widest := 0.0
 	for button in options:
 		widest = maxf(widest, button.size.x)
-	return widest
+	return widest * grown
 
 
 func _layout(point: Vector2, bounds: Rect2) -> void:
@@ -338,7 +342,11 @@ func _layout(point: Vector2, bounds: Rect2) -> void:
 	var around := 0.0
 	for button in options:
 		around += button.size.x + GAP
+	grown = 1.0
 	radius = maxf(MIN_RADIUS, around / TAU)
+	var room := minf(bounds.size.x, bounds.size.y) * SHARE / (_reach() * 2)
+	grown = clampf(tile / TILE, 1.0, maxf(1.0, room))
+	radius *= grown
 	var safe := bounds.grow(-_reach())
 	center = point.clamp(safe.position, safe.end)
 	target = point
@@ -346,7 +354,7 @@ func _layout(point: Vector2, bounds: Rect2) -> void:
 	# which keeps a release without moving a cancel.
 	var start := 0.0 if building else -step / 2
 	var offset := point - center
-	if offset.length() > radius - OPTION / 2 - REACH:
+	if offset.length() > radius - OPTION / 2 * grown - REACH:
 		var turn := wrapf(Vector2.UP.angle_to(offset) - step / 2 - start, -PI, PI)
 		start += turn - roundf(turn / step) * step
 	slots.clear()
@@ -361,7 +369,7 @@ func _place() -> void:
 		var button := options[i]
 		var grow := _ease(clampf((bloom * OPEN_TIME - i * stagger) / GROW_TIME, 0, 1))
 		var lift := LIFT if button == highlighted else 1.0
-		button.scale = Vector2.ONE * maxf(grow * lift, 0.01)
+		button.scale = Vector2.ONE * maxf(grow * lift * grown, 0.01)
 		button.position = center + slots[button] * grow - button.size / 2
 	_ring.visible = opened or bloom > 0
 	queue_redraw()
@@ -408,7 +416,9 @@ func _draw() -> void:
 		false,
 		2
 	)
-	draw_arc(center, radius * grow, 0, TAU, 96, Color(INK, 0.34 * grow), _widest() + 14, true)
+	draw_arc(
+		center, radius * grow, 0, TAU, 96, Color(INK, 0.34 * grow), _widest() + 14 * grown, true
+	)
 	draw_arc(center, radius * grow, 0, TAU, 96, Color(GOLD, 0.4 * grow), 1.5, true)
 
 
@@ -416,21 +426,21 @@ func _draw_top() -> void:
 	var font := ThemeDB.fallback_font
 	if opened and highlighted:
 		var spot: Vector2 = highlighted.position + highlighted.size / 2
-		_top.draw_arc(spot, highlighted.size.x * LIFT / 2 + 2, 0, TAU, 48, MINT, 2.5, true)
+		_top.draw_arc(spot, highlighted.size.x * LIFT * grown / 2 + 2, 0, TAU, 48, MINT, 2.5, true)
 	if bloom > 0:
 		for button in options:
-			if button.visible and badges.has(button) and button.scale.x > 0.6:
+			if button.visible and badges.has(button) and button.scale.x > 0.6 * grown:
 				var corner := Vector2(0.72, -0.72) * button.size.x / 2 * button.scale.x
 				var spot := button.position + button.size / 2 + corner
-				_top.draw_circle(spot, 9, INK)
-				_top.draw_arc(spot, 9, 0, TAU, 24, Color(GOLD, 0.8), 1.2, true)
+				_top.draw_circle(spot, 9 * grown, INK)
+				_top.draw_arc(spot, 9 * grown, 0, TAU, 24, Color(GOLD, 0.8), 1.2, true)
 				_top.draw_string(
 					font,
-					spot + Vector2(-9, 4.5),
+					spot + Vector2(-9, 4.5) * grown,
 					badges[button],
 					HORIZONTAL_ALIGNMENT_CENTER,
-					18,
-					12,
+					18 * grown,
+					int(12 * grown),
 					GOLD
 				)
 	if bloom > 0:
@@ -486,11 +496,12 @@ func _draw_labels(font: Font) -> void:
 	## Each label sits on the outer side of its option, clear of the tile in the middle
 	## and of the hotkey badge on the option's upper right.
 	for button in options:
-		if not button.visible or not labels.has(button) or button.scale.x <= 0.6:
+		if not button.visible or not labels.has(button) or button.scale.x <= 0.6 * grown:
 			continue
 		var spot := button.position + button.size / 2
 		var text: String = labels[button]
-		var extent := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+		var px := int(12 * grown)
+		var extent := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
 		extent += Vector2(10, 6)
 		# Above an option in the top half of the ring, below one in the bottom half
 		var up := -1.0 if spot.y <= center.y else 1.0
@@ -505,6 +516,6 @@ func _draw_labels(font: Font) -> void:
 			text,
 			HORIZONTAL_ALIGNMENT_LEFT,
 			-1,
-			12,
+			px,
 			Color(Color.WHITE, bloom)
 		)

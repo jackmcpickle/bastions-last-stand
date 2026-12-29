@@ -9,6 +9,8 @@ const STEP := 50
 ## Right end of the row
 const WIDE := Vector2(1222, 22)
 const TALL := Vector2(542, -108)
+## Under the bar of controls, where a map fills the screen
+const UNDER_BAR := Vector2(1256, 84)
 const NOTE := Vector2(340, 176)
 
 var badges: Array[Button] = []
@@ -31,7 +33,9 @@ func refresh() -> void:
 	var taken := _battle.game_state.omens.taken
 	while badges.size() < taken.size():
 		badges.append(_badge(taken[badges.size()]))
-	position = TALL if _battle.portrait else WIDE
+	position = UNDER_BAR if _battle.wide else WIDE
+	if _battle.portrait:
+		position = TALL
 	for i in badges.size():
 		badges[i].position = Vector2((i - badges.size()) * STEP, 0)
 	_note.position = Vector2(-NOTE.x, SIDE + 8)
