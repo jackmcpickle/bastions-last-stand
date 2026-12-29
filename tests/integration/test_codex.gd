@@ -2,7 +2,6 @@ extends GutTest
 
 ## Battles fill in the codex, and the codex only reveals what the player has met.
 
-const BATTLE := preload("res://ui/screens/battle_screen.tscn")
 const CODEX := preload("res://ui/screens/codex.tscn")
 const HUB := preload("res://ui/screens/main_hub.tscn")
 
@@ -20,7 +19,7 @@ func _known(category: String, id: String) -> bool:
 
 
 func test_building_records_towers_and_walls() -> void:
-	var battle = add_child_autofree(BATTLE.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 
 	battle.game_state.place_tower(Vector2i(2, 2), "archer")
 	battle.game_state.place_wall(Vector2i(3, 2))
@@ -31,7 +30,7 @@ func test_building_records_towers_and_walls() -> void:
 
 
 func test_buying_an_upgrade_records_it() -> void:
-	var battle = add_child_autofree(BATTLE.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	state.gold = 500
 	var tower := state.place_tower(Vector2i(2, 2), "archer")
@@ -43,7 +42,7 @@ func test_buying_an_upgrade_records_it() -> void:
 
 
 func test_spawned_enemies_are_recorded() -> void:
-	var battle = add_child_autofree(BATTLE.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 
 	battle.game_state.spawn_enemy_at_position("runner", Vector2(4, 3))
 

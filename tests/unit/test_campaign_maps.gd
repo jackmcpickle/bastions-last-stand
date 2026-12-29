@@ -119,6 +119,61 @@ func test_the_painted_ground_matches_every_map() -> void:
 					fail_test("Level %d is painted wrong at (%d, %d)" % [number, x, y])
 
 
+func test_quick_play_leads_every_gate_round_its_pits_to_the_shrine() -> void:
+	var state := _state(0)
+	var map := state.map_data
+	for row: String in CampaignMaps.QUICK:
+		assert_eq(row.length(), map.width, row)
+	for x in range(-3, 5):
+		for y in range(-2, 2):
+			assert_true(map.can_build_tower(map.shrine_zone_start + Vector2i(x, y)))
+	for gate in map.spawn_points:
+		var road := state.pathfinding.get_path(gate)
+		assert_between(road.size() - 1, 12, 22, "gate %s" % gate)
+		for tile in road:
+			assert_true(map.is_ground(tile), "road %s" % tile)
+		var breaker := state.spawn_enemy_at_position("breaker", Vector2(gate))
+		while not breaker.has_reached_shrine():
+			breaker.move(50)
+			if not map.is_ground(breaker.get_current_tile()):
+				fail_test("A breaker walks on air at %s" % breaker.get_current_tile())
+				return
+
+
+func test_quick_play_has_six_pits_inside_its_edge() -> void:
+	var map := CampaignMaps.quick_play()
+	var outside := [Vector2i(-1, -1)]
+	var seen := {}
+	var pits := 0
+	# Flood the air from beyond the edge, then count what it could not reach
+	for start: Vector2i in outside + map.blocked_tiles:
+		if seen.has(start):
+			continue
+		pits += int(start != Vector2i(-1, -1))
+		var open: Array[Vector2i] = [start]
+		while not open.is_empty():
+			var tile: Vector2i = open.pop_back()
+			var near := Rect2i(-1, -1, map.width + 2, map.height + 2).has_point(tile)
+			if seen.has(tile) or not near or map.is_ground(tile):
+				continue
+			seen[tile] = true
+			for way: Vector2i in SimPathfinding.DIRECTIONS:
+				open.append(tile + way)
+	assert_eq(pits, 6)
+
+
+func test_the_painted_ground_matches_quick_play_on_both_sides() -> void:
+	var map := CampaignMaps.quick_play()
+	for side: String in ["light", "dark"]:
+		var image := ValleyArt.battlefield(0, side).get_image()
+		assert_eq(image.get_size(), Vector2i(map.width, map.height) * 34, side)
+		for x in map.width:
+			for y in map.height:
+				var solid := image.get_pixel(x * 34 + 17, y * 34 + 17).a > 0.5
+				if solid != map.is_ground(Vector2i(x, y)):
+					fail_test("%s is painted wrong at (%d, %d)" % [side, x, y])
+
+
 func test_the_frame_follows_the_edge_of_the_ground() -> void:
 	var map := MapData.new()
 	map.width = 3

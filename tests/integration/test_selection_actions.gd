@@ -2,7 +2,6 @@ extends GutTest
 
 ## The selection panel's Upgrade, Repair and Sell buttons, for players without hotkeys.
 
-const SCREEN := preload("res://ui/screens/battle_screen.tscn")
 const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
 const MIDDLE := Vector2i(2, 6)
 
@@ -22,7 +21,7 @@ func after_each() -> void:
 func _battle(kit: DefenseKit = null) -> Control:
 	_view = add_child_autofree(SubViewport.new())
 	_view.size = Vector2i(1280, 720)
-	var battle: Control = SCREEN.instantiate()
+	var battle: Control = SmallBattle.create()
 	battle.kit = kit
 	_view.add_child(battle)
 	return battle
@@ -220,7 +219,7 @@ func test_wall_repair_button_shows_the_price_and_why_it_is_refused() -> void:
 
 
 func test_buttons_fit_each_layout_with_touch_sized_targets() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	state.place_wall(MIDDLE)
 	battle.build(MIDDLE)

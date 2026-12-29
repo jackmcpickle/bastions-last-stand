@@ -6,7 +6,6 @@ extends GutTest
 ## touch and Safari picks freely, so a single finger rarely has index 0. The project
 ## also emulates mouse from touch and touch from mouse, so each press can arrive twice.
 
-const SCREEN := preload("res://ui/screens/battle_screen.tscn")
 const HOLD := 0.25
 const MIDDLE := Vector2i(2, 6)
 const WIDE := Vector2i(1280, 720)
@@ -46,7 +45,7 @@ func _open(canvas := WIDE, scale := 1.0) -> Control:
 	if scale != 1.0:
 		_view.size_2d_override = canvas
 		_view.size_2d_override_stretch = true
-	_battle = SCREEN.instantiate()
+	_battle = SmallBattle.create()
 	_view.add_child(_battle)
 	return _battle
 

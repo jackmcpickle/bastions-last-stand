@@ -1,8 +1,8 @@
 extends GutTest
 
-## Random battles on every level that must never break a rule of BattleRules. A failure
-## names the level and seed, so BattleRules.play(level, seed) plays it again.
-## tests/helpers/battle_rules_cli.gd plays many more.
+## Random battles on every level and quick play (0) that must never break a rule of
+## BattleRules. A failure names the level and seed, so BattleRules.play(level, seed) plays it
+## again. tests/helpers/battle_rules_cli.gd plays many more.
 
 const SEEDS: Array[int] = [1, 2]
 
@@ -11,7 +11,7 @@ var _battle: BattleRules
 
 func test_random_battles_never_break_a_rule() -> void:
 	var seen := {}
-	for level in range(1, CampaignHarness.LEVELS + 1):
+	for level in range(0, CampaignHarness.LEVELS + 1):
 		for battle_seed in SEEDS:
 			var battle := BattleRules.play(level, battle_seed)
 			assert_eq(battle.broken, "")

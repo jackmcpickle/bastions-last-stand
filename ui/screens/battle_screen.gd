@@ -118,12 +118,16 @@ var omen_picker: OmenPicker
 var omen_badges: OmenBadges
 ## Keeps presses meant for a comic or result screen from starting the first wave
 var input_grace := InputGrace.new()
+## The battlefield, waves and numbers. Null takes the level's own, or quick play's.
+var map: MapData
+var waves: WaveData
+var config: BalanceConfig
 var _idle := 0.0
 
 
 func _ready() -> void:
 	level = ProgressionManager.current_level
-	var map := CAMPAIGN.map_for(level)
+	map = map if map else CAMPAIGN.map_for(level)
 	wide = BoardGeometry.is_wide(map)
 	BoardGeometry.fit(map)
 	camera.fit(wide)
@@ -136,7 +140,7 @@ func _ready() -> void:
 	pause_button = _button(Vector2(880, 648), 340, "Settings", _toggle_pause)
 	var stage := CAMPAIGN.level_number(level)
 	terrain = ValleyArt.battlefield(stage, ProgressionManager.side())
-	var config := CAMPAIGN.for_level(level)
+	config = config if config else CAMPAIGN.for_level(level)
 	if not kit:
 		kit = CAMPAIGN.kit_for(CAMPAIGN.level_number(level))
 	game_state.kit = kit
@@ -146,7 +150,7 @@ func _ready() -> void:
 		)
 	game_state.omens = CAMPAIGN.omens_for(level, omen_seed if omen_seed >= 0 else randi())
 	ContentRegistry.register(game_state)
-	var waves := CAMPAIGN.waves_for_level(level)
+	waves = waves if waves else CAMPAIGN.waves_for_level(level)
 	game_state.initialize_with_config(map, waves, config, 12345)
 	processor = TickProcessor.new(game_state)
 	effects.bind(game_state, BoardGeometry.origin, _music_side())
@@ -935,7 +939,7 @@ func _draw_details(wave: int) -> void:
 			var data := OmenEffects.wave(s, wave)
 			_text(880, 349, "RUSH" if data.is_rush else "ENEMY ROSTER", 16, GOLD)
 			_text(1188, 349, "HP", 14, GOLD)
-			var step := mini(42, int(152.0 / data.spawns.size()))
+			var step := mini(42, int((220.0 if portrait else 152.0) / data.spawns.size()))
 			for i in data.spawns.size():
 				var spawn := data.spawns[i]
 				var enemy := game_state.get_enemy_data(spawn.enemy_id)

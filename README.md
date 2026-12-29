@@ -48,7 +48,7 @@ Keep the executable and its .pck file together. Windows may show a publisher war
 
 On macOS, double-click **Play Demo.command** with Godot 4.8 installed. On other platforms, import project.godot in Godot 4.8 and run main.tscn.
 
-Choose **First Steps** to start the campaign, which has ten waves per level, or **Quick play** for a standalone ten-wave siege on a small board.
+Choose **First Steps** to start the campaign, which has ten waves per level, or **Quick play** for a hard standalone siege on the largest map, with three enemy gates and every tower open.
 
 ## Development Setup
 

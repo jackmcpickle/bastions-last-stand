@@ -274,4 +274,4 @@ func _draw() -> void:
 		_text(x + 78, 257, "CHAPTER  %02d" % (i + 1), 14, GOLD)
 		_text(x + 78, 283, chapter.display_name, 22)
 	RuneBox.paint(self, Rect2(444, 618, 756, 50), PANEL, Color("6d76a0"))
-	_text(466, 650, "Play a standalone siege without changing campaign progress.", 17)
+	_text(466, 650, "A hard siege from three gates. It does not change campaign progress.", 17)

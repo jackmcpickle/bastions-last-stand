@@ -101,6 +101,19 @@ def layouts() -> list[list[str]]:
     return [re.findall(r'^\t\t"([.SX ]+)",$', block, re.M) for block in blocks]
 
 
+def quick_layout() -> list[str]:
+    """Quick play's rows of text, which stand one tab in."""
+    source = Path("maps/campaign_maps.gd").read_text(encoding="utf-8")
+    return re.findall(r'^\t"([.SX ]+)",$', source, re.M)
+
+
+def cut_air(board: Image.Image, rows: list[str]) -> None:
+    for (j, row), i in itertools.product(enumerate(rows), range(len(rows[0]))):
+        if row[i] == " ":
+            box = (i * TILE, j * TILE, (i + 1) * TILE, (j + 1) * TILE)
+            board.paste((0, 0, 0, 0), box)
+
+
 def ink(color: str) -> tuple[int, int, int, int]:
     red, green, blue = bytes.fromhex(color[1:7])
     return red, green, blue, STILL
@@ -260,25 +273,29 @@ def campaign_ground(level: int, rows: list[str]) -> None:
                 rock(d, x + 9, y + 9)
                 rock(d, x + 17, y + 13)
     grid(board)
-    for (j, row), i in itertools.product(enumerate(rows), range(len(rows[0]))):
-        if row[i] == " ":
-            box = (i * TILE, j * TILE, (i + 1) * TILE, (j + 1) * TILE)
-            board.paste((0, 0, 0, 0), box)
+    cut_air(board, rows)
     board.save(OUT + f"terrain_{level:02d}.png")
 
 
-def quick_ground(name: str, seed: int, colors: tuple[str, ...]) -> None:
-    """Quick play has no road, only a ring of old paving around the shrine's hill."""
+def quick_ground(
+    name: str, seed: int, colors: tuple[str, ...], rows: list[str]
+) -> None:
+    """Quick play has no road. Shrubs grow along its edges and round its pits."""
     rng = Random(seed)
-    board = meadow(rng, colors)
+    wide, high = len(rows[0]), len(rows)
+    board = meadow(rng, colors, (wide * TILE, high * TILE))
     d = ImageDraw.Draw(board)
-    for j in range(10):
-        for i in range(10):
-            if rng.random() < 0.1:
-                rock(d, i * TILE + 8, j * TILE + 9)
-            elif (i in (0, 9) or j in (0, 9)) and rng.random() < 0.3:
-                shrub(d, i * TILE + rng.choice([11, 23]), j * TILE + 30, colors, False)
+    for j, i in itertools.product(range(high), range(wide)):
+        near = [
+            rows[b][a] if 0 <= a < wide and 0 <= b < high else " "
+            for a, b in [(i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)]
+        ]
+        if rng.random() < 0.1:
+            rock(d, i * TILE + 8, j * TILE + 9)
+        elif rng.random() < (0.34 if " " in near else 0.08):
+            shrub(d, i * TILE + rng.choice([11, 23]), j * TILE + 30, colors, False)
     grid(board)
+    cut_air(board, rows)
     board.save(OUT + name + ".png")
 
 
@@ -306,6 +323,6 @@ def tufts() -> None:
 if __name__ == "__main__":
     for stage, layout in enumerate(layouts(), 1):
         campaign_ground(stage, layout)
-    quick_ground("meadow", 52, BIOMES[0])
-    quick_ground("slate", 52, NIGHT)
+    quick_ground("meadow", 52, BIOMES[0], quick_layout())
+    quick_ground("slate", 52, NIGHT, quick_layout())
     tufts()

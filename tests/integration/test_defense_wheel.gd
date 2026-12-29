@@ -2,7 +2,6 @@ extends GutTest
 
 ## Hold a tile to open a defense wheel, slide and release to choose, and use hotkeys.
 
-const SCREEN := preload("res://ui/screens/battle_screen.tscn")
 const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
 const HOLD := 0.25
 const VIEW := Rect2(0, 0, 1280, 720)
@@ -29,7 +28,7 @@ func after_each() -> void:
 func _battle(kit: DefenseKit = null) -> Control:
 	_view = add_child_autofree(SubViewport.new())
 	_view.size = Vector2i(1280, 720)
-	var battle: Control = SCREEN.instantiate()
+	var battle: Control = SmallBattle.create()
 	battle.kit = kit
 	_view.add_child(battle)
 	battle.input_grace.duration_ms = 0

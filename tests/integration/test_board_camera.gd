@@ -26,8 +26,9 @@ func after_each() -> void:
 
 
 func _open(level: LevelData) -> BattleScreen:
+	## Without a level, the small test board
 	ProgressionManager.current_level = level
-	var battle: BattleScreen = SCREEN.instantiate()
+	var battle: BattleScreen = SCREEN.instantiate() if level else SmallBattle.create()
 	battle.kit = BattleScreen.CAMPAIGN.kit_for(0)  # Every defense, as in quick play
 	add_child(battle)
 	battle.game_state.gold = 5000
