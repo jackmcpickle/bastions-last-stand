@@ -273,5 +273,5 @@ func _draw() -> void:
 		draw_texture_rect(_badges[i], Rect2(x + 10, 234, 64, 64), false)
 		_text(x + 78, 257, "CHAPTER  %02d" % (i + 1), 14, GOLD)
 		_text(x + 78, 283, chapter.display_name, 22)
-	RuneBox.paint(self, Rect2(832, 618, 368, 50), PANEL, Color("6d76a0"))
-	_text(852, 649, "Neither changes campaign progress.", 17)
+	RuneBox.paint(self, Rect2(444, 618, 756, 50), PANEL, Color("6d76a0"))
+	_text(466, 650, "Play a standalone siege without changing campaign progress.", 17)

@@ -91,7 +91,7 @@ func test_cache_invalidated_on_block() -> void:
 
 func test_cache_invalidated_on_unblock() -> void:
 	_pathfinding.set_blocked(Vector2i(10, 10), true)
-	var path1 := _pathfinding.get_path(Vector2i(0, 10))
+	_pathfinding.get_path(Vector2i(0, 10))
 
 	_pathfinding.set_blocked(Vector2i(10, 10), false)
 
@@ -102,7 +102,7 @@ func test_cache_invalidated_on_unblock() -> void:
 
 
 func test_cache_invalidated_on_shrine_move() -> void:
-	var path1 := _pathfinding.get_path(Vector2i(0, 10))
+	_pathfinding.get_path(Vector2i(0, 10))
 
 	_pathfinding.set_shrine_position(Vector2i(18, 10))
 

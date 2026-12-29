@@ -416,7 +416,6 @@ func get_pierce_targets(target: SimEnemy, all_enemies: Array[SimEnemy]) -> Array
 		var dot := dir.dot(to_enemy)
 
 		if dot > 0.9:  # Within ~25 degrees of target direction
-			var dist := (enemy.grid_pos - tower_pos).length()
 			candidates.append(enemy)
 
 	# Sort by distance and take pierce_count - 1 additional targets

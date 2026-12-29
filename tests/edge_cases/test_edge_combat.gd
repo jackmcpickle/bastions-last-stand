@@ -273,7 +273,7 @@ func test_boss_enemy_does_more_shrine_damage() -> void:
 
 func test_tower_attack_enemy_dies_before_attack() -> void:
 	_game_state.gold = 500
-	var tower := _place_tower(Vector2i(8, 8))
+	_place_tower(Vector2i(8, 8))
 	var enemy := _spawn_enemy_at(Vector2(10, 10))
 	enemy.hp = 0  # Already dead
 

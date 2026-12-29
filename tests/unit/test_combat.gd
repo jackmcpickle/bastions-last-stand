@@ -17,7 +17,7 @@ func before_each() -> void:
 
 
 func test_tower_attacks_enemy_in_range() -> void:
-	var tower := _place_tower(Vector2i(8, 8))
+	_place_tower(Vector2i(8, 8))
 	var enemy := _spawn_enemy_at(Vector2(10, 10))
 	var initial_hp := enemy.hp
 
@@ -62,7 +62,7 @@ func test_tower_records_kill() -> void:
 	tower.damage = 200000  # Massive damage
 	var data := TestHelpers.create_basic_enemy_data()
 	data.hp = 10  # Low hp
-	var enemy := _spawn_enemy_with_data(data, Vector2(10, 10))
+	_spawn_enemy_with_data(data, Vector2(10, 10))
 
 	Combat.process_tower_attacks(_game_state, 100)
 
@@ -71,7 +71,7 @@ func test_tower_records_kill() -> void:
 
 func test_multiple_towers_attack() -> void:
 	var tower1 := _place_tower(Vector2i(6, 6))
-	var tower2 := _place_tower(Vector2i(10, 6))
+	_place_tower(Vector2i(10, 6))
 	var enemy := _spawn_enemy_at(Vector2(8, 8))
 	var initial_hp := enemy.hp
 
@@ -82,7 +82,7 @@ func test_multiple_towers_attack() -> void:
 
 
 func test_tower_cannot_target_stealth() -> void:
-	var tower := _place_tower(Vector2i(8, 8))
+	_place_tower(Vector2i(8, 8))
 	var data := TestHelpers.create_stealth_enemy_data()
 	var enemy := _spawn_enemy_with_data(data, Vector2(10, 10))
 	var initial_hp := enemy.hp
@@ -93,7 +93,7 @@ func test_tower_cannot_target_stealth() -> void:
 
 
 func test_tower_targets_revealed_stealth() -> void:
-	var tower := _place_tower(Vector2i(8, 8))
+	_place_tower(Vector2i(8, 8))
 	var data := TestHelpers.create_stealth_enemy_data()
 	var enemy := _spawn_enemy_with_data(data, Vector2(10, 10))
 	enemy.is_revealed = true

@@ -1,3 +1,5 @@
+# gdlint: disable=max-public-methods
+# Every fixture builder counts as a public method.
 class_name TestHelpers
 extends RefCounted
 
