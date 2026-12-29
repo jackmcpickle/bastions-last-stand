@@ -62,9 +62,20 @@ func _open(path := TALENTS) -> Control:
 	return screen
 
 
+func _node(screen: Control, talent_id: String) -> TalentNode:
+	return screen.get_node("Map/" + talent_id)
+
+
+## Taps a talent on the map and returns the strip that then describes it.
 func _row(screen: Control, talent_id: String) -> TalentRow:
-	var school: String = TalentTable.TALENTS[talent_id].school
-	return screen.get_node("%s/%s" % [school, talent_id])
+	_node(screen, talent_id).pressed.emit()
+	return screen.get_node("Details")
+
+
+func _buy(path: Array[String]) -> void:
+	for talent_id in path:
+		var rank := ProgressionManager.talent_rank(talent_id) + 1
+		assert_true(ProgressionManager.buy_talent(talent_id, rank), talent_id)
 
 
 func _escape() -> InputEventKey:
@@ -117,30 +128,6 @@ func test_hub_buttons_do_not_overlap_and_are_tall_enough_to_tap() -> void:
 	assert_string_contains(hub.get_node("Talents").text, "3", "Unspent points are shown")
 
 
-func test_screen_lists_only_the_sides_twelve_talents_in_their_schools() -> void:
-	for side: String in SCHOOLS:
-		_reset()
-		_start(side)
-		var screen := _open()
-		var listed := 0
-
-		for school: String in SCHOOLS[side]:
-			var column := screen.get_node(school)
-			var rows := column.get_children().filter(
-				func(node: Node) -> bool: return node is TalentRow
-			)
-			assert_eq(rows.size(), 6, school)
-			for row: TalentRow in rows:
-				assert_eq(TalentTable.TALENTS[row.talent_id].school, school)
-				listed += 1
-			assert_eq(column.get_node("Title").text, school.capitalize())
-
-		assert_eq(listed, 12, side)
-		for other: String in TalentTable.SCHOOLS:
-			if other not in SCHOOLS[side]:
-				assert_null(screen.get_node_or_null(other), other)
-
-
 func test_header_shows_the_side_points_and_gold() -> void:
 	_start("dark", 2, 340)
 	ProgressionManager.buy_talent("infernal_brand", 1)
@@ -151,26 +138,29 @@ func test_header_shows_the_side_points_and_gold() -> void:
 	assert_eq(screen.get_node("Points").text, "Talent points: 5 available")
 	assert_eq(screen.get_node("Earned").text, "6 earned in the campaign")
 	assert_eq(screen.get_node("Gold").text, "Gold: 340")
-	assert_eq(screen.get_node("infernal/Spent").text, "1 point spent")
-	assert_eq(screen.get_node("nightmare/Spent").text, "0 points spent")
+	assert_eq(screen.get_node("Map/infernal_spent").text, "1 point spent")
+	assert_eq(screen.get_node("Map/nightmare_spent").text, "0 points spent")
 
 
-func test_row_shows_name_rank_and_the_current_and_next_effect() -> void:
+func test_strip_shows_name_rank_and_the_current_and_next_effect() -> void:
 	_start("light", 2)
-	ProgressionManager.buy_talent("purity_clarity", 1)
+	_buy(["purity_lightwells_grace", "purity_radiance", "purity_clarity"])
 	var screen := _open()
-	var bought := _row(screen, "purity_clarity")
-	var fresh := _row(screen, "purity_hallowed_stone")
 
-	assert_eq(bought.get_node("Name").text, "Clarity")
-	assert_eq(bought.get_node("Rank").text, "1 / 5")
-	assert_eq(bought.get_node("Now").text, TalentText.describe("purity_clarity", 1))
-	assert_eq(bought.get_node("Next").text, TalentText.describe("purity_clarity", 2))
-	assert_eq(bought.get_node("Buy").text, "Buy for 2 points")
-	assert_eq(fresh.get_node("Rank").text, "0 / 5")
-	assert_eq(fresh.get_node("Now").text, "No effect yet")
-	assert_eq(fresh.get_node("Next").text, "Bulwarks: +10% health")
-	assert_eq(fresh.get_node("Buy").text, "Buy for 1 point")
+	var strip := _row(screen, "purity_clarity")
+	assert_eq(strip.get_node("Name").text, "Clarity")
+	assert_eq(strip.get_node("Rank").text, "Rank 1 / 5")
+	assert_eq(strip.get_node("Now").text, TalentText.describe("purity_clarity", 1))
+	assert_eq(strip.get_node("Next").text, TalentText.describe("purity_clarity", 2))
+	assert_eq(strip.get_node("Buy").text, "Buy for 2 points")
+
+	strip = _row(screen, "purity_hallowed_stone")
+	assert_eq(strip.get_node("Rank").text, "Rank 0 / 5")
+	assert_eq(strip.get_node("Now").text, "No effect yet")
+	assert_eq(strip.get_node("Next").text, "Bulwarks: +10% health")
+	assert_eq(strip.get_node("Buy").text, "Buy for 1 point")
+	assert_true(_node(screen, "purity_hallowed_stone").chosen)
+	assert_false(_node(screen, "purity_clarity").chosen)
 
 
 func test_buy_spends_points_raises_the_rank_and_survives_a_save_and_load() -> void:
@@ -183,9 +173,9 @@ func test_buy_spends_points_raises_the_rank_and_survives_a_save_and_load() -> vo
 
 	assert_eq(ProgressionManager.talent_rank("righteousness_smite"), 2)
 	assert_eq(ProgressionManager.talent_points_available(), 0)
-	assert_eq(row.get_node("Rank").text, "2 / 5")
+	assert_eq(row.get_node("Rank").text, "Rank 2 / 5")
 	assert_eq(screen.get_node("Points").text, "Talent points: 0 available")
-	assert_eq(screen.get_node("righteousness/Spent").text, "3 points spent")
+	assert_eq(screen.get_node("Map/righteousness_spent").text, "3 points spent")
 
 	_reset()
 	ProgressionManager.load_progression()
@@ -196,41 +186,40 @@ func test_buy_spends_points_raises_the_rank_and_survives_a_save_and_load() -> vo
 
 func test_buy_is_disabled_with_a_reason_when_points_are_short() -> void:
 	_start("dark", 1)
-	ProgressionManager.buy_talent("nightmare_hex", 1)
-	ProgressionManager.buy_talent("nightmare_hex", 2)
+	_buy(["nightmare_dread", "nightmare_dread"])
 	var screen := _open()
-	var row := _row(screen, "nightmare_hex")
-	var buy: Button = row.get_node("Buy")
+	var strip := _row(screen, "nightmare_dread")
+	var buy: Button = strip.get_node("Buy")
 
 	assert_true(buy.disabled)
 	assert_eq(buy.text, "Buy for 3 points")
-	assert_eq(row.get_node("Reason").text, "Need 3 more points")
-	assert_eq(_row(screen, "nightmare_dread").get_node("Reason").text, "Need 1 more point")
+	assert_eq(strip.get_node("Reason").text, "Need 3 more points")
 
 	buy.pressed.emit()
 
-	assert_eq(ProgressionManager.talent_rank("nightmare_hex"), 2)
+	assert_eq(ProgressionManager.talent_rank("nightmare_dread"), 2)
+	_row(screen, "infernal_brand")
+	assert_eq(strip.get_node("Reason").text, "Need 1 more point")
 
 
-func test_buy_is_disabled_with_a_reason_when_the_talent_is_maxed() -> void:
+func test_buy_is_disabled_when_the_talent_is_maxed() -> void:
 	_start("light", 6)
 	for rank in range(1, 6):
-		ProgressionManager.buy_talent("purity_radiance", rank)
+		ProgressionManager.buy_talent("purity_lightwells_grace", rank)
 	var screen := _open()
-	var row := _row(screen, "purity_radiance")
+	var strip := _row(screen, "purity_lightwells_grace")
 
-	assert_true(row.get_node("Buy").disabled)
-	assert_eq(row.get_node("Buy").text, "Maxed")
-	assert_eq(row.get_node("Reason").text, "No ranks left")
-	assert_eq(row.get_node("Rank").text, "5 / 5")
-	assert_eq(row.get_node("Next").text, "Highest rank reached")
-	assert_false(_row(screen, "purity_clarity").get_node("Buy").disabled)
-	assert_eq(_row(screen, "purity_clarity").get_node("Reason").text, "")
+	assert_true(strip.get_node("Buy").disabled)
+	assert_eq(strip.get_node("Buy").text, "Maxed")
+	assert_eq(strip.get_node("Rank").text, "Rank 5 / 5")
+	assert_eq(strip.get_node("Next").text, "Highest rank reached")
+	assert_false(_row(screen, "purity_radiance").get_node("Buy").disabled)
+	assert_eq(strip.get_node("Reason").text, "")
 
 
 func test_reset_asks_first_and_cancel_changes_nothing() -> void:
 	_start("light", 1, 250)
-	ProgressionManager.buy_talent("purity_radiance", 1)
+	ProgressionManager.buy_talent("purity_lightwells_grace", 1)
 	var screen := _open()
 	var reset: Button = screen.get_node("Reset")
 
@@ -240,18 +229,18 @@ func test_reset_asks_first_and_cancel_changes_nothing() -> void:
 
 	assert_true(screen.get_node("Confirm").visible)
 	assert_eq(screen.get_node("Confirm/Detail").text, "You get 1 point back and pay 200 gold.")
-	assert_eq(ProgressionManager.talent_rank("purity_radiance"), 1)
+	assert_eq(ProgressionManager.talent_rank("purity_lightwells_grace"), 1)
 
 	screen.get_node("Confirm/Keep").pressed.emit()
 
 	assert_false(screen.get_node("Confirm").visible)
-	assert_eq(ProgressionManager.talent_rank("purity_radiance"), 1)
+	assert_eq(ProgressionManager.talent_rank("purity_lightwells_grace"), 1)
 	assert_eq(ProgressionManager.total_gold, 250)
 
 
 func test_reset_question_keeps_keyboard_focus_on_its_two_buttons() -> void:
 	_start("light", 1, 250)
-	ProgressionManager.buy_talent("purity_radiance", 1)
+	ProgressionManager.buy_talent("purity_lightwells_grace", 1)
 	var screen := _open()
 	screen.ask_reset()
 	var keep: Button = screen.get_node("Confirm/Keep")
@@ -270,8 +259,8 @@ func test_reset_question_keeps_keyboard_focus_on_its_two_buttons() -> void:
 
 func test_reset_confirm_refunds_the_points_and_charges_200_gold() -> void:
 	_start("light", 1, 250)
-	ProgressionManager.buy_talent("purity_radiance", 1)
-	ProgressionManager.buy_talent("purity_radiance", 2)
+	ProgressionManager.buy_talent("purity_lightwells_grace", 1)
+	ProgressionManager.buy_talent("purity_lightwells_grace", 2)
 	var screen := _open()
 
 	screen.get_node("Reset").pressed.emit()
@@ -282,7 +271,7 @@ func test_reset_confirm_refunds_the_points_and_charges_200_gold() -> void:
 	assert_eq(ProgressionManager.total_gold, 50)
 	assert_false(screen.get_node("Confirm").visible)
 	assert_eq(screen.get_node("Gold").text, "Gold: 50")
-	assert_eq(_row(screen, "purity_radiance").get_node("Rank").text, "0 / 5")
+	assert_eq(_row(screen, "purity_lightwells_grace").get_node("Rank").text, "Rank 0 / 5")
 	assert_true(screen.get_node("Reset").disabled)
 	assert_eq(screen.get_node("ResetReason").text, "No talents to reset")
 
@@ -308,7 +297,7 @@ func test_screen_without_a_side_shows_a_message_and_a_way_back() -> void:
 
 	assert_string_contains(screen.get_node("NoSide").text, "Choose a side")
 	assert_null(screen.get_node_or_null("Reset"))
-	assert_null(screen.get_node_or_null("purity"))
+	assert_null(screen.get_node_or_null("Map"))
 
 	screen.get_node("Back").pressed.emit()
 
@@ -327,7 +316,7 @@ func test_back_button_returns_to_the_hub_once() -> void:
 
 func test_escape_closes_the_reset_question_first_then_goes_back() -> void:
 	_start("light", 1, 200)
-	ProgressionManager.buy_talent("purity_radiance", 1)
+	ProgressionManager.buy_talent("purity_lightwells_grace", 1)
 	var screen := _open()
 	screen.ask_reset()
 
@@ -347,7 +336,7 @@ func test_every_control_is_at_least_44_px_tall_and_inside_the_canvas() -> void:
 	var canvas := Rect2(0, 0, 1280, 720)
 	var buttons := screen.find_children("*", "Button", true, false)
 
-	assert_eq(buttons.size(), 18, "Back, Reset, two tabs, two confirm buttons and twelve Buy")
+	assert_eq(buttons.size(), 17, "Back, Reset, two confirm buttons, Buy and twelve talents")
 	for button: Button in buttons:
 		assert_gte(button.size.y, 44.0, str(button.get_path()))
 		assert_true(canvas.encloses(button.get_global_rect()), str(button.get_path()))
@@ -358,29 +347,16 @@ func test_every_description_fits_its_two_lines_at_every_rank() -> void:
 		_reset()
 		_start(side)
 		var screen := _open()
-		for talent_id: String in TalentTable.TALENTS:
-			if Talents.side_of(talent_id) != side:
-				continue
-			var text: Label = _row(screen, talent_id).get_node("Next")
-			for rank in range(1, 6):
-				text.text = TalentText.describe(talent_id, rank)
-				assert_lte(text.get_line_count(), TalentRow.TEXT_LINES, "%s %d" % [talent_id, rank])
-
-
-func test_rows_do_not_overlap_and_stay_inside_their_school() -> void:
-	_start("light")
-	var screen := _open()
-
-	for school: String in SCHOOLS.light:
-		var column: Control = screen.get_node(school)
-		var previous_end := 0.0
-		for node in column.get_children():
-			if not node is TalentRow:
-				continue
-			assert_gte(node.position.y, previous_end)
-			previous_end = node.position.y + node.size.y
-		assert_lte(previous_end, column.size.y)
-		assert_true(Rect2(0, 0, 1280, 720).encloses(column.get_global_rect()))
+		var strip: TalentRow = screen.get_node("Details")
+		var text: Label = strip.get_node("Next")
+		for tall: bool in [false, true]:
+			strip.layout(tall)
+			for talent_id: String in screen.get_node("Map").nodes:
+				for rank in range(1, 6):
+					text.text = TalentText.describe(talent_id, rank)
+					assert_lte(
+						text.get_line_count(), TalentRow.TEXT_LINES, "%s %d" % [talent_id, rank]
+					)
 
 
 func test_describe_matches_the_table_numbers() -> void:
@@ -491,19 +467,3 @@ func test_results_quick_play_shows_nothing() -> void:
 	assert_true(battle.ended)
 	assert_eq(battle.talent_line, "")
 	assert_eq(ProgressionManager.talent_points_earned(), 0)
-
-
-func test_portrait_school_tabs_and_rotation() -> void:
-	_start("light")
-	var screen := _open()
-	var purity := screen.get_node("purity") as Panel
-	var wide := purity.get_rect()
-	screen._layout(true)
-	assert_true(purity.visible)
-	screen._school_tabs[1].pressed.emit()
-	assert_false(purity.visible)
-	var viewport := Rect2(Vector2.ZERO, Vector2(PortraitLayout.TALL))
-	assert_true(viewport.encloses(screen.get_node("righteousness").get_global_rect()))
-	screen._layout(false)
-	assert_true(purity.visible)
-	assert_eq(purity.get_rect(), wide)

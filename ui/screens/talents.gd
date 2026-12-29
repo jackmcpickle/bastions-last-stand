@@ -1,7 +1,8 @@
 extends Control
 
-## Talents: spend the points earned in the campaign on the two schools of the player's
-## side. Every rule lives in ProgressionManager; this screen only asks and shows.
+## Talents: spend the points earned in the campaign along the two paths of the player's
+## side. A map shows the paths and a strip below it the chosen talent. Every rule lives in
+## ProgressionManager; this screen only asks and shows.
 
 const MAIN_HUB_SCENE := "res://ui/screens/main_hub.tscn"
 const BATTLE_SCENE := "res://ui/screens/battle_screen.tscn"
@@ -9,13 +10,11 @@ const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
 const MUTED := FactionCard.MUTED
 const HEADER := Rect2(24, 12, 1232, 84)
-const COLUMN_TOP := 104
-const ROWS_TOP := 34
 
 ## Tests set this to see where the screen goes without changing scene.
 var navigate := Callable()
-var _rows: Array[TalentRow] = []
-var _spent := {}
+var _map: TalentMap
+var _details: TalentRow
 var _points: Label
 var _earned: Label
 var _gold: Label
@@ -23,9 +22,6 @@ var _reset: Button
 var _reset_reason: Label
 var _confirm: ColorRect
 var _detail: Label
-var _school_tabs: Array[Button] = []
-var _selected := 0
-var _portrait := false
 var _leaving := false
 
 
@@ -55,41 +51,35 @@ func _ready() -> void:
 		PortraitLayout.bind(self, _layout)
 		return
 	_build_header(side, accent)
-	var x := 24
-	for school: String in TalentTable.SCHOOLS:
-		if TalentTable.SCHOOLS[school] == side:
-			_build_school(school, x, accent)
-			x += 624
-	for school: String in _spent:
-		var i := _school_tabs.size()
-		var tab := TalentRow.button(
-			school.capitalize(), Rect2(24 + 360 * i, 268, 352, 80), accent, 26
-		)
-		tab.toggle_mode = true
-		# The open tab stays pressed, so gold is left for hover and focus.
-		tab.get_theme_stylebox("pressed").border_color = (
-			tab.get_theme_stylebox("normal").border_color
-		)
-		tab.pressed.connect(_select_school.bind(i))
-		tab.hide()
-		add_child(tab)
-		_school_tabs.append(tab)
+	_map = TalentMap.new(side, accent)
+	_map.picked.connect(choose)
+	add_child(_map)
+	_details = TalentRow.new(accent)
+	add_child(_details)
 	_build_confirmation()
 	PortraitLayout.bind(self, _layout)
 	ProgressionManager.talents_changed.connect(refresh)
+	choose(_first_choice())
 	refresh()
 
 
-func _select_school(index: int) -> void:
-	_selected = index
-	for i in _school_tabs.size():
-		_school_tabs[i].button_pressed = index == i
-		get_node(_spent.keys()[i]).visible = not _portrait or index == i
+## Shows a talent in the strip below the map.
+func choose(talent_id: String) -> void:
+	_map.choose(talent_id)
+	_details.show_talent(talent_id)
 
 
-## Tall shows one school at a time, chosen with a tab, under a taller header.
+## A talent the player can buy now, or the start of the first path.
+func _first_choice() -> String:
+	var own := TalentTree.PATHS.keys().filter(func(id: String) -> bool: return id in _map.nodes)
+	for id: String in own:
+		if ProgressionManager.can_buy_talent(id, ProgressionManager.talent_rank(id) + 1):
+			return id
+	return own[0]
+
+
+## Tall runs the paths up and down under a taller header.
 func _layout(tall: bool) -> void:
-	_portrait = tall
 	var header := {
 		"NoSide": Rect2(212, 30, 504, 90),
 		"Header": Rect2(24, 16, 712, 234),
@@ -116,17 +106,9 @@ func _layout(tall: bool) -> void:
 			box = header[key]
 		child.position = box.position
 		child.size = box.size
-	for school: String in _spent:
-		var panel: Panel = get_node(school)
-		var wide := PortraitLayout.wide_rect(panel)
-		panel.position = Vector2(24, 368) if tall else wide.position
-		panel.scale = Vector2.ONE * (1.17 if tall else 1.0)
-		panel.size.y = 826 if tall else wide.size.y
-	for tab in _school_tabs:
-		tab.visible = tall
-	for row in _rows:
-		row.layout(tall)
-	_select_school(_selected)
+	if _map:
+		_map.layout(tall)
+		_details.layout(tall)
 	if _confirm:
 		PortraitLayout.modal(_confirm, tall)
 	queue_redraw()
@@ -140,11 +122,8 @@ func refresh() -> void:
 	_points.text = "Talent points: %d available" % ProgressionManager.talent_points_available()
 	_earned.text = "%d earned in the campaign" % ProgressionManager.talent_points_earned()
 	_gold.text = "Gold: %d" % gold
-	for school: String in _spent:
-		var spent := Talents.spent_in_school(ranks, school)
-		_spent[school].text = "%s spent" % TalentText.points(spent)
-	for row in _rows:
-		row.refresh()
+	_map.refresh()
+	_details.refresh()
 	_reset.disabled = ranks.is_empty() or gold < cost
 	_reset_reason.text = ""
 	if ranks.is_empty():
@@ -218,32 +197,6 @@ func _build_header(side: String, accent: Color) -> void:
 	add_child(_reset)
 	_reset_reason = _label("ResetReason", Rect2(972, 70, 268, 20), 13, MUTED)
 	_reset_reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-
-
-func _build_school(school: String, x: int, accent: Color) -> void:
-	var column := Panel.new()
-	column.name = school
-	column.position = Vector2(x, COLUMN_TOP)
-	column.size = Vector2(TalentRow.ROW_SIZE.x, ROWS_TOP + TalentRow.ROW_SIZE.y * 6)
-	column.add_theme_stylebox_override("panel", FactionCard.panel_style(accent))
-	add_child(column)
-	var title := TalentRow.label("Title", Rect2(16, 6, 300, 26), 19, accent)
-	title.text = school.capitalize()
-	column.add_child(title)
-	var spent := TalentRow.label("Spent", Rect2(292, 9, 300, 22), 14, MUTED)
-	spent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	column.add_child(spent)
-	_spent[school] = spent
-	var y := ROWS_TOP
-	for talent_id: String in TalentTable.TALENTS:
-		if TalentTable.TALENTS[talent_id].school != school:
-			continue
-		var row := TalentRow.new()
-		row.position = Vector2(0, y)
-		column.add_child(row)
-		row.setup(talent_id, accent)
-		_rows.append(row)
-		y += int(TalentRow.ROW_SIZE.y)
 
 
 func _build_confirmation() -> void:

@@ -52,14 +52,15 @@ func test_the_board_fills_the_screen_below_the_bar() -> void:
 func test_the_controls_fit_in_the_bar_without_overlapping() -> void:
 	var boxes: Array[Rect2] = []
 	for button: Button in [
-		_battle.launch, _battle.pace, _battle.pause_button, _battle.levels_button
+		_battle.launch, _battle.hud.further, _battle.hud.closer, _battle.pause_button
 	]:
 		var box := button.get_rect()
 		assert_true(WideHud.BAR.encloses(box), button.text)
 		for other in boxes:
 			assert_false(box.intersects(other), button.text)
 		boxes.append(box)
-	assert_false(_battle.add_button.visible)
+	for gone: Button in [_battle.add_button, _battle.levels_button, _battle.retry_button]:
+		assert_false(gone.visible, gone.text)
 
 
 func test_every_tile_maps_back_from_its_middle() -> void:

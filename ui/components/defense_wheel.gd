@@ -14,6 +14,8 @@ signal held(point: Vector2)
 signal chosen(option: Button, keep_tool: bool)
 signal refused(option: Button)
 signal dismissed
+## A press slid away before the hold time while `yields` is on
+signal slid(point: Vector2)
 
 ## Seconds a press must last before the wheel opens
 const HOLD_TIME := 0.2
@@ -61,6 +63,10 @@ var center := Vector2.ZERO
 var target := Vector2.ZERO
 var radius := MIN_RADIUS
 var building := false
+## A slide before the hold time moves the board instead of opening the wheel
+var yields := false
+## The side of the pressed tile on screen, which grows as the camera comes closer
+var tile := float(TILE)
 var opened := false
 var holding := false
 var highlighted: Button
@@ -206,6 +212,10 @@ func press(point: Vector2) -> void:
 func drag(point: Vector2) -> void:
 	if _pending and point.distance_to(_press) > SLIDE:
 		_pending = false
+		if yields:
+			holding = false
+			slid.emit(_press)
+			return
 		held.emit(_press)
 	if opened:
 		_highlight(option_at(point))
@@ -382,7 +392,7 @@ func _draw() -> void:
 		return
 	var grow := _ease(bloom)
 	draw_rect(
-		Rect2(target - Vector2.ONE * TILE / 2, Vector2.ONE * TILE).grow(-1),
+		Rect2(target - Vector2.ONE * tile / 2, Vector2.ONE * tile).grow(-1),
 		Color(MINT, 0.85 * grow),
 		false,
 		2
@@ -421,7 +431,7 @@ func _draw_top() -> void:
 		var extent := (
 			font.get_string_size(notice, HORIZONTAL_ALIGNMENT_LEFT, -1, 15) + Vector2(22, 12)
 		)
-		var box := Rect2(_notice_at - Vector2(extent.x / 2, TILE / 2.0 + extent.y + 4), extent)
+		var box := Rect2(_notice_at - Vector2(extent.x / 2, tile / 2.0 + extent.y + 4), extent)
 		box.position = box.position.clamp(view_bounds.position, view_bounds.end - extent)
 		_top.draw_rect(box, Color(INK, 0.9 * alpha))
 		_top.draw_rect(box, Color(MINT, 0.7 * alpha), false, 1)

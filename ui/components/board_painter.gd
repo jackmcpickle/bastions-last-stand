@@ -185,7 +185,6 @@ func draw() -> void:
 		_battle.effects.draw(_battle)
 		for coin in _coins:
 			_draw_coin(coin[0], (clock - coin[1]) / COIN_TIME)
-		_draw_banner()
 
 
 ## A dark trail from each gate to the shrine with an arrow on every open tile. The painted
@@ -434,7 +433,10 @@ func _draw_coin(from: Vector2, t: float) -> void:
 
 
 ## "Wave 3" between two lines that draw outward, like the name of a place just reached.
-func _draw_banner() -> void:
+## It stays put on screen however close the camera is.
+func draw_banner() -> void:
+	if SceneManager.reduced_motion:
+		return
 	var t := (clock - _banner_at) / BANNER_TIME
 	if t >= 1.0 or _battle.ended:
 		return

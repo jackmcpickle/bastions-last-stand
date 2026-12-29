@@ -3,7 +3,7 @@ extends GutTest
 ## What a win pays, how stars and talent points are kept, and what reaches the save file.
 
 const SAVE := "user://test_progression_rewards.save"
-const LIGHT_TALENT := "purity_radiance"
+const LIGHT_TALENT := "purity_lightwells_grace"
 
 var _sandbox := ProgressionSandbox.new(SAVE)
 

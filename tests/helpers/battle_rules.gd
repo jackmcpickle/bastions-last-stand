@@ -59,7 +59,7 @@ func _init(p_level: int, p_seed: int) -> void:
 	var talents: BattleTalents = null
 	if _rng.randf() < 0.7:
 		var side: String = TalentTable.SIDES[_rng.randi_range(0, 1)]
-		talents = CampaignHarness.realistic_talents(side, _rng.randi_range(0, 30))
+		talents = CampaignHarness.realistic_talents(side, _rng.randi_range(0, 30), level)
 	state = CampaignHarness.new_state(level, p_seed, talents, CampaignHarness.RANDOM_OMENS)
 	_gift = GIFTS[_rng.randi_range(0, GIFTS.size() - 1)]
 	_given = state.gold

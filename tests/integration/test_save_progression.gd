@@ -5,7 +5,7 @@ extends GutTest
 
 const SAVE := "user://test_save_progression.save"
 const BACKUP := SAVE + ".bak"
-const LIGHT_TALENT := "purity_radiance"
+const LIGHT_TALENT := "purity_lightwells_grace"
 const DARK_TALENT := "nightmare_dread"
 const PRICE := TalentProgress.RESPEC_GOLD_COST
 

@@ -55,7 +55,7 @@ func _ready() -> void:
 		chosen.border_color = Color("197368").lightened(0.25)
 		speeds.append(button)
 	_button(432, 520, 416, resume_requested.emit, true).text = "Resume   ·   Esc"
-	_button(432, 576, 416, levels_requested.emit).text = "Back to levels"
+	_button(432, 576, 416, levels_requested.emit).text = "Quit game"
 	_label(HOTKEYS, 432, 628, 13, Color("c9cde0"))
 	_sync()
 

@@ -103,7 +103,7 @@ func test_retry_after_the_first_win_plays_the_comic_then_level_3_again() -> void
 	_reach_level_3("light")
 	var battle := _finished(3)
 
-	battle._speed()
+	battle.retry_button.pressed.emit()
 	_open(PLAYER).finish()
 
 	assert_eq(_visited, [PLAYER, BATTLE] as Array[String])

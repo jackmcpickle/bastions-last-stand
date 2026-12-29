@@ -87,7 +87,7 @@ func test_planner_spending_a_round_late_keeps_much_less_shrine_over_the_campaign
 		var on_time_total := 0
 		var late_total := 0
 		for on_time: Dictionary in _talented[side]:
-			var talents := CampaignHarness.realistic_talents(side, on_time.points)
+			var talents := CampaignHarness.realistic_talents(side, on_time.points, on_time.level)
 
 			var late := _lagged_planner(on_time.level, talents)
 
@@ -119,7 +119,7 @@ func test_talent_points_add_the_band_each_earlier_level_earned() -> void:
 func test_realistic_talents_spend_most_points_on_one_side_without_maxing() -> void:
 	for side: String in TalentTable.SIDES:
 		for points in [0, 5, 13, 27]:
-			var talents := CampaignHarness.realistic_talents(side, points)
+			var talents := CampaignHarness.realistic_talents(side, points, 10)
 
 			assert_between(_points_spent(talents), maxi(points - 4, 0), points)
 			for talent_id: String in talents.ranks:

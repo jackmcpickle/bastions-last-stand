@@ -15,6 +15,7 @@ const NO_FINGER := -1
 
 var battle: BattleScreen
 var wheel
+var gestures: CameraGestures
 ## The touch index of the finger steering the wheel. Browsers number touches with
 ## `Touch.identifier`, which keeps counting up (Chrome) or is arbitrary (Safari), so the
 ## first finger down is rarely index 0.
@@ -24,11 +25,13 @@ var _finger := NO_FINGER
 func _init(screen: BattleScreen) -> void:
 	battle = screen
 	wheel = screen.wheel
+	gestures = CameraGestures.new(screen)
 	wheel.tapped.connect(_on_wheel_tapped)
 	wheel.held.connect(_on_wheel_held)
 	wheel.chosen.connect(_on_wheel_chosen)
 	wheel.refused.connect(_on_wheel_refused)
 	wheel.dismissed.connect(_on_wheel_dismissed)
+	wheel.slid.connect(gestures.grab)
 	wheel.explain = explain
 
 
@@ -36,6 +39,8 @@ func pointer(event: InputEvent) -> void:
 	## Mouse and touch on the board. The project emulates mouse from touch and touch from
 	## mouse, so each real press also arrives as an emulated copy; skip every copy.
 	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if gestures.take(event):
 		return
 	# Only the first finger down steers the wheel
 	if not _steers(event):
@@ -68,6 +73,8 @@ func hotkey(event: InputEventKey) -> bool:
 	var key: String = wheel.build_key(event.physical_keycode)
 	if not key:
 		key = wheel.build_key(event.keycode)
+	if not key and gestures.key(event.keycode):
+		return true
 	if key:
 		if wheel.opened and not wheel.building:
 			return true
@@ -83,15 +90,21 @@ func hotkey(event: InputEventKey) -> bool:
 		wheel.cancel()
 		option.pressed.emit()
 	elif option.visible:
-		wheel.note(BoardGeometry.center(selected.position), explain(option))
+		wheel.note(battle.camera.center(selected.position), explain(option))
 	elif option == battle.actions[2]:
-		wheel.note(BoardGeometry.center(selected.position), RefusalText.SELL_BETWEEN_WAVES)
+		wheel.note(battle.camera.center(selected.position), RefusalText.SELL_BETWEEN_WAVES)
 	return true
 
 
 func forget() -> void:
 	## The board stops seeing input (pause, the leave dialog, the end), so the finger's
 	## lift may never arrive. The next finger down steers.
+	_finger = NO_FINGER
+	gestures.forget()
+
+
+## The camera took this finger over, so its lift does nothing here.
+func release_finger() -> void:
 	_finger = NO_FINGER
 
 
@@ -150,6 +163,7 @@ func _press(pressed: bool, point: Vector2, shift: bool) -> void:
 			battle.choose("")
 			battle.inspected = enemy
 			battle._refresh()
+			gestures.grab(point)
 			return
 		if battle.choice.is_empty():
 			wheel.press(point)
@@ -170,7 +184,7 @@ func _buildable(tile: Vector2i) -> bool:
 func _on_wheel_tapped(point: Vector2) -> void:
 	## A quick tap selects a defense, opens the build wheel on an empty tile and opens the
 	## talents on the castle
-	var tile: Vector2i = BoardGeometry.tile_at(point)
+	var tile: Vector2i = battle.camera.tile_at(point)
 	if tile == battle.game_state.shrine.position:
 		battle.choose("")
 		battle.castle.tap()
@@ -184,24 +198,24 @@ func _on_wheel_tapped(point: Vector2) -> void:
 
 
 func _on_wheel_held(point: Vector2) -> void:
-	var tile: Vector2i = BoardGeometry.tile_at(point)
+	var tile: Vector2i = battle.camera.tile_at(point)
 	if battle.paused or battle.ended or not battle.game_state.map_data.is_in_bounds(tile):
 		return
 	var structure: RefCounted = battle.game_state.structure_at(tile)
 	var wheel_tile := BoardGeometry.NO_TILE if structure or not _buildable(tile) else tile
 	battle.focus.open_wheel(structure, wheel_tile)
 	battle._refresh()
-	var center: Vector2 = BoardGeometry.center(tile)
+	var center: Vector2 = battle.camera.center(tile)
 	if structure:
 		var actions: Array = battle.actions
 		wheel.open(
 			center,
-			BoardGeometry.board,
+			battle.camera.shown(),
 			[actions[0], actions[1], battle.repair_button, actions[2]],
 			false
 		)
 	elif battle.build_tile != BoardGeometry.NO_TILE:
-		wheel.open(center, BoardGeometry.board, wheel.items.values(), true)
+		wheel.open(center, battle.camera.shown(), wheel.items.values(), true)
 
 
 func _on_wheel_chosen(option: Button, keep_tool: bool) -> void:

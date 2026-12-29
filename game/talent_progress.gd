@@ -72,6 +72,12 @@ static func cleared(completed_levels: Dictionary) -> int:
 	return count
 
 
+## The campaign level that can be played next, counted from 1. Its kit decides which
+## talents are open.
+static func reached(completed_levels: Dictionary) -> int:
+	return cleared(completed_levels) + 1
+
+
 ## Stores a finished level's band when it beats the one saved for that difficulty.
 ## Returns true when the level's best band, and so the points earned, went up.
 static func record(
@@ -113,18 +119,25 @@ func available(earned_points: int) -> int:
 	return earned_points - spent()
 
 
-## True when `rank` is the next rank of a talent on the player's side and the points
-## left cover its cost.
-func can_buy(talent_id: String, rank: int, earned_points: int) -> bool:
+## What keeps a talent's first rank shut for a player who has reached campaign `level`.
+func lock(talent_id: String, level: int) -> TalentTree.Lock:
+	return TalentTree.lock(talent_id, _ranks, level)
+
+
+## True when `rank` is the next rank of a talent on the player's side, the points left cover
+## its cost and TalentTree has opened it for a player who has reached campaign `level`.
+func can_buy(talent_id: String, rank: int, earned_points: int, level: int) -> bool:
 	if side == "" or Talents.side_of(talent_id) != side:
 		return false
 	if rank != rank_of(talent_id) + 1 or rank > TalentTable.COSTS.size():
 		return false
+	if lock(talent_id, level) != TalentTree.Lock.NONE:
+		return false
 	return available(earned_points) >= Talents.rank_cost(rank)
 
 
-func buy(talent_id: String, rank: int, earned_points: int) -> bool:
-	if not can_buy(talent_id, rank, earned_points):
+func buy(talent_id: String, rank: int, earned_points: int, level: int) -> bool:
+	if not can_buy(talent_id, rank, earned_points, level):
 		return false
 	_ranks[talent_id] = rank
 	return true

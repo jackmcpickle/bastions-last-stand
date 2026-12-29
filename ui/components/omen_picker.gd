@@ -2,7 +2,7 @@ class_name OmenPicker
 extends Control
 
 ## The choice of omens between two rounds. It covers the board, so nothing can be built
-## meanwhile, and leaves the wave roster, settings and Levels in reach.
+## meanwhile, and leaves the wave roster and settings in reach.
 ##
 ## Picking takes two steps, choosing a card and then accepting it: a wave can end while the
 ## player is tapping the board, and an omen cannot be taken back. Keys: arrows or 1 to 3
