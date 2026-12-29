@@ -65,9 +65,9 @@ static func battle_controls(tall: bool, controls: Array, buttons: Array) -> void
 	var narrow := [
 		Rect2(100, 728, 246, 82),
 		Rect2(360, 728, 420, 82),
-		Rect2(100, 824, 212, 74),
-		Rect2(324, 824, 220, 74),
-		Rect2(556, 824, 224, 74)
+		Rect2(100, 824, 334, 74),
+		Rect2(446, 824, 334, 74),
+		Rect2(100, 824, 680, 74)
 	]
 	for i in controls.size():
 		var button: Button = controls[i]

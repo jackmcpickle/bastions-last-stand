@@ -33,8 +33,8 @@ const TALENT_ORDER := {
 	],
 	"dark":
 	[
-		"infernal_blood_price",
 		"infernal_brand",
+		"infernal_blood_price",
 		"nightmare_dread",
 		"nightmare_hex",
 		"nightmare_soul_siphon",
@@ -73,14 +73,17 @@ static func strategy(strategy_id: String, number: int) -> CampaignStrategies.Str
 	return CampaignStrategies.Strategy.new()
 
 
-## Talents bought with `points` along TALENT_ORDER for `side`, one rank at a time.
-static func realistic_talents(side: String, points: int) -> BattleTalents:
+## Talents bought with `points` along TALENT_ORDER for `side`, one rank at a time, among
+## those TalentTree has opened for a player who has reached level `number`.
+static func realistic_talents(side: String, points: int, number: int) -> BattleTalents:
 	var ranks := {}
 	var bought := true
 	while bought:
 		bought = false
 		for talent_id: String in TALENT_ORDER[side]:
 			var rank: int = ranks.get(talent_id, 0)
+			if TalentTree.lock(talent_id, ranks, number) != TalentTree.Lock.NONE:
+				continue
 			if rank < MAX_TALENT_RANK and TalentTable.COSTS[rank] <= points:
 				points -= TalentTable.COSTS[rank]
 				ranks[talent_id] = rank + 1
@@ -91,7 +94,7 @@ static func realistic_talents(side: String, points: int) -> BattleTalents:
 ## Talents of a skilled player on `side` arriving at level `number`: SKILLED_BAND points for
 ## each earlier level, spent by realistic_talents.
 static func skilled_talents(side: String, number: int) -> BattleTalents:
-	return realistic_talents(side, SKILLED_BAND * (number - 1))
+	return realistic_talents(side, SKILLED_BAND * (number - 1), number)
 
 
 ## The Planner through the whole campaign on one side, as a player earns talents: level 1
@@ -101,7 +104,7 @@ static func play_campaign_with_talents(side: String, run_seed := SEED) -> Array[
 	var runs: Array[Dictionary] = []
 	var points := 0
 	for number in range(1, LEVELS + 1):
-		var run := play_id("planner", number, run_seed, realistic_talents(side, points))
+		var run := play_id("planner", number, run_seed, realistic_talents(side, points, number))
 		run.points = points
 		runs.append(run)
 		if run.won:

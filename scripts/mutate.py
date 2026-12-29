@@ -49,6 +49,7 @@ DEFAULT_TARGETS = (
     "simulation/systems/pathfinding.gd",
     "simulation/systems/siege.gd",
     "simulation/core/talents.gd",
+    "simulation/core/talent_tree.gd",
     "simulation/core/campaign_balance.gd",
     "simulation/core/game_state.gd",
     "simulation/core/tick_processor.gd",

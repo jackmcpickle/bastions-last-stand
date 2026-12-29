@@ -8,7 +8,7 @@ const BACKUP := SAVE + SaveTransfer.BACKUP_SUFFIX
 const SETTINGS := "res://ui/screens/settings.tscn"
 const HUB := "res://ui/screens/main_hub.tscn"
 const DARK_TALENT := "nightmare_dread"
-const LIGHT_TALENT := "purity_radiance"
+const LIGHT_TALENT := "purity_lightwells_grace"
 
 var _original_path: String
 var _original_faction: SceneManager.Faction

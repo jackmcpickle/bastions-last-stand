@@ -84,17 +84,21 @@ var selection_actions: SelectionActions
 var pause_button: Button
 var menu := preload("res://ui/screens/pause_menu.gd").new()
 var launch: Button
-var pace: Button
+## Plays a won level again. Only shown beside "Next level".
+var retry_button: Button
 var hint: String:
 	get:
 		return focus.hint
 	set(value):
 		focus.hint = value
+## Only shown once the battle has ended. Before that, Settings holds "Quit game".
 var levels_button: Button
 var portrait := false
 ## The map fills the screen, so the controls sit in a bar above it
 var wide := false
 var hud := WideHud.new(self)
+## Which part of a full-screen map is in view
+var camera := BoardCamera.new()
 var dragging := false
 var hover := Vector2i(-1, -1)
 var inspected: SimEnemy:
@@ -124,12 +128,13 @@ func _ready() -> void:
 		map = WideMap.create()
 	wide = BoardGeometry.is_wide(map)
 	BoardGeometry.fit(map)
+	camera.fit(wide)
 	add_child(audio)
 	valley = ValleyBackdrop.behind(self, _music_side())
 	board = BoardInput.new(self)
 	castle = CastleTalents.new(self)
 	add_button = _button(Vector2(880, 171), 340, "+   Add", _toggle_add)
-	pause_button = _button(Vector2(1108, 648), 112, "Settings", _toggle_pause)
+	pause_button = _button(Vector2(880, 648), 340, "Settings", _toggle_pause)
 	var stage := CAMPAIGN.level_number(level)
 	terrain = ValleyArt.battlefield(stage, ProgressionManager.side(), wide)
 	var config := CAMPAIGN.for_level(level)
@@ -195,12 +200,12 @@ func _ready() -> void:
 	selection_actions = SelectionActions.new(self)
 	launch = _button(Vector2(880, 590), 340, "", press_launch)
 	launch.add_theme_font_size_override("font_size", 20)
-	pace = _button(Vector2(990, 648), 110, "Speed   1×", _speed)
-	levels_button = _button(Vector2(880, 648), 102, "‹ Levels", _levels)
+	retry_button = _button(Vector2(1054, 648), 166, "Retry", _retry)
+	levels_button = _button(Vector2(880, 648), 166, "‹ Levels", _levels)
 	leave_dialog = ConfirmationDialog.new()
-	leave_dialog.title = "Leave battle?"
+	leave_dialog.title = "Quit this game?"
 	leave_dialog.dialog_text = "This attempt will end. Cleared levels stay unlocked."
-	leave_dialog.ok_button_text = "Leave battle"
+	leave_dialog.ok_button_text = "Quit game"
 	leave_dialog.cancel_button_text = "Keep playing"
 	leave_dialog.confirmed.connect(_return_to_levels)
 	menu.hide()
@@ -234,7 +239,7 @@ func _layout(tall: bool) -> void:
 	wheel.view_bounds = Rect2(72, 4, 736, 712) if tall else wheel.VIEW
 	wheel.tip_scale = 1.5 if tall else 1.0
 	PortraitLayout.battle_controls(
-		tall, [add_button, launch, levels_button, pace, pause_button], buttons.values()
+		tall, [add_button, launch, levels_button, retry_button, pause_button], buttons.values()
 	)
 	menu.set_portrait(tall)
 	_refresh()
@@ -401,7 +406,7 @@ func buy_at(cell: Vector2i, key: String, keep_tool := false) -> void:
 	if paused or ended or leave_dialog.visible:
 		return
 	if not _can_place(cell, key):
-		wheel.note(BoardGeometry.center(cell), board.build_refusal(cell, key))
+		wheel.note(camera.center(cell), board.build_refusal(cell, key))
 		return
 	wheel.cancel()
 	focus.hold_tool(key)
@@ -514,6 +519,8 @@ func _refresh() -> void:
 	if build_tile != NO_TILE:
 		_update_build_wheel()
 	pause_button.visible = not ended
+	levels_button.visible = ended
+	retry_button.visible = ended and following != null
 	if portrait and adding:
 		add_button.text = "Close list"
 	launch.text = "Start wave %d     ·     Space" % (game_state.current_wave + 1)
@@ -526,12 +533,26 @@ func _refresh() -> void:
 	if ended:
 		launch.text = "Next level" if following else "Retry"
 		launch.icon = null
-		pace.visible = following != null
-		pace.text = "Retry"
 	launch.get_theme_stylebox("normal").bg_color = (
 		Color("995836") if active and not ended else Color("197368")
 	)
 	omen_picker.hold_controls()
+	hud.refresh()
+	queue_redraw()
+
+
+## The camera moved: put the ground, the details and the wheel where they now belong.
+func show_view() -> void:
+	wheel.cancel()
+	wheel.yields = camera.is_close()
+	wheel.tile = camera.tile_size()
+	var ground: Control = get_node("Ground")
+	ground.position = camera.offset
+	ground.scale = Vector2.ONE * camera.zoom
+	hover = hud.tile_at(get_local_mouse_position())
+	hud.refresh()
+	if selected:
+		selection_actions.refresh()
 	queue_redraw()
 
 
@@ -540,13 +561,9 @@ func _update_build_wheel() -> void:
 		wheel.items[key].disabled = not _can_place(build_tile, key)
 
 
-func _speed() -> void:
-	if paused:
-		return
+func _retry() -> void:
 	if ended:
 		SceneManager.go_to(ComicLibrary.route(comic, SCENE), castle.navigate)
-		return
-	_set_speed(speed % 4 + 1)
 
 
 func _set_speed(value: int) -> void:
@@ -556,7 +573,6 @@ func _set_speed(value: int) -> void:
 		if DisplayServer.get_name() != "headless":
 			SceneManager.save_settings()
 	menu.show_speed(speed)
-	pace.text = "Speed   %d×" % speed
 
 
 func press_launch() -> void:
@@ -644,6 +660,8 @@ func _finish() -> void:
 	ended = true
 	get_node("Weather").hide()  # It would fall in front of the result
 	focus.finish()
+	camera.fit(wide)  # The result lies over the middle of the whole board
+	show_view()
 	board.forget()
 	_cue("loss" if game_state.is_game_over() else "win")
 	if level:
@@ -702,7 +720,7 @@ func _get_drag_data(point: Vector2) -> Variant:
 	if (
 		choice.is_empty()
 		or repeating
-		or not game_state.map_data.is_in_bounds(BoardGeometry.tile_at(point))
+		or not game_state.map_data.is_in_bounds(camera.tile_at(point))
 	):
 		return null
 	return _drag_defense(point, choice)
@@ -731,7 +749,7 @@ func _drag_defense(_point: Vector2, key: String) -> Variant:
 func _can_drop_data(point: Vector2, data: Variant) -> bool:
 	if not dragging or paused or ended or leave_dialog.visible or data != choice:
 		return false
-	hover = BoardGeometry.tile_at(point)
+	hover = camera.tile_at(point)
 	queue_redraw()
 	return game_state.map_data.is_in_bounds(hover) and _valid_preview()
 
@@ -767,8 +785,8 @@ func _gui_input(event: InputEvent) -> void:
 
 func enemy_at(point: Vector2) -> SimEnemy:
 	## Closest enemy under the pointer, measured from sprite centres
-	var cell := (point - BoardGeometry.origin) / TILE - Vector2(0.5, 0.5)
-	var tile := BoardGeometry.tile_at(point)
+	var cell := (camera.to_board(point) - BoardGeometry.origin) / TILE - Vector2(0.5, 0.5)
+	var tile := camera.tile_at(point)
 	var closest: SimEnemy
 	var best := INF
 	for enemy in game_state.enemies:
@@ -835,7 +853,10 @@ func _text(x: int, y: int, caption: String, size_px := 18, color := Color("fff1d
 
 
 func _draw() -> void:
+	draw_set_transform_matrix(camera.transform())
 	painter.draw()
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	painter.draw_banner()
 	if portrait:
 		_draw_mobile()
 	elif wide:

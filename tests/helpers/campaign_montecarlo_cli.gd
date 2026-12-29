@@ -254,7 +254,7 @@ static func _play_chain(job: Dictionary) -> Array:
 	for number in range(job.first, job.last + 1):
 		var level := {"points": points, "tries": 0, "won": false}
 		levels.append(level)
-		var talents := CampaignHarness.realistic_talents(TalentTable.SIDES[i % 2], points)
+		var talents := CampaignHarness.realistic_talents(TalentTable.SIDES[i % 2], points, number)
 		for attempt in MAX_ATTEMPTS:
 			var seed_offset: int = 7919 * (i + job.runs * attempt)
 			var player := CampaignSkilledPlayer.new(number, seed_offset + number)

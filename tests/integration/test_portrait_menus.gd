@@ -136,27 +136,20 @@ func test_tall_for_picks_portrait_for_phones_and_tablets_held_upright() -> void:
 	assert_false(PortraitLayout.tall_for(Vector2i(1280, 720)))
 
 
-func test_talents_show_one_school_at_a_time_in_portrait() -> void:
+func test_talent_paths_run_up_and_down_in_portrait() -> void:
 	ProgressionManager.choose_side("light")
 	var screen := _open(TALENTS)
-	var purity: Panel = screen.get_node("purity")
-	var righteousness: Panel = screen.get_node("righteousness")
-	var wide := purity.get_rect()
+	var purity: TalentNode = screen.get_node("Map/purity_lightwells_grace")
+	var righteousness: TalentNode = screen.get_node("Map/righteousness_smite")
 	for window in WINDOWS:
 		var tall := await _fit(screen, window)
-		assert_eq(screen._portrait, tall, str(window))
-		assert_eq(screen._school_tabs[0].visible, tall, str(window))
-		assert_ne(righteousness.visible, tall, "one school column when tall")
 		_assert_screen(screen, tall, window)
 		if tall:
-			screen._school_tabs[1].pressed.emit()
-			assert_false(purity.visible)
-			assert_true(righteousness.visible)
-			_assert_screen(screen, tall, window)
-			screen._school_tabs[0].pressed.emit()
+			assert_eq(purity.position.x, righteousness.position.x, str(window))
+			assert_lt(purity.position.y, righteousness.position.y, str(window))
 		else:
-			assert_eq(purity.get_rect(), wide)
-			assert_gt(righteousness.position.x, purity.position.x, "two columns when wide")
+			assert_eq(purity.position.y, righteousness.position.y, str(window))
+			assert_lt(purity.position.x, righteousness.position.x, str(window))
 
 
 func test_talents_reset_question_fits_portrait() -> void:

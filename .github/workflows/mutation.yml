@@ -66,6 +66,7 @@ jobs:
               simulation/core/tick_processor.gd
               simulation/systems/economy.gd
               simulation/core/talents.gd
+              simulation/core/talent_tree.gd
               simulation/core/battle_talents.gd
               simulation/core/defense_kit.gd
               --min-score simulation/core/game_state.gd=95
@@ -73,6 +74,7 @@ jobs:
               --min-score simulation/core/tick_processor.gd=94
               --min-score simulation/systems/economy.gd=96
               --min-score simulation/core/talents.gd=95
+              --min-score simulation/core/talent_tree.gd=95
               --min-score simulation/core/battle_talents.gd=95
               --min-score simulation/core/defense_kit.gd=90
           - group: game

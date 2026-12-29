@@ -13,6 +13,8 @@ const LEFT := Vector2(-820, 0)
 const VIEW := Rect2(4, 4, 1272, 712)
 const MIDDLE := 640.0
 
+var closer: Button
+var further: Button
 var _battle: BattleScreen
 
 
@@ -23,17 +25,44 @@ func _init(battle: BattleScreen) -> void:
 func place() -> void:
 	_battle.wheel.view_bounds = VIEW
 	_battle.wheel.cover(VIEW.end)
+	closer = _zoom_button("+", "Closer (+)", BoardCamera.STEP)
+	further = _zoom_button("-", "Further (-)", 1 / BoardCamera.STEP)
 	var boxes := {
-		_battle.launch: Rect2(748, 18, 210, 46),
-		_battle.pace: Rect2(968, 18, 104, 46),
-		_battle.pause_button: Rect2(1082, 18, 86, 46),
-		_battle.levels_button: Rect2(1178, 18, 76, 46)
+		_battle.launch: Rect2(748, 18, 230, 46),
+		further: Rect2(992, 18, 56, 46),
+		closer: Rect2(1056, 18, 56, 46),
+		_battle.pause_button: Rect2(1126, 18, 128, 46),
+		_battle.levels_button: Rect2(1126, 18, 128, 46)
 	}
 	for button: Button in boxes:
-		button.add_theme_font_size_override("font_size", 18 if button == _battle.launch else 15)
+		var zooms := button in [closer, further]
+		button.add_theme_font_size_override("font_size", 26 if zooms else 18)
 		button.position = boxes[button].position
 		button.size = boxes[button].size
-	_battle.levels_button.text = "Levels"
+	refresh()
+
+
+## A zoom button goes grey once the camera can go no further that way.
+func refresh() -> void:
+	if not closer:
+		return
+	closer.visible = not _battle.ended
+	further.visible = not _battle.ended
+	closer.disabled = _battle.camera.zoom >= BoardCamera.CLOSEST
+	further.disabled = not _battle.camera.is_close()
+
+
+func _zoom_button(caption: String, tip: String, factor: float) -> Button:
+	var button := _battle._button(Vector2.ZERO, 56, caption, _zoom.bind(factor))
+	button.tooltip_text = tip
+	_battle.move_child(button, _battle.launch.get_index())  # Under the settings menu
+	button.get_theme_stylebox("normal").content_margin_left = 4
+	return button
+
+
+func _zoom(factor: float) -> void:
+	if not _battle.paused and _battle.camera.zoom_by(factor):
+		_battle.show_view()
 
 
 ## How far the details stand from their usual place. Zero beside a standard board.
@@ -45,22 +74,26 @@ func shift() -> Vector2:
 		at = Vector2(_battle.selected.position)
 	elif _battle.inspected:
 		at = _battle.inspected.grid_pos
-	return LEFT if BoardGeometry.center(at).x > MIDDLE else Vector2.ZERO
+	return LEFT if _battle.camera.center(at).x > MIDDLE else Vector2.ZERO
 
 
-## True when the details lie over this point, so the board must not take the press.
+## True when the bar or the details lie over this point, so the board must not take the press.
 func covers(point: Vector2) -> bool:
+	if not _battle.wide:
+		return false
 	return (
-		_battle.wide
-		and not _battle.ended
-		and (_battle.selected != null or _battle.inspected != null)
-		and Rect2(DETAILS.position + shift(), DETAILS.size).has_point(point)
+		BAR.has_point(point)
+		or (
+			not _battle.ended
+			and (_battle.selected != null or _battle.inspected != null)
+			and Rect2(DETAILS.position + shift(), DETAILS.size).has_point(point)
+		)
 	)
 
 
-## The tile under a point, or NO_TILE behind the details, so hotkeys never build unseen.
+## The tile under a point, or NO_TILE behind the controls, so hotkeys never build unseen.
 func tile_at(point: Vector2) -> Vector2i:
-	return BoardGeometry.NO_TILE if covers(point) else BoardGeometry.tile_at(point)
+	return BoardGeometry.NO_TILE if covers(point) else _battle.camera.tile_at(point)
 
 
 func draw(wave: int, label: String, guide: String) -> void:

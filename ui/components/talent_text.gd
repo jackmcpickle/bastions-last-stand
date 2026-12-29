@@ -88,6 +88,18 @@ static func points(count: int) -> String:
 	return "%d point%s" % [count, "" if count == 1 else "s"]
 
 
+## Why a talent's first rank is shut, or "" when it is open.
+static func locked(talent_id: String, lock: TalentTree.Lock) -> String:
+	match lock:
+		TalentTree.Lock.PREVIOUS:
+			return "Take %s first" % TalentTable.TALENTS[TalentTree.previous(talent_id)].name
+		TalentTree.Lock.DEFENSE:
+			var side := Talents.side_of(talent_id)
+			var defense := DefenseSkin.short_title(TalentTree.defense(talent_id), side)
+			return "Reach level %d to unlock %s" % [TalentTree.level_for(talent_id), defense]
+	return ""
+
+
 ## The results line after a campaign win, or "" when no points were gained.
 static func points_gained(count: int) -> String:
 	if count <= 0:

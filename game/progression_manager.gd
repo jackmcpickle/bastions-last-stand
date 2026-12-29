@@ -360,12 +360,18 @@ func talent_points_available() -> int:
 
 
 func can_buy_talent(talent_id: String, rank: int) -> bool:
-	return talents.can_buy(talent_id, rank, talent_points_earned())
+	return talents.can_buy(
+		talent_id, rank, talent_points_earned(), TalentProgress.reached(completed_levels)
+	)
 
 
 ## Buys the next rank of a talent. `rank` must be the current rank plus one.
 func buy_talent(talent_id: String, rank: int) -> bool:
-	return _talents_changed_if(talents.buy(talent_id, rank, talent_points_earned()))
+	return _talents_changed_if(
+		talents.buy(
+			talent_id, rank, talent_points_earned(), TalentProgress.reached(completed_levels)
+		)
+	)
 
 
 ## Refunds every rank for TalentProgress.RESPEC_GOLD_COST gold.

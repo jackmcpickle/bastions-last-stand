@@ -45,7 +45,7 @@ func pressed(event: InputEvent) -> bool:
 		event is InputEventScreenTouch
 		or event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT
 	)
-	return press and BoardGeometry.tile_at(event.position) == _battle.game_state.shrine.position
+	return press and _battle.camera.tile_at(event.position) == _battle.game_state.shrine.position
 
 
 ## The end banner's line, naming any points left to spend
@@ -62,4 +62,4 @@ func waiting() -> bool:
 
 
 func _center() -> Vector2:
-	return BoardGeometry.center(_battle.game_state.shrine.position)
+	return _battle.camera.center(_battle.game_state.shrine.position)

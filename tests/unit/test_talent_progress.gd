@@ -3,7 +3,7 @@ extends GutTest
 ## Talent points come from the best shrine-health band per level, and ranks obey the
 ## spend rules.
 
-const LIGHT_TALENT := "purity_radiance"
+const LIGHT_TALENT := "purity_lightwells_grace"
 const OTHER_LIGHT_TALENT := "righteousness_smite"
 const DARK_TALENT := "nightmare_dread"
 const PRICE := TalentProgress.RESPEC_GOLD_COST
@@ -18,7 +18,7 @@ func before_each() -> void:
 
 func _buy_up_to(talent_id: String, top_rank: int) -> void:
 	for rank in range(1, top_rank + 1):
-		_talents.buy(talent_id, rank, 100)
+		_talents.buy(talent_id, rank, 100, 10)
 
 
 func test_band_follows_shrine_health_at_the_end() -> void:
@@ -115,8 +115,8 @@ func test_choose_side_accepts_a_known_side_once() -> void:
 
 
 func test_buy_with_enough_points_raises_the_rank_and_spends() -> void:
-	assert_true(_talents.buy(LIGHT_TALENT, 1, 3))
-	assert_true(_talents.buy(LIGHT_TALENT, 2, 3))
+	assert_true(_talents.buy(LIGHT_TALENT, 1, 3, 10))
+	assert_true(_talents.buy(LIGHT_TALENT, 2, 3, 10))
 
 	assert_eq(_talents.rank_of(LIGHT_TALENT), 2)
 	assert_eq(_talents.spent(), 3)
@@ -124,21 +124,21 @@ func test_buy_with_enough_points_raises_the_rank_and_spends() -> void:
 
 
 func test_buy_without_enough_points_fails() -> void:
-	_talents.buy(LIGHT_TALENT, 1, 2)
+	_talents.buy(LIGHT_TALENT, 1, 2, 10)
 
-	assert_false(_talents.buy(LIGHT_TALENT, 2, 2), "rank 2 costs 2, 1 point is left")
-	assert_false(_talents.buy(OTHER_LIGHT_TALENT, 1, 1), "nothing is left")
-	assert_false(TalentProgress.new().buy(LIGHT_TALENT, 1, 0), "no points at all")
+	assert_false(_talents.buy(LIGHT_TALENT, 2, 2, 10), "rank 2 costs 2, 1 point is left")
+	assert_false(_talents.buy(OTHER_LIGHT_TALENT, 1, 1, 10), "nothing is left")
+	assert_false(TalentProgress.new().buy(LIGHT_TALENT, 1, 0, 10), "no points at all")
 
 	assert_eq(_talents.ranks(), {LIGHT_TALENT: 1})
 
 
 func test_buy_out_of_rank_order_fails() -> void:
-	assert_false(_talents.buy(LIGHT_TALENT, 2, 100), "skips rank 1")
-	_talents.buy(LIGHT_TALENT, 1, 100)
-	assert_false(_talents.buy(LIGHT_TALENT, 3, 100), "skips rank 2")
-	assert_false(_talents.buy(LIGHT_TALENT, 1, 100), "already owned")
-	assert_false(_talents.buy(LIGHT_TALENT, 0, 100), "rank zero")
+	assert_false(_talents.buy(LIGHT_TALENT, 2, 100, 10), "skips rank 1")
+	_talents.buy(LIGHT_TALENT, 1, 100, 10)
+	assert_false(_talents.buy(LIGHT_TALENT, 3, 100, 10), "skips rank 2")
+	assert_false(_talents.buy(LIGHT_TALENT, 1, 100, 10), "already owned")
+	assert_false(_talents.buy(LIGHT_TALENT, 0, 100, 10), "rank zero")
 
 	assert_eq(_talents.rank_of(LIGHT_TALENT), 1)
 
@@ -146,15 +146,15 @@ func test_buy_out_of_rank_order_fails() -> void:
 func test_buy_above_the_top_rank_fails() -> void:
 	_buy_up_to(LIGHT_TALENT, 5)
 
-	assert_false(_talents.buy(LIGHT_TALENT, 6, 100))
+	assert_false(_talents.buy(LIGHT_TALENT, 6, 100, 10))
 
 	assert_eq(_talents.rank_of(LIGHT_TALENT), 5)
 	assert_eq(_talents.spent(), 15)
 
 
 func test_buy_from_the_other_side_or_an_unknown_talent_fails() -> void:
-	assert_false(_talents.buy(DARK_TALENT, 1, 100), "other side")
-	assert_false(_talents.buy("purity_rainbows", 1, 100), "unknown talent")
+	assert_false(_talents.buy(DARK_TALENT, 1, 100, 10), "other side")
+	assert_false(_talents.buy("purity_rainbows", 1, 100, 10), "unknown talent")
 
 	assert_eq(_talents.ranks(), {})
 
@@ -162,21 +162,21 @@ func test_buy_from_the_other_side_or_an_unknown_talent_fails() -> void:
 func test_buy_before_a_side_is_chosen_fails() -> void:
 	var fresh := TalentProgress.new()
 
-	assert_false(fresh.buy(LIGHT_TALENT, 1, 100))
-	assert_false(fresh.buy(DARK_TALENT, 1, 100))
+	assert_false(fresh.buy(LIGHT_TALENT, 1, 100, 10))
+	assert_false(fresh.buy(DARK_TALENT, 1, 100, 10))
 
 	assert_eq(fresh.spent(), 0)
 
 
 func test_can_buy_matches_buy_without_changing_ranks() -> void:
-	assert_true(_talents.can_buy(LIGHT_TALENT, 1, 1))
-	assert_false(_talents.can_buy(LIGHT_TALENT, 2, 100))
+	assert_true(_talents.can_buy(LIGHT_TALENT, 1, 1, 10))
+	assert_false(_talents.can_buy(LIGHT_TALENT, 2, 100, 10))
 
 	assert_eq(_talents.ranks(), {})
 
 
 func test_ranks_returns_a_copy() -> void:
-	_talents.buy(LIGHT_TALENT, 1, 100)
+	_talents.buy(LIGHT_TALENT, 1, 100, 10)
 
 	_talents.ranks()[LIGHT_TALENT] = 5
 
@@ -185,7 +185,7 @@ func test_ranks_returns_a_copy() -> void:
 
 func test_respec_with_enough_gold_refunds_every_rank_and_keeps_the_side() -> void:
 	_buy_up_to(LIGHT_TALENT, 3)
-	_talents.buy(OTHER_LIGHT_TALENT, 1, 100)
+	_talents.buy(OTHER_LIGHT_TALENT, 1, 100, 10)
 
 	assert_true(_talents.respec(PRICE))
 
@@ -208,7 +208,7 @@ func test_respec_with_nothing_spent_fails() -> void:
 
 func test_to_dict_and_from_dict_round_trip() -> void:
 	_buy_up_to(LIGHT_TALENT, 2)
-	_talents.buy(OTHER_LIGHT_TALENT, 1, 100)
+	_talents.buy(OTHER_LIGHT_TALENT, 1, 100, 10)
 
 	var saved := _talents.to_dict()
 	var loaded := TalentProgress.from_dict(JSON.parse_string(JSON.stringify(saved)))
