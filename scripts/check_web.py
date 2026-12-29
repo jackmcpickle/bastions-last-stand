@@ -16,6 +16,9 @@ from playwright.sync_api import CDPSession, Page, TimeoutError, sync_playwright
 # Godot passes it on as the touch index, so test a finger that is not index 0.
 FINGER = 7
 
+# The gold counter in the bar over the board
+GOLD = (385, 44, 525, 72)
+
 
 def screenshot(page: Page) -> Image.Image:
     return Image.open(BytesIO(page.screenshot())).convert("RGB")
@@ -37,7 +40,6 @@ def touch_build(page: Page, cdp: CDPSession, errors: list[str]) -> None:
     """Hold an empty tile with a finger, slide to the archer and lift."""
     # Tile (7, 7) of First Steps is grass. The archer sits straight above in the wheel.
     tile = (576, 496, 644, 564)
-    gold = (1080, 92, 1220, 122)
     x, y = 610, 530
     before = screenshot(page)
     touch(cdp, "touchStart", x, y)
@@ -48,7 +50,7 @@ def touch_build(page: Page, cdp: CDPSession, errors: list[str]) -> None:
     page.wait_for_timeout(800)
     after = screenshot(page)
     after.save("results/web-touch-build.png")
-    if changed(before, after, tile) < 300 or changed(before, after, gold) < 50:
+    if changed(before, after, tile) < 300 or changed(before, after, GOLD) < 50:
         errors.append("Holding a tile with touch and choosing the archer built nothing")
 
 
@@ -56,7 +58,6 @@ def tap_build(page: Page, cdp: CDPSession, errors: list[str]) -> None:
     """Tap an empty tile to open the build wheel, then tap the archer."""
     # Tile (2, 7) is grass. The archer sits straight above it in the wheel.
     tile = (236, 496, 304, 564)
-    gold = (1080, 92, 1220, 122)
     x, y = 270, 530
     before = screenshot(page)
     touch(cdp, "touchStart", x, y)
@@ -71,7 +72,7 @@ def tap_build(page: Page, cdp: CDPSession, errors: list[str]) -> None:
     page.wait_for_timeout(800)
     after = screenshot(page)
     after.save("results/web-tap-build.png")
-    if changed(before, after, tile) < 300 or changed(opened, after, gold) < 50:
+    if changed(before, after, tile) < 300 or changed(opened, after, GOLD) < 50:
         errors.append("Tapping the archer in the build wheel built nothing")
 
 
