@@ -1,10 +1,36 @@
 # Bastion's Last Stand
 
-Tower defense game with dynamic maze building and deep tower upgrade trees. Built with Godot 4.8.
+A pixel art tower defense where angels and demons fight a steampunk war. Pick a side, build a maze of towers and walls, and keep your castle standing. Built with Godot 4.8.
 
 [**Play in your browser**](https://bastions-last-stand.mcpickle.com.au/) · [Download desktop builds](https://github.com/jackmcpickle/bastions-last-stand/releases/latest)
 
-Use a WebGL 2 browser with a mouse or trackpad. Choose **First Steps**, select the first tower, click a tile near a red gate and press Space to start. Build during waves, hold Shift to place several towers or walls, and click a structure to upgrade it. Use **Settings** to choose 1× to 4× speed. Progress is stored in this browser.
+![Towers of the Radiant Order hold a causeway between two chasms in level 8, Shadow Strike](docs/demo.png)
+
+## Features
+
+- **Ten campaign levels**, each with its own full-screen map. From level 4 the maps run past the screen: a valley, an island, a causeway between chasms, a star.
+- **Two sides**, the Radiant Order and the Shadow Covenant. Each has its own towers, castle, music, talents and story told in comics.
+- **Six towers and a wall**, each with branching upgrades. Block a road and the enemy finds another, or breaks through.
+- **Omens** from level 3: take one of three cards, each a power paired with a threat.
+- **Talents** earned by winning levels, spent on a branching map around your castle.
+- **Phone and desktop**: play by touch or mouse, in landscape or upright.
+
+| Omens | Talents |
+| --- | --- |
+| ![Three omen cards to choose from between waves](docs/omens.png) | ![The Radiant Order's talent map](docs/talents.png) |
+
+| Choose a level | Upright on a phone |
+| --- | --- |
+| ![The level list with five of ten levels cleared](docs/levels.png) | <img src="docs/phone.png" alt="The Shadow Covenant defending level 10 on an upright screen" width="260"> |
+
+## How to play
+
+1. Open the game in a browser with WebGL 2, pick a side and choose **First Steps**.
+2. Tap a tile near the road to open the build wheel, then tap a tower.
+3. Press **Start wave**, or Space. You can keep building while enemies come.
+4. Tap a tower to see its details, or hold it to upgrade it from the wheel.
+
+Pinch, turn the mouse wheel or use **+** and **-** to zoom, and drag to move around the map. Red arrows point to enemy gates out of sight. **Settings** has 1× to 4× speed. Progress is stored in this browser, and a save code in **Settings** on the level list moves it to another device. [Controls and design decisions](docs/demo.md) has the rest.
 
 ## Download
 
@@ -22,9 +48,7 @@ Keep the executable and its .pck file together. Windows may show a publisher war
 
 On macOS, double-click **Play Demo.command** with Godot 4.8 installed. On other platforms, import project.godot in Godot 4.8 and run main.tscn.
 
-Choose **First Steps** to start the ten-level campaign with ten waves per level or **Quick play** for the standalone ten-wave siege. Place a bolt tower (the first in the list) near each red gate and press Space. See [controls and design decisions](docs/demo.md).
-
-![A Seraph Ballista and a Brass Bulwark defending the castle in First Steps](docs/demo.png)
+Choose **First Steps** to start the campaign, which has ten waves per level, or **Quick play** for a standalone ten-wave siege on a small board.
 
 ## Development Setup
 
