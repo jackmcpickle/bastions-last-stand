@@ -33,6 +33,7 @@ WEIGHTS = {
     "test_campaign_ui": 12.0,
     "test_campaign_skill_level_10": 11.0,
     "test_battle_rules": 13.0,
+    "test_quick_play_skill": 10.5,
     "test_campaign_economy": 9.0,
     "test_campaign_strategies": 9.0,
     "test_omens": 8.5,

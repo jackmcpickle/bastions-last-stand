@@ -36,11 +36,11 @@ func _init(level_number: int, player_seed: int) -> void:
 
 
 ## Wins out of RUNS on level `number`, each run with its own player, alternating sides.
-static func wins(number: int, talented: bool) -> int:
+static func wins(number: int, talented: bool, omens := CampaignHarness.NO_OMENS) -> int:
 	var won := 0
 	for i in RUNS:
 		var player := CampaignSkilledPlayer.new(number, 7919 * i + number)
 		var side: String = TalentTable.SIDES[i % 2]
 		var talents := CampaignHarness.skilled_talents(side, number) if talented else null
-		won += int(CampaignHarness.play(number, player, 1000 * number + i, talents).won)
+		won += int(CampaignHarness.play(number, player, 1000 * number + i, talents, omens).won)
 	return won
