@@ -175,6 +175,34 @@ const STAGES := [
 	},
 ]
 
+## Quick play: every defense and no talents, so it is tuned for a skilled player without any,
+## taking a random card at each offer of omens.
+## "gold" is what the attempt starts with.
+const QUICK := {
+	"gold": 1100,
+	"damage": 1.5,
+	"shrine": 250,
+	"leak": 3,
+	"health": Vector2(2.4, 5.1),
+	"boss": "swarm_queen",
+	"boss_health": 4.0,
+	"interval": Vector2i(600, 340),
+	"enemies":
+	{
+		"swarm_queen": Vector2i(0, 1),
+		"grunt": Vector2i(10, 38),
+		"runner": Vector2i(4, 24),
+		"flyer": Vector2i(2, 13),
+		"tank": Vector2i(1, 10),
+		"stealth": Vector2i(0, 10),
+		"shielded": Vector2i(0, 7),
+		"splitter": Vector2i(0, 7),
+		"healer": Vector2i(0, 4),
+		"breaker": Vector2i(0, 5),
+		"siege_golem": Vector2i(0, 1)
+	}
+}
+
 ## Switch for the unlock schedule. While off, every battle allows everything. Support opens
 ## on level 5, where stealth enemies first appear, because Support towers reveal them.
 const GATE_ON := true
@@ -193,6 +221,7 @@ const TIER_THREE_LEVEL := 6
 ## Clearing one of these rounds offers the player a choice of omens.
 const OMEN_ROUNDS: Array[int] = [3, 6]
 ## First campaign level, counted from 1, that offers omens. Earlier levels teach the basics.
+## Quick play always offers them.
 const OMEN_FIRST_LEVEL := 3
 
 
@@ -200,9 +229,13 @@ static func _stage_index(level: LevelData) -> int:
 	return (level.wave_start - 1) / ROUNDS
 
 
-## The battle map for `level`. Quick play has the small standard board.
+## The numbers a battle on `level` runs on, or quick play's without one.
+static func _stage(level: LevelData) -> Dictionary:
+	return STAGES[_stage_index(level)] if level else QUICK
+
+
 static func map_for(level: LevelData) -> MapData:
-	return CampaignMaps.create(level_number(level)) if level else TestMap.create()
+	return CampaignMaps.create(level_number(level)) if level else CampaignMaps.quick_play()
 
 
 static func level_number(level: LevelData) -> int:
@@ -221,24 +254,26 @@ static func kit_for(number: int, gate_on := GATE_ON) -> DefenseKit:
 	return kit
 
 
-## The omens a level offers, drawn from `offer_seed`. Quick play and the levels before
-## OMEN_FIRST_LEVEL have none.
+## Whether a level, or quick play as 0, offers omens.
+static func offers_omens(number: int) -> bool:
+	return number == 0 or number >= OMEN_FIRST_LEVEL
+
+
+## The omens a level offers, drawn from `offer_seed`. The levels before OMEN_FIRST_LEVEL
+## have none.
 static func omens_for(level: LevelData, offer_seed: int) -> BattleOmens:
-	if level_number(level) < OMEN_FIRST_LEVEL:
+	if not offers_omens(level_number(level)):
 		return BattleOmens.new()
 	return BattleOmens.after_rounds(OMEN_ROUNDS, offer_seed)
 
 
 static func for_level(level: LevelData) -> BalanceConfig:
 	var config := BalanceConfig.new()
-	config.starting_gold = 200
-	if level:
-		var index := _stage_index(level)
-		var stage: Dictionary = STAGES[index]
-		config.starting_gold += index * 255
-		config.shrine_hp = stage.shrine
-		config.tower_damage_multiplier = stage.damage
-		config.enemy_shrine_damage = stage.get("leak", config.enemy_shrine_damage)
+	var stage := _stage(level)
+	config.starting_gold = 200 + _stage_index(level) * 255 if level else stage.gold
+	config.shrine_hp = stage.shrine
+	config.tower_damage_multiplier = stage.damage
+	config.enemy_shrine_damage = stage.get("leak", config.enemy_shrine_damage)
 	return config
 
 
@@ -249,10 +284,8 @@ static func ramp(progress: float) -> float:
 
 
 static func waves_for_level(level: LevelData) -> WaveData:
-	if not level:
-		return Waves1To10.create()
 	var waves := WaveData.new()
-	var stage: Dictionary = STAGES[_stage_index(level)]
+	var stage := _stage(level)
 	for i in ROUNDS:
 		var progress := float(i) / (ROUNDS - 1)
 		var wave := SingleWaveData.new()

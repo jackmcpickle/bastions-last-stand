@@ -7,8 +7,8 @@ extends RefCounted
 ## round with the round number. Every placement comes from the plain tables below or from
 ## the board's default roads, so a run is the same every time.
 
-## Tiles beside the two default roads, nearest the shrine first. With the board's default
-## gates (quick play) the roads run down columns 2 and 7 to row 4 and along row 4 to the
+## Tiles beside the two default roads, nearest the shrine first. With the 10x10
+## test board's gates the roads run down columns 2 and 7 to row 4 and along row 4 to the
 ## shrine at (4, 4); campaign levels have their own gates (CampaignBalance.map_for), so there
 ## these are simply tiles around the shrine, moved there by Strategy.at().
 const ROADSIDE: Array[Vector2i] = [

@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## A step is [tower id, x, y] to build, ["wall", x, y] or [upgrade id, x, y] for the tower
 ## at that tile. The Planner buys steps in order and saves for the first one it cannot
-## afford. The orders are written for quick play's board, whose shrine stands at HOME, and
+## afford. The orders are written for the 10x10 test board, whose shrine stands at HOME, and
 ## for_level() moves them to the shrine of the level's own map (CampaignMaps). The core six
 ## tiles (3..5, 3) and (3..5, 5) ring the shrine that every road ends at.
 
@@ -230,6 +230,9 @@ const LEVEL_ORDERS: Array[String] = [
 	"focus_fire",  # 10 Boss Battle: tanks, golems and the Iron Colossus.
 ]
 
+## Quick play sends some of everything from three sides, with every defense open.
+const QUICK_ORDER := "support_focus"
+
 ## Every level continues with this ring of extra towers outside the core six tiles, so the
 ## Planner keeps spending once its level's order is bought. Steps on a tile the level
 ## already used are skipped.
@@ -268,8 +271,11 @@ const TAIL := [
 
 
 static func for_level(number: int) -> Array:
-	var move := CampaignMaps.create(number).shrine_zone_start - HOME
+	## `number` counts from 1, and 0 is quick play
+	var map := CampaignMaps.create(number) if number else CampaignMaps.quick_play()
+	var order := LEVEL_ORDERS[number - 1] if number else QUICK_ORDER
+	var move := map.shrine_zone_start - HOME
 	var steps := []
-	for step: Array in ORDERS[LEVEL_ORDERS[number - 1]] + TAIL:
+	for step: Array in ORDERS[order] + TAIL:
 		steps.append([step[0], step[1] + move.x, step[2] + move.y])
 	return steps

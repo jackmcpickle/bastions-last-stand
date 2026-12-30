@@ -1,11 +1,12 @@
 class_name CampaignMaps
 extends RefCounted
 
-## The ten campaign battlefields, drawn as text: "." is ground, a space is open air, "S" an
-## enemy gate and "X" the shrine. Levels 1 to 3 fill a landscape phone screen. Later ones
-## run past its edges in shapes of their own, so the player moves the camera around them.
+## The ten campaign battlefields and quick play's, drawn as text: "." is ground, a space is
+## open air, "S" an enemy gate and "X" the shrine. Levels 1 to 3 fill a landscape phone screen.
+## Later ones run past its edges in shapes of their own, so the player moves the camera around
+## them.
 ##
-## scripts/pixel_art.py reads these rows to paint each level's ground, so run it after a
+## scripts/pixel_art.py reads these rows to paint each ground, so run it after a
 ## change. Every shrine keeps open ground three tiles to its left, four to its right, two
 ## above and one below, where tests/helpers/campaign_plans.gd builds.
 
@@ -159,15 +160,45 @@ const LAYOUTS: Array[Array] = [
 	],
 ]
 
+## Quick play's battlefield, the largest of all: a round field with six pits, and a gate on
+## three sides.
+const QUICK: Array[String] = [
+	"         ..............         ",
+	"      ....................      ",
+	"   ..........................   ",
+	" .......    ........    ....... ",
+	"S......      ......      .......",
+	" ......      ......      ...... ",
+	" .............................. ",
+	"....   ..................   ....",
+	"....    ........X.......    ....",
+	"....    ................    ....",
+	" .............................. ",
+	" ......      ......      ...... ",
+	".......      ......      ......S",
+	" .......    ........    ....... ",
+	"   ..........................   ",
+	"      ....................      ",
+	"         ..............         ",
+	"          S...........          ",
+]
+
 
 ## The map of campaign level `number`, counted from 1.
 static func create(number: int) -> MapData:
-	var rows: Array = LAYOUTS[number - 1]
+	return _read(LAYOUTS[number - 1], "campaign_%02d" % number, "Level %d" % number)
+
+
+static func quick_play() -> MapData:
+	return _read(QUICK, "quick_play", "Quick play")
+
+
+static func _read(rows: Array, id: String, title: String) -> MapData:
 	var map := MapData.new()
-	map.id = "campaign_%02d" % number
+	map.id = id
 	map.width = rows[0].length()
 	map.height = rows.size()
-	map.display_name = "Level %d (%dx%d)" % [number, map.width, map.height]
+	map.display_name = "%s (%dx%d)" % [title, map.width, map.height]
 	for y in map.height:
 		for x in map.width:
 			var tile := Vector2i(x, y)

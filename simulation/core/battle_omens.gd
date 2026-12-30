@@ -2,7 +2,7 @@ class_name BattleOmens
 extends RefCounted
 
 ## The omens of one battle: when they are offered, which cards come up and which were
-## taken. A new object offers nothing and changes nothing, so quick play keeps it.
+## taken. A new object offers nothing and changes nothing, as on the first levels.
 ##
 ## Cards come from a random stream of their own. Drawing them never moves a combat roll,
 ## and the same seed always offers the same cards for the same choices.

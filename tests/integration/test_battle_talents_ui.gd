@@ -48,12 +48,13 @@ func test_ready_quick_play_ignores_the_players_talents() -> void:
 	var battle := _open(0)
 	var state: GameState = battle.game_state
 
-	var archer := state.place_tower(TILE, "archer")
+	var archer := state.place_tower(state.shrine.position + Vector2i.UP, "archer")
+	var multiplier := state.balance_config.tower_damage_multiplier
 
 	assert_eq(state.talents.side, "")
 	assert_eq(state.talents.ranks, {})
 	assert_eq(state.shrine.max_hp, state.balance_config.shrine_hp)
-	assert_eq(archer.damage, state.get_tower_data("archer").damage)
+	assert_eq(archer.damage, int(state.get_tower_data("archer").damage * multiplier))
 	assert_eq(archer.affinity_pct, 0)
 	assert_eq(archer.affinity_kind, "")
 

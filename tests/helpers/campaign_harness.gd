@@ -47,8 +47,11 @@ const MAX_TALENT_RANK := 4
 const SKILLED_BAND := 2
 
 
-## A campaign level, counted from 1, as ProgressionManager numbers its rounds.
+## A campaign level, counted from 1, as ProgressionManager numbers its rounds. 0 is quick
+## play, which has no level.
 static func level(number: int) -> LevelData:
+	if number == 0:
+		return null
 	var data := LevelData.new()
 	data.id = "level_%d" % number
 	data.wave_start = (number - 1) * CAMPAIGN.ROUNDS + 1

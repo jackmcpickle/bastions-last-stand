@@ -53,7 +53,7 @@ The other options are listed in `tests/helpers/campaign_montecarlo_cli.gd`. The 
 
 ### Battle rules
 
-`tests/helpers/battle_rules.gd` plays campaign levels with a random player and checks rules that must hold in every battle after each tick: gold adds up, no enemy is killed or leaked twice, health stays in range, structures and the path map agree, every wave ends and the same seed gives the same battle. The tests play 20 battles. After changing combat or the economy, play more:
+`tests/helpers/battle_rules.gd` plays campaign levels and Quick play with a random player and checks rules that must hold in every battle after each tick: gold adds up, no enemy is killed or leaked twice, health stays in range, structures and the path map agree, every wave ends and the same seed gives the same battle. The tests play 22 battles. After changing combat or the economy, play more:
 
 ```sh
 mise exec -- godot --headless -s tests/helpers/battle_rules_cli.gd -- levels=1-10 seeds=100-199

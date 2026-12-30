@@ -113,15 +113,27 @@ func test_stage_leak_sets_base_shrine_damage_and_defaults_to_one() -> void:
 	assert_eq(last.enemy_shrine_damage, CAMPAIGN.STAGES[9].leak)
 
 
-func test_quick_play_keeps_its_gold_shrine_leak_and_waves() -> void:
+func test_quick_play_runs_on_its_own_numbers() -> void:
 	var config := CAMPAIGN.for_level(null)
 	var waves := CAMPAIGN.waves_for_level(null)
 
-	assert_eq(config.starting_gold, 200)
-	assert_eq(config.shrine_hp, 100)
-	assert_eq(config.enemy_shrine_damage, 1)
-	assert_eq(waves.get_wave(10).boss_hp_multiplier, 0.0)
-	assert_eq(waves.get_wave(10).hp_multiplier, 1.0)
+	assert_eq(config.starting_gold, CAMPAIGN.QUICK.gold)
+	assert_eq(config.shrine_hp, CAMPAIGN.QUICK.shrine)
+	assert_eq(config.enemy_shrine_damage, CAMPAIGN.QUICK.leak)
+	assert_eq(config.tower_damage_multiplier, CAMPAIGN.QUICK.damage)
+	assert_eq(waves.get_total_waves(), CAMPAIGN.ROUNDS)
+	assert_almost_eq(waves.get_wave(10).hp_multiplier, CAMPAIGN.QUICK.health.y, 0.001)
+
+
+func test_quick_play_mixes_in_every_kind_by_the_finale() -> void:
+	var waves := CAMPAIGN.waves_for_level(null)
+	var kinds: Array = CAMPAIGN.QUICK.enemies.keys()
+	kinds.sort()
+	var last := waves.get_wave(10).get_enemy_types()
+	last.sort()
+
+	assert_eq(last, kinds)
+	assert_false("swarm_queen" in waves.get_wave(9).get_enemy_types())
 
 
 func test_map_for_gives_one_gate_on_early_levels_and_up_to_three_later() -> void:
@@ -133,10 +145,20 @@ func test_map_for_gives_one_gate_on_early_levels_and_up_to_three_later() -> void
 	assert_eq(counts, [1, 1, 2, 2, 2, 2, 3, 3, 3, 3] as Array[int])
 
 
-func test_map_for_quick_play_keeps_the_board_gates() -> void:
+func test_quick_play_has_a_gate_on_three_sides_of_the_largest_map() -> void:
 	var map := CAMPAIGN.map_for(null)
+	var largest := 0
+	for number in range(1, 11):
+		var level_map := CAMPAIGN.map_for(_level(number))
+		largest = maxi(largest, level_map.width * level_map.height)
 
-	assert_eq(map.spawn_points, TestMap.create().spawn_points)
+	assert_gt(map.width * map.height, largest)
+	var gates := map.spawn_points.duplicate()
+	gates.sort()
+	assert_eq(gates.size(), 3)
+	assert_eq(gates[0].x, 0, "west")
+	assert_eq(gates[1].y, map.height - 1, "south")
+	assert_eq(gates[2].x, map.width - 1, "east")
 
 
 func test_each_level_has_a_different_set_of_gates_from_the_one_before() -> void:

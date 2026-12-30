@@ -1,6 +1,5 @@
 extends GutTest
 
-const SCREEN = preload("res://ui/screens/battle_screen.tscn")
 var _drag_view: SubViewport
 
 
@@ -14,7 +13,7 @@ func _run_wave(battle) -> void:
 
 
 func test_undefended_loss() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	for wave in 10:
 		_run_wave(battle)
 		if battle.ended:
@@ -24,7 +23,7 @@ func test_undefended_loss() -> void:
 
 
 func test_build_and_survive() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	battle.choose("archer")
 	battle.build(Vector2i(2, 2))
@@ -53,7 +52,7 @@ func test_build_and_survive() -> void:
 
 
 func test_build_limits_and_sale() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	battle.choose("archer")
 	battle.build(state.shrine.position)
@@ -74,7 +73,7 @@ func test_build_limits_and_sale() -> void:
 
 
 func test_build_choice_clears_after_one_valid_placement() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	battle.build(Vector2i(2, 2))
 	assert_true(battle.game_state.towers.is_empty())
 	battle.choose("archer")
@@ -94,7 +93,7 @@ func test_build_choice_clears_after_one_valid_placement() -> void:
 
 
 func test_settings_pause_blocks_build_and_speed_and_resumes_same_wave() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	battle.choose("archer")
 	var original_speed: int = battle.speed
 	battle.pause_button.pressed.emit()
@@ -122,7 +121,7 @@ func test_settings_pause_blocks_build_and_speed_and_resumes_same_wave() -> void:
 
 
 func test_buy_and_upgrade_both_structures_in_combat() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	state.gold = 280
 	battle.press_launch()
@@ -152,7 +151,7 @@ func test_buy_and_upgrade_both_structures_in_combat() -> void:
 
 
 func test_shift_click_repeats_until_release_for_walls_and_towers() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	battle.press_launch()
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
@@ -174,7 +173,7 @@ func test_shift_click_repeats_until_release_for_walls_and_towers() -> void:
 
 
 func test_destroyed_selection_closes_during_combat() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	battle.press_launch()
 	battle.choose("archer")
 	battle.build(Vector2i(0, 1))
@@ -187,7 +186,7 @@ func test_destroyed_selection_closes_during_combat() -> void:
 
 func test_settings_speed_syncs_without_advancing_paused_wave() -> void:
 	var original := SceneManager.game_speed
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	battle.press_launch()
 	battle._toggle_pause()
 	for i in 4:
@@ -205,7 +204,7 @@ func test_settings_speed_syncs_without_advancing_paused_wave() -> void:
 
 
 func test_ground_enemy_prevents_building_under_it() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	battle.press_launch()
 	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4, 1))
@@ -217,7 +216,7 @@ func test_ground_enemy_prevents_building_under_it() -> void:
 
 
 func test_placing_defenses_preserves_motion_unless_the_next_tile_is_blocked() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	battle.press_launch()
 	for step in 4:
@@ -236,7 +235,7 @@ func test_placing_defenses_preserves_motion_unless_the_next_tile_is_blocked() ->
 
 
 func test_placement_shortfall_clears_on_kill_without_reselecting() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	battle.press_launch()
 	state.gold = 5
@@ -252,7 +251,7 @@ func test_placement_shortfall_clears_on_kill_without_reselecting() -> void:
 
 
 func test_switching_defenses_updates_previews_and_sale_access() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	var tower := state.place_tower(Vector2i(2, 2), "archer")
 	var wall := state.place_wall(Vector2i(3, 2))
@@ -283,7 +282,7 @@ func test_switching_defenses_updates_previews_and_sale_access() -> void:
 
 
 func test_buying_and_selling_between_waves_costs_nothing() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	var gold_before := state.gold
 	battle.choose("archer")
@@ -298,7 +297,7 @@ func test_buying_and_selling_between_waves_costs_nothing() -> void:
 
 
 func test_selling_a_wall_frees_its_tile() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	var gold_before := state.gold
 	var wall := state.place_wall(Vector2i(9, 9))
@@ -313,7 +312,7 @@ func test_selling_a_wall_frees_its_tile() -> void:
 
 
 func test_selling_is_unavailable_during_a_wave() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	var wall := state.place_wall(Vector2i(9, 9))
 	battle.press_launch()
@@ -335,7 +334,7 @@ func _click(battle, point: Vector2) -> void:
 
 
 func test_clicking_an_enemy_during_a_wave_shows_its_live_health() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	battle.press_launch()
 	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4.2, 3))
@@ -352,7 +351,7 @@ func test_clicking_an_enemy_during_a_wave_shows_its_live_health() -> void:
 
 
 func test_inspection_clears_when_the_enemy_dies() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	battle.press_launch()
 	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4, 3))
@@ -365,7 +364,7 @@ func test_inspection_clears_when_the_enemy_dies() -> void:
 
 
 func test_selecting_a_defense_replaces_the_enemy_inspection() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	var tower := state.place_tower(Vector2i(2, 2), "archer")
 	battle.press_launch()
@@ -382,7 +381,7 @@ func test_selecting_a_defense_replaces_the_enemy_inspection() -> void:
 
 
 func test_escape_key_clears_the_enemy_inspection_without_pausing() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	battle.press_launch()
 	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4, 3))
@@ -401,7 +400,7 @@ func test_escape_key_clears_the_enemy_inspection_without_pausing() -> void:
 
 
 func test_losing_the_battle_clears_the_enemy_inspection() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	battle.press_launch()
 	var enemy := state.spawn_enemy_at_position("grunt", Vector2(4, 3))
@@ -432,7 +431,7 @@ func _ring_the_shrine(state: GameState) -> void:
 
 
 func test_build_preview_marks_where_a_sealed_horde_will_break_through() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	assert_eq(battle._preview_breaches(), [] as Array[Vector2i])
 
@@ -445,7 +444,7 @@ func test_build_preview_marks_where_a_sealed_horde_will_break_through() -> void:
 
 
 func test_sealed_wave_is_broken_open_by_the_horde() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	_ring_the_shrine(state)
 	var breach: Vector2i = battle._preview_breaches()[0]
@@ -532,7 +531,7 @@ func test_drag_to_occupied_tile_or_off_board_cancels_without_spending() -> void:
 func _drag_battle():
 	_drag_view = add_child_autofree(SubViewport.new())
 	_drag_view.size = Vector2i(1280, 720)
-	var battle = SCREEN.instantiate()
+	var battle = SmallBattle.create()
 	_drag_view.add_child(battle)
 	return battle
 
@@ -561,7 +560,7 @@ func test_drag_after_tap_uses_final_tile_and_tap_alone_still_builds() -> void:
 
 
 func test_wall_repair_button_tracks_damage_price_and_gold_during_a_wave() -> void:
-	var battle = add_child_autofree(SCREEN.instantiate())
+	var battle = add_child_autofree(SmallBattle.create())
 	var state: GameState = battle.game_state
 	var wall := state.place_wall(Vector2i(9, 9))
 	battle.press_launch()
