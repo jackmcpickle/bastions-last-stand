@@ -8,8 +8,10 @@ const GOLD := BattleScreen.GOLD
 const MINT := BattleScreen.MINT
 const INK := BattleScreen.INK
 const WARM := BattleScreen.WARM
-## The result's place on the standard board
+## The box the result's words are placed in, before it moves to its spot in the view
 const SCROLL := Rect2(180, 452, 520, 184)
+## How far below the middle of the view the result lies
+const DROP := 184.0
 
 var _battle: BattleScreen
 ## When the result first showed, on the painter's clock, or -1
@@ -26,7 +28,7 @@ func draw_result() -> void:
 		_result_at = _battle.painter.clock
 	var age := INF if SceneManager.reduced_motion else _battle.painter.clock - _result_at
 	var open := 1.0 - pow(1.0 - clampf(age / 0.35, 0, 1), 3)
-	var area := _battle.camera.area()
+	var area := _battle.camera.view
 	_battle.draw_rect(area, Color("0b1025", 0.59 * open))
 	if _battle.level:  # Lit above the shade, since a tap on it opens the talents
 		_battle.draw_set_transform_matrix(_battle.camera.transform())
@@ -43,9 +45,9 @@ func draw_result() -> void:
 ## Where the result lies: low in the middle of the board, but clear of the castle, which
 ## stays in reach.
 func scroll_box() -> Rect2:
-	var area := _battle.camera.area()
-	var box := SCROLL
-	box.position += area.get_center() - BoardGeometry.BOARD.get_center()
+	var area := _battle.camera.view
+	var box := Rect2(Vector2.ZERO, SCROLL.size)
+	box.position = area.get_center() + Vector2(0, DROP) - box.size / 2
 	var castle := Rect2(_battle.camera.center(_battle.game_state.shrine.position), Vector2.ZERO)
 	castle = castle.grow(BoardGeometry.TILE * 0.75 * _battle.camera.zoom)
 	if box.intersects(castle):

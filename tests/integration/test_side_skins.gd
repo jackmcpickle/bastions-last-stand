@@ -40,17 +40,16 @@ func test_battle_uses_the_saved_side_and_light_without_one() -> void:
 		assert_eq(battle.painter._towers, DefenseSkin.sheet(side))
 
 
-func test_build_tiles_fit_their_two_lines_in_both_layouts() -> void:
+func test_build_tiles_fit_their_two_lines() -> void:
 	for side in ["light", "dark"]:
 		ProgressionManager.choose_side(side)
 		var battle := _battle()
-		for tall in [false, true]:
-			battle._layout(tall)
-			for key: String in battle.KIT:
-				var tile: Button = battle.buttons[key]
-				var room := Vector2(334, 62) if tall else Vector2(340, 46)
-				assert_eq(tile.size, room, "%s does not stretch" % key)
-				assert_lte(tile.get_minimum_size().x, room.x, key)
+		battle._layout(true)
+		for key: String in battle.KIT:
+			var tile: Button = battle.buttons[key]
+			var room := Vector2(334, 62)
+			assert_eq(tile.size, room, "%s does not stretch" % key)
+			assert_lte(tile.get_minimum_size().x, room.x, key)
 		battle._layout(false)
 
 

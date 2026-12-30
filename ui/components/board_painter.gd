@@ -370,7 +370,7 @@ func _draw_plans() -> void:
 	if _battle.choice.is_empty() or _battle.ended or not state.map_data.is_ground(hover):
 		return
 	var valid := _battle._valid_preview()
-	var box := Rect2(BoardGeometry.origin + Vector2(hover) * TILE, Vector2.ONE * TILE)
+	var box := Rect2(BoardGeometry.ORIGIN + Vector2(hover) * TILE, Vector2.ONE * TILE)
 	if valid and not _battle.dragging:
 		_battle.draw_texture_rect(
 			_battle.art[_battle.choice], box.grow(-2), false, Color(1, 1, 1, 0.55)
@@ -441,7 +441,7 @@ func draw_banner() -> void:
 	if t >= 1.0 or _battle.ended:
 		return
 	var fade := clampf(minf(t * 5, (1 - t) * 4), 0, 1)
-	var area := _battle.camera.area()
+	var area := _battle.camera.view
 	var middle := Vector2(area.get_center().x, area.position.y + 150)
 	for i in 6:
 		_battle.draw_rect(

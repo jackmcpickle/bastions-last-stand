@@ -1,7 +1,7 @@
 class_name CameraGestures
 extends RefCounted
 
-## Turns fingers, the mouse and keys into camera moves on a full-screen board.
+## Turns fingers, the mouse and keys into camera moves.
 ##
 ## Two fingers pinch and drag the board. Once it is closer than the whole board, one finger
 ## or the left button drags it too, unless the press is held still long enough to open the
@@ -44,8 +44,6 @@ func grab(point: Vector2) -> void:
 
 ## Takes an event that moves the camera. Returns true when the board must not act on it.
 func take(event: InputEvent) -> bool:
-	if not _battle.camera.free:
-		return false
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		if _pinch(event):
 			return true
@@ -63,8 +61,6 @@ func take(event: InputEvent) -> bool:
 ## Returns true when the key belongs to the camera.
 func key(keycode: Key) -> bool:
 	var camera := _battle.camera
-	if not camera.free:
-		return false
 	if keycode in ZOOM_IN:
 		_moved(camera.zoom_by(BoardCamera.STEP))
 	elif keycode in ZOOM_OUT:

@@ -55,10 +55,12 @@ func test_ready_restricted_kit_lists_only_allowed_defenses() -> void:
 	var battle := _open(3, CAMPAIGN.kit_for(3, true))
 
 	assert_eq(battle.buttons.keys(), ["archer", "cannon", "frost", "wall"])
-	var row := 0
+	battle._layout(true)
+	var index := 0
 	for key in battle.buttons:
-		assert_eq(battle.buttons[key].position.y, 226.0 + row * 51, key + " leaves no gap")
-		row += 1
+		var place := Vector2(100 + 346 * (index % 2), 943 + 70 * (index >> 1))
+		assert_eq(battle.buttons[key].position, place, key + " leaves no gap")
+		index += 1
 
 
 func test_ready_restricted_kit_fills_the_wheel_with_only_allowed_defenses() -> void:

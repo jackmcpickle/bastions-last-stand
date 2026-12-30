@@ -77,13 +77,11 @@ static func battle_controls(tall: bool, controls: Array, buttons: Array) -> void
 		button.add_theme_font_size_override("font_size", 24 if tall else (20 if i == 1 else 17))
 		button.position = box.position
 		button.size = box.size
+	if not tall:
+		return  # Only the tall screen has a build list
 	var row := 0
 	for button: Button in buttons:
-		button.position = (
-			Vector2(100 + 346 * (row % 2), 943 + 70 * (row >> 1))
-			if tall
-			else Vector2(880, 226 + row * 51)
-		)
-		button.add_theme_font_size_override("font_size", 19 if tall else 14)
-		button.size = Vector2(334, 62) if tall else Vector2(340, 46)
+		button.position = Vector2(100 + 346 * (row % 2), 943 + 70 * (row >> 1))
+		button.add_theme_font_size_override("font_size", 19)
+		button.size = Vector2(334, 62)
 		row += 1

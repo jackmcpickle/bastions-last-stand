@@ -6,7 +6,7 @@ const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
 const HOLD := 0.25
 const VIEW := Rect2(0, 0, 1280, 720)
 const MIDDLE := Vector2i(2, 6)
-const CORNERS := [Vector2i(0, 0), Vector2i(9, 0), Vector2i(0, 9), Vector2i(9, 9)]
+const CORNERS := [Vector2i(0, 0), Vector2i(17, 0), Vector2i(0, 8), Vector2i(17, 8)]
 
 var _view: SubViewport
 var _reduced := false
@@ -28,7 +28,7 @@ func after_each() -> void:
 func _battle(kit: DefenseKit = null) -> Control:
 	_view = add_child_autofree(SubViewport.new())
 	_view.size = Vector2i(1280, 720)
-	var battle: Control = SmallBattle.create()
+	var battle: Control = FieldBattle.create()
 	battle.kit = kit
 	_view.add_child(battle)
 	battle.input_grace.duration_ms = 0
@@ -385,7 +385,7 @@ func test_build_hotkey_on_an_invalid_tile_builds_nothing() -> void:
 	for point in [
 		BoardGeometry.center(MIDDLE),
 		BoardGeometry.center(state.shrine.position),
-		Vector2(1000, 300)
+		WideHud.BAR.get_center()
 	]:
 		_move(point, false)
 		_key(battle, KEY_2)
@@ -539,11 +539,11 @@ func test_tooltip_never_covers_an_option_and_stays_on_screen() -> void:
 
 func test_wheel_stays_inside_the_board_and_clear_of_the_press_for_edge_tiles() -> void:
 	var battle := _battle()
-	for tile in CORNERS + [Vector2i(0, 5), Vector2i(9, 4), Vector2i(4, 0), Vector2i(6, 9)]:
+	for tile in CORNERS + [Vector2i(0, 5), Vector2i(17, 4), Vector2i(4, 0), Vector2i(6, 8)]:
 		var point := _hold(battle, tile)
 		assert_true(battle.wheel.opened, str(tile))
 		for rect: Rect2 in battle.wheel.option_rects():
-			assert_true(BoardGeometry.BOARD.encloses(rect), "%s inside the board" % tile)
+			assert_true(BoardGeometry.board.encloses(rect), "%s inside the board" % tile)
 		assert_null(battle.wheel.option_at(point), "%s: releasing in place cancels" % tile)
 		_mouse(point, false)
 		assert_eq(battle.game_state.gold, 200)

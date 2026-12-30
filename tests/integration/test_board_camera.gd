@@ -26,9 +26,8 @@ func after_each() -> void:
 
 
 func _open(level: LevelData) -> BattleScreen:
-	## Without a level, the small test board
 	ProgressionManager.current_level = level
-	var battle: BattleScreen = SCREEN.instantiate() if level else SmallBattle.create()
+	var battle: BattleScreen = SCREEN.instantiate()
 	battle.kit = BattleScreen.CAMPAIGN.kit_for(0)  # Every defense, as in quick play
 	add_child(battle)
 	battle.game_state.gold = 5000
@@ -110,7 +109,7 @@ func test_a_map_larger_than_the_screen_fits_at_first() -> void:
 	map.height = 24
 	BoardGeometry.fit(map)
 	var camera := BoardCamera.new()
-	camera.fit(true)
+	camera.fit()
 
 	assert_lt(camera.zoom, 1.0)
 	assert_true(BoardCamera.VIEW.grow(0.01).encloses(camera.shown()))
@@ -363,36 +362,23 @@ func test_the_ground_follows_the_camera_and_the_result_shows_the_whole_board() -
 	assert_eq(ground.scale, Vector2.ONE)
 
 
-func test_a_standard_board_does_not_move() -> void:
-	_battle.free()
-	_battle = _open(null)
-	_mouse(MOUSE_BUTTON_WHEEL_UP, SPOT, true)
-	_key(KEY_EQUAL)
-
-	assert_eq(_battle.camera.transform(), Transform2D.IDENTITY)
-
-
 func test_speed_and_levels_live_in_settings_until_the_battle_ends() -> void:
-	for wide: bool in [true, false]:
-		_battle.free()
-		_battle = _open(ProgressionManager.campaign_levels()[0] if wide else null)
-		assert_true(_battle.pause_button.visible)
-		assert_false(_battle.levels_button.visible)
-		assert_false(_battle.retry_button.visible)
-		_battle.pause_button.pressed.emit()
-		var quit: Array = _battle.menu.find_children("*", "Button", true, false).filter(
-			func(button: Button) -> bool: return button.text == "Quit game"
-		)
-		assert_eq(quit.size(), 1)
-		if wide:
-			assert_lt(_battle.hud.closer.get_index(), _battle.menu.get_index(), "Behind the menu")
-		_battle.buy_at(TILE if wide else Vector2i(2, 2), "archer")
-		_battle.press_launch()
-		_battle.press_launch()
-		_battle._finish()
-		_battle._refresh()
-		assert_true(_battle.levels_button.visible)
-		assert_false(_battle.pause_button.visible)
+	assert_true(_battle.pause_button.visible)
+	assert_false(_battle.levels_button.visible)
+	assert_false(_battle.retry_button.visible)
+	_battle.pause_button.pressed.emit()
+	var quit: Array = _battle.menu.find_children("*", "Button", true, false).filter(
+		func(button: Button) -> bool: return button.text == "Quit game"
+	)
+	assert_eq(quit.size(), 1)
+	assert_lt(_battle.hud.closer.get_index(), _battle.menu.get_index(), "Behind the menu")
+	_battle.buy_at(TILE, "archer")
+	_battle.press_launch()
+	_battle.press_launch()
+	_battle._finish()
+	_battle._refresh()
+	assert_true(_battle.levels_button.visible)
+	assert_false(_battle.pause_button.visible)
 
 
 func test_quit_game_asks_before_an_attempt_is_lost() -> void:

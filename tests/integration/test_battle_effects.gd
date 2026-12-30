@@ -4,7 +4,7 @@ const FX := preload("res://visuals/effects/battle_effects.gd")
 
 
 func test_death_sheet_covers_the_roster_without_leak_effects() -> void:
-	var battle = add_child_autofree(SmallBattle.create())
+	var battle = add_child_autofree(FieldBattle.create())
 	var state: GameState = battle.game_state
 	assert_eq(FX.SHEET.get_width(), FX.CELL * 24)
 	assert_eq(FX.SHEET.get_height(), FX.CELL * state.enemy_registry.size())
@@ -24,7 +24,7 @@ func test_death_sheet_covers_the_roster_without_leak_effects() -> void:
 
 
 func test_one_shell_per_blast_and_death_waits_for_contact() -> void:
-	var battle = add_child_autofree(SmallBattle.create())
+	var battle = add_child_autofree(FieldBattle.create())
 	var state: GameState = battle.game_state
 	var tower := state.place_tower(Vector2i(2, 2), "cannon")
 	tower.damage = 1000000
@@ -48,7 +48,7 @@ func test_one_shell_per_blast_and_death_waits_for_contact() -> void:
 
 
 func test_chain_uses_real_target_order_and_support_does_not_fire() -> void:
-	var battle = add_child_autofree(SmallBattle.create())
+	var battle = add_child_autofree(FieldBattle.create())
 	var state: GameState = battle.game_state
 	state.gold = 500
 	state.place_tower(Vector2i(2, 2), "lightning")

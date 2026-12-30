@@ -118,7 +118,7 @@ static func strips(map: MapData) -> Array[Rect2]:
 			if ground and start < 0:
 				start = x
 			elif not ground and start >= 0:
-				var corner := BoardGeometry.origin + Vector2(start, y) * TILE
+				var corner := BoardGeometry.ORIGIN + Vector2(start, y) * TILE
 				found.append(Rect2(corner, Vector2(x - start, 1) * TILE))
 				start = -1
 	return found
@@ -148,7 +148,7 @@ static func rim(map: MapData) -> Array[Vector2]:
 			if sides[corner].is_empty():
 				sides.erase(corner)
 			var middle := Vector2(corner + side[0]) / 4
-			points.append(BoardGeometry.origin + middle * TILE + Vector2(side[1]) * 6.5)
+			points.append(BoardGeometry.ORIGIN + middle * TILE + Vector2(side[1]) * 6.5)
 			corner = side[0]
 	return points
 
