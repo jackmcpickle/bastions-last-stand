@@ -159,8 +159,21 @@ func roster_box() -> Rect2:
 	return _roster_rect(OmenEffects.wave(s, s.current_wave + 1))
 
 
+## The room each kind takes. A long roster closes up while the omen cards lie beside it.
+func _pitch(wave: SingleWaveData) -> float:
+	if not _battle.omen_picker.visible:
+		return ROSTER.size.x
+	var room := OmenPicker.WIDE_CORNER.x - ROSTER.position.x - 16
+	return minf(ROSTER.size.x, floorf((room - _lead(wave)) / wave.spawns.size()))
+
+
+## What comes before the first kind
+func _lead(wave: SingleWaveData) -> float:
+	return 68.0 if wave.is_rush else 12.0
+
+
 func _roster_rect(wave: SingleWaveData) -> Rect2:
-	var width := 12 + ROSTER.size.x * wave.spawns.size() + (56.0 if wave.is_rush else 0.0)
+	var width := _lead(wave) + _pitch(wave) * wave.spawns.size()
 	return Rect2(ROSTER.position, Vector2(width, ROSTER.size.y))
 
 
@@ -175,7 +188,7 @@ func _draw_roster(wave: SingleWaveData) -> void:
 	for spawn in wave.spawns:
 		_battle._sprite(spawn.enemy_id, Vector2(x + 16, 96), 32)
 		_battle._text(x + 36, 102, "x%d" % spawn.count, 15, _battle.WARM)
-		x += int(ROSTER.size.x)
+		x += int(_pitch(wave))
 
 
 ## An arrow at the edge of the view toward every enemy gate that is out of sight.

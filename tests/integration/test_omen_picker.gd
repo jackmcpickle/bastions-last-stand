@@ -222,12 +222,17 @@ func test_the_first_two_levels_never_open_the_picker() -> void:
 		assert_true(battle.game_state.wave_in_progress)
 
 
-func test_quick_play_never_opens_the_picker() -> void:
+func test_quick_play_offers_omens_and_needs_an_answer() -> void:
 	ProgressionManager.current_level = null
 	var battle := _battle()
 
-	_clear_round(battle, 3)
+	for number: int in BattleScreen.CAMPAIGN.OMEN_ROUNDS:
+		_clear_round(battle, number)
+		assert_true(battle.omen_picker.visible, "round %d" % number)
+		assert_true(battle.launch.disabled)
+		battle.omen_picker.choose(0)
+		battle.omen_picker.take()
+		assert_false(battle.omen_picker.visible)
 
-	assert_false(battle.omen_picker.visible)
-	assert_false(battle.launch.disabled)
-	assert_eq(battle.game_state.omens.rounds.size(), 0)
+	assert_eq(battle.game_state.omens.taken.size(), 2)
+	assert_eq(battle.omen_badges.badges.size(), 2)

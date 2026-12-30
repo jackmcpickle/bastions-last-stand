@@ -175,14 +175,15 @@ const STAGES := [
 	},
 ]
 
-## Quick play: every defense and no talents, so it is tuned for a skilled player without any.
+## Quick play: every defense and no talents, so it is tuned for a skilled player without any,
+## taking a random card at each offer of omens.
 ## "gold" is what the attempt starts with.
 const QUICK := {
 	"gold": 1100,
 	"damage": 1.5,
 	"shrine": 250,
 	"leak": 3,
-	"health": Vector2(2.4, 4.8),
+	"health": Vector2(2.4, 5.1),
 	"boss": "swarm_queen",
 	"boss_health": 4.0,
 	"interval": Vector2i(600, 340),
@@ -220,6 +221,7 @@ const TIER_THREE_LEVEL := 6
 ## Clearing one of these rounds offers the player a choice of omens.
 const OMEN_ROUNDS: Array[int] = [3, 6]
 ## First campaign level, counted from 1, that offers omens. Earlier levels teach the basics.
+## Quick play always offers them.
 const OMEN_FIRST_LEVEL := 3
 
 
@@ -252,10 +254,15 @@ static func kit_for(number: int, gate_on := GATE_ON) -> DefenseKit:
 	return kit
 
 
-## The omens a level offers, drawn from `offer_seed`. Quick play and the levels before
-## OMEN_FIRST_LEVEL have none.
+## Whether a level, or quick play as 0, offers omens.
+static func offers_omens(number: int) -> bool:
+	return number == 0 or number >= OMEN_FIRST_LEVEL
+
+
+## The omens a level offers, drawn from `offer_seed`. The levels before OMEN_FIRST_LEVEL
+## have none.
 static func omens_for(level: LevelData, offer_seed: int) -> BattleOmens:
-	if level_number(level) < OMEN_FIRST_LEVEL:
+	if not offers_omens(level_number(level)):
 		return BattleOmens.new()
 	return BattleOmens.after_rounds(OMEN_ROUNDS, offer_seed)
 

@@ -208,7 +208,7 @@ func _each_omen(first: int, last: int, runs: int) -> void:
 ## The omens worth forcing on level `number`; none before omens are offered.
 static func _omens_on(number: int) -> Array[String]:
 	var ids: Array[String] = []
-	if number < CampaignHarness.CAMPAIGN.OMEN_FIRST_LEVEL:
+	if not CampaignHarness.CAMPAIGN.offers_omens(number):
 		return ids
 	var start := CampaignHarness.new_state(number, 0)
 	start.current_wave = CampaignHarness.CAMPAIGN.OMEN_ROUNDS[0]
