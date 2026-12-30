@@ -37,8 +37,8 @@ const REACH := 6.0
 const SHARE := 0.8
 const NOTE_TIME := 1.4
 const TIP_WIDTH := 300.0
-## Tooltips and notices stay left of the battle sidebar, on screen
-const VIEW := Rect2(4, 4, 844, 712)
+## Where the wheel, tooltips and notices may go
+const VIEW := Rect2(4, 4, 1272, 712)
 const TILE := preload("res://visuals/effects/battle_effects.gd").TILE
 const BUILD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7]
 const PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7]
@@ -94,7 +94,7 @@ var _top := Control.new()
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# The tall layout moves the battle left. An empty Control whose corner is off screen is
-	# not drawn at all, so give each layer the size of the board.
+	# not drawn at all, so give each layer the size of the screen.
 	size = VIEW.end
 	for layer: Control in [_ring, _top]:
 		layer.size = VIEW.end
@@ -102,13 +102,6 @@ func _init() -> void:
 		add_child(layer)
 	_ring.hide()
 	_top.draw.connect(_draw_top)
-
-
-## Draw on more of the screen than the standard board, up to `corner`.
-func cover(corner: Vector2) -> void:
-	size = corner
-	_ring.size = corner
-	_top.size = corner
 
 
 func _process(delta: float) -> void:
@@ -310,7 +303,7 @@ func tooltip_rect() -> Rect2:
 	var extent := _tip_size()
 	var away: Vector2 = -slots[highlighted].normalized()
 	var sides := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
-	# Prefer above or below, which leaves the board's columns and the sidebar clear.
+	# Prefer above or below, which leaves the board's columns clear.
 	var lean := away * Vector2(0.8, 1)
 	sides.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.dot(lean) > b.dot(lean))
 	var rects := option_rects()

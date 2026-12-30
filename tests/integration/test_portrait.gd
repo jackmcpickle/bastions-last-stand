@@ -12,12 +12,12 @@ func after_each() -> void:
 
 
 func test_portrait_controls_clear_board_and_restore_after_rotation() -> void:
-	var battle = add_child_autofree(SmallBattle.create())
+	var battle = add_child_autofree(FieldBattle.create())
 	var wide: Rect2 = battle.launch.get_rect()
 	battle._toggle_add()
 	battle._layout(true)
 	var viewport := Rect2(Vector2.ZERO, Vector2(PortraitLayout.TALL))
-	var board: Rect2 = Rect2(battle.position + BoardGeometry.origin, BoardGeometry.board.size)
+	var board := Rect2(battle.position + battle.camera.view.position, battle.camera.view.size)
 	assert_true(viewport.encloses(board))
 	var controls := [battle.launch, battle.add_button, battle.pause_button]
 	var used: Array[Rect2] = [board]
@@ -33,6 +33,16 @@ func test_portrait_controls_clear_board_and_restore_after_rotation() -> void:
 	assert_eq(battle.launch.get_rect(), wide)
 	assert_eq(battle.position, Vector2.ZERO)
 	assert_eq(battle.game_state.towers.size(), 1)
+
+
+func test_add_opens_and_closes_the_build_list_on_a_tall_screen_only() -> void:
+	var battle = add_child_autofree(FieldBattle.create())
+	assert_false(battle.add_button.visible)
+	FieldBattle.stand_up(battle)
+	assert_true(battle.add_button.visible)
+	for open: bool in [true, false]:
+		battle.add_button.pressed.emit()
+		assert_eq(battle.buttons.wall.is_visible_in_tree(), open)
 
 
 func test_portrait_picker_confirmation_fits_the_tall_screen() -> void:

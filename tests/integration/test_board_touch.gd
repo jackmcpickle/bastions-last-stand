@@ -45,13 +45,13 @@ func _open(canvas := WIDE, scale := 1.0) -> Control:
 	if scale != 1.0:
 		_view.size_2d_override = canvas
 		_view.size_2d_override_stretch = true
-	_battle = SmallBattle.create()
+	_battle = FieldBattle.create()
 	_view.add_child(_battle)
 	return _battle
 
 
 func _portrait() -> void:
-	_battle._layout(true)
+	FieldBattle.stand_up(_battle)
 	_shift = _battle.position
 
 
@@ -98,7 +98,7 @@ func _option(key: String) -> Vector2:
 
 func _touch_build(tile: Vector2i, key: String, index := FINGER) -> void:
 	## Hold a tile with one finger, slide to `key` and lift
-	var point: Vector2 = BoardGeometry.center(tile)
+	var point: Vector2 = _battle.camera.center(tile)
 	_touch(point, true, index)
 	_battle.wheel.advance(HOLD)
 	var spot := _option(key)
@@ -108,7 +108,7 @@ func _touch_build(tile: Vector2i, key: String, index := FINGER) -> void:
 
 func _tap_build(tile: Vector2i, key: String) -> void:
 	## Tap a tile to open the wheel, then tap `key` with the next finger
-	var point: Vector2 = BoardGeometry.center(tile)
+	var point: Vector2 = _battle.camera.center(tile)
 	_touch(point, true)
 	_touch(point, false)
 	var spot := _option(key)
@@ -126,7 +126,7 @@ func _assert_archer_at(tile: Vector2i) -> void:
 
 func test_touch_hold_with_a_browser_identifier_opens_the_build_wheel() -> void:
 	_open()
-	_touch(BoardGeometry.center(MIDDLE), true)
+	_touch(_battle.camera.center(MIDDLE), true)
 	_battle.wheel.advance(HOLD)
 
 	assert_true(_battle.wheel.opened)
@@ -145,7 +145,7 @@ func test_choosing_a_tower_with_a_browser_touch_builds_it_and_takes_gold() -> vo
 func test_every_new_touch_works_although_browsers_count_identifiers_up() -> void:
 	_open()
 	_touch_build(MIDDLE, "archer", 3)
-	var point: Vector2 = BoardGeometry.center(MIDDLE)
+	var point: Vector2 = _battle.camera.center(MIDDLE)
 	_touch(point, true, 4)
 	_touch(point, false, 4)
 
@@ -154,7 +154,7 @@ func test_every_new_touch_works_although_browsers_count_identifiers_up() -> void
 
 func test_tap_on_an_empty_tile_opens_the_build_wheel_and_on_a_tower_selects_it() -> void:
 	_open()
-	var point: Vector2 = BoardGeometry.center(MIDDLE)
+	var point: Vector2 = _battle.camera.center(MIDDLE)
 	_touch(point, true)
 	_touch(point, false)
 	assert_true(_battle.wheel.opened, "The tap opened the build wheel")
@@ -182,7 +182,7 @@ func test_tap_a_tile_then_tap_the_archer_builds_it_and_takes_gold() -> void:
 
 func test_tap_wheel_option_survives_slight_drift_and_lifts_off_it_to_cancel() -> void:
 	_open()
-	var point: Vector2 = BoardGeometry.center(MIDDLE)
+	var point: Vector2 = _battle.camera.center(MIDDLE)
 	_touch(point, true)
 	_touch(point, false)
 	var spot := _option("archer")
@@ -192,7 +192,7 @@ func test_tap_wheel_option_survives_slight_drift_and_lifts_off_it_to_cancel() ->
 	_assert_archer_at(MIDDLE)
 
 	var tile := MIDDLE + Vector2i(0, 2)
-	point = BoardGeometry.center(tile)
+	point = _battle.camera.center(tile)
 	_touch(point, true)
 	_touch(point, false)
 	spot = _option("wall")
@@ -215,7 +215,7 @@ func test_tapping_an_option_the_player_cannot_afford_says_why() -> void:
 
 func test_desktop_click_then_click_on_the_archer_builds_it() -> void:
 	_open()
-	var point: Vector2 = BoardGeometry.center(MIDDLE)
+	var point: Vector2 = _battle.camera.center(MIDDLE)
 	_mouse(point, true)
 	_mouse(point, false)
 	var spot := _option("archer")
@@ -226,7 +226,7 @@ func test_desktop_click_then_click_on_the_archer_builds_it() -> void:
 
 func test_escape_closes_a_tapped_wheel_before_opening_the_menu() -> void:
 	_open()
-	var point: Vector2 = BoardGeometry.center(MIDDLE)
+	var point: Vector2 = _battle.camera.center(MIDDLE)
 	_touch(point, true)
 	_touch(point, false)
 	var escape := InputEventKey.new()
@@ -248,7 +248,7 @@ func test_portrait_tap_then_tap_builds_on_the_touched_cell() -> void:
 func test_slight_finger_drift_under_the_slide_distance_still_counts_as_a_tap() -> void:
 	_open()
 	var tower: SimTower = _battle.game_state.place_tower(MIDDLE, "archer")
-	var point: Vector2 = BoardGeometry.center(MIDDLE)
+	var point: Vector2 = _battle.camera.center(MIDDLE)
 	var drift := point + Vector2(_battle.wheel.SLIDE - 4, 3)
 
 	_touch(point, true)
@@ -261,7 +261,7 @@ func test_slight_finger_drift_under_the_slide_distance_still_counts_as_a_tap() -
 
 func test_emulated_mouse_copies_of_a_touch_neither_double_nor_cancel_it() -> void:
 	_open()
-	var point: Vector2 = BoardGeometry.center(MIDDLE)
+	var point: Vector2 = _battle.camera.center(MIDDLE)
 	var emulated := InputEvent.DEVICE_ID_EMULATION
 	_touch(point, true)
 	_mouse(point, true, emulated)
@@ -278,7 +278,7 @@ func test_mouse_and_touch_on_one_device_each_build_once() -> void:
 	## A touch laptop or a tablet with a trackpad: a click with its emulated touch copy,
 	## then a finger
 	_open()
-	var point: Vector2 = BoardGeometry.center(MIDDLE)
+	var point: Vector2 = _battle.camera.center(MIDDLE)
 	var emulated := InputEvent.DEVICE_ID_EMULATION
 	_mouse(point, true)
 	_touch(point, true, 0, emulated)
@@ -296,26 +296,25 @@ func test_mouse_and_touch_on_one_device_each_build_once() -> void:
 	assert_true(_battle.game_state.structure_at(tile) is SimWall, "The finger built a wall")
 
 
-func test_a_second_finger_neither_steers_nor_ends_the_first() -> void:
+func test_a_second_finger_turns_a_press_into_a_pinch_that_builds_nothing() -> void:
 	_open()
-	var point: Vector2 = BoardGeometry.center(MIDDLE)
+	var point: Vector2 = _battle.camera.center(MIDDLE)
 	_touch(point, true)
 	_touch(point + Vector2(200, 0), true, FINGER + 1)
-	_slide(point + Vector2(200, 0), FINGER + 1)
-	assert_false(_battle.wheel.opened, "The second finger's slide is ignored")
-	_touch(point + Vector2(200, 0), false, FINGER + 1)
-	assert_true(_battle.wheel.holding, "The second finger's lift is ignored")
-
+	assert_false(_battle.wheel.holding, "The camera takes both fingers")
 	_battle.wheel.advance(HOLD)
-	var spot := _option("archer")
-	_slide(spot)
-	_touch(spot, false)
+	_touch(point + Vector2(200, 0), false, FINGER + 1)
+	_touch(point, false)
+	assert_false(_battle.wheel.opened)
+	assert_eq(_battle.game_state.gold, 200)
+
+	_touch_build(MIDDLE, "archer")
 	_assert_archer_at(MIDDLE)
 
 
 func test_a_new_finger_works_after_a_lift_lost_while_paused() -> void:
 	_open()
-	var point: Vector2 = BoardGeometry.center(MIDDLE)
+	var point: Vector2 = _battle.camera.center(MIDDLE)
 	_touch(point, true, 2)
 	_battle._toggle_pause()
 	_touch(point, false, 2)  # The pause menu keeps the lift from the board
@@ -331,7 +330,7 @@ func test_a_new_finger_works_after_the_leave_dialog_swallowed_a_lift() -> void:
 	# With a defense built, leaving asks first
 	_battle.game_state.place_wall(Vector2i(0, 0))
 	_battle.game_state.gold = 200
-	_touch(BoardGeometry.center(MIDDLE), true, 2)
+	_touch(_battle.camera.center(MIDDLE), true, 2)
 	_battle._levels()
 	assert_true(_battle.leave_dialog.visible)
 	_battle.leave_dialog.hide()
@@ -341,16 +340,18 @@ func test_a_new_finger_works_after_the_leave_dialog_swallowed_a_lift() -> void:
 	_assert_archer_at(MIDDLE)
 
 
-func test_a_second_finger_cannot_steal_a_placement_with_a_defense_in_hand() -> void:
+func test_a_second_finger_with_a_defense_in_hand_places_nothing() -> void:
 	_open()
 	_battle.choose("archer")
-	var first: Vector2 = BoardGeometry.center(MIDDLE)
-	var second: Vector2 = BoardGeometry.center(MIDDLE + Vector2i(3, 0))
+	var first: Vector2 = _battle.camera.center(MIDDLE)
+	var second: Vector2 = _battle.camera.center(MIDDLE + Vector2i(3, 0))
 	_touch(first, true)
 	_touch(second, true, FINGER + 1)
 	_touch(second, false, FINGER + 1)
-	assert_null(_battle.game_state.structure_at(MIDDLE + Vector2i(3, 0)), "Not under finger 2")
+	_touch(first, false)
+	assert_true(_battle.game_state.towers.is_empty())
 
+	_touch(first, true)
 	_touch(first, false)
 
 	_assert_archer_at(MIDDLE)
@@ -387,7 +388,7 @@ func test_landscape_layout_builds_on_the_touched_cell_after_rotating_back() -> v
 
 func test_tap_across_a_slow_frame_still_opens_the_build_wheel() -> void:
 	var battle := _open()
-	var point: Vector2 = BoardGeometry.center(MIDDLE)
+	var point: Vector2 = _battle.camera.center(MIDDLE)
 	_touch(point, true)
 
 	battle.wheel._process(0.5)
@@ -398,7 +399,7 @@ func test_tap_across_a_slow_frame_still_opens_the_build_wheel() -> void:
 
 func test_hold_still_opens_the_build_wheel_when_every_frame_is_slow() -> void:
 	var battle := _open()
-	_touch(BoardGeometry.center(MIDDLE), true)
+	_touch(_battle.camera.center(MIDDLE), true)
 
 	for _frame in 4:
 		battle.wheel._process(0.3)

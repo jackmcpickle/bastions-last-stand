@@ -8,10 +8,6 @@ const LEVELS := 10
 const FIRST_LARGE := 4
 
 
-func after_each() -> void:
-	BoardGeometry.fit()
-
-
 func _state(number: int) -> GameState:
 	return autofree(CampaignHarness.new_state(number, 1))
 
@@ -27,7 +23,7 @@ func test_early_maps_fill_the_screen_and_later_ones_run_past_it() -> void:
 	for number in range(1, LEVELS + 1):
 		BoardGeometry.fit(CampaignMaps.create(number))
 		var camera := BoardCamera.new()
-		camera.fit(true)
+		camera.fit()
 
 		if number < FIRST_LARGE:
 			assert_almost_eq(camera.zoom, 1.0, 0.001, "level %d" % number)

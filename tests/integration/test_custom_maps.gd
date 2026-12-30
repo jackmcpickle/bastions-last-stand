@@ -70,7 +70,7 @@ func test_one_finger_moves_a_large_map_from_the_start() -> void:
 
 
 func test_a_tap_on_open_air_opens_nothing() -> void:
-	_battle.camera.fit(true)
+	_battle.camera.fit()
 	_battle.show_view()
 	_tap(AIR)
 	assert_false(_battle.wheel.opened)
@@ -118,7 +118,7 @@ func test_the_result_never_covers_the_castle() -> void:
 		_battle = _open(number)
 		for tall: bool in [false, true]:
 			_battle._layout(tall)
-			_battle.camera.fit(true)
+			_battle.camera.fit()
 			var box := _battle.panel.scroll_box()
 			var castle := _battle.camera.center(_battle.game_state.shrine.position)
 

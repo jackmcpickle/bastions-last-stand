@@ -38,7 +38,6 @@ func test_it_fills_the_screen_and_runs_past_it_both_ways_up() -> void:
 		_battle._layout(tall)
 		var camera := _battle.camera
 
-		assert_true(_battle.wide)
 		assert_true(camera.is_close(), "tall %s" % tall)
 		assert_true(camera.view.has_point(camera.center(_battle.game_state.shrine.position)))
 		for gate in _battle.game_state.map_data.spawn_points:
@@ -46,7 +45,7 @@ func test_it_fills_the_screen_and_runs_past_it_both_ways_up() -> void:
 
 
 func test_a_tap_builds_on_ground_and_not_over_a_pit() -> void:
-	_battle.camera.fit(true)
+	_battle.camera.fit()
 	_battle.show_view()
 	_tap(PIT)
 	assert_false(_battle.wheel.opened)

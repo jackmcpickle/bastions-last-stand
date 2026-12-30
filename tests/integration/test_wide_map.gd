@@ -148,13 +148,6 @@ func test_a_wave_plays_to_its_end_on_the_wide_map() -> void:
 	assert_gt(_battle.game_state.enemies_killed, 0)
 
 
-func test_leaving_restores_the_standard_board() -> void:
-	_battle.free()
-
-	assert_eq(BoardGeometry.board, BoardGeometry.BOARD)
-	assert_eq(BoardGeometry.origin, BoardGeometry.ORIGIN)
-
-
 func test_the_level_list_offers_no_trial_map() -> void:
 	var hub: Control = HUB.instantiate()
 	add_child_autofree(hub)

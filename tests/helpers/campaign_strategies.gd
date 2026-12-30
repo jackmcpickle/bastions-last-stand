@@ -103,7 +103,7 @@ class Strategy:
 	func build(_state: GameState, _round: int) -> void:
 		pass
 
-	## Where a tile of the standard board lies on this map, counted from the shrine
+	## Where a tile of the 10x10 test board lies on this map, counted from the shrine
 	func at(state: GameState, pos: Vector2i) -> Vector2i:
 		return pos + state.shrine.position - CampaignPlans.HOME
 

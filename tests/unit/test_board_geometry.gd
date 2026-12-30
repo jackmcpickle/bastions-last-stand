@@ -26,11 +26,15 @@ func test_tile_at_a_point_left_of_the_board_is_off_the_board() -> void:
 	var tile := BoardGeometry.tile_at(BoardGeometry.ORIGIN - Vector2(1, 0))
 
 	assert_eq(tile, Vector2i(-1, 0))
-	assert_false(BoardGeometry.BOARD.has_point(BoardGeometry.center(tile)))
+	BoardGeometry.fit(TestMap.create())
+	assert_false(BoardGeometry.board.has_point(BoardGeometry.center(tile)))
 
 
-func test_board_covers_ten_by_ten_tiles() -> void:
-	assert_eq(BoardGeometry.BOARD.size, Vector2.ONE * BoardGeometry.TILE * 10)
+func test_the_board_covers_every_tile_of_its_map() -> void:
+	BoardGeometry.fit(CampaignMaps.quick_play())
+
+	assert_eq(BoardGeometry.board.position, BoardGeometry.ORIGIN)
+	assert_eq(BoardGeometry.board.size, Vector2(32, 18) * BoardGeometry.TILE)
 
 
 func test_inward_points_each_edge_gate_into_the_board() -> void:

@@ -21,7 +21,7 @@ func after_each() -> void:
 func _battle(kit: DefenseKit = null) -> Control:
 	_view = add_child_autofree(SubViewport.new())
 	_view.size = Vector2i(1280, 720)
-	var battle: Control = SmallBattle.create()
+	var battle: Control = FieldBattle.create()
 	battle.kit = kit
 	_view.add_child(battle)
 	return battle
@@ -219,7 +219,7 @@ func test_wall_repair_button_shows_the_price_and_why_it_is_refused() -> void:
 
 
 func test_buttons_fit_each_layout_with_touch_sized_targets() -> void:
-	var battle = add_child_autofree(SmallBattle.create())
+	var battle = add_child_autofree(FieldBattle.create())
 	var state: GameState = battle.game_state
 	state.place_wall(MIDDLE)
 	battle.build(MIDDLE)
@@ -227,10 +227,14 @@ func test_buttons_fit_each_layout_with_touch_sized_targets() -> void:
 	for tall in [false, true]:
 		battle._layout(tall)
 		var view := Vector2(PortraitLayout.TALL if tall else PortraitLayout.WIDE)
-		var board: Rect2 = Rect2(battle.position + BoardGeometry.origin, BoardGeometry.board.size)
-		var used: Array[Rect2] = [board]
+		# On a wide screen the details lie over the half of the board the wall is not in
+		var clear := Rect2(battle.camera.center(MIDDLE), Vector2.ZERO).grow(battle.TILE / 2.0)
+		if tall:
+			clear = battle.camera.view
+		var used: Array[Rect2] = [Rect2(battle.position + clear.position, clear.size)]
 		for control: Button in [battle.launch, battle.add_button, battle.pause_button]:
-			used.append(control.get_global_rect())
+			if control.visible:
+				used.append(control.get_global_rect())
 		for button: Button in panel.upgrades + [panel.repair, panel.sell]:
 			assert_true(button.visible)
 			var box := button.get_global_rect()
@@ -246,7 +250,6 @@ func test_landscape_path_descriptions_clear_the_next_button_for_every_defense() 
 	var battle := _battle()
 	var state: GameState = battle.game_state
 	var panel: SelectionActions = battle.selection_actions
-	var launch: Rect2 = battle.launch.get_rect()
 	var font := ThemeDB.fallback_font
 	var line := font.get_height(panel.DESCRIPTION_FONT)
 	for key: String in battle.KIT.keys():
@@ -264,8 +267,10 @@ func test_landscape_path_descriptions_clear_the_next_button_for_every_defense() 
 			var box := panel.description_rect(i)
 			assert_almost_eq(box.size.y, used * line, 0.5, "%s %d is measured" % [key, i])
 			assert_false(box.intersects(panel.upgrades[i].get_rect()), key)
-			var below: Rect2 = panel.upgrades[1].get_rect() if i == 0 else launch
-			assert_lte(box.end.y, below.position.y, "%s path %d clears what follows" % [key, i])
+			var floor_y: float = WideHud.DETAILS.end.y
+			if i == 0:
+				floor_y = panel.upgrades[1].position.y
+			assert_lte(box.end.y, floor_y, "%s path %d clears what follows" % [key, i])
 		state.sell(battle.selected)
 		battle.choose("")
 
@@ -285,7 +290,7 @@ func test_a_three_line_path_description_pushes_the_next_button_down() -> void:
 	assert_almost_eq(box.size.y, 3 * ThemeDB.fallback_font.get_height(panel.DESCRIPTION_FONT), 0.5)
 	assert_gt(panel.upgrades[1].position.y, short_top)
 	assert_false(box.intersects(panel.upgrades[1].get_rect()))
-	assert_lte(panel.description_rect(1).end.y, battle.launch.position.y)
+	assert_lte(panel.description_rect(1).end.y, WideHud.DETAILS.end.y)
 
 
 func _refund(battle: Control, structure: RefCounted) -> int:

@@ -94,10 +94,8 @@ var hint: String:
 ## Only shown once the battle has ended. Before that, Settings holds "Quit game".
 var levels_button: Button
 var portrait := false
-## The map fills the screen, so the controls sit in a bar above it
-var wide := false
 var hud := WideHud.new(self)
-## Which part of a full-screen map is in view
+## Which part of the map is in view
 var camera := BoardCamera.new()
 var dragging := false
 var hover := Vector2i(-1, -1)
@@ -118,7 +116,8 @@ var omen_picker: OmenPicker
 var omen_badges: OmenBadges
 ## Keeps presses meant for a comic or result screen from starting the first wave
 var input_grace := InputGrace.new()
-## The battlefield, waves and numbers. Null takes the level's own, or quick play's.
+## The battlefield, waves and numbers. Null takes the level's own, or quick play's. Tests
+## bring theirs.
 var map: MapData
 var waves: WaveData
 var config: BalanceConfig
@@ -128,16 +127,15 @@ var _idle := 0.0
 func _ready() -> void:
 	level = ProgressionManager.current_level
 	map = map if map else CAMPAIGN.map_for(level)
-	wide = BoardGeometry.is_wide(map)
 	BoardGeometry.fit(map)
-	camera.fit(wide)
+	camera.fit()
 	camera.look_at(map.shrine_zone_start)
 	add_child(audio)
 	valley = ValleyBackdrop.behind(self, _music_side())
 	board = BoardInput.new(self)
 	castle = CastleTalents.new(self)
-	add_button = _button(Vector2(880, 171), 340, "+   Add", _toggle_add)
-	pause_button = _button(Vector2(880, 648), 340, "Settings", _toggle_pause)
+	add_button = _button(Vector2.ZERO, 334, "+   Add", _toggle_add)
+	pause_button = _button(Vector2.ZERO, 128, "Settings", _toggle_pause)
 	var stage := CAMPAIGN.level_number(level)
 	terrain = ValleyArt.battlefield(stage, ProgressionManager.side())
 	config = config if config else CAMPAIGN.for_level(level)
@@ -153,7 +151,7 @@ func _ready() -> void:
 	waves = waves if waves else CAMPAIGN.waves_for_level(level)
 	game_state.initialize_with_config(map, waves, config, 12345)
 	processor = TickProcessor.new(game_state)
-	effects.bind(game_state, BoardGeometry.origin, _music_side())
+	effects.bind(game_state, BoardGeometry.ORIGIN, _music_side())
 	painter = BoardPainter.new(self)
 	panel = BattlePanel.new(self)
 	var side := ProgressionManager.side()
@@ -170,13 +168,12 @@ func _ready() -> void:
 		art[key] = load("res://assets/pixel/%s.png" % key)
 	art["keep"] = CastleArt.texture(DefenseSkin.resolve(_music_side()))
 	MusicPlayer.play_calm(_music_side())
-	var row := 0
 	var offered := KIT.keys().filter(kit.allows)
 	for key in offered:
 		var cost := Purchases.price(game_state, key)
 		var b := _button(
-			Vector2(880, 226 + row * 51),
-			340,
+			Vector2.ZERO,
+			334,
 			"%s   ·   %d g\n%s" % [skin_name(key), cost, KIT[key]],
 			choose.bind(key)
 		)
@@ -191,7 +188,6 @@ func _ready() -> void:
 		item.icon = art[key]
 		wheel.add_item(key, item)
 		wheel.titles[item] = "%s  •  %d g" % [skin_name(key), cost]
-		row += 1
 	describe_builds()
 	for i in 3:
 		actions.append(_button(Vector2.ZERO, 64, "", _action.bind(i)))
@@ -201,10 +197,10 @@ func _ready() -> void:
 	wheel.adopt(repair_button, wheel.SMALL)
 	wheel.badges[repair_button] = "R"
 	selection_actions = SelectionActions.new(self)
-	launch = _button(Vector2(880, 590), 340, "", press_launch)
+	launch = _button(Vector2.ZERO, 230, "", press_launch)
 	launch.add_theme_font_size_override("font_size", 20)
 	retry_button = _button(Vector2(1054, 648), 166, "Retry", _retry)
-	levels_button = _button(Vector2(880, 648), 166, "‹ Levels", _levels)
+	levels_button = _button(Vector2.ZERO, 128, "‹ Levels", _levels)
 	leave_dialog = ConfirmationDialog.new()
 	leave_dialog.title = "Quit this game?"
 	leave_dialog.dialog_text = "This attempt will end. Cleared levels stay unlocked."
@@ -224,9 +220,8 @@ func _ready() -> void:
 	_set_speed(SceneManager.game_speed)
 	add_child(leave_dialog)
 	choose(choice)
-	if wide:
-		hud.place()
-		show_view()
+	hud.place()
+	show_view()
 	PortraitLayout.bind(self, _layout)
 	input_grace = InputGrace.new()  # Counts from here: the setup above can take a while
 
@@ -239,16 +234,14 @@ func _layout(tall: bool) -> void:
 	valley.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	valley.position = Vector2(60, -120) if tall else Vector2.ZERO
 	valley.size = Vector2(PortraitLayout.TALL if tall else PortraitLayout.WIDE)
-	wheel.view_bounds = Rect2(72, 4, 736, 712) if tall else wheel.VIEW
 	wheel.tip_scale = 1.5 if tall else 1.0
 	PortraitLayout.battle_controls(
 		tall, [add_button, launch, levels_button, retry_button, pause_button], buttons.values()
 	)
 	menu.set_portrait(tall)
-	if wide:
-		adding = adding and tall  # Only the tall screen has a build list
-		hud.layout(tall)
-		show_view()
+	adding = adding and tall  # Only the tall screen has a build list
+	hud.layout(tall)
+	show_view()
 	_refresh()
 
 
@@ -516,8 +509,8 @@ func _refresh() -> void:
 	repair_button.visible = selected != null
 	if selected:
 		_show_repair()
-	add_button.visible = not ended and (portrait or not wide)  # The wheel builds everything
-	add_button.text = "Close build list" if adding else "+   Add"
+	add_button.visible = not ended and portrait  # Elsewhere the wheel builds everything
+	add_button.text = "Close list" if adding else "+   Add"
 	if selected:
 		_show_actions()
 	selection_actions.refresh()
@@ -528,15 +521,11 @@ func _refresh() -> void:
 	pause_button.visible = not ended
 	levels_button.visible = ended
 	retry_button.visible = ended and following != null
-	if portrait and adding:
-		add_button.text = "Close list"
-	launch.text = "Start wave %d     ·     Space" % (game_state.current_wave + 1)
+	launch.text = "Start wave %d" % (game_state.current_wave + 1)
 	launch.icon = UiGlyphs.icon("play")
 	if active:
-		launch.text = "Resume" if paused else "Pause     ·     Space"
+		launch.text = "Resume" if paused else "Pause"
 		launch.icon = UiGlyphs.icon("play" if paused else "pause")
-	if portrait or wide:
-		launch.text = launch.text.trim_suffix("     ·     Space")
 	if ended:
 		launch.text = "Next level" if following else "Retry"
 		launch.icon = null
@@ -626,7 +615,6 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
-	BoardGeometry.fit()
 	MusicPlayer.ducked = false
 	MusicPlayer.play_calm(ProgressionManager.side())
 
@@ -667,7 +655,7 @@ func _finish() -> void:
 	ended = true
 	get_node("Weather").hide()  # It would fall in front of the result
 	focus.finish()
-	camera.fit(wide)  # The result lies over the middle of the whole board
+	camera.fit()  # The result lies over the middle of the whole board
 	show_view()
 	board.forget()
 	_cue("loss" if game_state.is_game_over() else "win")
@@ -788,7 +776,7 @@ func _gui_input(event: InputEvent) -> void:
 
 func enemy_at(point: Vector2) -> SimEnemy:
 	## Closest enemy under the pointer, measured from sprite centres
-	var cell := (camera.to_board(point) - BoardGeometry.origin) / TILE - Vector2(0.5, 0.5)
+	var cell := (camera.to_board(point) - BoardGeometry.ORIGIN) / TILE - Vector2(0.5, 0.5)
 	var tile := camera.tile_at(point)
 	var closest: SimEnemy
 	var best := INF
@@ -863,10 +851,7 @@ func _draw() -> void:
 	hud.draw_gates()
 	if portrait:
 		_draw_mobile()
-	elif wide:
-		_draw_status()
 	else:
-		RuneBox.paint(self, Rect2(852, 14, 396, 692), Color("16192ff7"), GOLD)
 		_draw_status()
 	if (
 		ended
@@ -886,23 +871,7 @@ func _draw_status() -> void:
 		label = "PAUSED" if paused else "IN BATTLE"
 	if ended:
 		label = "DEFEAT" if s.is_game_over() else "VICTORY"
-	if wide:
-		hud.draw(wave, label, _guide())
-		return
-	_text(880, 51, level.display_name if level else "Quick play", 23)
-	if adding:
-		var message := _placement_hint()
-		label = message if message else "Drag a defense or tap to select"
-	_text(880, 84, label, 16, MINT)
-	_text(880, 114, "Wave   %d / %d" % [wave, s.wave_data.get_total_waves()], 20)
-	_text(1094, 114, "%d gold" % s.gold, 20, GOLD)
-	_text(880, 143, "Shrine   %d / %d" % [s.shrine.hp, s.shrine.max_hp], 17)
-	_meter(Rect2(880, 152, 340, 10), float(s.shrine.hp) / s.shrine.max_hp, MINT)
-	if adding:
-		return
-	_draw_details(wave)
-	if not ended and not selected:  # A selection's Sell and Repair buttons fill this row
-		_text(880, 253, _guide(), 16, MINT)
+	hud.draw(wave, label, _guide())
 
 
 ## What the player can do now, in one line
@@ -923,6 +892,7 @@ func _guide() -> String:
 	return guide
 
 
+## The selection or the inspected enemy, or on a tall screen the next wave and the result
 func _draw_details(wave: int) -> void:
 	var s := game_state
 	if selection:
@@ -933,13 +903,11 @@ func _draw_details(wave: int) -> void:
 	elif inspected:
 		panel.draw_inspected()
 	else:
-		if not portrait:
-			_text(880, 297, "%d kills     %d leaks" % [s.enemies_killed, s.enemies_leaked])
 		if not ended:
 			var data := OmenEffects.wave(s, wave)
 			_text(880, 349, "RUSH" if data.is_rush else "ENEMY ROSTER", 16, GOLD)
 			_text(1188, 349, "HP", 14, GOLD)
-			var step := mini(42, int((220.0 if portrait else 152.0) / data.spawns.size()))
+			var step := mini(42, int(220.0 / data.spawns.size()))
 			for i in data.spawns.size():
 				var spawn := data.spawns[i]
 				var enemy := game_state.get_enemy_data(spawn.enemy_id)

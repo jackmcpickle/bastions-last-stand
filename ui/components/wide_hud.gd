@@ -1,18 +1,16 @@
 class_name WideHud
 extends RefCounted
 
-## The battle's controls when the map fills the screen: a bar along the top, the next wave's
-## enemies under it, and the details of a selected defense or inspected enemy over the half
-## of the board it is not in. The panel draws at its usual place beside the standard board,
-## moved by `shift()`. On a phone held upright the controls keep their places above and below
-## the board, as on the standard one, and only the zoom buttons lie over it.
+## The battle's controls: a bar along the top, the next wave's enemies under it, and the
+## details of a selected defense or inspected enemy over the half of the board it is not in,
+## where `shift()` moves them. On a phone held upright the controls stand above and below
+## the board, and only the zoom buttons lie over it.
 
 const BAR := Rect2(16, 6, 1248, 70)
 const DETAILS := Rect2(852, 206, 396, 392)
 ## Moves the details to the left half of the board
 const LEFT := Vector2(-820, 0)
-## The wheel and its notices may use the whole screen
-const VIEW := Rect2(4, 4, 1272, 712)
+## Where the wheel and its notices may go on a tall screen
 const TALL_VIEW := Rect2(72, 4, 736, 712)
 const MIDDLE := 640.0
 ## Where the roster starts, and the room each kind of enemy takes in it
@@ -31,7 +29,6 @@ func _init(battle: BattleScreen) -> void:
 
 
 func place() -> void:
-	_battle.wheel.cover(VIEW.end)
 	closer = _zoom_button("+", "Closer (+)", BoardCamera.STEP)
 	further = _zoom_button("-", "Further (-)", 1 / BoardCamera.STEP)
 	layout(false)
@@ -40,7 +37,7 @@ func place() -> void:
 ## Fits the view and the controls to a wide or a tall screen.
 func layout(tall: bool) -> void:
 	_battle.camera.frame(BoardCamera.TALL_VIEW if tall else BoardCamera.VIEW)
-	_battle.wheel.view_bounds = TALL_VIEW if tall else VIEW
+	_battle.wheel.view_bounds = TALL_VIEW if tall else _battle.wheel.VIEW
 	var weather: Control = _battle.get_node("Weather")  # Never over the controls
 	weather.position = _battle.camera.view.position
 	weather.size = _battle.camera.view.size
@@ -89,10 +86,8 @@ func _zoom(factor: float) -> void:
 		_battle.show_view()
 
 
-## How far the details stand from their usual place. Zero beside a standard board.
+## How far the details stand from their usual place
 func shift() -> Vector2:
-	if not _battle.wide:
-		return Vector2.ZERO
 	var at := Vector2.ZERO
 	if _battle.selected:
 		at = Vector2(_battle.selected.position)
@@ -104,8 +99,6 @@ func shift() -> Vector2:
 ## True when the bar, the roster or the details lie over this point, so the board must not
 ## take the press.
 func covers(point: Vector2) -> bool:
-	if not _battle.wide:
-		return false
 	if _battle.portrait:
 		return not _battle.camera.view.has_point(point)
 	return (
@@ -193,7 +186,7 @@ func _draw_roster(wave: SingleWaveData) -> void:
 
 ## An arrow at the edge of the view toward every enemy gate that is out of sight.
 func draw_gates() -> void:
-	if not _battle.camera.free or _battle.ended:
+	if _battle.ended:
 		return
 	var inner := _battle.camera.view.grow(-MARGIN)
 	for gate in _battle.game_state.map_data.spawn_points:
