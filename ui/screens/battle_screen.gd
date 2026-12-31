@@ -716,6 +716,8 @@ func _input(event: InputEvent) -> void:
 		_refresh()
 	if leave_dialog.visible or not event.pressed:
 		return
+	# Leaving takes the battle out of the tree, where get_viewport() finds nothing.
+	var viewport := get_viewport()
 	if event.keycode == KEY_SPACE:
 		if not input_grace.holds(event):
 			press_launch()
@@ -733,7 +735,7 @@ func _input(event: InputEvent) -> void:
 		call_button.press()
 	elif not board.hotkey(event):
 		return
-	get_viewport().set_input_as_handled()
+	viewport.set_input_as_handled()
 
 
 # Touch generates mouse events in project.godot, so both inputs share one drag.
