@@ -67,6 +67,7 @@ var wave_gold_earned: int = 0  # Kill gold this wave (bonus base)
 var wave_shrine_damaged: bool = false
 var wave_seconds_early: float = 0.0  # Build time remaining when wave started
 var wave_called_gold: int = 0  # The part of wave_gold_earned that early calls have paid on
+var break_ms: int = 0  # Time until the next wave starts by itself (RoundBreak)
 var bounty_carry: int = 0  # x1000: bounty below one gold, paid with later kills
 
 ## Balance config (set via initialize_with_config)
@@ -123,6 +124,7 @@ func initialize_with_config(
 	wave_shrine_damaged = false
 	wave_seconds_early = 0.0
 	wave_called_gold = 0
+	break_ms = 0
 	bounty_carry = 0
 	omens.reset()
 
@@ -382,6 +384,7 @@ func start_wave(wave_number: int, seconds_early: float = 0.0) -> bool:
 		return false
 
 	wave_in_progress = true
+	break_ms = 0
 	wave_gold_earned = 0
 	wave_shrine_damaged = false
 	wave_seconds_early = maxf(seconds_early, 0.0)
@@ -492,6 +495,7 @@ func complete_wave() -> void:
 		gold += interest
 		total_gold_earned += interest
 
+	RoundBreak.begin(self)
 	wave_completed.emit(current_wave)
 
 	if current_wave >= wave_data.get_total_waves():

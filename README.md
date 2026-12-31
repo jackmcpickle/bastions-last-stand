@@ -27,7 +27,7 @@ A pixel art tower defense where angels and demons fight a steampunk war. Pick a 
 
 1. Open the game in a browser with WebGL 2, pick a side and choose **First Steps**.
 2. Tap a tile near the road to open the build wheel, then tap a tower.
-3. Press **Start wave**, or Space. You can keep building while enemies come.
+3. Press **Start wave**, or Space. You can keep building while enemies come. After each wave the next one starts by itself in 20 seconds, or sooner for extra gold if you press the button.
 4. Tap a tower to see its details, or hold it to upgrade it from the wheel.
 
 Pinch, turn the mouse wheel or use **+** and **-** to zoom, and drag to move around the map. Red arrows point to enemy gates out of sight. **Settings** has 1× to 4× speed. Progress is stored in this browser, and a save code in **Settings** on the level list moves it to another device. [Controls and design decisions](docs/demo.md) has the rest.

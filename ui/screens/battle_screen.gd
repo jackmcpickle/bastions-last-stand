@@ -500,7 +500,6 @@ func _refresh() -> void:
 	omen_picker.refresh()
 	omen_badges.refresh()
 	painter.forget_routes()
-	var active := game_state.wave_in_progress
 	for key in buttons:
 		var b: Button = buttons[key]
 		b.visible = adding and not ended
@@ -528,17 +527,7 @@ func _refresh() -> void:
 	pause_button.visible = not ended
 	levels_button.visible = ended
 	retry_button.visible = ended and following != null
-	launch.text = "Start wave %d" % (game_state.current_wave + 1)
-	launch.icon = UiGlyphs.icon("play")
-	if active:
-		launch.text = "Resume" if paused else "Pause"
-		launch.icon = UiGlyphs.icon("play" if paused else "pause")
-	if ended:
-		launch.text = "Next level" if following else "Retry"
-		launch.icon = null
-	launch.get_theme_stylebox("normal").bg_color = (
-		Color("995836") if active and not ended else Color("197368")
-	)
+	call_button.label_launch()
 	call_button.refresh()
 	omen_picker.hold_controls()
 	hud.refresh()
@@ -595,7 +584,11 @@ func press_launch() -> void:
 	wheel.cancel()
 	focus.start_wave()
 	elapsed = 0
-	game_state.start_wave(game_state.current_wave + 1)
+	RoundBreak.start_next(game_state)
+	_wave_began()
+
+
+func _wave_began() -> void:
 	MusicPlayer.play(_music_side(), true)
 	_cue("start")
 	_refresh()
@@ -612,14 +605,19 @@ func _process(delta: float) -> void:
 		if _idle >= IDLE_FRAME and not SceneManager.reduced_motion:
 			_idle = 0.0
 			queue_redraw()
-		return
-	effects.advance(dt * sqrt(float(speed)))
-	if active:
+	else:
+		effects.advance(dt * sqrt(float(speed)))
+		queue_redraw()
+	if _clock_runs():
 		elapsed += dt * speed
-		while elapsed >= 0.1 and not ended and game_state.wave_in_progress:
-			elapsed -= 0.1
-			_tick()
-	queue_redraw()
+	while elapsed >= 0.1 and _clock_runs():
+		elapsed -= 0.1
+		_tick()
+
+
+## The first wave waits for the player. After it the game clock never stops until the end.
+func _clock_runs() -> bool:
+	return not ended and (game_state.wave_in_progress or RoundBreak.running(game_state))
 
 
 func _exit_tree() -> void:
@@ -632,7 +630,21 @@ func _music_side() -> String:
 	return game_state.talents.side if game_state.talents.side else ProgressionManager.side()
 
 
+## The next wave starts by itself at the end of a break. The player may be building, so the
+## tool, selection and wheel stay, and a press meant to start the wave does not pause it.
+func _tick_break() -> void:
+	processor.process_tick()
+	if game_state.wave_in_progress:
+		input_grace.restart()
+		_wave_began()
+	elif not omen_picker.visible:
+		launch.text = call_button.launch_text()
+
+
 func _tick() -> void:
+	if not game_state.wave_in_progress and not game_state.is_game_over():
+		_tick_break()
+		return
 	painter.remember()
 	var result := processor.process_tick()
 	painter.observe()
@@ -653,6 +665,7 @@ func _tick() -> void:
 		return
 	if result == TickProcessor.TickResult.WAVE_COMPLETE and waves.is_endless():
 		endless.hold(game_state.current_wave)
+	input_grace.restart()  # A press meant to pause must not start the next wave
 	MusicPlayer.play_calm(_music_side())
 	if (
 		game_state.is_game_over()

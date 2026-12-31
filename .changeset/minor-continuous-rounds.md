@@ -1,0 +1,1 @@
+Waves now follow each other without stopping. Once a wave is beaten, the next one starts by itself after 20 seconds, or faster at higher battle speeds. The start button counts down and pays extra gold if you start the wave sooner.

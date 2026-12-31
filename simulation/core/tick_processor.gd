@@ -32,8 +32,9 @@ func process_tick() -> TickResult:
 	if game_state.is_victory():
 		return TickResult.GAME_OVER_WIN
 
-	# If wave not in progress, nothing to do
+	# Between waves only the break runs, and its end starts the next wave
 	if not game_state.wave_in_progress:
+		RoundBreak.tick(game_state, TICK_MS)
 		return TickResult.WAITING
 
 	# 1. Process enemy spawns

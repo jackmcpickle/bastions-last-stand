@@ -18,7 +18,9 @@ func test_random_battles_never_break_a_rule() -> void:
 			for what: String in battle.seen:
 				seen[what] = seen.get(what, 0) + battle.seen[what]
 	# Battles in which nothing happens would pass as well.
-	for what: String in ["kill", "leak", "round", "lost", "omen", "sale", "repair", "tier 3"]:
+	var expected := ["kill", "leak", "round", "lost", "omen", "sale", "repair", "tier 3"]
+	expected.append_array(["break", "early start"])
+	for what: String in expected:
 		assert_gt(seen.get(what, 0), 0, "no battle had a %s" % what)
 
 
