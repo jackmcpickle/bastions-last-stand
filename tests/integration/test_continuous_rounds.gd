@@ -107,3 +107,39 @@ func test_a_press_just_after_the_wave_starts_itself_does_not_pause() -> void:
 
 	assert_true(_battle.game_state.wave_in_progress)
 	assert_false(_battle.paused)
+
+
+func test_a_press_held_while_the_wave_changes_does_nothing_on_release() -> void:
+	# Its own viewport: the test runner's panel would take the clicks.
+	var view: SubViewport = add_child_autofree(SubViewport.new())
+	view.size = Vector2i(1280, 720)
+	_battle = FieldBattle.create()
+	view.add_child(_battle)
+	_battle.set_process(false)
+	_battle.input_grace.duration_ms = 0
+	_battle.press_launch()
+
+	_mouse(view, true)
+	_battle.game_state.spawn_queue.clear()
+	_battle._tick()
+	_mouse(view, false)
+	assert_false(_battle.game_state.wave_in_progress, "the break was skipped")
+
+	_mouse(view, true)
+	_run(20.2)
+	_mouse(view, false)
+	assert_true(_battle.game_state.wave_in_progress)
+	assert_false(_battle.paused, "the new wave was paused")
+
+	_mouse(view, true)
+	_mouse(view, false)
+	assert_true(_battle.paused, "a whole press still works")
+
+
+func _mouse(view: SubViewport, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = down
+	event.position = _battle.launch.get_global_rect().get_center()
+	event.global_position = event.position
+	view.push_input(event, true)

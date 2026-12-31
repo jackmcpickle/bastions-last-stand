@@ -635,7 +635,7 @@ func _music_side() -> String:
 func _tick_break() -> void:
 	processor.process_tick()
 	if game_state.wave_in_progress:
-		input_grace.restart()
+		call_button.drop_press()
 		_wave_began()
 	elif not omen_picker.visible:
 		launch.text = call_button.launch_text()
@@ -665,7 +665,7 @@ func _tick() -> void:
 		return
 	if result == TickProcessor.TickResult.WAVE_COMPLETE and waves.is_endless():
 		endless.hold(game_state.current_wave)
-	input_grace.restart()  # A press meant to pause must not start the next wave
+	call_button.drop_press()  # A press meant to pause must not start the next wave
 	MusicPlayer.play_calm(_music_side())
 	if (
 		game_state.is_game_over()

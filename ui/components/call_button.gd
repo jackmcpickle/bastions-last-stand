@@ -31,6 +31,14 @@ func press() -> void:
 		_battle._refresh()
 
 
+## The launch button is about to do something else: forget a press that is still held, which
+## would act on release, and ignore new ones for a moment.
+func drop_press() -> void:
+	_battle.input_grace.restart()
+	_battle.launch.disabled = true  # Godot lets go of a held button when it is disabled
+	_battle.launch.disabled = false
+
+
 ## Names what the launch button does now: start a wave, pause it or leave the result.
 func label_launch() -> void:
 	var launch := _battle.launch
