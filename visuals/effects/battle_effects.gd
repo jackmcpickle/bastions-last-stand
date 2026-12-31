@@ -89,6 +89,9 @@ func _fire(tower: SimTower, target: SimEnemy, hits: Array) -> void:
 		if key == "lightning":
 			path.append(_point(enemy.grid_pos))
 	_kick[tower.get_instance_id()] = [time, source.direction_to(end)]
+	var beam: bool = tower.special.get("beam", false)
+	if beam and _hold_beam(tower, end, path):
+		return
 	shots.append(
 		{
 			"key": key,
@@ -100,9 +103,22 @@ func _fire(tower: SimTower, target: SimEnemy, hits: Array) -> void:
 			"born": time,
 			"radius": clampf(tower.aoe_radius * TILE / 1000.0, 22, 105),
 			"pulse": target == null,
-			"beam": tower.special.get("beam", false)
+			"beam": beam,
+			"source": tower.get_instance_id()
 		}
 	)
+
+
+## A beam fires every tick. Moves the one its tower already has instead of drawing another
+## over it. False when the tower has none.
+func _hold_beam(tower: SimTower, end: Vector2, path: PackedVector2Array) -> bool:
+	for shot in shots:
+		if shot.get("beam", false) and shot.source == tower.get_instance_id():
+			shot.end = end
+			shot.path = path
+			shot.born = time
+			return true
+	return false
 
 
 func _blast(pos: Vector2, radius: float) -> void:

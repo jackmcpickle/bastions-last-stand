@@ -17,6 +17,8 @@ extends SceneTree
 ## with earned talents: the same players without omens, then with that omen alone from
 ## round 4, and the win rate in random play of the runs that took it. Levels before
 ## CampaignBalance.OMEN_FIRST_LEVEL offer none, so "each" prints only their plain rate.
+## player=skilled|walls picks who plays: "walls" is the same players with a wall spiral
+## around the shrine (CampaignWallBuilder).
 ## Percentiles are nearest-rank.
 ##
 ## scripts/montecarlo.py uses two more options: part=K/N with out=path plays only share K of
@@ -24,6 +26,8 @@ extends SceneTree
 
 ## Tries a chained player gets at one level before giving up.
 const MAX_ATTEMPTS := 5
+
+static var _walls := false
 
 var _omens := CampaignHarness.RANDOM_OMENS
 var _results := {}  # job key -> what _play(job) returned
@@ -36,6 +40,7 @@ func _initialize() -> void:
 	var last := int(bounds[-1])
 	var runs := int(args.get("runs", "100"))
 	var modes: Array[String] = ["none", "skilled"]
+	_walls = args.get("player", "skilled") == "walls"
 	_omens = args.get("omens", _omens)
 	if _omens == "none":
 		_omens = CampaignHarness.NO_OMENS
@@ -112,12 +117,18 @@ static func _play(job: Dictionary) -> Variant:
 		return _play_chain(job)
 	var number: int = job.level
 	var i: int = job.run
-	var player := CampaignSkilledPlayer.new(number, 7919 * i + number)
+	var player := _player(number, 7919 * i + number)
 	var talents := _talents(job.talents, number, i)
 	var run := CampaignHarness.play(number, player, 1000 * number + i, talents, job.omens)
 	run.swaps = player.swaps
 	run.lagged = player.lagged
 	return run
+
+
+static func _player(number: int, player_seed: int) -> CampaignSkilledPlayer:
+	if _walls:
+		return CampaignWallBuilder.new(number, player_seed)
+	return CampaignSkilledPlayer.new(number, player_seed)
 
 
 ## Whether share `part` of `parts` (from 1) plays the job at `index`. Each round of `parts`
@@ -257,7 +268,7 @@ static func _play_chain(job: Dictionary) -> Array:
 		var talents := CampaignHarness.realistic_talents(TalentTable.SIDES[i % 2], points, number)
 		for attempt in MAX_ATTEMPTS:
 			var seed_offset: int = 7919 * (i + job.runs * attempt)
-			var player := CampaignSkilledPlayer.new(number, seed_offset + number)
+			var player := _player(number, seed_offset + number)
 			var run := CampaignHarness.play(
 				number, player, seed_offset + 1000 * number, talents, job.omens
 			)

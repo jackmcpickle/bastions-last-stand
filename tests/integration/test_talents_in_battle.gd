@@ -44,9 +44,7 @@ const WIRED: Array = [
 
 ## What _short_battle returns with no talents. First pinned on main before talents were
 ## wired in (commit 0f67585); re-pinned each time the campaign retuned level 5.
-const MAIN_SHORT_BATTLE := {
-	"shrine": 58, "gold": 2331, "kills": 42, "leaks": 24, "damage": 14432550
-}
+const MAIN_SHORT_BATTLE := {"shrine": 8, "gold": 2353, "kills": 56, "leaks": 30, "damage": 16684350}
 
 
 func _state(talents: BattleTalents = null) -> GameState:

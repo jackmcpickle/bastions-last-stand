@@ -14,7 +14,13 @@ static func describe(enemy: SimEnemy, config: BalanceConfig) -> Array[String]:
 		title,
 		"HP   %d / %d" % [maxi(enemy.hp, 0), enemy.max_hp],
 		"Armor %d%%     Speed %.1f" % [enemy.armor / 10, enemy.speed / 1000.0],
-		"Leak damage %d     Bounty %d g" % [Combat.shrine_damage(enemy, config), enemy.gold_value],
+		(
+			"Leak damage %d     Bounty %s g"
+			% [
+				Combat.shrine_damage(enemy, config),
+				String.num(enemy.gold_value * enemy.bounty_share / 1000.0, 1).trim_suffix(".0")
+			]
+		),
 	]
 	if enemy.max_shield_hp > 0:
 		lines.append("Shield   %d / %d" % [enemy.shield_hp, enemy.max_shield_hp])

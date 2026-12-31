@@ -16,6 +16,10 @@ extends RefCounted
 ## The codex is shared because both sides build the same towers and meet the same enemies.
 ## A version 1 or 2 save becomes the campaign of its saved side, which becomes active.
 ##
+## `best_wave` is the most waves held in Endless play, shared by both sides because talents
+## never count there. A save without it has 0. Older builds ignore it, so it needed no new
+## version, but they drop it when they save.
+##
 ## Saves also carry `"format": SaveTransfer.FORMAT`. It is an extra key that older builds
 ## ignore, so it did not need a new version. `migrate` keeps it.
 
@@ -33,6 +37,7 @@ static func defaults() -> Dictionary:
 		"active_side": "",
 		"campaigns": {"": campaign_defaults()},
 		"codex": {},
+		"best_wave": 0,
 		"version": VERSION,
 	}
 
@@ -89,6 +94,7 @@ static func known_fields(data: Dictionary) -> Dictionary:
 	if not (side is String and side in CAMPAIGN_SIDES):
 		side = ""
 	var codex: Variant = data.get("codex")
+	var best: Variant = data.get("best_wave")
 	var saved: Variant = data.get("campaigns")
 	var campaigns := {}
 	for each: String in CAMPAIGN_SIDES:
@@ -101,6 +107,7 @@ static func known_fields(data: Dictionary) -> Dictionary:
 		"active_side": side,
 		"campaigns": campaigns,
 		"codex": codex.duplicate(true) if codex is Dictionary else {},
+		"best_wave": maxi(int(best), 0) if best is int or best is float else 0,
 	}
 
 

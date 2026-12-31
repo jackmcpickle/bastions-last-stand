@@ -196,3 +196,12 @@ func test_breaker_charging_without_impact_bonus_keeps_its_charge_ready() -> void
 
 	assert_eq(wall.hp, wall.max_hp - 25)
 	assert_eq(breaker.charge_cooldown_remaining_ms, 0)
+
+
+func test_the_shipped_breaker_fells_a_basic_wall_in_one_blow_but_spares_towers() -> void:
+	var breaker: EnemyData = load("res://resources/enemies/breaker.tres")
+	var wall: WallData = load("res://resources/walls/basic_wall.tres")
+	var archer: TowerData = load("res://resources/towers/archer_tower.tres")
+
+	assert_gte(breaker.special.wall_damage, wall.hp)
+	assert_lte(breaker.special.tower_damage * 10, archer.hp)

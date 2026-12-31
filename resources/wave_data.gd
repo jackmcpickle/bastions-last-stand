@@ -12,5 +12,9 @@ func get_wave(wave_number: int) -> SingleWaveData:
 	return waves[wave_number - 1]
 
 
+func is_endless() -> bool:
+	return false
+
+
 func get_total_waves() -> int:
 	return waves.size()

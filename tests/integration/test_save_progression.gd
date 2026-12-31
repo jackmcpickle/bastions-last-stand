@@ -34,6 +34,7 @@ func _reset() -> void:
 	ProgressionManager.inactive_campaigns = {}
 	ProgressionManager.story_seen.clear()
 	ProgressionManager.codex = CodexProgress.new()
+	ProgressionManager.best_wave = 0
 
 
 func _remove_files() -> void:

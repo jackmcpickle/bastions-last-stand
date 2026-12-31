@@ -63,6 +63,9 @@ func _draw_scroll(age: float, open: float, won: bool, height: float, edge: Color
 	if open < 1.0:
 		return
 	var banner := "Shrine defended" if won else "Shrine lost"
+	if _battle.game_state.wave_data.is_endless():
+		banner = _battle.endless.text()
+		_battle._text(218, 604, _battle.endless.best_text(), 19, GOLD)
 	var prompt := "Tap Retry to play again" if _battle.portrait else "Press Space to retry"
 	if _battle.following:
 		prompt = "Next   •   " + _battle.following.display_name
@@ -105,7 +108,8 @@ func paragraph(x: int, y: int, body: String, px: int, width := 340, color := WAR
 
 
 func draw_inspected() -> void:
-	var lines := EnemyInspection.describe(_battle.inspected, _battle.game_state.balance_config)
+	var state := _battle.game_state
+	var lines := EnemyInspection.describe(_battle.inspected, state.balance_config)
 	_battle._text(880, 294, lines[0], 19)
 	_battle._text(880, 319, lines[1], 16, MINT)
 	_battle._meter(

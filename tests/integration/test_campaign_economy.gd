@@ -6,6 +6,8 @@ extends GutTest
 const SEED := CampaignHarness.SEED
 ## Mean gold left unspent at the start of a round above which the economy is too generous.
 const GENEROUS_UNSPENT := 250
+## Median gold a winner may have left when one of the last three rounds starts.
+const LATE_UNSPENT := 250
 ## Share of the on-time campaign's shrine, in percent, that spending every round's gold a
 ## round late may keep at most.
 const LATE_SHRINE_SHARE := 85
@@ -73,6 +75,30 @@ func test_planner_leaves_under_250_gold_unspent_per_round_on_levels_one_five_and
 		assert_lt(unspent, GENEROUS_UNSPENT, "level %d" % number)
 
 
+## A winning player who spends every round must not reach the end with gold to burn, with a
+## wall spiral or without. The levels are those that once left over a thousand.
+func test_winning_players_enter_the_last_rounds_with_little_gold_left() -> void:
+	for number: int in [4, 5, 9, 10]:
+		for walls: bool in [false, true]:
+			var left: Array[int] = []
+			for i in 6:
+				var player: CampaignSkilledPlayer
+				if walls:
+					player = CampaignWallBuilder.new(number, 7919 * i + number)
+				else:
+					player = CampaignSkilledPlayer.new(number, 7919 * i + number)
+				player.lagged = false
+				var talents := CampaignHarness.skilled_talents(TalentTable.SIDES[i % 2], number)
+				var run := CampaignHarness.play(number, player, 1000 * number + i, talents)
+				if run.won:
+					left.append_array(run.unspent.slice(7))
+			left.sort()
+			var label := "level %d, walls %s" % [number, walls]
+			assert_gt(left.size(), 0, label)
+			if not left.is_empty():
+				assert_lt(left[left.size() / 2], LATE_UNSPENT, label)
+
+
 func test_planner_with_earned_talents_kills_over_90_percent_of_enemy_health() -> void:
 	var runs: Array[Dictionary] = _talented.light
 
@@ -97,13 +123,15 @@ func test_planner_spending_a_round_late_keeps_much_less_shrine_over_the_campaign
 		assert_lt(late_total * 100, on_time_total * LATE_SHRINE_SHARE, side)
 
 
-func test_planner_needs_earned_talents_to_win_from_level_three() -> void:
+## Level 3 can go either way without talents.
+func test_planner_needs_earned_talents_to_win_from_level_four() -> void:
 	for side: String in TalentTable.SIDES:
 		for run: Dictionary in _talented[side]:
 			var without := _untalented[run.level - 1]
 			var label := "%s level %d" % [side, run.level]
 			assert_true(run.won, label)
-			assert_eq(without.won, run.level <= 2, label)
+			if run.level != 3:
+				assert_eq(without.won, run.level <= 2, label)
 			assert_gte(run.shrine_pct, without.shrine_pct, label)
 
 

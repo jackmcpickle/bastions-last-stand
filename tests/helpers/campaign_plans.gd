@@ -269,6 +269,15 @@ const TAIL := [
 	["flame_dragon", 8, 4],
 ]
 
+## Distances from the shrine that every plan fills after TAIL
+const RINGS: Array[int] = [5, 6, 7]
+const RING_TOWERS := [
+	["cannon", "cannon_mortar", "cannon_siege"],
+	["archer", "archer_marksman", "archer_sniper"],
+	["lightning", "lightning_tesla", "lightning_storm_spire"],
+	["flame", "flame_inferno", "flame_hellfire"],
+]
+
 
 static func for_level(number: int) -> Array:
 	## `number` counts from 1, and 0 is quick play
@@ -278,4 +287,22 @@ static func for_level(number: int) -> Array:
 	var steps := []
 	for step: Array in ORDERS[order] + TAIL:
 		steps.append([step[0], step[1] + move.x, step[2] + move.y])
+	steps.append_array(_outer_rings(map))
+	return steps
+
+
+## After TAIL, so no player is left with gold and nothing to buy: a tower on every other tile
+## of the rings around it, each taken to tier 3 before the next.
+static func _outer_rings(map: MapData) -> Array:
+	var shrine := map.shrine_zone_start
+	var steps := []
+	for radius: int in RINGS:
+		for x in range(-radius, radius + 1):
+			for y in range(-radius, radius + 1):
+				if maxi(absi(x), absi(y)) != radius or (x + y) % 2 != 0:
+					continue
+				if not map.can_build_tower(shrine + Vector2i(x, y)):
+					continue
+				for id: String in RING_TOWERS[steps.size() / 3 % RING_TOWERS.size()]:
+					steps.append([id, shrine.x + x, shrine.y + y])
 	return steps

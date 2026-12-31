@@ -1,0 +1,1 @@
+Quick play is now Endless play, where waves keep growing until your shrine falls, and your best wave is saved. Campaign waves bring more enemies, wall breakers march from round 2 on nearly every level, and late rounds leave less gold to spare. Warnings before each wave name stealth enemies, wall breakers and flyers, and you can call the next wave early for extra gold.

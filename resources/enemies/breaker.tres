@@ -6,12 +6,12 @@
 script = ExtResource("1")
 id = "breaker"
 display_name = "Breaker"
-description = "Ignores the road and walks straight at your castle, smashing walls and towers beside it. Kill it before it reaches them."
+description = "Ignores the road and walks straight at your castle. One blow brings down a basic wall, but towers beside it take little harm. Kill it early or upgrade the walls in its way."
 flavor = "The maul runs on steam. The rest of it runs on spite."
 hp = 180
 speed = 700
 armor = 200
 gold_value = 20
-special = {"wall_breaker": true, "wall_damage": 25}
+special = {"wall_breaker": true, "wall_damage": 100, "tower_damage": 10}
 is_boss = false
 boss_abilities = []

@@ -150,7 +150,7 @@ func test_tapping_the_quick_play_castle_still_only_explains() -> void:
 
 	battle.castle.tap()
 
-	assert_eq(battle.wheel.notice, "Quick play runs without talents")
+	assert_eq(battle.wheel.notice, "Endless play runs without talents")
 	assert_true(visited.is_empty())
 	battle.game_state.damage_shrine(1)
 	assert_eq(battle.painter._struck, battle.painter.clock, "A hit still shakes it")

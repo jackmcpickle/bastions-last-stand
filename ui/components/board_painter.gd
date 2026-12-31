@@ -174,8 +174,8 @@ func draw() -> void:
 	for tower in state.towers:
 		_draw_tower(tower, moving)
 	_draw_plans()
-	for patch in state.ground_effects:
-		if moving and patch.source_tower_id == "flame" and state.wave_in_progress:
+	if moving and state.wave_in_progress:
+		for patch in burning_ground():
 			_battle.effects.draw_ground_burn(
 				_battle, BoardGeometry.center(patch.position), patch.radius
 			)
@@ -185,6 +185,16 @@ func draw() -> void:
 		_battle.effects.draw(_battle)
 		for coin in _coins:
 			_draw_coin(coin[0], (clock - coin[1]) / COIN_TIME)
+
+
+## The burning patches worth drawing: the newest on each tile. Patches pile up under several
+## flame towers, and every one still burns.
+func burning_ground() -> Array:
+	var newest := {}
+	for patch in _battle.game_state.ground_effects:
+		if patch.source_tower_id == "flame":
+			newest[Vector2i(patch.position.round())] = patch
+	return newest.values()
 
 
 ## A dark trail from each gate to the shrine with an arrow on every open tile. The painted

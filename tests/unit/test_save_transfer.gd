@@ -33,6 +33,7 @@ func _progress(changes := {}, top := {}) -> Dictionary:
 		"active_side": "dark",
 		"campaigns": {"light": light, "dark": dark},
 		"codex": {"towers": ["archer", "cannon"], "upgrades": [], "enemies": ["grunt"]},
+		"best_wave": 23,
 		"version": 3,
 	}
 	data.merge(top, true)

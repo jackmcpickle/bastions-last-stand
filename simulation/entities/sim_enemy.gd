@@ -55,6 +55,8 @@ var total_damage_taken: int = 0  # x1000
 var distance_traveled: float = 0.0
 
 ## Special flags (from data)
+## Share of gold_value a kill pays (x1000), from the wave it came with
+var bounty_share := 1000
 var is_flying: bool = false
 var is_stealth: bool = false
 var is_wall_breaker: bool = false

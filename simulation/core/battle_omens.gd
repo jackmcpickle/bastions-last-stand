@@ -51,6 +51,11 @@ func offer(state: GameState) -> Array[String]:
 	return cards.slice(0, CARDS)
 
 
+## Whether clearing round `cleared` brings a choice that has not been answered.
+func due_after(cleared: int) -> bool:
+	return cleared in rounds and cleared > _answered
+
+
 ## Records `id` as the answer to the offer after round `cleared`. Players go through
 ## OmenEffects.take, which also changes the towers already standing.
 func add(id: String, cleared: int) -> void:

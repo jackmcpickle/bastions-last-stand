@@ -121,7 +121,7 @@ func test_quick_play_runs_on_its_own_numbers() -> void:
 	assert_eq(config.shrine_hp, CAMPAIGN.QUICK.shrine)
 	assert_eq(config.enemy_shrine_damage, CAMPAIGN.QUICK.leak)
 	assert_eq(config.tower_damage_multiplier, CAMPAIGN.QUICK.damage)
-	assert_eq(waves.get_total_waves(), CAMPAIGN.ROUNDS)
+	assert_true(waves.is_endless())
 	assert_almost_eq(waves.get_wave(10).hp_multiplier, CAMPAIGN.QUICK.health.y, 0.001)
 
 
