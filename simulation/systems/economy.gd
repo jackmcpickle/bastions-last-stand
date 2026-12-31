@@ -12,15 +12,25 @@ const PERFECT_WAVE_BONUS := 250  # 25% (x1000)
 
 
 static func calculate_kill_reward(enemy: SimEnemy, game_state: GameState) -> int:
-	## Gold earned from killing an enemy. The bounty_pct talent stat pays whole gold and
-	## keeps the fraction in game_state.bounty_carry for later kills.
+	## Gold earned from killing an enemy, after the wave's bounty_share and the bounty_pct
+	## talent stat. Pays whole gold and keeps the fraction in game_state.bounty_carry for
+	## later kills.
 	var base_reward := enemy.gold_value
 	var bounty_pct: int = game_state.talents.mods("team").get("bounty_pct", 0)
-	if bounty_pct == 0:
+	var share := bounty_share(game_state)
+	if bounty_pct == 0 and share == 1000:
 		return base_reward
-	var reward := maxi(0, base_reward * (1000 + bounty_pct) + game_state.bounty_carry)
+	var thousandths := base_reward * (1000 + bounty_pct) * share / 1000
+	var reward := maxi(0, thousandths + game_state.bounty_carry)
 	game_state.bounty_carry = reward % 1000
 	return reward / 1000
+
+
+static func bounty_share(game_state: GameState) -> int:
+	## The share of each enemy's gold the current wave pays (x1000)
+	var waves := game_state.wave_data
+	var wave := waves.get_wave(game_state.current_wave) if waves else null
+	return wave.bounty_share if wave else 1000
 
 
 static func calculate_wave_bonus(

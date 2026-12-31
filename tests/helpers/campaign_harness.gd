@@ -136,12 +136,14 @@ static func new_state(
 ## shrine_max, shrine_pct, leaks, kills, gold_earned, gold_spent, towers, walls, upgrades,
 ## and per round: unspent (gold left when the round starts), round_end_gold, hp_spawned
 ## hp_killed (enemy max health spawned and killed in that round) and shrine_lost.
+## Quick play never ends, so there `rounds` is how many must be held to count as won.
 static func play(
 	number: int,
 	player: CampaignStrategies.Strategy,
 	run_seed := SEED,
 	talents: BattleTalents = null,
-	omens := NO_OMENS
+	omens := NO_OMENS,
+	rounds := CAMPAIGN.ROUNDS
 ) -> Dictionary:
 	var state := new_state(number, run_seed, talents, omens)
 	var picks := RandomManager.new(run_seed).create_child(-1)
@@ -165,7 +167,7 @@ static func play(
 		"shrine_lost": [],
 	}
 	var processor := TickProcessor.new(state)
-	for round_number in range(1, CAMPAIGN.ROUNDS + 1):
+	for round_number in range(1, rounds + 1):
 		_pick_omen(state, omens, picks)
 		player.build(state, round_number)
 		result.unspent.append(state.gold)

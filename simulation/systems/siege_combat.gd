@@ -96,7 +96,7 @@ static func process_siege_attacks(game_state: GameState, delta_ms: int) -> void:
 			if target.is_destroyed() and target not in walls_to_remove:
 				walls_to_remove.append(target)
 		else:
-			target.take_damage(damage)
+			target.take_damage(enemy.data.special.get("tower_damage", damage))
 			if target.is_destroyed() and target not in towers_to_remove:
 				towers_to_remove.append(target)
 
@@ -162,7 +162,10 @@ static func process_wall_breaker_attacks(game_state: GameState, delta_ms: int) -
 		elif tower:
 			prefer_tower = true
 
+		# "tower_damage" is for breakers that hit towers less hard than walls
 		var base_damage: int = enemy.data.special.get("wall_damage", 10)
+		if prefer_tower:
+			base_damage = enemy.data.special.get("tower_damage", base_damage)
 		var damage := base_damage
 		if enemy.is_charging and enemy.charge_impact_bonus > 0:
 			damage = base_damage * (1000 + enemy.charge_impact_bonus) / 1000

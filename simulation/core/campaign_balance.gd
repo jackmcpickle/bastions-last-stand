@@ -12,37 +12,48 @@ extends RefCounted
 ## Tuned for a skilled player with tests/helpers/campaign_montecarlo_cli.gd: with the
 ## talents earned on the way, 100 skilled players win about 80% to 100% of runs on each
 ## level; without talents they can win levels 1 and 2, sometimes 3 and rarely a later one.
-## Each level is tuned with only the defenses its kit offers (UNLOCKS).
+## Each level is tuned with only the defenses its kit offers (UNLOCKS). The same players with
+## a wall spiral (player=walls) must not win the later levels without talents either.
+## "bounty" replaces BOUNTY_SHARE on a stage. It runs evenly from round 1 to 10, and falls
+## where a player would otherwise reach the last rounds with gold and nothing to buy.
 const ROUNDS := 10
+## Share of each enemy's gold a wave pays (x1000), in round 1 and round 10. The waves have a
+## quarter more enemies than the gold was tuned for, so rounds last longer and earn about the
+## same.
+const BOUNTY_SHARE := Vector2i(800, 800)
+## Wall breakers march from this round on, so round 1 is always safe for walls.
+const BREAKER_FIRST_ROUND := 2
 const STAGES := [
 	# First Steps
 	{
 		"damage": 1.0,
 		"shrine": 20,
-		"health": Vector2(0.81, 0.942),
+		"bounty": Vector2i(1000, 1000),
+		"health": Vector2(0.81, 0.87),
 		"interval": Vector2i(800, 350),
-		"enemies": {"grunt": Vector2i(5, 25)}
+		"enemies": {"grunt": Vector2i(5, 28), "breaker": Vector2i(0, 1)}
 	},
 	# Speed Threat
 	{
 		"damage": 1.0,
 		"shrine": 45,
-		"health": Vector2(1.25, 1.78),
+		"health": Vector2(1.2, 1.65),
 		"interval": Vector2i(760, 310),
-		"enemies": {"grunt": Vector2i(7, 23), "runner": Vector2i(1, 14)}
+		"enemies": {"grunt": Vector2i(9, 29), "runner": Vector2i(1, 18), "breaker": Vector2i(1, 2)}
 	},
 	# Rush Defense
 	{
 		"damage": 1.0,
 		"shrine": 60,
-		"health": Vector2(1.61, 4.16),
+		"health": Vector2(1.5, 3.2),
 		"rush": true,
 		"interval": Vector2i(650, 300),
-		"enemies": {"runner": Vector2i(5, 31), "grunt": Vector2i(6, 22)}
+		"enemies": {"runner": Vector2i(6, 39), "grunt": Vector2i(8, 28), "breaker": Vector2i(1, 3)}
 	},
 	{
 		"damage": 1.25,
 		"shrine": 130,
+		"bounty": Vector2i(800, 500),
 		"health": Vector2(1.77, 4.34),
 		"boss": "swarm_queen",
 		"boss_health": 2.56,
@@ -51,16 +62,18 @@ const STAGES := [
 		{
 			# Heavy Units
 			"swarm_queen": Vector2i(0, 1),
-			"grunt": Vector2i(10, 34),
-			"runner": Vector2i(3, 19),
-			"tank": Vector2i(1, 9),
-			"flyer": Vector2i(0, 9)
+			"grunt": Vector2i(13, 43),
+			"runner": Vector2i(4, 24),
+			"tank": Vector2i(1, 11),
+			"flyer": Vector2i(0, 11),
+			"breaker": Vector2i(1, 3)
 		}
 	},
 	{
 		"damage": 1.5,
 		"shrine": 200,
-		"health": Vector2(3.27, 9.84),
+		"bounty": Vector2i(800, 350),
+		"health": Vector2(3.2, 8.7),
 		"boss": "frost_wyrm",
 		"boss_health": 3.34,
 		"interval": Vector2i(600, 350),
@@ -68,29 +81,31 @@ const STAGES := [
 		{
 			# Mixed Army
 			"frost_wyrm": Vector2i(0, 1),
-			"grunt": Vector2i(11, 37),
-			"runner": Vector2i(5, 26),
-			"tank": Vector2i(1, 7),
-			"flyer": Vector2i(2, 12),
-			"healer": Vector2i(0, 4),
-			"stealth": Vector2i(0, 10)
+			"grunt": Vector2i(14, 46),
+			"runner": Vector2i(6, 33),
+			"tank": Vector2i(1, 9),
+			"flyer": Vector2i(3, 15),
+			"healer": Vector2i(0, 5),
+			"stealth": Vector2i(0, 13),
+			"breaker": Vector2i(1, 3)
 		}
 	},
 	{
 		"damage": 2.0,
 		"shrine": 250,
 		"leak": 4,
-		"health": Vector2(3.96, 11.1),
+		"health": Vector2(3.7, 9.2),
 		"interval": Vector2i(600, 340),
 		"enemies":
 		{
 			# Air Raid
-			"flyer": Vector2i(5, 26),
-			"tank": Vector2i(2, 9),
-			"stealth": Vector2i(2, 10),
-			"shielded": Vector2i(1, 7),
-			"grunt": Vector2i(9, 35),
-			"breaker": Vector2i(0, 4),
+			"flyer": Vector2i(6, 30),
+			"tank": Vector2i(3, 11),
+			"stealth": Vector2i(3, 13),
+			"shielded": Vector2i(1, 9),
+			"grunt": Vector2i(11, 44),
+			"breaker": Vector2i(1, 5),
+			"battering_ram": Vector2i(0, 2),
 			"siege_golem": Vector2i(0, 1)
 		}
 	},
@@ -107,12 +122,13 @@ const STAGES := [
 		{
 			# Swarm Onslaught
 			"phase_phantom": Vector2i(0, 1),
-			"swarm": Vector2i(12, 62),
-			"grunt": Vector2i(10, 37),
-			"runner": Vector2i(6, 34),
-			"flyer": Vector2i(2, 13),
-			"splitter": Vector2i(0, 8),
-			"tank": Vector2i(1, 10)
+			"swarm": Vector2i(15, 78),
+			"grunt": Vector2i(13, 46),
+			"runner": Vector2i(8, 43),
+			"flyer": Vector2i(3, 16),
+			"splitter": Vector2i(0, 10),
+			"tank": Vector2i(1, 13),
+			"breaker": Vector2i(1, 4)
 		}
 	},
 	{
@@ -124,11 +140,11 @@ const STAGES := [
 		"enemies":
 		{
 			# Shadow Strike
-			"stealth": Vector2i(4, 23),
-			"grunt": Vector2i(12, 46),
-			"tank": Vector2i(2, 15),
-			"regen": Vector2i(1, 8),
-			"healer": Vector2i(0, 6),
+			"stealth": Vector2i(5, 29),
+			"grunt": Vector2i(15, 58),
+			"tank": Vector2i(3, 19),
+			"regen": Vector2i(1, 10),
+			"healer": Vector2i(0, 8),
 			"breaker": Vector2i(1, 6),
 			"battering_ram": Vector2i(0, 3)
 		}
@@ -137,7 +153,8 @@ const STAGES := [
 		"damage": 4.0,
 		"shrine": 500,
 		"leak": 4,
-		"health": Vector2(6.99, 18.9),
+		"bounty": Vector2i(740, 460),
+		"health": Vector2(6.8, 16.5),
 		"boss": "necromancer",
 		"boss_health": 6.0,
 		"interval": Vector2i(560, 390),
@@ -146,10 +163,10 @@ const STAGES := [
 			# Siege
 			"necromancer": Vector2i(0, 1),
 			"breaker": Vector2i(3, 13),
-			"grunt": Vector2i(13, 48),
-			"tank": Vector2i(2, 16),
-			"splitter": Vector2i(1, 11),
-			"shielded": Vector2i(2, 13),
+			"grunt": Vector2i(16, 60),
+			"tank": Vector2i(3, 20),
+			"splitter": Vector2i(1, 14),
+			"shielded": Vector2i(3, 16),
 			"siege_golem": Vector2i(0, 3)
 		}
 	},
@@ -157,7 +174,8 @@ const STAGES := [
 		"damage": 4.0,
 		"shrine": 400,
 		"leak": 8,
-		"health": Vector2(8.4, 19.6),
+		"bounty": Vector2i(860, 380),
+		"health": Vector2(7.6, 15.5),
 		"boss": "iron_colossus",
 		"boss_health": 7.91,
 		"interval": Vector2i(480, 310),
@@ -166,39 +184,43 @@ const STAGES := [
 			# Boss Battle
 			"iron_colossus": Vector2i(0, 1),
 			"boss_golem": Vector2i(0, 4),
+			"battering_ram": Vector2i(0, 4),
 			"siege_golem": Vector2i(0, 1),
-			"tank": Vector2i(3, 25),
-			"breaker": Vector2i(3, 9),
-			"grunt": Vector2i(15, 55),
-			"runner": Vector2i(7, 39)
+			"tank": Vector2i(4, 31),
+			"breaker": Vector2i(3, 12),
+			"grunt": Vector2i(19, 69),
+			"runner": Vector2i(9, 49)
 		}
 	},
 ]
 
 ## Quick play: every defense and no talents, so it is tuned for a skilled player without any,
-## taking a random card at each offer of omens.
+## taking a random card at each offer of omens. These are its first ten waves. EndlessWaves
+## works out all the later ones from the tenth.
 ## "gold" is what the attempt starts with.
 const QUICK := {
 	"gold": 1100,
+	"bounty": Vector2i(900, 500),
 	"damage": 1.5,
 	"shrine": 250,
 	"leak": 3,
-	"health": Vector2(2.4, 5.1),
+	"health": Vector2(2.0, 3.8),
 	"boss": "swarm_queen",
 	"boss_health": 4.0,
 	"interval": Vector2i(600, 340),
 	"enemies":
 	{
 		"swarm_queen": Vector2i(0, 1),
-		"grunt": Vector2i(10, 38),
-		"runner": Vector2i(4, 24),
-		"flyer": Vector2i(2, 13),
-		"tank": Vector2i(1, 10),
-		"stealth": Vector2i(0, 10),
-		"shielded": Vector2i(0, 7),
-		"splitter": Vector2i(0, 7),
-		"healer": Vector2i(0, 4),
-		"breaker": Vector2i(0, 5),
+		"grunt": Vector2i(13, 48),
+		"runner": Vector2i(5, 30),
+		"flyer": Vector2i(3, 16),
+		"tank": Vector2i(1, 13),
+		"stealth": Vector2i(0, 13),
+		"shielded": Vector2i(0, 9),
+		"splitter": Vector2i(0, 9),
+		"healer": Vector2i(0, 5),
+		"breaker": Vector2i(1, 5),
+		"battering_ram": Vector2i(0, 2),
 		"siege_golem": Vector2i(0, 1)
 	}
 }
@@ -294,7 +316,11 @@ static func waves_for_level(level: LevelData) -> WaveData:
 		wave.boss_id = stage.get("boss", "")
 		wave.boss_hp_multiplier = stage.get("boss_health", 0.0)
 		wave.spawn_interval_ms = roundi(lerpf(stage.interval.x, stage.interval.y, progress))
+		var bounty: Vector2i = stage.get("bounty", BOUNTY_SHARE)
+		wave.bounty_share = roundi(lerpf(bounty.x, bounty.y, progress))
 		for id in stage.enemies:
+			if id == "breaker" and i + 1 < BREAKER_FIRST_ROUND:
+				continue
 			var counts: Vector2i = stage.enemies[id]
 			var count := floori(lerpf(counts.x, counts.y, ramp(progress)))
 			if count > 0:
@@ -305,4 +331,4 @@ static func waves_for_level(level: LevelData) -> WaveData:
 		wave.is_rush = i == ROUNDS - 1 and stage.get("rush", false)
 		wave.is_smash = "breaker" in wave.get_enemy_types()
 		waves.waves.append(wave)
-	return waves
+	return waves if level else EndlessWaves.new(waves.waves)

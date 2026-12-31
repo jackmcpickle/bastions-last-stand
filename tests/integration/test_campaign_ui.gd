@@ -70,7 +70,7 @@ func test_campaign_ramps_each_round_and_restores_quick_play() -> void:
 			previous = wave
 	ProgressionManager.current_level = null
 	var quick = add_child_autofree(BATTLE.instantiate())
-	assert_eq(quick.game_state.wave_data.get_total_waves(), 10)
+	assert_true(quick.game_state.wave_data.is_endless())
 	assert_eq(quick.game_state.map_data.spawn_points.size(), 3)
 	assert_true("swarm_queen" in quick.game_state.wave_data.get_wave(10).get_enemy_types())
 

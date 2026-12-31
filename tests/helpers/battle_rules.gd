@@ -20,6 +20,8 @@ const STURDY_SHRINE := 50
 const GIFTS: Array[int] = [0, 0, 200, 1000, 4000]
 ## Chance that the player does something in a tick of a wave.
 const ACT_CHANCE := 0.04
+## Chance that the player calls the next wave in a tick that allows it.
+const CALL_CHANCE := 0.02
 const ACTIONS_BETWEEN_ROUNDS := 20
 
 var state: GameState
@@ -39,6 +41,8 @@ var _paid := {}  # structure -> gold spent on building and upgrading it
 var _spawned := 0
 var _gone := {}  # enemy -> "killed" or "leaked"
 var _wave_gold := 0
+var _call_gold := 0  # Paid for early calls in this round
+var _called_at := 0  # Kill gold of the round when it last called a wave
 var _wave_shrine := 0  # Shrine health when the wave started
 var _last_shrine := 0
 var _last_damage := 0
@@ -75,7 +79,8 @@ func _init(p_level: int, p_seed: int) -> void:
 
 func run() -> void:
 	var processor := TickProcessor.new(state)
-	for number in range(1, CAMPAIGN.ROUNDS + 1):
+	while state.current_wave < CAMPAIGN.ROUNDS:
+		var number := state.current_wave + 1
 		_prepare(number)
 		if broken or not _play_wave(processor, number):
 			return
@@ -105,6 +110,8 @@ func _prepare(number: int) -> void:
 func _play_wave(processor: TickProcessor, number: int) -> bool:
 	var earned_before := state.total_gold_earned
 	_wave_gold = 0
+	_call_gold = 0
+	_called_at = 0
 	_wave_shrine = state.shrine.hp
 	var early := _rng.randf_range(0.0, 40.0)
 	_require(state.start_wave(number, early), "wave %d did not start" % number)
@@ -115,6 +122,8 @@ func _play_wave(processor: TickProcessor, number: int) -> bool:
 		_tick += 1
 		if _rng.randf() < ACT_CHANCE:
 			_act()
+		if _rng.randf() < CALL_CHANCE:
+			_call_early()
 		var result := processor.process_tick()
 		check()
 		if result == TickProcessor.TickResult.GAME_OVER_LOSS:
@@ -122,7 +131,8 @@ func _play_wave(processor: TickProcessor, number: int) -> bool:
 			_count("lost")
 			return false
 		if result == TickProcessor.TickResult.WAVE_COMPLETE:
-			_check_wave_income(state.total_gold_earned - earned_before, number, early)
+			var earned := state.total_gold_earned - earned_before - _call_gold
+			_check_wave_income(earned, state.current_wave, early)
 			_count("round")
 			return not broken
 	_require(false, "the wave never ended; still there: %s" % _describe_enemies())
@@ -140,6 +150,27 @@ func _check_wave_income(earned: int, number: int, early: float) -> void:
 		percent += 25
 	var most := _wave_gold * percent / 100 + Economy.INTEREST_CAP
 	_require(bonus >= 0 and bonus <= most, "a wave paid %d on top of %d" % [bonus, _wave_gold])
+
+
+## A call pays a tenth of the gold killed since the last one, sends exactly the next wave
+## and never skips a choice of omens.
+func _call_early() -> void:
+	var number := state.current_wave
+	var gold := state.gold
+	var waiting := not state.spawn_queue.is_empty()
+	if not EarlyCall.call_wave(state):
+		_require(
+			state.gold == gold and state.current_wave == number, "a refused call did something"
+		)
+		return
+	var pay := (_wave_gold - _called_at) / 10
+	_require(not waiting, "a wave was called before the last one had entered")
+	_require(number not in CAMPAIGN.OMEN_ROUNDS or state.omens.rounds.is_empty(), "skipped omens")
+	_require(state.gold == gold + pay, "a call paid %d, not %d" % [state.gold - gold, pay])
+	_require(state.current_wave == number + 1, "a call did not send the next wave")
+	_call_gold += pay
+	_called_at = _wave_gold
+	_count("call")
 
 
 # --- The random player

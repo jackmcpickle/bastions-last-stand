@@ -374,3 +374,15 @@ func test_breaker_picks_the_nearest_tower_and_the_first_of_a_tie() -> void:
 	SiegeCombat.process_wall_breaker_attacks(_state, 100)
 
 	assert_eq([beside.hp, diagonal.hp, other_side.hp], [75, 100, 100])
+
+
+func test_breaker_hits_a_tower_for_its_tower_damage() -> void:
+	_state.gold = 1000
+	var tower := _state.place_tower(Vector2i(HERE) + Vector2i(1, 0), "archer")
+	assert_not_null(tower)
+	var before := tower.hp
+	_breaker(HERE, {"wall_breaker": true, "wall_damage": 100, "tower_damage": 10})
+
+	SiegeCombat.process_wall_breaker_attacks(_state, 0)
+
+	assert_eq(tower.hp, before - 10)

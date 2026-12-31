@@ -15,6 +15,7 @@ const TALL_VIEW := Rect2(72, 4, 736, 712)
 const MIDDLE := 640.0
 ## Where the roster starts, and the room each kind of enemy takes in it
 const ROSTER := Rect2(16, 78, 78, 36)
+const WARNING_WIDTH := 430.0
 ## How far inside the view the markers of gates out of sight stand
 const MARGIN := 34.0
 const CORAL := Color("ff897c")
@@ -46,10 +47,12 @@ func layout(tall: bool) -> void:
 		further.position = Vector2(742, 634)
 		closer.size = Vector2(66, 66)
 		further.size = Vector2(66, 66)
+		_battle.call_button.layout_tall()
 		refresh()
 		return
 	var boxes := {
 		_battle.launch: Rect2(748, 18, 230, 46),
+		_battle.call_button.button: Rect2(748, 80, 230, 42),
 		further: Rect2(992, 18, 56, 46),
 		closer: Rect2(1056, 18, 56, 46),
 		_battle.pause_button: Rect2(1126, 18, 128, 46),
@@ -117,12 +120,20 @@ func tile_at(point: Vector2) -> Vector2i:
 	return BoardGeometry.NO_TILE if covers(point) else _battle.camera.tile_at(point)
 
 
+## Endless play has no last wave to count toward.
+func wave_text(wave: int) -> String:
+	var waves := _battle.game_state.wave_data
+	if waves.is_endless():
+		return "Wave  %d" % wave
+	return "Wave  %d / %d" % [wave, waves.get_total_waves()]
+
+
 func draw(wave: int, label: String, guide: String) -> void:
 	var s := _battle.game_state
 	RuneBox.paint(_battle, BAR, Color("16192ff7"), _battle.GOLD)
-	_battle._text(36, 36, _battle.level.display_name if _battle.level else "Quick play", 20)
+	_battle._text(36, 36, _battle.level.display_name if _battle.level else "Endless play", 20)
 	_battle._text(36, 62, label if s.wave_in_progress or _battle.ended else guide, 15, _battle.MINT)
-	_battle._text(390, 36, "Wave  %d / %d" % [wave, s.wave_data.get_total_waves()], 19)
+	_battle._text(390, 36, wave_text(wave), 19)
 	_battle._text(390, 62, "%d gold" % s.gold, 19, _battle.GOLD)
 	_battle._text(540, 36, "Shrine  %d / %d" % [s.shrine.hp, s.shrine.max_hp], 18)
 	_battle._meter(Rect2(540, 48, 188, 10), float(s.shrine.hp) / s.shrine.max_hp, _battle.MINT)
@@ -133,6 +144,7 @@ func draw(wave: int, label: String, guide: String) -> void:
 	if not (_battle.selected or _battle.inspected):
 		if not s.wave_in_progress:
 			_draw_roster(OmenEffects.wave(s, wave))
+			_draw_warnings()
 		return
 	RuneBox.paint(
 		_battle, Rect2(DETAILS.position + shift(), DETAILS.size), Color("16192ff7"), _battle.GOLD
@@ -150,6 +162,34 @@ func roster_box() -> Rect2:
 	if hidden or _battle.selected or _battle.inspected:
 		return Rect2()
 	return _roster_rect(OmenEffects.wave(s, s.current_wave + 1))
+
+
+## Where the warnings about the next wave lie, or an empty box without any. It is not in
+## covers(): the tiles under it stay open for building, as small maps cannot scroll them out.
+func warning_box() -> Rect2:
+	var roster := roster_box()
+	var lines := _warnings().size() if roster.has_area() else 0
+	if lines == 0:
+		return Rect2()
+	return Rect2(roster.position.x, roster.end.y + 2, WARNING_WIDTH, lines * WaveWarning.LINE + 8)
+
+
+func _warnings() -> Array[Dictionary]:
+	var s := _battle.game_state
+	return WaveWarning.threats(s, OmenEffects.wave(s, s.current_wave + 1))
+
+
+func _draw_warnings() -> void:
+	var box := warning_box()
+	if not box.has_area():
+		return
+	_battle.draw_rect(box, Color("11162bd9"))
+	var y := int(box.position.y) + 20
+	for threat in _warnings():
+		var color := WaveWarning.CORAL if threat.fresh else _battle.GOLD
+		_battle._text(int(box.position.x) + 10, y, WaveWarning.title(threat), 15, color)
+		_battle._text(int(box.position.x) + 194, y, WaveWarning.advice(threat), 14, _battle.WARM)
+		y += WaveWarning.LINE
 
 
 ## The room each kind takes. A long roster closes up while the omen cards lie beside it.

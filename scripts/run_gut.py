@@ -30,6 +30,7 @@ MAX_PARTS = 4
 # without the time spent in before_all.
 WEIGHTS = {
     "test_campaign_skill_level_7": 17.0,
+    "test_campaign_wall_builder": 18.0,
     "test_campaign_ui": 12.0,
     "test_campaign_skill_level_10": 11.0,
     "test_battle_rules": 13.0,

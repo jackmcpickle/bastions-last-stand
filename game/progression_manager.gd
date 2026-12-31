@@ -30,6 +30,8 @@ var current_faction: String:
 var talents := TalentProgress.new()
 var story_seen: Array[String] = []
 var codex := CodexProgress.new()
+## The most waves held in Endless play. Both sides share it.
+var best_wave := 0
 ## The campaigns of the sides that are not active: side -> SaveMigration campaign.
 var inactive_campaigns := {}
 var save_path := SAVE_PATH  # Tests point this at a throwaway file
@@ -451,6 +453,7 @@ func save_data() -> Dictionary:
 		"active_side": side(),
 		"campaigns": campaigns,
 		"codex": codex.to_dict(),
+		"best_wave": best_wave,
 		"version": SaveMigration.VERSION,
 	}
 
@@ -549,6 +552,7 @@ func _apply(save: Dictionary) -> void:
 	)
 	story_seen.assign(campaign.story_seen)
 	codex = CodexProgress.from_dict(data.codex)
+	best_wave = data.best_wave
 	data.campaigns.erase(active)
 	inactive_campaigns = data.campaigns
 

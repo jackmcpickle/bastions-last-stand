@@ -84,6 +84,8 @@ var selection_actions: SelectionActions
 var pause_button: Button
 var menu := preload("res://ui/screens/pause_menu.gd").new()
 var launch: Button
+## Sends the next wave early (CallButton)
+var call_button: CallButton
 ## Plays a won level again. Only shown beside "Next level".
 var retry_button: Button
 var hint: String:
@@ -95,6 +97,8 @@ var hint: String:
 var levels_button: Button
 var portrait := false
 var hud := WideHud.new(self)
+## Waves held so far, for Endless play
+var endless := EndlessRun.new()
 ## Which part of the map is in view
 var camera := BoardCamera.new()
 var dragging := false
@@ -199,6 +203,7 @@ func _ready() -> void:
 	selection_actions = SelectionActions.new(self)
 	launch = _button(Vector2.ZERO, 230, "", press_launch)
 	launch.add_theme_font_size_override("font_size", 20)
+	call_button = CallButton.adopt(self)
 	retry_button = _button(Vector2(1054, 648), 166, "Retry", _retry)
 	levels_button = _button(Vector2.ZERO, 128, "‹ Levels", _levels)
 	leave_dialog = ConfirmationDialog.new()
@@ -249,9 +254,9 @@ func _draw_mobile() -> void:
 	var s := game_state
 	var wave := s.current_wave + int(not s.wave_in_progress and not ended)
 	draw_rect(Rect2(60, -120, 760, 122), Color("11162bf7"))
-	_text(100, -72, level.display_name if level else "Quick play", 28)
+	_text(100, -72, level.display_name if level else "Endless play", 28)
 	_text(560, -72, "%d gold" % s.gold, 27, GOLD)
-	_text(100, -29, "Wave  %d / %d" % [wave, s.wave_data.get_total_waves()], 23, MINT)
+	_text(100, -29, hud.wave_text(wave), 23, MINT)
 	_text(410, -29, "Shrine  %d / %d" % [s.shrine.hp, s.shrine.max_hp], 22)
 	_meter(Rect2(100, -18, 680, 10), float(s.shrine.hp) / s.shrine.max_hp, MINT)
 	draw_rect(Rect2(60, 711, 760, 529), Color("11162bf5"))
@@ -288,6 +293,8 @@ func _draw_mobile() -> void:
 			-1,
 			MINT
 		)
+		if not s.wave_in_progress and not omen_picker.visible:
+			WaveWarning.draw_tall(self)
 
 
 ## What the player's side calls a defense or an upgrade
@@ -532,6 +539,7 @@ func _refresh() -> void:
 	launch.get_theme_stylebox("normal").bg_color = (
 		Color("995836") if active and not ended else Color("197368")
 	)
+	call_button.refresh()
 	omen_picker.hold_controls()
 	hud.refresh()
 	queue_redraw()
@@ -628,6 +636,7 @@ func _tick() -> void:
 	painter.remember()
 	var result := processor.process_tick()
 	painter.observe()
+	call_button.refresh()
 	if build_tile != NO_TILE:
 		_update_build_wheel()
 	if inspected and inspected not in game_state.enemies:
@@ -642,6 +651,8 @@ func _tick() -> void:
 		selection_actions.refresh()
 	if result == TickProcessor.TickResult.ONGOING:
 		return
+	if result == TickProcessor.TickResult.WAVE_COMPLETE and waves.is_endless():
+		endless.hold(game_state.current_wave)
 	MusicPlayer.play_calm(_music_side())
 	if (
 		game_state.is_game_over()
@@ -705,6 +716,8 @@ func _input(event: InputEvent) -> void:
 			choose("")
 		else:
 			_toggle_pause()
+	elif event.keycode == KEY_N and not event.echo:
+		call_button.press()
 	elif not board.hotkey(event):
 		return
 	get_viewport().set_input_as_handled()

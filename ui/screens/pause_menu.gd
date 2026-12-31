@@ -5,7 +5,7 @@ signal levels_requested
 signal speed_requested(value: int)
 
 const HOTKEYS := (
-	"Space  start or pause     Esc  cancel or this menu\n"
+	"Space  start or pause     N  call next wave     Esc  cancel or this menu\n"
 	+ "Tap a tile to build, or hold, slide to an option and release\n"
 	+ "1–7  build under the pointer     Shift  keep building\n"
 	+ "Q / E  upgrade     S  sell     R  repair the selection"

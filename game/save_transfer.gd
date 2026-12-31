@@ -158,6 +158,9 @@ static func _impossible(data: Dictionary) -> String:
 		found.append("an unknown side")
 	if not _is_codex(data.get("codex", {})):
 		found.append("a damaged codex")
+	var best: Variant = data.get("best_wave", 0)
+	if not best is int or best < 0:
+		found.append("an impossible best wave")
 	var campaigns := _campaigns_of(data)
 	for key: Variant in campaigns:
 		var side: String = key if key is String and key in SaveMigration.CAMPAIGN_SIDES else ""

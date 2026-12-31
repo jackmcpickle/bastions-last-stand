@@ -9,6 +9,9 @@ extends Resource
 ## hp_multiplier when that is above 0. Other enemies, bosses or not, take hp_multiplier.
 @export var boss_id := ""
 @export var boss_hp_multiplier := 0.0
+## Share of each enemy's gold this wave pays (x1000), so a wave can field more enemies for
+## the same gold.
+@export var bounty_share := 1000
 @export var spawns: Array[WaveSpawnData] = []
 @export var spawn_interval_ms: int = 800  # Time between spawns
 @export var is_rush: bool = false  # Rush round (3x enemies, faster spawns)

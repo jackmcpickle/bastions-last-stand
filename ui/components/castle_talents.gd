@@ -26,7 +26,7 @@ func tap() -> void:
 	if _battle.paused or _battle.leave_dialog.visible:
 		return
 	if not can_open():
-		var reason := "Quick play runs without talents"
+		var reason := "Endless play runs without talents"
 		if _battle.level:
 			reason = "Change talents before wave 1 or after the battle"
 		_battle.wheel.note(_center(), reason)

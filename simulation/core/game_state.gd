@@ -66,7 +66,8 @@ var spawn_queue: Array[Dictionary] = []  # {enemy_id, spawn_point, delay_remaini
 var wave_gold_earned: int = 0  # Kill gold this wave (bonus base)
 var wave_shrine_damaged: bool = false
 var wave_seconds_early: float = 0.0  # Build time remaining when wave started
-var bounty_carry: int = 0  # x1000: talent bounty below one gold, paid with later kills
+var wave_called_gold: int = 0  # The part of wave_gold_earned that early calls have paid on
+var bounty_carry: int = 0  # x1000: bounty below one gold, paid with later kills
 
 ## Balance config (set via initialize_with_config)
 var balance_config: BalanceConfig
@@ -121,6 +122,7 @@ func initialize_with_config(
 	wave_gold_earned = 0
 	wave_shrine_damaged = false
 	wave_seconds_early = 0.0
+	wave_called_gold = 0
 	bounty_carry = 0
 	omens.reset()
 
@@ -376,47 +378,15 @@ func start_wave(wave_number: int, seconds_early: float = 0.0) -> bool:
 	if wave_in_progress or not omens.offer(self).is_empty():
 		return false
 
-	var wave := OmenEffects.wave(self, wave_number)
-	if not wave:
+	if not wave_data.get_wave(wave_number):
 		return false
 
-	current_wave = wave_number
 	wave_in_progress = true
-	for tower in towers:
-		tower.build_phase_cost = 0
-	for wall in walls:
-		wall.build_phase_cost = 0
-	spawn_queue.clear()
 	wave_gold_earned = 0
 	wave_shrine_damaged = false
 	wave_seconds_early = maxf(seconds_early, 0.0)
-
-	# Build spawn queue (Rush uses BalanceConfig interval)
-	var spawn_interval_ms := wave.spawn_interval_ms
-	if wave.is_rush:
-		spawn_interval_ms = balance_config.wave_spawn_interval_rush_ms
-
-	var spawn_delay := 0
-	for spawn_group in wave.spawns:
-		spawn_delay += spawn_group.delay_ms
-		for i in range(spawn_group.count):
-			var spawn_point_idx := spawn_group.spawn_point_index
-			if spawn_point_idx < 0:
-				# Alternate between spawn points
-				spawn_point_idx = i % map_data.spawn_points.size()
-
-			spawn_queue.append(
-				{
-					"enemy_id": spawn_group.enemy_id,
-					"spawn_point": map_data.spawn_points[spawn_point_idx],
-					"delay_remaining": spawn_delay,
-					"unpaid": i >= spawn_group.count - spawn_group.unpaid
-				}
-			)
-			spawn_delay += spawn_interval_ms
-
-	wave_enemies_remaining = spawn_queue.size()
-	wave_started.emit(wave_number)
+	wave_called_gold = 0
+	WaveQueue.send(self, wave_number)
 	return true
 
 

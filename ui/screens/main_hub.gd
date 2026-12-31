@@ -50,7 +50,9 @@ func _ready() -> void:
 			_wide_rows.append(row.position)
 			if not row.disabled and not complete and not recommended:
 				recommended = row
-	var demo := _button("Quick play    •    10 waves", Vector2(64, 618), 368, _play.bind(null))
+	var best := ProgressionManager.best_wave
+	var record := "best wave %d" % best if best else "no last wave"
+	var demo := _button("Endless play    •    " + record, Vector2(64, 618), 368, _play.bind(null))
 	demo.name = "QuickPlay"
 	sound = _button("", Vector2(1081, 42), 135, _toggle_sound)
 	music = _button("", Vector2(1081, 96), 135, _toggle_music)
