@@ -14,12 +14,17 @@ var clock: Callable = Time.get_ticks_msec
 var _opened_ms: int = clock.call()
 
 
+## Starts the pause again, when a button changes its meaning under the player's finger.
+func restart() -> void:
+	_opened_ms = clock.call()
+
+
 ## Like blocks(), but a press starts the pause again, so quick repeated presses stay
 ## blocked until the player stops. For a screen where one stray press costs something.
 func holds(event: InputEvent) -> bool:
 	if not blocks(event):
 		return false
-	_opened_ms = clock.call()
+	restart()
 	return true
 
 

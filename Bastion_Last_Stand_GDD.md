@@ -74,7 +74,7 @@ Enemies use A* pathfinding with the following rules:
 | Source | Gold Amount |
 |--------|-------------|
 | Base kill reward | Varies by enemy type |
-| Early start bonus | +10% per 5 seconds early (max +50%) |
+| Early start bonus | Up to +10% of the last wave's kill gold, less as the 20-second break runs out |
 | Perfect wave (no damage) | +25% bonus |
 | Interest (unlockable) | +5% of banked gold per wave (max 50 gold) |
 
@@ -316,7 +316,6 @@ Each level consists of 30 waves with escalating difficulty.
 - Primarily Runners and Swarm
 - Reduced spawn interval (0.3s vs 0.8s)
 - Tests AOE and chain damage
-- Early start bonus is 2x during Rush
 
 **Smash Round** (Waves 18, 24, 28)
 - Introduces Breakers and Siege enemies

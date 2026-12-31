@@ -22,6 +22,8 @@ const GIFTS: Array[int] = [0, 0, 200, 1000, 4000]
 const ACT_CHANCE := 0.04
 ## Chance that the player calls the next wave in a tick that allows it.
 const CALL_CHANCE := 0.02
+## Chance that the break runs, instead of the wave starting without its clock.
+const BREAK_CHANCE := 0.5
 const ACTIONS_BETWEEN_ROUNDS := 20
 
 var state: GameState
@@ -109,12 +111,17 @@ func _prepare(number: int) -> void:
 ## Returns whether the battle goes on.
 func _play_wave(processor: TickProcessor, number: int) -> bool:
 	var earned_before := state.total_gold_earned
+	var break_pay := (_wave_gold - _called_at) / 10
 	_wave_gold = 0
 	_call_gold = 0
 	_called_at = 0
 	_wave_shrine = state.shrine.hp
 	var early := _rng.randf_range(0.0, 40.0)
-	_require(state.start_wave(number, early), "wave %d did not start" % number)
+	if number > 1 and _rng.randf() < BREAK_CHANCE:
+		early = 0.0
+		_sit_out_break(processor, number, break_pay)
+	else:
+		_require(state.start_wave(number, early), "wave %d did not start" % number)
 	_require(not state.start_wave(number), "a wave started during a wave")
 	for tick in MAX_WAVE_TICKS:
 		if broken:
@@ -137,6 +144,30 @@ func _play_wave(processor: TickProcessor, number: int) -> bool:
 			return not broken
 	_require(false, "the wave never ended; still there: %s" % _describe_enemies())
 	return false
+
+
+## Lets the break run for a while, or to its end. The wave then starts by itself after exactly
+## 20 seconds and pays nothing; sooner it pays `full` times the share of the break left.
+func _sit_out_break(processor: TickProcessor, number: int, full: int) -> void:
+	var ticks := RoundBreak.LENGTH_MS / TickProcessor.TICK_MS
+	var wait := _rng.randi_range(0, ticks * 2)
+	for tick in mini(wait, ticks):
+		_require(not state.wave_in_progress, "the break ended after %d ticks" % tick)
+		if _rng.randf() < ACT_CHANCE:
+			_act()
+		processor.process_tick()
+		check()
+	if wait < ticks:
+		var gold := state.gold
+		var pay := full * (ticks - wait) / ticks
+		_require(RoundBreak.start_next(state), "wave %d did not start" % number)
+		_require(state.gold == gold + pay, "a start paid %d, not %d" % [state.gold - gold, pay])
+		_call_gold += pay
+		_count("early start")
+	else:
+		_count("break")
+	_require(state.wave_in_progress, "the break did not start a wave")
+	_require(state.current_wave == number, "the break started another wave")
 
 
 ## The bonuses at the end of a wave: 25% for a perfect wave, 10% for every 5 seconds of an
