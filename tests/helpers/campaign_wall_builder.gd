@@ -98,3 +98,12 @@ func _buy(state: GameState, step: Array) -> bool:
 	if standing is SimWall and state.tower_registry.has(step[0]):
 		state.sell(standing)
 	return super(state, step)
+
+
+## Wins out of RUNS on level `number` without talents.
+static func untalented_wins(number: int) -> int:
+	var won := 0
+	for i in RUNS:
+		var player := CampaignWallBuilder.new(number, 7919 * i + number)
+		won += int(CampaignHarness.play(number, player, 1000 * number + i).won)
+	return won

@@ -81,3 +81,15 @@ func test_cannot_call_between_waves_or_after_the_last() -> void:
 
 	assert_false(after_last)
 	assert_false(EarlyCall.can_call(_state))
+
+
+func test_enemies_keep_the_bounty_of_the_wave_they_came_with() -> void:
+	_state.wave_data.get_wave(1).bounty_share = 1000
+	_state.wave_data.get_wave(2).bounty_share = 500
+	_enter_all()
+	var early := _state.enemies[0]
+	EarlyCall.call_wave(_state)
+	_enter_all()
+
+	assert_eq(Economy.calculate_kill_reward(early, _state), early.gold_value)
+	assert_eq(_state.enemies[-1].bounty_share, 500)

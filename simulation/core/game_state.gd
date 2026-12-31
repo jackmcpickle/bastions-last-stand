@@ -527,6 +527,7 @@ func spawn_enemy_at_position(enemy_id: String, pos: Vector2) -> SimEnemy:
 	var wave := wave_data.get_wave(current_wave) if wave_data else null
 	enemy.max_hp = OmenEffects.enemy_hp(self, data, wave)
 	enemy.hp = enemy.max_hp
+	enemy.bounty_share = wave.bounty_share if wave else 1000
 	OmenEffects.on_spawn(self, enemy)
 
 	enemies.append(enemy)

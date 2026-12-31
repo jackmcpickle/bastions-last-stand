@@ -28,6 +28,10 @@ func press() -> void:
 		_battle._refresh()
 
 
+func covers(point: Vector2) -> bool:
+	return button.visible and button.get_rect().has_point(point)
+
+
 ## The bonus grows with every kill, so this runs every tick of a wave.
 func refresh() -> void:
 	var state := _battle.game_state

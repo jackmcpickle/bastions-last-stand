@@ -8,8 +8,7 @@ extends RefCounted
 const HIDDEN_HINT := "Hidden: a blast or a Support tower reveals it"
 
 
-static func describe(enemy: SimEnemy, config: BalanceConfig, share := 1000) -> Array[String]:
-	## `share` is the part of the bounty this wave pays (Economy.bounty_share)
+static func describe(enemy: SimEnemy, config: BalanceConfig) -> Array[String]:
 	var title := enemy.data.display_name if enemy.data.display_name else enemy.id.capitalize()
 	var lines: Array[String] = [
 		title,
@@ -19,7 +18,7 @@ static func describe(enemy: SimEnemy, config: BalanceConfig, share := 1000) -> A
 			"Leak damage %d     Bounty %s g"
 			% [
 				Combat.shrine_damage(enemy, config),
-				String.num(enemy.gold_value * share / 1000.0, 1).trim_suffix(".0")
+				String.num(enemy.gold_value * enemy.bounty_share / 1000.0, 1).trim_suffix(".0")
 			]
 		),
 	]

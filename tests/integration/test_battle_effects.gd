@@ -105,6 +105,8 @@ func test_call_button_shows_the_bonus_and_sends_the_next_wave() -> void:
 
 	assert_true(battle.call_button.button.visible)
 	assert_eq(battle.call_button.button.text, "Call wave 2   +12 g")
+	var under: Vector2 = battle.call_button.button.get_rect().get_center()
+	assert_eq(battle.hud.tile_at(under), BoardGeometry.NO_TILE, "no hotkey builds unseen")
 	battle.call_button.press()
 
 	assert_eq(state.current_wave, 2)

@@ -109,8 +109,7 @@ func paragraph(x: int, y: int, body: String, px: int, width := 340, color := WAR
 
 func draw_inspected() -> void:
 	var state := _battle.game_state
-	var share := Economy.bounty_share(state)
-	var lines := EnemyInspection.describe(_battle.inspected, state.balance_config, share)
+	var lines := EnemyInspection.describe(_battle.inspected, state.balance_config)
 	_battle._text(880, 294, lines[0], 19)
 	_battle._text(880, 319, lines[1], 16, MINT)
 	_battle._meter(

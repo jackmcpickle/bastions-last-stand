@@ -10,10 +10,11 @@ extends RefCounted
 ## The enemy gates stand on the level's map (CampaignMaps): one on levels 1 and 2, two on 3 to
 ## 6 and three from level 7.
 ## Tuned for a skilled player with tests/helpers/campaign_montecarlo_cli.gd: with the
-## talents earned on the way, 100 skilled players win about 80% to 100% of runs on each
-## level; without talents they can win levels 1 and 2, sometimes 3 and rarely a later one.
-## Each level is tuned with only the defenses its kit offers (UNLOCKS). The same players with
-## a wall spiral (player=walls) must not win the later levels without talents either.
+## talents earned on the way, skilled players win about 80% to 100% of runs on each level
+## and two thirds on level 10; without talents they can win levels 1 and 2, sometimes 3 and
+## rarely a later one. Each level is tuned with only the defenses its kit offers (UNLOCKS).
+## The same players with a wall spiral (player=walls) should not win the later levels without
+## talents either. On levels 6 and 7 they still win about half of the runs.
 ## "bounty" replaces BOUNTY_SHARE on a stage. It runs evenly from round 1 to 10, and falls
 ## where a player would otherwise reach the last rounds with gold and nothing to buy.
 const ROUNDS := 10

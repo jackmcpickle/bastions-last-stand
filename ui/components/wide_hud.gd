@@ -107,6 +107,7 @@ func covers(point: Vector2) -> bool:
 	return (
 		BAR.has_point(point)
 		or roster_box().has_point(point)
+		or _battle.call_button.covers(point)
 		or (
 			not _battle.ended
 			and (_battle.selected != null or _battle.inspected != null)

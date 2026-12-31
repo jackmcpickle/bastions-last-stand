@@ -3,18 +3,14 @@ extends GutTest
 ## Players who wall a spiral around the shrine (CampaignWallBuilder). Walls may help, but
 ## they must not replace the talents that carry the later levels.
 
-## The most of RUNS that walls may win without talents, by level. Kept a little above what
-## campaign_montecarlo_cli.gd measures.
-const LIMITS := {5: 3, 8: 3, 9: 3, 10: 8}
-const RUNS := 20
+## The most of CampaignSkilledPlayer.RUNS that walls may win without talents, by level: a
+## little above what they win now. Levels 6 and 7 have test_campaign_wall_builder_middle.gd.
+const LIMITS := {5: 3, 8: 3, 9: 3, 10: 3}
 
 
 func test_walls_do_not_win_late_levels_without_talents() -> void:
 	for number: int in LIMITS:
-		var won := 0
-		for i in RUNS:
-			var player := CampaignWallBuilder.new(number, 7919 * i + number)
-			won += int(CampaignHarness.play(number, player, 1000 * number + i).won)
+		var won := CampaignWallBuilder.untalented_wins(number)
 		assert_lte(won, LIMITS[number], "level %d" % number)
 
 

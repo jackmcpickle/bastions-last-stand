@@ -85,16 +85,12 @@ func test_upgrade_price_outside_tiers_two_and_three_is_zero() -> void:
 	assert_eq(Economy.upgrade_price(data, 1, null), 0)
 
 
-func test_a_wave_that_pays_a_share_carries_the_rest_to_later_kills() -> void:
-	var wave := SingleWaveData.new()
-	wave.bounty_share = 800
-	_state.wave_data = WaveData.new()
-	_state.wave_data.waves.append(wave)
-	_state.current_wave = 1
-
+func test_a_kill_that_pays_a_share_carries_the_rest_to_later_kills() -> void:
 	var rewards: Array[int] = []
 	for i in 5:
-		rewards.append(Economy.calculate_kill_reward(_enemy_worth(2), _state))
+		var enemy := _enemy_worth(2)
+		enemy.bounty_share = 800
+		rewards.append(Economy.calculate_kill_reward(enemy, _state))
 
 	assert_eq(rewards, [1, 2, 1, 2, 2] as Array[int], "1.6 gold each")
 	assert_eq(_state.bounty_carry, 0)
