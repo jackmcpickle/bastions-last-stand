@@ -76,6 +76,24 @@ func test_sign_in_buttons_follow_what_the_server_offers() -> void:
 	assert_false(screen.has_node("Account/SignIn_game_center"), "Needs a phone plugin")
 
 
+func test_game_center_signs_in_without_a_code() -> void:
+	_cloud.phone.on_this_device = true
+	_cloud.logins = ["google", "game_center"]
+	_cloud.linked = ["game_center"]
+	var screen := _open()
+	await _press(screen, "Account/SignIn_game_center")
+
+	assert_eq((screen.get_node("Account/Title") as Label).text, "Signing in with Game Center")
+	assert_false(screen.has_node("Account/Code"))
+	_cloud.phone.reply()
+	await wait_process_frames(3)
+
+	assert_eq((screen.get_node("Account/Title") as Label).text, "Signed in with Game Center")
+	assert_eq(_cloud.pages, [] as Array[String])
+	assert_true(screen.has_node("Account/Elsewhere"), "Points to a login that works elsewhere")
+	assert_true(screen.has_node("Account/Link_google"))
+
+
 func test_signing_in_by_code_then_linking_and_out() -> void:
 	var screen := _open()
 	await _press(screen, "Account/SignIn_apple")

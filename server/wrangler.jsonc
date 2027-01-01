@@ -4,6 +4,7 @@
 	"main": "src/index.ts",
 	"compatibility_date": "2026-12-17",
 	"compatibility_flags": ["nodejs_compat"],
+	"routes": [{ "pattern": "api.bastions-last-stand.mcpickle.com.au", "custom_domain": true }],
 	"observability": {
 		"enabled": true,
 		"logs": { "enabled": true },
@@ -27,10 +28,10 @@
 	],
 	// A login whose settings are empty is switched off. See README.md.
 	"vars": {
-		"PUBLIC_URL": "http://localhost:8787",
+		"PUBLIC_URL": "https://api.bastions-last-stand.mcpickle.com.au",
 		"ALLOWED_ORIGINS": "https://bastions-last-stand.mcpickle.com.au,http://127.0.0.1:8000",
 		"APPLE_SERVICES_ID": "",
-		"APPLE_BUNDLE_ID": "",
+		"APPLE_BUNDLE_ID": "io.github.jackmcpickle.bastionslaststand",
 		"GOOGLE_CLIENT_ID": "",
 		"PLAY_GAMES_APP_ID": ""
 	},

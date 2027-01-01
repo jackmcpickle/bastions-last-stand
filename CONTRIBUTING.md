@@ -123,6 +123,8 @@ xcodebuild -project results/ios/Bastion.xcodeproj -scheme Bastion -configuration
 
 The app lands in `results/ios/DerivedData/Build/Products/Release-iphoneos/Bastion.app`. Automatic signing needs an Apple Development certificate in your keychain whose key codesign may use.
 
+The build also compiles `ios/game_center.m`, which signs players in with Game Center, and puts it into the temporary project copy only. The app asks for the Game Center entitlement, so automatic signing turns Game Center on for the bundle ID in your Apple developer account. Players can only sign in once the app also exists in App Store Connect.
+
 ## Online saves
 
 `server/` is the Cloudflare Worker that signs players in and keeps their online save. [Its README](server/README.md) covers how it works, how to run it and how to deploy it. The game shows the Account tab only when `bastion/cloud/api_url` in `project.godot` holds the server's address. A debug build also reads the address from `BASTION_API_URL`. In tests, use `FakeCloud`, never a real server.

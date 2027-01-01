@@ -40,6 +40,8 @@ func rebuild() -> void:
 		child.queue_free()
 	if CloudSave.state == CloudSave.State.CHOICE:
 		_build_choice()
+	elif CloudSave.waiting_for == CloudSave.GAME_CENTER:
+		_build_game_center()
 	elif CloudSave.waiting_for != "":
 		_build_code(typed)
 	elif CloudSave.signed_in():
@@ -106,10 +108,19 @@ func _build_code(typed: String) -> void:
 	_button("CancelLogin", "Cancel", FactionCard.MUTED).pressed.connect(CloudSave.cancel_login)
 
 
+func _build_game_center() -> void:
+	_text("Title", "Signing in with Game Center", 26, GOLD)
+	_text("About", "If Apple asks you to sign in, follow the steps on your screen.", 17, WHITE)
+	var cancel := _button("CancelLogin", "Cancel", FactionCard.MUTED)
+	cancel.pressed.connect(CloudSave.cancel_login)
+
+
 func _build_signed_in() -> void:
 	var names: Array = CloudSave.linked.map(func(each: String) -> String: return NAMES[each])
 	_text("Title", "Signed in with %s" % " and ".join(names), 26, GOLD)
 	_text("About", _save_text(), 17, WHITE)
+	if CloudSave.linked == [CloudSave.GAME_CENTER] and CloudSave.offered.size() > 1:
+		_text("Elsewhere", "Add another sign-in to play on from a computer or the web.", 17, WHITE)
 	_button("Sync", "Save online now", GOLD).pressed.connect(CloudSave.sync)
 	for provider in CloudSave.offered:
 		if provider not in CloudSave.linked:
