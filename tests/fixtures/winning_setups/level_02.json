@@ -1,0 +1,25 @@
+{
+	"level": 2,
+	"name": "Speed Threat",
+	"played_on": "0.44.0",
+	"side": "dark",
+	"talents": {"infernal_blood_price": 3, "infernal_brand": 3, "infernal_furnace": 2, "nightmare_dread": 3, "nightmare_hex": 2, "nightmare_soul_siphon": 2},
+	"omens": [],
+	"expected": {
+		"shrine": 45,
+		"kills": 260,
+		"gold_after_building": [5, 37, 43, 61, 78, 60, 68, 28, 14, 119]
+	},
+	"rounds": [
+		[["archer", 9, 4], ["archer", 9, 3], ["archer", 9, 5], ["archer", 9, 6], ["wall", 9, 0], ["wall", 9, 1], ["wall", 9, 2], ["wall", 9, 7], ["wall", 11, 1], ["wall", 11, 2], ["wall", 11, 3], ["wall", 11, 4], ["wall", 11, 5], ["wall", 11, 6], ["wall", 11, 7], ["wall", 11, 8], ["wall", 7, 6]],
+		[["wall", 7, 7], ["wall", 7, 8]],
+		[["archer", 12, 5]],
+		[["archer", 12, 6]],
+		[["frost", 12, 7]],
+		[["archer", 7, 1], ["archer", 8, 1]],
+		[["archer", 7, 0], ["archer", 8, 0]],
+		[["archer", 6, 1], ["archer", 6, 0], ["archer", 5, 0]],
+		[["archer", 12, 8], ["archer", 13, 6], ["archer", 5, 1]],
+		[["archer", 13, 5], ["archer", 13, 7]]
+	]
+}

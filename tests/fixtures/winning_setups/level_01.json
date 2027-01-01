@@ -1,0 +1,25 @@
+{
+	"level": 1,
+	"name": "First Steps",
+	"played_on": "0.44.0",
+	"side": "dark",
+	"talents": {"infernal_blood_price": 3, "infernal_brand": 3, "infernal_furnace": 2, "nightmare_dread": 3, "nightmare_hex": 2, "nightmare_soul_siphon": 2},
+	"omens": [],
+	"expected": {
+		"shrine": 20,
+		"kills": 145,
+		"gold_after_building": [0, 31, 68, 28, 10, 5, 92, 48, 13, 63]
+	},
+	"rounds": [
+		[["archer", 11, 3], ["archer", 11, 5], ["wall", 10, 4], ["wall", 9, 2], ["wall", 8, 2], ["wall", 8, 5]],
+		[],
+		[],
+		[["archer", 13, 5], ["wall", 8, 6]],
+		[["archer", 8, 4]],
+		[["archer", 8, 3]],
+		[],
+		[["archer_rapid_fire", 8, 3]],
+		[["archer", 8, 7], ["archer", 14, 5]],
+		[["archer", 16, 0], ["wall", 9, 7], ["wall", 10, 1]]
+	]
+}

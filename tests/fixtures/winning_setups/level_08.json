@@ -1,0 +1,25 @@
+{
+	"level": 8,
+	"name": "Shadow Strike",
+	"played_on": "0.44.0",
+	"side": "dark",
+	"talents": {"infernal_blood_price": 2, "infernal_brand": 3, "infernal_furnace": 2, "nightmare_dread": 2, "nightmare_hex": 2, "nightmare_soul_siphon": 2},
+	"omens": ["glass_bastion", "war_drums"],
+	"expected": {
+		"shrine": 400,
+		"kills": 767,
+		"gold_after_building": [125, 171, 153, 6, 117, 413, 370, 75, 108, 374]
+	},
+	"rounds": [
+		[["flame", 13, 5], ["support", 13, 7], ["archer", 12, 5], ["wall", 12, 6], ["wall", 10, 3], ["wall", 10, 4], ["wall", 10, 5], ["wall", 10, 6], ["wall", 10, 7], ["wall", 10, 8], ["wall", 10, 9], ["wall", 11, 3], ["wall", 11, 9], ["wall", 12, 3], ["wall", 12, 9], ["wall", 13, 3], ["wall", 13, 9], ["wall", 14, 3], ["wall", 14, 9], ["wall", 15, 3], ["wall", 15, 9], ["wall", 16, 3], ["wall", 16, 5], ["wall", 16, 6], ["wall", 16, 7], ["wall", 16, 8], ["wall", 16, 9], ["wall", 15, 5], ["flame_focused", 13, 5], ["archer_marksman", 12, 5], ["frost", 14, 7], ["flame", 14, 5], ["frost_blizzard", 14, 7], ["flame_dragon", 13, 5], ["flame_focused", 14, 5], ["cannon", 12, 7]],
+		[["cannon_mortar", 12, 7]],
+		[["wall", 10, 3], ["archer_sniper", 12, 5]],
+		[["flame_dragon", 14, 5], ["support_war_banner", 13, 7]],
+		[["wall", 10, 3], ["wall", 16, 8], ["wall", 16, 9], ["cannon_siege", 12, 7]],
+		[["wall", 16, 9], ["frost_frostbite", 14, 7]],
+		[["wall", 10, 3], ["wall", 10, 4], ["wall", 14, 9], ["wall", 15, 9], ["wall", 16, 7], ["wall", 16, 8], ["wall", 16, 9], ["support_command_post", 13, 7], ["cannon", 8, 1], ["cannon_mortar", 8, 1]],
+		[["wall", 10, 3], ["cannon_siege", 8, 1], ["archer", 8, 3], ["archer_marksman", 8, 3], ["archer_sniper", 8, 3], ["lightning", 8, 9], ["lightning_tesla", 8, 9]],
+		[["wall", 16, 9], ["archer", 8, 3], ["archer_marksman", 8, 3], ["archer_sniper", 8, 3], ["lightning_storm_spire", 8, 9], ["flame", 8, 11], ["flame_inferno", 8, 11]],
+		[["wall", 10, 3], ["wall", 15, 9], ["wall", 16, 8], ["wall", 16, 9], ["archer", 8, 3], ["archer_marksman", 8, 3], ["archer_sniper", 8, 3], ["flame_hellfire", 8, 11], ["cannon", 10, 1], ["cannon_mortar", 10, 1]]
+	]
+}
