@@ -399,6 +399,8 @@ func _assert_same_boxes(now: Dictionary, before: Dictionary, label: String) -> v
 
 func test_settings_tabs_and_every_account_state_fit() -> void:
 	var cloud := FakeCloud.new()
+	cloud.logins = ["apple", "google", "game_center"]
+	cloud.phone.on_this_device = true
 	cloud.enter()
 	var screen := _open(SETTINGS)
 	for window in WINDOWS:
@@ -411,6 +413,10 @@ func test_settings_tabs_and_every_account_state_fit() -> void:
 		CloudSave.begin_login("apple")
 		await CloudSave.finish_login("WRONG")
 		await _assert_account(screen, tall, window)
+		CloudSave.begin_login("game_center")
+		await _assert_account(screen, tall, window)
+		CloudSave.begin_login("apple")
+		cloud.linked = ["game_center"]
 		await CloudSave.finish_login(cloud.code)
 		CloudSave.message = CloudSave.UNREACHABLE
 		await _assert_account(screen, tall, window)

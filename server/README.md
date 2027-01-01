@@ -35,7 +35,7 @@ Storing a save takes two object requests and writes one row. The free plan allow
 ```sh
 cd server
 pnpm install
-printf 'SESSION_SECRET=anything\nGOOGLE_CLIENT_SECRET=\n' > .dev.vars
+printf 'PUBLIC_URL=http://localhost:8787\nSESSION_SECRET=anything\nGOOGLE_CLIENT_SECRET=\n' > .dev.vars
 pnpm dev
 ```
 
@@ -45,9 +45,9 @@ Start a debug build of the game with `BASTION_API_URL=http://localhost:8787`. Ap
 
 ## Deploy it
 
-1. Pick the address, such as `https://api.example.com`. Put it in `PUBLIC_URL` in `wrangler.jsonc`, and add a `routes` entry for it with `"custom_domain": true`.
+1. Check the address in `wrangler.jsonc`, in `PUBLIC_URL` and in `routes`. The first deploy makes its DNS record, so its zone must be in the same Cloudflare account.
 2. Fill in the settings of the logins you want, from the table below. An empty one stays off.
-3. Run `pnpm wrangler secret put SESSION_SECRET` with a long random value, such as the output of `openssl rand -base64 48`. Changing it signs everyone out. Do the same for `GOOGLE_CLIENT_SECRET`.
+3. Run `pnpm wrangler secret put SESSION_SECRET` with a long random value, such as the output of `openssl rand -base64 48`. Changing it signs everyone out. Do the same for `GOOGLE_CLIENT_SECRET`, with `none` until you use Google.
 4. Run `pnpm run deploy`. The first one creates the Durable Objects.
 5. Put the address in `cloud/api_url` in `project.godot` and release the game.
 
@@ -55,10 +55,11 @@ Start a debug build of the game with `BASTION_API_URL=http://localhost:8787`. Ap
 |---|---|---|
 | Apple | `APPLE_SERVICES_ID` | A Services ID in the Apple Developer portal, with `{PUBLIC_URL}/v1/login/apple/callback` as its return URL |
 | Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | A web OAuth client in Google Cloud, with `{PUBLIC_URL}/v1/login/google/callback` as its redirect URI |
-| Game Center | `APPLE_BUNDLE_ID` | The iOS app's bundle ID, with Game Center turned on |
+| Game Center | `APPLE_BUNDLE_ID` | The iOS app's bundle ID, already filled in. The app must exist in App Store Connect with Game Center turned on. |
 | Play Games | `PLAY_GAMES_APP_ID`, and both Google settings | Play Console, with the same web client as its game server credential |
 
 ## Not done yet
 
-- The game cannot use Game Center or Play Games until it has an iOS and an Android plugin for them. There is no Android build yet.
+- The game cannot use Play Games until it has an Android build and a plugin for it.
+- Game Center has not been tried with a real player yet. The tests sign with a key of their own.
 - Apple asks App Store apps to revoke Sign in with Apple when an account is deleted. That needs Apple's token endpoint and a private key, so add it before an App Store release.

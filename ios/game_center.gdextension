@@ -1,0 +1,9 @@
+[configuration]
+
+entry_symbol = "bastion_game_center_init"
+compatibility_minimum = "4.7"
+
+[libraries]
+
+ios = "res://ios/game_center.xcframework"
+macos = "res://ios/game_center.dylib"

@@ -26,8 +26,10 @@ const URL_SETTING := "bastion/cloud/api_url"
 ## Debug builds read the server's address here, to try one on this computer
 const URL_VARIABLE := "BASTION_API_URL"
 const ACCOUNT_PATH := "user://account.cfg"
-## Logins that open a browser page. Game Center and Play Games need a phone plugin.
+## Logins that open a browser page, on every platform
 const BROWSER_LOGINS: Array[String] = ["apple", "google"]
+## The login an iPhone does by itself, without a page or a code
+const GAME_CENTER := "game_center"
 ## Seconds from a change to its upload, so a run of changes is sent once
 const SAVE_DELAY := 5.0
 ## Seconds between looks at the online save when a player keeps switching windows
@@ -36,25 +38,29 @@ const LOOK_GAP := 30.0
 const MENUS: Array[String] = [
 	SceneManager.TITLE_SCENE, SceneManager.HUB_SCENE, "res://ui/screens/settings.tscn"
 ]
+const GAME_CENTER_OFF := "Game Center is signed out. Sign in under Settings > Game Center first."
+const GAME_CENTER_FAILED := "Game Center did not answer. Check it in Settings and try again."
 const UNREACHABLE := "The online save cannot be reached. Your progress is safe on this device."
 
 var url := ""
 var state := State.SIGNED_OUT
 ## What to tell the player about `state`, or ""
 var message := ""
-## The browser logins the server offers
+## The logins the server offers that work on this device
 var offered: Array[String] = []
 ## The logins that open this account
 var linked: Array[String] = []
-## The login whose code the player has to type, or ""
+## The login the player is in the middle of, or ""
 var waiting_for := ""
 ## The online save that clashes with this device's: {"code", "revision", "saved_at"}
 var online := {}
 ## The session ended by itself, which the player has not seen yet
 var expired := false
-## Tests replace these: the request, opening a page, the file and whether a menu is open
+## Tests replace these: the request, opening a page, Game Center, the file and whether a
+## menu is open
 var send: Callable = _send
 var open_page: Callable = OS.shell_open
+var game_center := GameCenter.new()
 var account_path := ACCOUNT_PATH
 var at_a_menu: Callable = _at_a_menu
 
@@ -122,8 +128,11 @@ func has_changes() -> bool:
 func refresh_logins() -> void:
 	expired = false
 	var reply: Dictionary = await send.call(HTTPClient.METHOD_GET, "/v1/login", {}, "")
+	var usable := BROWSER_LOGINS.duplicate()
+	if game_center.available():
+		usable.push_front(GAME_CENTER)
 	offered.assign(
-		BROWSER_LOGINS.filter(func(each: String) -> bool: return each in _list(reply, "providers"))
+		usable.filter(func(each: String) -> bool: return each in _list(reply, "providers"))
 	)
 	if not signed_in():
 		if reply.status != 200:
@@ -135,8 +144,12 @@ func refresh_logins() -> void:
 	changed.emit()
 
 
-## Opens the login page. It ends with a code for the player to give `finish_login`.
+## Opens the login page. It ends with a code for the player to give `finish_login`. Game
+## Center has neither and finishes by itself.
 func begin_login(provider: String) -> void:
+	if provider == GAME_CENTER:
+		await _login_with_game_center()
+		return
 	if _verifier == "" or waiting_for != provider:
 		_verifier = Crypto.new().generate_random_bytes(32).hex_encode()
 	waiting_for = provider
@@ -148,6 +161,8 @@ func begin_login(provider: String) -> void:
 
 
 func cancel_login() -> void:
+	if waiting_for == GAME_CENTER:
+		game_center.cancel()
 	waiting_for = ""
 	_verifier = ""
 	message = ""
@@ -157,11 +172,42 @@ func cancel_login() -> void:
 ## Trades the code from the login page for an account. While signed in, this adds the login
 ## to the same account.
 func finish_login(code: String) -> void:
-	if _busy or waiting_for == "":
+	if _busy or waiting_for not in BROWSER_LOGINS:
 		return
 	var body := {"verifier": _verifier, "code": code}
-	var reply := await _ask(HTTPClient.METHOD_POST, "/v1/login/redeem", body)
+	await _log_in("/v1/login/redeem", body)
+
+
+func _login_with_game_center() -> void:
+	if waiting_for == GAME_CENTER:
+		return
+	cancel_login()
+	waiting_for = GAME_CENTER
+	changed.emit()
+	game_center.sign_in()
+	var answer := {}
+	# An upload may still be on its way when the phone answers
+	while answer.is_empty() or _busy:
+		await get_tree().process_frame
+		if waiting_for != GAME_CENTER:
+			return
+		if answer.is_empty():
+			answer = game_center.answer()
+	if answer.has("error"):
+		cancel_login()
+		message = GAME_CENTER_OFF if answer.error == "signed_out" else GAME_CENTER_FAILED
+		changed.emit()
+		return
+	await _log_in("/v1/login/game-center", answer)
+
+
+## Trades proof of a login for an account.
+func _log_in(path: String, proof: Dictionary) -> void:
+	var reply := await _ask(HTTPClient.METHOD_POST, path, proof)
 	if reply.status != 200:
+		if waiting_for == GAME_CENTER:
+			# There is no code to correct, so go back to the buttons
+			waiting_for = ""
 		_fail(reply)
 		return
 	waiting_for = ""

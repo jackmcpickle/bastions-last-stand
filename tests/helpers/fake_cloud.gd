@@ -19,6 +19,7 @@ var lose_answer := false
 var pages: Array[String] = []
 var requests: Array[String] = []
 var menu := true
+var phone := FakeGameCenter.new()
 var _next := 1
 
 
@@ -30,6 +31,7 @@ func enter() -> void:
 	CloudSave.account_path = ACCOUNT
 	CloudSave.send = answer
 	CloudSave.open_page = func(page: String) -> void: pages.append(page)
+	CloudSave.game_center = phone
 	CloudSave.at_a_menu = func() -> bool: return menu
 
 
@@ -41,6 +43,7 @@ func leave() -> void:
 	CloudSave.account_path = CloudSave.ACCOUNT_PATH
 	CloudSave.send = CloudSave._send
 	CloudSave.open_page = OS.shell_open
+	CloudSave.game_center = GameCenter.new()
 	CloudSave.at_a_menu = CloudSave._at_a_menu
 
 
@@ -75,6 +78,10 @@ func answer(method: HTTPClient.Method, path: String, body: Dictionary, token: St
 func _answer_login(path: String, body: Dictionary) -> Dictionary:
 	if path == "/v1/login":
 		return _reply(200, {"providers": logins})
+	if path == "/v1/login/game-center":
+		if body.signature != "good":
+			return _refuse(401, "login_failed")
+		return _reply(200, {"token": "session", "providers": linked})
 	if body.code != code:
 		return _refuse(401, "login_failed")
 	return _reply(200, {"token": "session", "providers": linked})
