@@ -1,7 +1,8 @@
 extends GutTest
 
-## Every campaign level can be won with 3 stars, by the saved setup that did it in the real
-## game. When a balance change breaks one on purpose, save a new setup for that level.
+## Replays one example build per campaign level that won with 3 stars in the real game. The
+## builds are not the best or only ones: when a balance change breaks one on purpose, save any
+## other build that wins. test_campaign_play_styles.gd covers different ways to play.
 
 const LEVELS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 

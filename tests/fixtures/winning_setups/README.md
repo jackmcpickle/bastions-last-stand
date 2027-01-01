@@ -1,6 +1,11 @@
 # Winning setups
 
-One build per campaign level that wins with 3 stars: no enemy reaches the shrine. Each was played
+One example per campaign level of a build that wins with 3 stars: no enemy reaches the shrine. They are
+neither the best way to play nor the only one, and other builds win too. Use them as known good battles
+to build tests on, not as a target for balance. `tests/integration/test_campaign_play_styles.gd` and the
+`test_campaign_skill*.gd` suites check that different ways to play keep winning.
+
+Each was played
 on the live 0.44.0 browser build on 1 January 2027 as the Shadow Covenant on Normal. Kills and shrine
 matched the simulation on every level.
 
@@ -30,5 +35,5 @@ combat seed. `tests/integration/test_winning_setups.gd` checks that every setup 
 
 - Waves started on the timer, so no early start gold is counted.
 - `expected` records the run as it was played. A balance change will move the kills and gold, so the tests
-  do not check them.
+  do not check them. If a change breaks a setup on purpose, save any other build that wins.
 - Levels 1 and 2 were played with a full set of talents.
