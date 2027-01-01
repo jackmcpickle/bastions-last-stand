@@ -45,7 +45,7 @@ Start a debug build of the game with `BASTION_API_URL=http://localhost:8787`. Ap
 
 ## Deploy it
 
-1. Check the address in `wrangler.jsonc`, in `PUBLIC_URL` and in `routes`. The first deploy makes its DNS record, so its zone must be in the same Cloudflare account.
+1. Check the address in `wrangler.jsonc`, in `PUBLIC_URL` and in `routes`. The first deploy makes its DNS record, so its zone must be in the same Cloudflare account. Keep the name directly under `mcpickle.com.au`. Below `bastions-last-stand` it would follow GitHub Pages' certificate rules, which shut out the one Cloudflare uses.
 2. Fill in the settings of the logins you want, from the table below. An empty one stays off.
 3. Run `pnpm wrangler secret put SESSION_SECRET` with a long random value, such as the output of `openssl rand -base64 48`. Changing it signs everyone out. Do the same for `GOOGLE_CLIENT_SECRET`, with `none` until you use Google.
 4. Run `pnpm run deploy`. The first one creates the Durable Objects.
