@@ -181,11 +181,10 @@ func warning_box() -> Rect2:
 	)
 
 
-## `box` moved right, past every enemy gate it would hide. It stays put while the omen cards
-## take the right half of the screen, or when there is no room.
+## `box` moved right, past every enemy gate it would hide. It stays put when there is no room,
+## as on some maps while the omen cards take the right half of the screen.
 func _beside_gates(box: Rect2) -> Rect2:
-	if _battle.omen_picker.visible:
-		return box
+	var limit := OmenPicker.WIDE_CORNER.x if _battle.omen_picker.visible else ROSTER_END
 	var gates: Array[Rect2] = []
 	for gate in _battle.game_state.map_data.spawn_points:
 		var tile := Rect2(_battle.camera.center(gate), Vector2.ZERO)
@@ -195,7 +194,7 @@ func _beside_gates(box: Rect2) -> Rect2:
 	for gate in gates:
 		if moved.intersects(gate):
 			moved.position.x = gate.end.x + GATE_GAP
-	return moved if moved.end.x <= ROSTER_END else box
+	return moved if moved.end.x <= limit else box
 
 
 func _warnings() -> Array[Dictionary]:

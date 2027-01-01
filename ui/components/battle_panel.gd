@@ -75,11 +75,12 @@ func _draw_scroll(age: float, open: float, won: bool, height: float, edge: Color
 	elif _battle.level and won:
 		banner = "Campaign cleared"
 		prompt = "Return to Levels or replay this battle"
-	_battle._text(218, 516, banner, title_font(banner), edge)
+	var starred := _battle.level != null and won
+	_battle._text(218, 516, banner, title_font(banner) if starred else TITLE_FONT, edge)
 	_battle._text(218, 558, prompt, 21)
 	if _battle.level:
 		_battle._text(218, 604, _battle.castle.prompt(), 19, MINT)
-	if not (_battle.level and won):
+	if not starred:
 		return
 	if not _battle.portrait:  # Upright, the panel below the board shows them
 		_battle._text(218, 582, rewards(), 16, GOLD)
@@ -95,7 +96,7 @@ func _draw_scroll(age: float, open: float, won: bool, height: float, edge: Color
 			UiGlyphs.draw_star(_battle, at, 22 + 30 * (1 - land), Color(GOLD, land), true)
 
 
-## The font size that keeps a result's title clear of the stars.
+## The font size that keeps a campaign win's title clear of the stars.
 static func title_font(title: String) -> int:
 	var font := ThemeDB.fallback_font
 	var px := TITLE_FONT

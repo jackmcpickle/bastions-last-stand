@@ -179,6 +179,21 @@ func test_the_roster_and_warnings_never_hide_a_gate() -> void:
 				assert_false(hud.warning_box().intersects(portal), "warnings, " + spot)
 
 
+func test_the_warnings_clear_a_gate_beside_the_omen_cards_when_they_fit() -> void:
+	_battle.free()
+	_battle = _open(5)
+	_battle.camera.fit()
+	for wave: int in BattleScreen.CAMPAIGN.OMEN_ROUNDS:
+		_battle.game_state.current_wave = wave
+		_battle._refresh()
+		var warnings := _battle.hud.warning_box()
+
+		assert_true(_battle.omen_picker.visible)
+		assert_false(_battle.omen_picker.get_rect().intersects(warnings), "round %d" % wave)
+		for gate in _battle.game_state.map_data.spawn_points:
+			assert_false(warnings.has_point(_battle.camera.center(gate)), "round %d" % wave)
+
+
 func test_every_result_title_stays_clear_of_the_stars() -> void:
 	var font := ThemeDB.fallback_font
 	for title: String in ["Shrine defended", "Campaign cleared"]:
