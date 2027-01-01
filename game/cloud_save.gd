@@ -92,11 +92,11 @@ func _notification(what: int) -> void:
 			if has_changes():
 				sync()
 		NOTIFICATION_APPLICATION_RESUMED:
-			sync()
+			_catch_up()
 		NOTIFICATION_APPLICATION_FOCUS_IN:
 			# Another device may have moved on. Catch up before the player makes new progress.
 			if absf(Time.get_unix_time_from_system() - _looked_at) >= LOOK_GAP:
-				sync()
+				_catch_up()
 
 
 ## False in a build without a server, which then shows nothing about accounts.
@@ -170,6 +170,13 @@ func finish_login(code: String) -> void:
 	linked.assign(_list(reply, "providers"))
 	_save_account()
 	await sync()
+
+
+## Syncs after the request on its way, whose answer may be as old as the player's break.
+func _catch_up() -> void:
+	while _busy:
+		await get_tree().process_frame
+	sync()
 
 
 ## Forgets the account on this device. The progress and the online save both stay.

@@ -326,6 +326,30 @@ func test_coming_back_to_the_game_follows_the_other_device() -> void:
 		_box.reset()
 
 
+func test_coming_back_looks_again_when_the_last_upload_is_still_unanswered() -> void:
+	ProgressionManager.choose_side("dark")
+	await _cloud.sign_in()
+	_win("ch1_lv1")
+	var waiting := [true]
+	CloudSave.send = func(method: int, path: String, body: Dictionary, token: String) -> Dictionary:
+		var reply := _cloud.answer(method, path, body, token)
+		while waiting[0]:
+			await get_tree().process_frame
+		return reply
+	CloudSave.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	var here := ProgressionManager.export_save_code()
+	_win("ch1_lv2")
+	_cloud.store(ProgressionManager.export_save_code())
+	ProgressionManager.import_save_code(here)
+
+	CloudSave.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	waiting[0] = false
+	await wait_process_frames(4)
+
+	assert_eq(ProgressionManager.levels_cleared("dark"), 2)
+	assert_eq(CloudSave.state, CloudSave.State.SAVED)
+
+
 func test_switching_windows_often_does_not_ask_every_time() -> void:
 	await _cloud.sign_in()
 	_cloud.requests.clear()
