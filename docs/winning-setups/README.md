@@ -46,6 +46,7 @@ of that day and is not kept up to date.
 | 9 Siege | 500 / 500 | 909 | 12 | 0 | black frost, reapers toll | [setup](level_09_setup.png), [result](level_09_result.png) |
 | 10 Boss Battle | 400 / 400 | 1000 | 13 | 25 | glass bastion, war drums | [setup](level_10_setup.png), [result](level_10_result.png) |
 
+Levels 1 and 2 were replayed last, with the talents earned by level 10, so they are not what a new player has.
 Towers and walls count tiles used over the whole battle. `level_NN.json` lists the talents, the omens taken
 after rounds 3 and 6, and what was bought before each wave as `[what, x, y]`, where `what` is a defense id, an
 upgrade id or `repair`. The setup photo was taken just before wave 10.
