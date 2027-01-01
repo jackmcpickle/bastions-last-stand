@@ -160,3 +160,30 @@ func test_a_campaign_win_names_its_gold_and_talent_points() -> void:
 
 	_battle.talent_line = ""
 	assert_true(_battle.panel.rewards().ends_with("campaign gold"))
+
+
+func test_the_roster_and_warnings_never_hide_a_gate() -> void:
+	for number in range(1, 11):
+		_battle.free()
+		_battle = _open(number)
+		_battle.camera.fit()
+		for wave in BattleScreen.CAMPAIGN.ROUNDS:
+			_battle.game_state.current_wave = wave
+			var spot := "level %d wave %d" % [number, wave + 1]
+			var hud := _battle.hud
+			assert_true(Rect2(0, 0, WideHud.ROSTER_END, 720).encloses(hud.roster_box()), spot)
+			for gate in _battle.game_state.map_data.spawn_points:
+				var portal := Rect2(_battle.camera.center(gate), Vector2.ZERO)
+				portal = portal.grow(_battle.camera.tile_size() / 2)
+				assert_false(hud.roster_box().intersects(portal), "roster, " + spot)
+				assert_false(hud.warning_box().intersects(portal), "warnings, " + spot)
+
+
+func test_every_result_title_stays_clear_of_the_stars() -> void:
+	var font := ThemeDB.fallback_font
+	for title: String in ["Shrine defended", "Campaign cleared"]:
+		var px := BattlePanel.title_font(title)
+		var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+
+		assert_true(width <= BattlePanel.TITLE_WIDTH, title)
+		assert_gt(px, 28, "%s stays large" % title)
