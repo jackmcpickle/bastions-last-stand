@@ -16,6 +16,10 @@ const MIDDLE := 640.0
 ## Where the roster starts, and the room each kind of enemy takes in it
 const ROSTER := Rect2(16, 78, 78, 36)
 const WARNING_WIDTH := 430.0
+## The room the roster and the warnings keep from an enemy gate they moved aside for, and the
+## furthest right they go, which leaves the omens in force in sight
+const GATE_GAP := 6.0
+const ROSTER_END := 1150.0
 ## How far inside the view the markers of gates out of sight stand
 const MARGIN := 34.0
 const CORAL := Color("ff897c")
@@ -172,7 +176,25 @@ func warning_box() -> Rect2:
 	var lines := _warnings().size() if roster.has_area() else 0
 	if lines == 0:
 		return Rect2()
-	return Rect2(roster.position.x, roster.end.y + 2, WARNING_WIDTH, lines * WaveWarning.LINE + 8)
+	return _beside_gates(
+		Rect2(roster.position.x, roster.end.y + 2, WARNING_WIDTH, lines * WaveWarning.LINE + 8)
+	)
+
+
+## `box` moved right, past every enemy gate it would hide. It stays put when there is no room,
+## as on some maps while the omen cards take the right half of the screen.
+func _beside_gates(box: Rect2) -> Rect2:
+	var limit := OmenPicker.WIDE_CORNER.x if _battle.omen_picker.visible else ROSTER_END
+	var gates: Array[Rect2] = []
+	for gate in _battle.game_state.map_data.spawn_points:
+		var tile := Rect2(_battle.camera.center(gate), Vector2.ZERO)
+		gates.append(tile.grow(_battle.camera.tile_size() / 2))
+	gates.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.position.x < b.position.x)
+	var moved := box
+	for gate in gates:
+		if moved.intersects(gate):
+			moved.position.x = gate.end.x + GATE_GAP
+	return moved if moved.end.x <= limit else box
 
 
 func _warnings() -> Array[Dictionary]:
@@ -208,7 +230,7 @@ func _lead(wave: SingleWaveData) -> float:
 
 func _roster_rect(wave: SingleWaveData) -> Rect2:
 	var width := _lead(wave) + _pitch(wave) * wave.spawns.size()
-	return Rect2(ROSTER.position, Vector2(width, ROSTER.size.y))
+	return _beside_gates(Rect2(ROSTER.position, Vector2(width, ROSTER.size.y)))
 
 
 ## Who comes in the next wave, and how many of each

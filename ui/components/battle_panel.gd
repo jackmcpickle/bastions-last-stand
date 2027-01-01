@@ -12,6 +12,9 @@ const WARM := BattleScreen.WARM
 const SCROLL := Rect2(180, 452, 520, 184)
 ## How far below the middle of the view the result lies
 const DROP := 184.0
+## Size of the result's title, and the room it has before the stars of a campaign win
+const TITLE_FONT := 36
+const TITLE_WIDTH := 300.0
 
 var _battle: BattleScreen
 ## When the result first showed, on the painter's clock, or -1
@@ -72,11 +75,12 @@ func _draw_scroll(age: float, open: float, won: bool, height: float, edge: Color
 	elif _battle.level and won:
 		banner = "Campaign cleared"
 		prompt = "Return to Levels or replay this battle"
-	_battle._text(218, 516, banner, 36, edge)
+	var starred := _battle.level != null and won
+	_battle._text(218, 516, banner, title_font(banner) if starred else TITLE_FONT, edge)
 	_battle._text(218, 558, prompt, 21)
 	if _battle.level:
 		_battle._text(218, 604, _battle.castle.prompt(), 19, MINT)
-	if not (_battle.level and won):
+	if not starred:
 		return
 	if not _battle.portrait:  # Upright, the panel below the board shows them
 		_battle._text(218, 582, rewards(), 16, GOLD)
@@ -90,6 +94,15 @@ func _draw_scroll(age: float, open: float, won: bool, height: float, edge: Color
 		UiGlyphs.draw_star(_battle, at, 20, Color("5a6088"), false)
 		if i < stars and land > 0:
 			UiGlyphs.draw_star(_battle, at, 22 + 30 * (1 - land), Color(GOLD, land), true)
+
+
+## The font size that keeps a campaign win's title clear of the stars.
+static func title_font(title: String) -> int:
+	var font := ThemeDB.fallback_font
+	var px := TITLE_FONT
+	while font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > TITLE_WIDTH:
+		px -= 1
+	return px
 
 
 ## What a campaign win paid: its gold, and any talent points it added.
