@@ -65,7 +65,8 @@ func test_it_rebuilds_what_fell_and_repairs_what_is_worn() -> void:
 	state.gold = 4000
 	var player := CampaignGuidePlayer.new(1, true)
 	player.build(state, 1)
-	var fallen: SimTower = state.towers[0]
+	# Not the first tower: ordinary buying would put that one back by itself
+	var fallen: SimTower = state.towers[2]
 	var worn: SimTower = state.towers[1]
 	var wall: SimWall = state.walls[0]
 	state.destroy_tower(fallen)
