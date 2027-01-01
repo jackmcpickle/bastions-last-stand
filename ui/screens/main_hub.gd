@@ -68,6 +68,8 @@ func _ready() -> void:
 	talents.name = "Talents"
 	talents.tooltip_text = "Spend the talent points you earn by clearing levels"
 	_sound_label()
+	_show_cloud()
+	CloudSave.changed.connect(_show_cloud)
 	_show_side()
 	_layout(false)
 	if recommended:
@@ -148,6 +150,15 @@ func _button(caption: String, pos: Vector2, width: int, action: Callable) -> But
 	b.pressed.connect(action)
 	add_child(b)
 	return b
+
+
+## Marks Settings while online saving waits for the player to do something there.
+func _show_cloud() -> void:
+	var button: Button = get_node("Settings")
+	var waiting := CloudSave.needs_player()
+	button.text = "Settings  !" if waiting else "Settings"
+	button.tooltip_text = "Online saving has stopped and needs you" if waiting else ""
+	button.add_theme_color_override("font_color", GOLD if waiting else WHITE)
 
 
 func _show_side() -> void:

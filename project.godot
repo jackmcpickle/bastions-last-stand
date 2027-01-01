@@ -20,6 +20,7 @@ config/icon="res://assets/icons/app.png"
 
 SceneManager="*res://ui/autoload/scene_manager.gd"
 ProgressionManager="*res://game/progression_manager.gd"
+CloudSave="*res://game/cloud_save.gd"
 MusicPlayer="*res://ui/autoload/music_player.gd"
 ModelLoader="*res://visuals/core/model_loader.gd"
 
@@ -27,6 +28,10 @@ ModelLoader="*res://visuals/core/model_loader.gd"
 
 general/ios/session_category=3
 general/ios/mix_with_others=true
+
+[bastion]
+
+cloud/api_url=""
 
 [display]
 

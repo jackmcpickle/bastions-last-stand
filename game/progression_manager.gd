@@ -11,6 +11,8 @@ signal level_completed(level_id: String, stars: int, difficulty: String)
 signal chapter_unlocked(chapter_id: String)
 ## The side, the ranks or the points earned changed.
 signal talents_changed
+## The save file was written.
+signal progress_saved
 
 const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
 const SAVE_PATH = "user://progression.save"
@@ -522,7 +524,10 @@ func save_progression() -> bool:
 		return false
 	file.store_string(JSON.stringify(data))
 	file.close()
-	return file.get_error() == OK
+	if file.get_error() != OK:
+		return false
+	progress_saved.emit()
+	return true
 
 
 func load_progression() -> void:

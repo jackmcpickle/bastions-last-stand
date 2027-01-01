@@ -1,7 +1,9 @@
 extends Control
 
-## Settings opened from the hub. Holds the Save data section: export the progress as a
-## save code to copy, keep in a file or download, and import a code after a confirmation.
+## Settings opened from the hub, in two tabs. Account signs in to keep the progress online;
+## a build without a server has no tabs and shows only the other one. Manual save exports
+## the progress as a save code to copy, keep in a file or download, and imports a code after
+## a confirmation.
 ## Reset game wipes all progress after a second, red confirmation and returns to the title.
 ## The rules live in SaveTransfer and ProgressionManager; this screen only asks and shows.
 
@@ -28,10 +30,12 @@ const TALL_RECTS := {
 	"Credits": Rect2(540, 34, 176, 76),
 	"Form": Rect2(24, 144, 712, 1204),
 	"Heading": Rect2(48, 156, 400, 36),
-	"About": Rect2(48, 194, 664, 60),
-	"ExportHeading": Rect2(48, 262, 300, 32),
-	"Export": Rect2(48, 298, 300, 76),
-	"ExportBox": Rect2(48, 384, 664, 200),
+	"AccountTab": Rect2(48, 156, 324, 64),
+	"ManualTab": Rect2(388, 156, 324, 64),
+	"About": Rect2(48, 226, 664, 56),
+	"ExportHeading": Rect2(48, 286, 300, 32),
+	"Export": Rect2(48, 320, 300, 76),
+	"ExportBox": Rect2(48, 404, 664, 180),
 	"Copy": Rect2(48, 594, 200, 76),
 	"SaveFile": Rect2(260, 594, 240, 76),
 	"Download": Rect2(260, 594, 240, 76),
@@ -64,6 +68,12 @@ var _summary: Label
 var _reset_game: Button
 var _reset_note: Label
 var _reset_confirm: ColorRect
+## The Account tab, or null in a build without a server
+var _account: AccountPanel
+## Tab button -> whether it shows the Account tab
+var _tabs := {}
+## The controls of the Manual save tab
+var _manual: Array[Node] = []
 var _portrait := false
 var _leaving := false
 
@@ -78,8 +88,7 @@ func _ready() -> void:
 	panel.add_theme_stylebox_override("panel", FactionCard.panel_style(GOLD))
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(panel)
-	_label("Heading", Rect2(LEFT, 118, 400, 32), 24, GOLD).text = "Save data"
-	var about := _label("About", Rect2(LEFT, 152, 1180, 24), 16, MUTED)
+	var about := _label("About", Rect2(LEFT, 162, 1180, 24), 16, MUTED)
 	# Wraps only in the narrow portrait column
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	about.text = (
@@ -89,6 +98,7 @@ func _ready() -> void:
 	_build_export()
 	_build_import()
 	_build_reset()
+	_build_tabs()
 	_build_confirmation()
 	_build_reset_confirmation()
 	PortraitLayout.bind(self, _layout)
@@ -100,7 +110,7 @@ func _layout(tall: bool) -> void:
 	for child in get_children():
 		if not child is Control or child in [_confirm, _reset_confirm]:
 			continue
-		if child.name == "CreditsScreen":
+		if child.name == "CreditsScreen" or child == _account:
 			continue
 		var box := PortraitLayout.wide_rect(child)
 		if tall and TALL_RECTS.has(child.name):
@@ -112,6 +122,8 @@ func _layout(tall: bool) -> void:
 				child.set_meta("base_px", child.get_theme_font_size("font_size"))
 			var px: int = child.get_meta("base_px")
 			child.add_theme_font_size_override("font_size", maxi(px, 20) if tall else px)
+	if _account:
+		_account.layout(tall)
 	PortraitLayout.modal(_confirm, tall, 0.92)
 	PortraitLayout.modal(_reset_confirm, tall, 0.92)
 	if has_node("CreditsScreen"):
@@ -147,7 +159,7 @@ func ask_import() -> void:
 		_show_import_status(result.message(), true)
 		return
 	pending = code
-	_summary.text = summary(result)
+	_summary.text = SaveSummary.of(result)
 	_confirm.get_node("Warning").text = import_warning(result)
 	_import_status.text = ""
 	_confirm.show()
@@ -184,6 +196,7 @@ func confirm_import() -> void:
 func ask_reset() -> void:
 	if _leaving:
 		return
+	_reset_confirm.get_node("Online").visible = CloudSave.signed_in()
 	_reset_confirm.show()
 	_reset_confirm.get_node("Cancel").grab_focus()
 
@@ -209,28 +222,6 @@ func confirm_reset() -> void:
 	SceneManager.go_to(SceneManager.TITLE_SCENE, navigate)
 
 
-## "The Shadow Covenant  •  2 levels cleared  •  5 talent points" for each side in a
-## checked code, one line per side.
-static func summary(result: SaveImportResult) -> String:
-	var lines: Array[String] = []
-	for side in result.sides():
-		var levels := result.levels_cleared(side)
-		var points := result.talent_points(side)
-		lines.append(
-			(
-				"%s  •  %d level%s cleared  •  %d talent point%s"
-				% [
-					FactionCard.SIDES[side].title,
-					levels,
-					"" if levels == 1 else "s",
-					points,
-					"" if points == 1 else "s"
-				]
-			)
-		)
-	return "\n".join(lines) if not lines.is_empty() else "No side chosen"
-
-
 ## What importing `result` replaces. A code from before both campaigns holds one side.
 static func import_warning(result: SaveImportResult) -> String:
 	var side := result.side() if result.side() != "" else ProgressionManager.side()
@@ -238,6 +229,16 @@ static func import_warning(result: SaveImportResult) -> String:
 		return "This replaces your progress on both sides. A backup copy is kept."
 	var title: String = FactionCard.SIDES[side].title
 	return "This replaces only %s's progress. A backup copy is kept." % title
+
+
+## Shows the Account tab or the Manual save tab. The header and the form belong to both.
+func show_tab(account: bool) -> void:
+	for child: Node in _manual:
+		child.visible = not account
+	_account.visible = account
+	for tab: Button in _tabs:
+		var edge := GOLD if _tabs[tab] == account else Color("3a4160")
+		tab.add_theme_stylebox_override("normal", RuneBox.button(Color("303655"), edge))
 
 
 ## Opens the credits over this screen, so save codes and status text are still here
@@ -337,6 +338,24 @@ func _build_reset() -> void:
 	_reset_game.tooltip_text = "Start over from the title. You confirm first."
 
 
+## Everything built after the header and the form so far is the Manual save tab.
+func _build_tabs() -> void:
+	if not CloudSave.enabled():
+		_label("Heading", Rect2(LEFT, 118, 400, 32), 24, GOLD).text = "Save data"
+		return
+	_manual = get_children().slice(get_node("Form").get_index() + 1)
+	_account = AccountPanel.new()
+	add_child(_account)
+	var account := _button("Account", Rect2(LEFT, 112, 220, 46), show_tab.bind(true))
+	account.name = "AccountTab"
+	_tabs[account] = true
+	var manual := _button("Manual save", Rect2(LEFT + 232, 112, 220, 46), show_tab.bind(false))
+	manual.name = "ManualTab"
+	_tabs[manual] = false
+	show_tab(true)
+	CloudSave.refresh_logins()
+
+
 func _build_confirmation() -> void:
 	_confirm = ColorRect.new()
 	_confirm.name = "Confirm"
@@ -395,7 +414,9 @@ func _build_reset_confirmation() -> void:
 		"Settings such as audio volume and game speed are kept. This cannot be undone, "
 		+ "so export a save code first if you may want this progress back."
 	)
-	for made: Label in [question, wiped, kept]:
+	var also := TalentRow.label("Online", Rect2(290, 412, 700, 32), 19, WARN)
+	also.text = "You are signed in, so your online save is reset too."
+	for made: Label in [question, wiped, kept, also]:
 		made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		made.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_reset_confirm.add_child(made)

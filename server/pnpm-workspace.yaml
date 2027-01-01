@@ -1,0 +1,10 @@
+packages: []
+# Three days, as for the Python dependencies
+minimumReleaseAge: 4320
+# Their install scripts are not needed, so none may run
+allowBuilds:
+  esbuild: false
+  workerd: false
+# miniflare, the local test runtime, pins a ws with known holes. Drop this once it moves on.
+overrides:
+  ws: 8.23.4

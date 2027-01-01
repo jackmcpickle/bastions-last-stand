@@ -30,6 +30,7 @@ Use `mise exec -- scripts/verify CHECK` with a name below or `all`. No API keys 
 | lint | Unformatted or invalid GDScript, Ruff findings and ty warnings or errors |
 | godot-tests | Import and script loading errors, GUT warnings, missing tests or test failures. The installer verifies a pinned GUT archive on a fresh checkout. |
 | python-tests | pytest failures or warnings, line coverage under 90%, or a CRAP score over 10 for any balance function. The score combines Radon complexity and uncovered lines. |
+| server | Formatting, lint, type or test failures in the online save Worker in `server/`. It runs offline with made-up settings. |
 | workflows | actionlint, ShellCheck, zizmor auditor findings or a nonconventional PR title |
 | assets | Pixel or audio files that differ from regeneration in a temporary directory |
 | security | Staged snapshot secrets or high and critical Trivy findings, including development dependencies |
@@ -121,6 +122,10 @@ xcodebuild -project results/ios/Bastion.xcodeproj -scheme Bastion -configuration
 ```
 
 The app lands in `results/ios/DerivedData/Build/Products/Release-iphoneos/Bastion.app`. Automatic signing needs an Apple Development certificate in your keychain whose key codesign may use.
+
+## Online saves
+
+`server/` is the Cloudflare Worker that signs players in and keeps their online save. [Its README](server/README.md) covers how it works, how to run it and how to deploy it. The game shows the Account tab only when `bastion/cloud/api_url` in `project.godot` holds the server's address. A debug build also reads the address from `BASTION_API_URL`. In tests, use `FakeCloud`, never a real server.
 
 ## Browser demo
 
