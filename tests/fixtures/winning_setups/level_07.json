@@ -1,0 +1,25 @@
+{
+	"level": 7,
+	"name": "Swarm Onslaught",
+	"played_on": "0.44.0",
+	"side": "dark",
+	"talents": {"infernal_blood_price": 2, "infernal_brand": 2, "infernal_furnace": 2, "nightmare_dread": 2, "nightmare_hex": 2, "nightmare_soul_siphon": 2},
+	"omens": ["war_drums", "storm_pact"],
+	"expected": {
+		"shrine": 350,
+		"kills": 1435,
+		"gold_after_building": [20, 80, 31, 74, 2, 377, 118, 101, 2, 57]
+	},
+	"rounds": [
+		[["lightning", 12, 7], ["archer", 10, 7], ["flame", 12, 5], ["flame", 11, 5], ["lightning_tesla", 12, 7], ["flame_inferno", 11, 5], ["flame_inferno", 12, 5], ["cannon", 11, 7], ["cannon_mortar", 11, 7], ["lightning_storm_spire", 12, 7]],
+		[["support", 13, 5]],
+		[["flame_hellfire", 12, 5]],
+		[["flame_hellfire", 11, 5]],
+		[["cannon_siege", 11, 7], ["lightning", 13, 7]],
+		[["lightning_tesla", 13, 7]],
+		[["lightning_storm_spire", 13, 7], ["cannon", 14, 5], ["cannon_mortar", 14, 5], ["flame", 14, 7], ["flame_inferno", 14, 7]],
+		[["archer_marksman", 10, 7], ["lightning", 15, 6], ["lightning_tesla", 15, 6], ["cannon_siege", 14, 5]],
+		[["flame_hellfire", 14, 7], ["archer_sniper", 10, 7], ["lightning_storm_spire", 15, 6], ["frost", 11, 4]],
+		[["frost_blizzard", 11, 4], ["cannon", 14, 4], ["cannon_mortar", 14, 4], ["cannon_siege", 14, 4], ["archer", 9, 5], ["archer_marksman", 9, 5], ["archer", 16, 5]]
+	]
+}

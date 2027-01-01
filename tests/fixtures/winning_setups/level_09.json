@@ -1,0 +1,25 @@
+{
+	"level": 9,
+	"name": "Siege",
+	"played_on": "0.44.0",
+	"side": "dark",
+	"talents": {"infernal_blood_price": 3, "infernal_brand": 3, "infernal_furnace": 2, "nightmare_dread": 2, "nightmare_hex": 2, "nightmare_soul_siphon": 2},
+	"omens": ["black_frost", "reapers_toll"],
+	"expected": {
+		"shrine": 500,
+		"kills": 909,
+		"gold_after_building": [80, 288, 274, 97, 17, 125, 113, 103, 344, 236]
+	},
+	"rounds": [
+		[["cannon", 13, 6], ["archer", 12, 6], ["cannon_mortar", 13, 6], ["flame", 14, 6], ["archer_marksman", 12, 6], ["frost", 13, 8], ["flame_focused", 14, 6], ["cannon_siege", 13, 6], ["frost_blizzard", 13, 8], ["lightning", 12, 8], ["lightning_tesla", 12, 8], ["flame_dragon", 14, 6]],
+		[],
+		[["archer_sniper", 12, 6]],
+		[["lightning_storm_spire", 12, 8], ["archer", 14, 8]],
+		[["archer_marksman", 14, 8], ["frost_frostbite", 13, 8]],
+		[["archer_hunter", 14, 8], ["cannon", 15, 6]],
+		[["cannon_mortar", 15, 6], ["flame", 15, 8], ["flame_inferno", 15, 8], ["archer", 11, 8], ["archer_marksman", 11, 8]],
+		[["lightning", 16, 8], ["lightning_tesla", 16, 8], ["cannon_siege", 15, 6]],
+		[["flame_hellfire", 15, 8], ["archer_sniper", 11, 8]],
+		[["lightning_storm_spire", 16, 8], ["frost", 12, 5], ["frost_blizzard", 12, 5], ["cannon", 15, 5], ["cannon_mortar", 15, 5]]
+	]
+}

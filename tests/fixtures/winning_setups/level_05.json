@@ -1,0 +1,25 @@
+{
+	"level": 5,
+	"name": "Mixed Army",
+	"played_on": "0.44.0",
+	"side": "dark",
+	"talents": {"infernal_blood_price": 2, "infernal_brand": 2, "infernal_furnace": 1, "nightmare_dread": 2, "nightmare_hex": 1, "nightmare_soul_siphon": 1},
+	"omens": ["glass_bastion", "black_frost"],
+	"expected": {
+		"shrine": 200,
+		"kills": 682,
+		"gold_after_building": [90, 48, 126, 183, 119, 44, 91, 24, 67, 109]
+	},
+	"rounds": [
+		[["archer", 9, 5], ["cannon", 10, 5], ["cannon_mortar", 10, 5], ["frost", 10, 7], ["frost_blizzard", 10, 7], ["support", 11, 7], ["lightning", 9, 7], ["archer_marksman", 9, 5]],
+		[["lightning_tesla", 9, 7]],
+		[["cannon", 11, 5]],
+		[["cannon_mortar", 11, 5]],
+		[["support_war_banner", 11, 7], ["cannon", 12, 5]],
+		[["cannon_mortar", 12, 5], ["archer", 8, 7], ["archer_marksman", 8, 7]],
+		[["lightning", 13, 7], ["lightning_tesla", 13, 7]],
+		[["repair", 9, 5], ["frost", 9, 4], ["frost_blizzard", 9, 4], ["cannon", 12, 4]],
+		[["repair", 13, 7], ["cannon_mortar", 12, 4]],
+		[["archer", 7, 5], ["archer_marksman", 7, 5], ["archer", 14, 5], ["archer_marksman", 14, 5]]
+	]
+}

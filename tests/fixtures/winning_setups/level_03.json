@@ -1,0 +1,25 @@
+{
+	"level": 3,
+	"name": "Rush Defense",
+	"played_on": "0.44.0",
+	"side": "dark",
+	"talents": {"infernal_blood_price": 1, "infernal_brand": 1, "infernal_furnace": 1, "nightmare_dread": 1, "nightmare_hex": 1, "nightmare_soul_siphon": 1},
+	"omens": ["war_drums", "blood_moon"],
+	"expected": {
+		"shrine": 60,
+		"kills": 436,
+		"gold_after_building": [40, 47, 135, 65, 58, 86, 100, 56, 36, 39]
+	},
+	"rounds": [
+		[["archer", 7, 3], ["archer", 8, 3], ["archer", 9, 3], ["wall", 7, 4], ["wall", 5, 1], ["wall", 5, 2], ["wall", 5, 3], ["wall", 5, 4], ["wall", 5, 5], ["wall", 5, 6], ["wall", 5, 7], ["wall", 6, 1], ["wall", 6, 7], ["wall", 7, 1], ["wall", 7, 7], ["wall", 8, 1], ["wall", 8, 7], ["wall", 9, 1], ["wall", 9, 7], ["wall", 10, 1], ["wall", 10, 7], ["wall", 11, 1], ["wall", 11, 3], ["wall", 11, 4], ["wall", 11, 5], ["wall", 11, 6], ["wall", 11, 7], ["wall", 10, 3], ["frost", 8, 5], ["archer", 7, 5]],
+		[["archer", 9, 5]],
+		[["wall", 10, 1], ["wall", 11, 1], ["wall", 11, 3], ["wall", 10, 3]],
+		[["wall", 10, 1], ["wall", 11, 1], ["wall", 11, 3], ["wall", 10, 3], ["frost_blizzard", 8, 5]],
+		[["wall", 10, 1], ["wall", 11, 1], ["wall", 11, 3], ["wall", 10, 3], ["archer_rapid_fire", 8, 3]],
+		[["wall", 10, 1], ["wall", 11, 1], ["wall", 11, 3], ["wall", 10, 3], ["archer_rapid_fire", 7, 3]],
+		[["repair", 9, 3], ["wall", 10, 1], ["wall", 11, 1], ["wall", 11, 3], ["wall", 10, 3], ["archer_rapid_fire", 9, 3]],
+		[["wall", 5, 4], ["wall", 5, 5], ["wall", 5, 6], ["wall", 10, 1], ["wall", 11, 1], ["wall", 11, 3], ["wall", 10, 3], ["archer_rapid_fire", 9, 5], ["archer_rapid_fire", 7, 5]],
+		[["wall", 5, 4], ["wall", 5, 5], ["wall", 5, 6], ["wall", 10, 1], ["wall", 11, 1], ["wall", 11, 3], ["wall", 10, 3], ["cannon", 3, 1], ["cannon_mortar", 3, 1]],
+		[["wall", 5, 4], ["wall", 5, 5], ["wall", 5, 6], ["wall", 10, 1], ["wall", 11, 1], ["wall", 11, 3], ["wall", 10, 3], ["archer", 3, 3], ["archer_marksman", 3, 3], ["cannon", 13, 1]]
+	]
+}

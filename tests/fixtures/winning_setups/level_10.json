@@ -1,0 +1,25 @@
+{
+	"level": 10,
+	"name": "Boss Battle",
+	"played_on": "0.44.0",
+	"side": "dark",
+	"talents": {"infernal_blood_price": 3, "infernal_brand": 3, "infernal_furnace": 2, "nightmare_dread": 3, "nightmare_hex": 2, "nightmare_soul_siphon": 2},
+	"omens": ["glass_bastion", "war_drums"],
+	"expected": {
+		"shrine": 400,
+		"kills": 1000,
+		"gold_after_building": [295, 261, 107, 340, 96, 9, 112, 118, 19, 151]
+	},
+	"rounds": [
+		[["archer", 13, 7], ["flame", 14, 7], ["cannon", 14, 9], ["wall", 13, 8], ["wall", 11, 5], ["wall", 11, 6], ["wall", 11, 7], ["wall", 11, 8], ["wall", 11, 9], ["wall", 11, 10], ["wall", 11, 11], ["wall", 12, 5], ["wall", 12, 11], ["wall", 13, 5], ["wall", 13, 11], ["wall", 14, 5], ["wall", 14, 11], ["wall", 15, 5], ["wall", 15, 11], ["wall", 16, 5], ["wall", 16, 11], ["wall", 17, 5], ["wall", 17, 7], ["wall", 17, 8], ["wall", 17, 9], ["wall", 17, 10], ["wall", 17, 11], ["wall", 16, 7], ["flame_focused", 14, 7], ["archer_marksman", 13, 7], ["frost", 15, 9], ["flame", 15, 7], ["frost_blizzard", 15, 9], ["flame_dragon", 14, 7], ["flame_focused", 15, 7], ["archer_sniper", 13, 7], ["cannon_mortar", 14, 9]],
+		[["flame_dragon", 15, 7]],
+		[["cannon_siege", 14, 9], ["lightning", 13, 9]],
+		[["wall", 11, 8], ["lightning_tesla", 13, 9]],
+		[["frost_frostbite", 15, 9], ["lightning_storm_spire", 13, 9]],
+		[["cannon", 9, 3], ["cannon_mortar", 9, 3], ["cannon_siege", 9, 3], ["archer", 9, 7]],
+		[["archer", 9, 7], ["archer_marksman", 9, 7], ["archer_sniper", 9, 7], ["lightning", 9, 9]],
+		[["lightning_tesla", 9, 9], ["lightning_storm_spire", 9, 9], ["flame", 9, 13], ["flame_inferno", 9, 13]],
+		[["wall", 17, 8], ["flame_hellfire", 9, 13], ["cannon", 11, 3], ["cannon_mortar", 11, 3], ["cannon_siege", 11, 3]],
+		[["wall", 17, 8], ["archer", 11, 13], ["archer_marksman", 11, 13], ["archer_sniper", 11, 13], ["lightning", 13, 3], ["lightning_tesla", 13, 3]]
+	]
+}

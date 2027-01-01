@@ -1,0 +1,25 @@
+{
+	"level": 6,
+	"name": "Air Raid",
+	"played_on": "0.44.0",
+	"side": "dark",
+	"talents": {"infernal_blood_price": 2, "infernal_brand": 2, "infernal_furnace": 1, "nightmare_dread": 2, "nightmare_hex": 2, "nightmare_soul_siphon": 1},
+	"omens": ["blood_moon", "reapers_toll"],
+	"expected": {
+		"shrine": 250,
+		"kills": 603,
+		"gold_after_building": [165, 110, 166, 224, 317, 427, 10, 7, 139, 286]
+	},
+	"rounds": [
+		[["archer", 8, 6], ["support", 9, 6], ["flame", 10, 6], ["wall", 8, 7], ["wall", 6, 4], ["wall", 6, 5], ["wall", 6, 6], ["wall", 6, 7], ["wall", 6, 8], ["wall", 6, 9], ["wall", 6, 10], ["wall", 7, 4], ["wall", 7, 10], ["wall", 8, 4], ["wall", 8, 10], ["wall", 9, 4], ["wall", 9, 10], ["wall", 10, 4], ["wall", 10, 10], ["wall", 11, 4], ["wall", 11, 10], ["wall", 12, 4], ["wall", 12, 6], ["wall", 12, 7], ["wall", 12, 8], ["wall", 12, 9], ["wall", 12, 10], ["wall", 11, 6], ["archer_marksman", 8, 6], ["cannon", 9, 8], ["frost", 10, 8], ["flame_focused", 10, 6], ["cannon_mortar", 9, 8]],
+		[["frost_blizzard", 10, 8], ["lightning", 8, 8]],
+		[["wall", 6, 4], ["wall", 6, 5], ["wall", 6, 6], ["lightning_tesla", 8, 8]],
+		[["wall", 6, 4], ["wall", 6, 5], ["wall", 6, 6], ["wall", 7, 4], ["archer_hunter", 8, 6]],
+		[["wall", 6, 4], ["wall", 6, 5], ["wall", 6, 6], ["wall", 7, 4], ["flame_dragon", 10, 6]],
+		[["wall", 6, 4], ["wall", 6, 5], ["wall", 6, 6], ["wall", 11, 10], ["wall", 12, 9], ["wall", 12, 10], ["cannon_siege", 9, 8]],
+		[["wall", 6, 4], ["wall", 6, 5], ["wall", 11, 10], ["wall", 12, 9], ["wall", 12, 10], ["lightning_storm_spire", 8, 8], ["frost_frostbite", 10, 8], ["support_war_banner", 9, 6]],
+		[["wall", 6, 4], ["wall", 6, 5], ["wall", 6, 6], ["wall", 7, 4], ["wall", 12, 9], ["wall", 12, 10], ["cannon", 4, 2], ["cannon_mortar", 4, 2], ["cannon_siege", 4, 2], ["archer", 4, 4]],
+		[["wall", 6, 4], ["wall", 6, 5], ["wall", 12, 9], ["wall", 12, 10], ["cannon", 4, 2], ["cannon_mortar", 4, 2], ["cannon_siege", 4, 2], ["archer", 4, 4]],
+		[["wall", 6, 4], ["wall", 6, 5], ["wall", 12, 9], ["wall", 12, 10], ["cannon", 4, 2], ["cannon_mortar", 4, 2], ["cannon_siege", 4, 2], ["archer", 4, 4], ["archer_marksman", 4, 4]]
+	]
+}

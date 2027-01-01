@@ -1,0 +1,25 @@
+{
+	"level": 4,
+	"name": "Heavy Units",
+	"played_on": "0.44.0",
+	"side": "dark",
+	"talents": {"infernal_blood_price": 1, "infernal_brand": 2, "infernal_furnace": 1, "nightmare_dread": 1, "nightmare_hex": 1, "nightmare_soul_siphon": 1},
+	"omens": ["glass_bastion", "reapers_toll"],
+	"expected": {
+		"shrine": 130,
+		"kills": 486,
+		"gold_after_building": [65, 36, 154, 151, 73, 71, 48, 103, 168, 40]
+	},
+	"rounds": [
+		[["archer", 12, 3], ["cannon", 13, 3], ["frost", 14, 3], ["wall", 12, 4], ["wall", 10, 1], ["wall", 10, 2], ["wall", 10, 3], ["wall", 10, 4], ["wall", 10, 5], ["wall", 10, 6], ["wall", 10, 7], ["wall", 11, 1], ["wall", 11, 7], ["wall", 12, 1], ["wall", 12, 7], ["wall", 13, 1], ["wall", 13, 7], ["wall", 14, 1], ["wall", 14, 7], ["wall", 15, 1], ["wall", 15, 7], ["wall", 16, 1], ["wall", 16, 3], ["wall", 16, 4], ["wall", 16, 5], ["wall", 16, 6], ["wall", 16, 7], ["wall", 15, 3], ["archer_marksman", 12, 3], ["cannon_mortar", 13, 3]],
+		[["repair", 10, 5], ["lightning", 13, 5]],
+		[["wall", 10, 3], ["wall", 10, 4], ["wall", 10, 5]],
+		[["wall", 10, 3], ["wall", 10, 4], ["frost_blizzard", 14, 3]],
+		[["wall", 10, 3], ["wall", 10, 4], ["lightning_tesla", 13, 5], ["archer", 12, 5]],
+		[["wall", 10, 3], ["wall", 10, 4], ["archer_marksman", 12, 5], ["cannon", 14, 5]],
+		[["wall", 10, 3], ["wall", 10, 4], ["wall", 10, 5], ["cannon_mortar", 14, 5], ["cannon", 8, 1]],
+		[["wall", 10, 3], ["wall", 10, 4], ["wall", 16, 3], ["wall", 16, 4], ["wall", 16, 5], ["wall", 16, 6], ["cannon_mortar", 8, 1], ["archer", 8, 3]],
+		[["wall", 10, 3], ["wall", 10, 4], ["wall", 16, 3], ["wall", 16, 4], ["wall", 16, 5], ["wall", 16, 6], ["wall", 15, 3], ["archer_marksman", 8, 3], ["lightning", 8, 5]],
+		[["wall", 10, 3], ["wall", 10, 4], ["wall", 16, 3], ["wall", 16, 4], ["wall", 16, 5], ["wall", 16, 6], ["wall", 15, 3], ["lightning_tesla", 8, 5], ["cannon", 18, 1], ["cannon_mortar", 18, 1]]
+	]
+}
