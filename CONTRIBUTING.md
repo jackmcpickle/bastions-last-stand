@@ -129,7 +129,7 @@ Game Center cannot work in the browser, as Apple offers it only to native apps. 
 
 ## Online saves
 
-`server/` is the Cloudflare Worker that signs players in and keeps their online save. [Its README](server/README.md) covers how it works, how to run it and how to deploy it. The game shows the Account tab only when `bastion/cloud/api_url` in `project.godot` holds the server's address. A debug build also reads the address from `BASTION_API_URL`. In tests, use `FakeCloud`, never a real server.
+`server/` is the Cloudflare Worker that signs players in and keeps their online save. [Its README](server/README.md) covers how it works, how to run it and how to deploy it. The game shows the Account tab only when it has the server's address. Exported games get it from `cloud/api_url.template` in `project.godot`. The editor and the tests have none, so they stay offline unless a debug build gets one from `BASTION_API_URL`. In tests, use `FakeCloud`, never a real server.
 
 ## Browser demo
 
