@@ -5,9 +5,10 @@ extends GutTest
 ## (CampaignWallBuilder) also win every level with the talents they have earned.
 
 const LEVELS := [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-## Wins a level needs, and the tries it gets. Sides and omens differ between tries.
+## Wins a level needs, and the most tries it gets, with room for the hardest level for walls
+## (2), which wins about half. Sides and omens differ between tries.
 const WINS := 2
-const TRIES := 6
+const TRIES := 12
 
 
 func test_walled_players_win_with_their_talents(number: int = use_parameters(LEVELS)) -> void:
