@@ -297,3 +297,138 @@ func test_a_reset_resets_the_online_save_too() -> void:
 	await CloudSave.sync()
 
 	assert_eq(SaveTransfer.import_code(_cloud.save.code).levels_cleared("light"), 0)
+
+
+func _forget_last_look() -> void:
+	CloudSave._looked_at = 0.0
+
+
+func test_coming_back_to_the_game_follows_the_other_device() -> void:
+	for back: int in [
+		Node.NOTIFICATION_APPLICATION_RESUMED, Node.NOTIFICATION_APPLICATION_FOCUS_IN
+	]:
+		ProgressionManager.choose_side("dark")
+		_win("ch1_lv1")
+		await _cloud.sign_in()
+		var before := ProgressionManager.export_save_code()
+		_win("ch1_lv2")
+		_cloud.store(ProgressionManager.export_save_code())
+		ProgressionManager.import_save_code(before)
+		_forget_last_look()
+
+		CloudSave.notification(back)
+		await wait_process_frames(2)
+
+		assert_eq(ProgressionManager.levels_cleared("dark"), 2)
+		assert_eq(CloudSave.state, CloudSave.State.SAVED)
+		CloudSave.sign_out()
+		_cloud.save = {}
+		_box.reset()
+
+
+func test_switching_windows_often_does_not_ask_every_time() -> void:
+	await _cloud.sign_in()
+	_cloud.requests.clear()
+	_forget_last_look()
+	for i in 5:
+		CloudSave.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+		await wait_process_frames(1)
+	assert_eq(_cloud.requests.size(), 1)
+
+
+func test_leaving_the_game_sends_progress_at_once() -> void:
+	ProgressionManager.choose_side("light")
+	await _cloud.sign_in()
+	for away: int in [
+		Node.NOTIFICATION_APPLICATION_PAUSED, Node.NOTIFICATION_APPLICATION_FOCUS_OUT
+	]:
+		_win("ch1_lv1" if away == Node.NOTIFICATION_APPLICATION_PAUSED else "ch1_lv2")
+		CloudSave.notification(away)
+		await wait_process_frames(1)
+		assert_eq(_cloud.save.code, ProgressionManager.export_save_code())
+
+
+func test_an_upload_leaves_while_the_game_draws_no_frames() -> void:
+	var server := TCPServer.new()
+	assert_eq(server.listen(0, "127.0.0.1"), OK)
+	CloudSave.url = "http://127.0.0.1:%d" % server.get_local_port()
+	CloudSave._send(HTTPClient.METHOD_PUT, "/v1/account/save", {"code": "sent"}, "t")
+
+	# Nothing here lets a frame run, as on a paused phone
+	var got := ""
+	var peer: StreamPeerTCP
+	var end := Time.get_ticks_msec() + 3000
+	while not got.contains("sent") and Time.get_ticks_msec() < end:
+		OS.delay_msec(5)
+		if peer == null and server.is_connection_available():
+			peer = server.take_connection()
+		if peer:
+			peer.poll()
+			if peer.get_available_bytes() > 0:
+				got += peer.get_utf8_string(peer.get_available_bytes())
+	assert_string_contains(got, '"code":"sent"')
+
+	var reply := "HTTP/1.1 204 No Content\r\nContent-Length: 0\r\n\r\n"
+	if peer:
+		peer.put_data(reply.to_utf8_buffer())
+	await wait_until(func() -> bool: return CloudSave.get_child_count() == 1, 3.0)
+	server.stop()
+
+
+func test_a_reset_is_not_undone_by_another_device() -> void:
+	ProgressionManager.choose_side("dark")
+	_win("ch1_lv1")
+	await _cloud.sign_in()
+	_win("ch1_lv2")
+	_cloud.store(ProgressionManager.export_save_code())
+	ProgressionManager.reset_progress()
+
+	await CloudSave.sync()
+
+	assert_eq(CloudSave.state, CloudSave.State.CHOICE)
+	assert_eq(ProgressionManager.levels_cleared("dark"), 0)
+
+
+func test_a_lost_answer_does_not_make_a_device_clash_with_itself() -> void:
+	ProgressionManager.choose_side("dark")
+	await _cloud.sign_in()
+	_win("ch1_lv1")
+	_cloud.lose_answer = true
+	await CloudSave.sync()
+	assert_eq(CloudSave.state, CloudSave.State.FAILED)
+	CloudSave.load_account()
+	_win("ch1_lv2")
+
+	await CloudSave.sync()
+	assert_eq(CloudSave.state, CloudSave.State.SAVED)
+	assert_true(CloudSave.has_changes())
+	await CloudSave.sync()
+
+	assert_eq(_cloud.save.code, ProgressionManager.export_save_code())
+
+
+func test_the_hub_marks_settings_while_online_saving_waits_for_the_player() -> void:
+	ProgressionManager.choose_side("light")
+	var hub: Control = load(SceneManager.HUB_SCENE).instantiate()
+	add_child_autofree(hub)
+	var button: Button = hub.get_node("Settings")
+	await _cloud.sign_in()
+	assert_eq(button.text, "Settings")
+
+	_cloud.broken = {"status": 401, "data": {"error": {"code": "signed_out"}}}
+	_win("ch1_lv1")
+	await CloudSave.sync()
+	assert_eq(button.text, "Settings  !")
+
+	_cloud.broken = {}
+	await CloudSave.refresh_logins()
+	assert_eq(button.text, "Settings", "Opening Settings shows the message, so the mark goes")
+
+
+func test_the_unreachable_warning_goes_once_the_server_answers() -> void:
+	_cloud.broken = {"status": 0, "data": {}}
+	await CloudSave.refresh_logins()
+	assert_eq(CloudSave.message, CloudSave.UNREACHABLE)
+	_cloud.broken = {}
+	await CloudSave.refresh_logins()
+	assert_eq(CloudSave.message, "")

@@ -29,7 +29,9 @@ const ACCOUNT_PATH := "user://account.cfg"
 ## Logins that open a browser page. Game Center and Play Games need a phone plugin.
 const BROWSER_LOGINS: Array[String] = ["apple", "google"]
 ## Seconds from a change to its upload, so a run of changes is sent once
-const SAVE_DELAY := 15.0
+const SAVE_DELAY := 5.0
+## Seconds between looks at the online save when a player keeps switching windows
+const LOOK_GAP := 30.0
 ## Scenes where swapping the progress interrupts nothing
 const MENUS: Array[String] = [
 	SceneManager.TITLE_SCENE, SceneManager.HUB_SCENE, "res://ui/screens/settings.tscn"
@@ -48,6 +50,8 @@ var linked: Array[String] = []
 var waiting_for := ""
 ## The online save that clashes with this device's: {"code", "revision", "saved_at"}
 var online := {}
+## The session ended by itself, which the player has not seen yet
+var expired := false
 ## Tests replace these: the request, opening a page, the file and whether a menu is open
 var send: Callable = _send
 var open_page: Callable = OS.shell_open
@@ -60,6 +64,9 @@ var _revision := ""
 var _saved_at := 0
 ## Checksum of the progress that revision holds
 var _synced := ""
+## Checksums of uploads whose answers have not arrived, as the server may hold any of them
+var _unanswered: Array[String] = []
+var _looked_at := 0.0
 var _verifier := ""
 var _busy := false
 var _timer := Timer.new()
@@ -79,9 +86,17 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	# A phone may close a game in the background, so do not wait for the timer
-	if what == NOTIFICATION_APPLICATION_PAUSED and has_changes():
-		sync()
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
+			# A phone may close a game in the background, so do not wait for the timer
+			if has_changes():
+				sync()
+		NOTIFICATION_APPLICATION_RESUMED:
+			sync()
+		NOTIFICATION_APPLICATION_FOCUS_IN:
+			# Another device may have moved on. Catch up before the player makes new progress.
+			if absf(Time.get_unix_time_from_system() - _looked_at) >= LOOK_GAP:
+				sync()
 
 
 ## False in a build without a server, which then shows nothing about accounts.
@@ -93,6 +108,11 @@ func signed_in() -> bool:
 	return _token != ""
 
 
+## True when online saving has stopped until the player does something in Settings.
+func needs_player() -> bool:
+	return expired or state == State.CHOICE
+
+
 ## True when this device holds progress the online save does not have.
 func has_changes() -> bool:
 	return signed_in() and _synced != _checksum()
@@ -100,12 +120,18 @@ func has_changes() -> bool:
 
 ## Asks the server which logins it offers.
 func refresh_logins() -> void:
+	expired = false
 	var reply: Dictionary = await send.call(HTTPClient.METHOD_GET, "/v1/login", {}, "")
 	offered.assign(
 		BROWSER_LOGINS.filter(func(each: String) -> bool: return each in _list(reply, "providers"))
 	)
-	if offered.is_empty() and not signed_in():
-		message = UNREACHABLE if reply.status != 200 else "No logins are set up yet."
+	if not signed_in():
+		if reply.status != 200:
+			message = UNREACHABLE
+		elif offered.is_empty():
+			message = "No logins are set up yet."
+		elif message == UNREACHABLE:
+			message = ""
 	changed.emit()
 
 
@@ -152,7 +178,9 @@ func sign_out(reason := "") -> void:
 	_revision = ""
 	_saved_at = 0
 	_synced = ""
+	_unanswered.clear()
 	online = {}
+	expired = false
 	linked.clear()
 	_timer.stop()
 	_save_account()
@@ -174,6 +202,7 @@ func delete_account() -> void:
 func sync() -> void:
 	if _busy or not signed_in() or state == State.CHOICE:
 		return
+	_looked_at = Time.get_unix_time_from_system()
 	if _revision != "" and has_changes():
 		await _upload()
 		return
@@ -212,6 +241,7 @@ func load_account() -> void:
 	_revision = file.get_value("save", "revision", "")
 	_saved_at = file.get_value("save", "saved_at", 0)
 	_synced = file.get_value("save", "checksum", "")
+	_unanswered.assign(file.get_value("save", "unanswered", []))
 
 
 func _save_account() -> void:
@@ -222,11 +252,15 @@ func _save_account() -> void:
 	file.set_value("save", "revision", _revision)
 	file.set_value("save", "saved_at", _saved_at)
 	file.set_value("save", "checksum", _synced)
+	file.set_value("save", "unanswered", _unanswered)
 	file.save(account_path)
 
 
 func _upload() -> void:
 	var sent := _checksum()
+	if sent not in _unanswered:
+		_unanswered.append(sent)
+		_save_account()
 	var body := {
 		"code": ProgressionManager.export_save_code(),
 		"base_revision": _revision if _revision != "" else null,
@@ -252,13 +286,15 @@ func _settle(found: Dictionary) -> void:
 		_become(State.FAILED, read.message())
 		return
 	var mine := _checksum()
-	if SaveTransfer.checksum(read.data) == mine:
-		_mark_synced(found, mine)
+	var theirs := SaveTransfer.checksum(read.data)
+	if theirs == mine or theirs in _unanswered:
+		# The second is this device's own upload, when its answer got lost on the way
+		_mark_synced(found, theirs)
 	elif found.revision == _revision:
 		# Only this device changed, and sync uploads that the next time it is asked
 		_become(State.FAILED, "")
 		_timer.start(SAVE_DELAY)
-	elif _is_fresh() or (mine == _synced and int(found.saved_at) >= _saved_at):
+	elif _can_follow(found, mine):
 		_apply(found)
 	else:
 		# Also when the online save was put back to an older one: never undo progress unasked
@@ -287,6 +323,7 @@ func _mark_synced(found: Dictionary, checksum: String) -> void:
 	_revision = found.revision
 	_saved_at = int(found.saved_at)
 	_synced = checksum
+	_unanswered.clear()
 	online = {}
 	_save_account()
 	_become(State.SAVED, "")
@@ -295,8 +332,12 @@ func _mark_synced(found: Dictionary, checksum: String) -> void:
 		_timer.start(SAVE_DELAY)
 
 
-## Nothing won yet, so a save from another device replaces nothing of value.
-func _is_fresh() -> bool:
+## True when the online save replaces nothing of value here: this device has not changed
+## since it last synced, or it is new to the account and nothing was won on it yet. After a
+## reset there is nothing won either, but then the player meant to lose the online save.
+func _can_follow(found: Dictionary, mine: String) -> bool:
+	if _revision != "":
+		return mine == _synced and int(found.saved_at) >= _saved_at
 	return (
 		ProgressionManager.best_wave == 0
 		and ProgressionManager.levels_cleared("light") == 0
@@ -318,6 +359,8 @@ func _fail(reply: Dictionary) -> void:
 	var error := _error(reply)
 	if error == "signed_out":
 		sign_out("You were signed out. Sign in again to keep saving online.")
+		expired = true
+		changed.emit()
 		return
 	var text := UNREACHABLE
 	if error != "" and error != "server_error":
@@ -359,6 +402,9 @@ func _on_progress_saved() -> void:
 func _send(method: HTTPClient.Method, path: String, body: Dictionary, token: String) -> Dictionary:
 	var request := HTTPRequest.new()
 	request.timeout = 15.0
+	# A paused phone draws no frames, and without a thread nothing is sent between frames.
+	# The web build has no threads, so there the short SAVE_DELAY has to do.
+	request.use_threads = OS.has_feature("threads")
 	add_child(request)
 	var headers := PackedStringArray(["Content-Type: application/json"])
 	if token != "":

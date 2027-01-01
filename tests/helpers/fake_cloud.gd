@@ -14,6 +14,8 @@ var code := "ABCD-2345"
 var save := {}
 ## When set, every request gets this reply
 var broken := {}
+## The next upload is stored, but its answer never arrives
+var lose_answer := false
 var pages: Array[String] = []
 var requests: Array[String] = []
 var menu := true
@@ -84,6 +86,9 @@ func _answer_save(body: Dictionary) -> Dictionary:
 		refused.data.error.current = null if save.is_empty() else save.duplicate()
 		return refused
 	store(body.code)
+	if lose_answer:
+		lose_answer = false
+		return _reply(0, {})
 	return _reply(200, save)
 
 
