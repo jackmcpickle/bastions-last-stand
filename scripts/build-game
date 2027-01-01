@@ -66,29 +66,39 @@ if [[ ${1:-desktop} == ios ]]; then
     awk '{ print } /^\[rendering\]$/ { print "textures/vram_compression/import_etc2_astc=true" }' \
         project.godot > ios.godot
     mv ios.godot project.godot
-    # The Game Center plugin only exists in this copy, so other builds never look for it.
-    mkdir ios "$tmp/plugin"
-    (cd "$tmp/plugin" && "$godot" --headless --dump-gdextension-interface)
-    libraries=()
-    for target in iphoneos:arm64-apple-ios15.0 iphonesimulator:arm64-apple-ios15.0-simulator; do
-        sdk=${target%%:*}
-        mkdir "$tmp/plugin/$sdk"
-        xcrun --sdk "$sdk" clang -c -target "${target#*:}" -Os -fobjc-arc -fmodules -Wall -Werror \
-            -I "$tmp/plugin" "$root/ios/game_center.m" -o "$tmp/plugin/$sdk/game_center.o"
-        xcrun libtool -static -o "$tmp/plugin/$sdk/libgame_center.a" "$tmp/plugin/$sdk/game_center.o"
-        libraries+=(-library "$tmp/plugin/$sdk/libgame_center.a")
-    done
-    xcodebuild -create-xcframework "${libraries[@]}" -output ios/game_center.xcframework
-    # The exporter itself loads every extension, so it needs a Mac copy.
-    xcrun clang -dynamiclib -fobjc-arc -fmodules -I "$tmp/plugin" "$root/ios/game_center.m" \
-        -o ios/game_center.dylib
-    cp "$root/ios/game_center.gdextension" ios/
+    # Only a team in the paid Apple Developer Program can sign an app that uses Game Center.
+    if [[ ${GAME_CENTER:-} == 1 ]]; then
+        sed 's|^entitlements/game_center=.*|entitlements/game_center=true|' export_presets.cfg > ios.cfg
+        mv ios.cfg export_presets.cfg
+        # The Game Center plugin only exists in this copy, so other builds never look for it.
+        mkdir ios "$tmp/plugin"
+        (cd "$tmp/plugin" && "$godot" --headless --dump-gdextension-interface)
+        libraries=()
+        for target in iphoneos:arm64-apple-ios15.0 iphonesimulator:arm64-apple-ios15.0-simulator; do
+            sdk=${target%%:*}
+            mkdir "$tmp/plugin/$sdk"
+            xcrun --sdk "$sdk" clang -c -target "${target#*:}" -Os -fobjc-arc -fmodules -Wall -Werror \
+                -I "$tmp/plugin" "$root/ios/game_center.m" -o "$tmp/plugin/$sdk/game_center.o"
+            xcrun libtool -static -o "$tmp/plugin/$sdk/libgame_center.a" "$tmp/plugin/$sdk/game_center.o"
+            libraries+=(-library "$tmp/plugin/$sdk/libgame_center.a")
+        done
+        xcodebuild -create-xcframework "${libraries[@]}" -output ios/game_center.xcframework
+        # The exporter itself loads every extension, so it needs a Mac copy.
+        xcrun clang -dynamiclib -fobjc-arc -fmodules -I "$tmp/plugin" "$root/ios/game_center.m" \
+            -o ios/game_center.dylib
+        cp "$root/ios/game_center.gdextension" ios/
+    fi
     "$godot" --headless --import
     "$godot" --headless --export-release iOS "$tmp/ios/Bastion.ipa"
     test -s "$tmp/ios/Bastion.xcodeproj/project.pbxproj"
     test -s "$tmp/ios/Bastion.pck"
-    grep -q game_center.xcframework "$tmp/ios/Bastion.xcodeproj/project.pbxproj"
-    grep -q com.apple.developer.game-center "$tmp/ios/Bastion/Bastion.entitlements"
+    if [[ ${GAME_CENTER:-} == 1 ]]; then
+        grep -q game_center.xcframework "$tmp/ios/Bastion.xcodeproj/project.pbxproj"
+        grep -q com.apple.developer.game-center "$tmp/ios/Bastion/Bastion.entitlements"
+    elif grep -q game-center "$tmp/ios/Bastion/Bastion.entitlements"; then
+        echo "A free Apple team could not sign this build" >&2
+        exit 1
+    fi
     # Without the dark entry iOS would dim the Light castle instead of switching.
     grep -q '"dark"' "$tmp/ios/Bastion/Images.xcassets/AppIcon.appiconset/Contents.json"
     rm -rf "$out"

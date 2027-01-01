@@ -53,9 +53,9 @@ Start a debug build of the game with `BASTION_API_URL=http://localhost:8787`. Ap
 
 | Login | Settings | Where they come from |
 |---|---|---|
-| Apple | `APPLE_SERVICES_ID` | A Services ID in the Apple Developer portal, with `{PUBLIC_URL}/v1/login/apple/callback` as its return URL |
+| Apple | `APPLE_SERVICES_ID` | A Services ID in the Apple Developer portal, which needs the paid Apple Developer Program, with `{PUBLIC_URL}/v1/login/apple/callback` as its return URL |
 | Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | A web OAuth client in Google Cloud, with `{PUBLIC_URL}/v1/login/google/callback` as its redirect URI |
-| Game Center | `APPLE_BUNDLE_ID` | The iOS app's bundle ID, already filled in. The app must exist in App Store Connect with Game Center turned on. |
+| Game Center | `APPLE_BUNDLE_ID` | The iOS app's bundle ID, already filled in. The app must exist in App Store Connect with Game Center turned on, which needs the paid program, and be built with `GAME_CENTER=1`. |
 | Play Games | `PLAY_GAMES_APP_ID`, and both Google settings | Play Console, with the same web client as its game server credential |
 
 ## Not done yet
