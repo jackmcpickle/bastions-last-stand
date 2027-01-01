@@ -224,6 +224,8 @@ func flavor() -> String:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
+	# Closing the book takes it out of the tree, where get_viewport() finds nothing.
+	var viewport := get_viewport()
 	match event.keycode:
 		KEY_ESCAPE:
 			_on_close_pressed()
@@ -235,7 +237,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			open_tab("bestiary" if tab == "defenses" else "defenses")
 		_:
 			return
-	get_viewport().set_input_as_handled()
+	viewport.set_input_as_handled()
 
 
 func _is_known(entry: Resource) -> bool:
