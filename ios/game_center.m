@@ -1,5 +1,5 @@
 // Game Center sign-in for the iPhone build, as a Godot extension class with three static
-// methods. `scripts/build-game ios` compiles it; game/game_center.gd is its only caller.
+// methods. `GAME_CENTER=1 scripts/build-game ios` compiles it; game/game_center.gd is its only caller.
 //
 //   BastionGameCenter.sign_in()          starts, and may show Apple's own login
 //   BastionGameCenter.cancel()           forgets the login, so nothing pops up later
