@@ -1,0 +1,26 @@
+{
+	"name": "bastion-cloud",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "wrangler dev",
+		"deploy": "wrangler deploy",
+		"types": "wrangler types --strict-vars=false",
+		"check": "pnpm types && oxfmt --check src test && oxlint --deny-warnings src test && tsc --noEmit && vitest run"
+	},
+	"dependencies": {
+		"hono": "5.0.6",
+		"jose": "6.3.1"
+	},
+	"devDependencies": {
+		"@cloudflare/vitest-plugin": "1.13.2",
+		"@peculiar/x509": "3.1.1",
+		"@types/node": "24.19.4",
+		"oxfmt": "0.85.0",
+		"oxlint": "1.100.0",
+		"reflect-metadata": "0.2.2",
+		"typescript": "7.1.2",
+		"vitest": "5.1.2",
+		"wrangler": "4.177.0"
+	}
+}

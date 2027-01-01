@@ -1,0 +1,1 @@
+Settings can now keep your progress online: sign in with Apple or Google in your browser and play on from another device, with save codes in their own tab. It switches on once the online service is live.

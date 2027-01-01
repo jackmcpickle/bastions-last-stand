@@ -1,0 +1,38 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "bastion-cloud",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-17",
+	"compatibility_flags": ["nodejs_compat"],
+	"observability": {
+		"enabled": true,
+		"logs": { "enabled": true },
+		"traces": { "enabled": true, "head_sampling_rate": 0.1 }
+	},
+	"durable_objects": {
+		"bindings": [
+			{ "name": "PLAYERS", "class_name": "PlayerObject" },
+			{ "name": "IDENTITIES", "class_name": "IdentityObject" },
+			{ "name": "TICKETS", "class_name": "TicketObject" }
+		]
+	},
+	"exports": {
+		"PlayerObject": { "type": "durable-object", "storage": "sqlite" },
+		"IdentityObject": { "type": "durable-object", "storage": "sqlite" },
+		"TicketObject": { "type": "durable-object", "storage": "sqlite" }
+	},
+	"ratelimits": [
+		{ "name": "LOGIN_LIMIT", "namespace_id": "4101", "simple": { "limit": 20, "period": 60 } },
+		{ "name": "SAVE_LIMIT", "namespace_id": "4102", "simple": { "limit": 30, "period": 60 } }
+	],
+	// A login whose settings are empty is switched off. See README.md.
+	"vars": {
+		"PUBLIC_URL": "http://localhost:8787",
+		"ALLOWED_ORIGINS": "https://bastions-last-stand.mcpickle.com.au,http://127.0.0.1:8000",
+		"APPLE_SERVICES_ID": "",
+		"APPLE_BUNDLE_ID": "",
+		"GOOGLE_CLIENT_ID": "",
+		"PLAY_GAMES_APP_ID": ""
+	},
+	"secrets": { "required": ["SESSION_SECRET", "GOOGLE_CLIENT_SECRET"] }
+}

@@ -395,3 +395,49 @@ func _assert_same_boxes(now: Dictionary, before: Dictionary, label: String) -> v
 	for path: NodePath in before:
 		if now.has(path):
 			assert_eq(now[path], before[path], "%s %s" % [label, path])
+
+
+func test_settings_tabs_and_every_account_state_fit() -> void:
+	var cloud := FakeCloud.new()
+	cloud.enter()
+	var screen := _open(SETTINGS)
+	for window in WINDOWS:
+		var tall := await _fit(screen, window)
+		for account: bool in [false, true]:
+			screen.show_tab(account)
+			await wait_process_frames(2)
+			_assert_screen(screen, tall, window)
+			_assert_tabs_clear(screen, window)
+		CloudSave.begin_login("apple")
+		await CloudSave.finish_login("WRONG")
+		await _assert_account(screen, tall, window)
+		await CloudSave.finish_login(cloud.code)
+		CloudSave.message = CloudSave.UNREACHABLE
+		await _assert_account(screen, tall, window)
+		CloudSave.online = {"code": ProgressionManager.export_save_code()}
+		CloudSave.state = CloudSave.State.CHOICE
+		await _assert_account(screen, tall, window)
+		CloudSave.sign_out()
+	cloud.leave()
+
+
+func _assert_account(screen: Control, tall: bool, window: Vector2i) -> void:
+	var panel: AccountPanel = screen.get_node("Account")
+	panel.rebuild()
+	await wait_process_frames(2)
+	_assert_screen(screen, tall, window)
+	var form: Control = screen.get_node("Form")
+	assert_true(form.get_global_rect().encloses(panel.get_global_rect()), str(window))
+
+
+## The tab buttons overlap nothing but the form they sit on.
+func _assert_tabs_clear(screen: Control, window: Vector2i) -> void:
+	for tab: String in ["AccountTab", "ManualTab"]:
+		var box: Rect2 = screen.get_node(tab).get_global_rect()
+		for other in screen.get_children():
+			if not other is Control or not other.visible or other.name in [tab, "Form"]:
+				continue
+			if other is ValleyBackdrop:
+				continue
+			var where := "%s over %s at %s" % [tab, other.name, window]
+			assert_false(box.intersects(other.get_global_rect()), where)

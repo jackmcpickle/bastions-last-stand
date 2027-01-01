@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: [lint, godot-tests, python-tests, workflows, assets]
+        check: [lint, godot-tests, python-tests, server, workflows, assets]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

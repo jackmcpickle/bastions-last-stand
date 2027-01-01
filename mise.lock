@@ -53,6 +53,36 @@ checksum_source = "mise-versions"
 url = "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_macos.arm64.zip"
 url_api = "https://api.github.com/repos/godotengine/godot/releases/assets/861925209"
 
+[[tools.node]]
+version = "24.24.0"
+backend = "core:node"
+specifiers = ["24.24.0"]
+
+[tools.node."platforms.linux-x64"]
+checksum = "sha256:dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937"
+url = "https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.gz"
+
+[tools.node."platforms.macos-arm64"]
+checksum = "sha256:a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14"
+url = "https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.gz"
+
+[[tools.pnpm]]
+version = "12.30.1"
+backend = "aqua:pnpm/pnpm"
+specifiers = ["12.30.1"]
+
+[tools.pnpm."platforms.linux-x64"]
+checksum = "sha256:49bb526fbc273538be733746d044ac016f20b12c74bf57dd35f5296c433ca2c2"
+url = "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/894790856"
+provenance = "github-attestations"
+
+[tools.pnpm."platforms.macos-arm64"]
+checksum = "sha256:b122680cd2a0c6278567d03318348d4bc7236f59d51b4e875ee433386a6df747"
+url = "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/pnpm/pnpm/releases/assets/894790862"
+provenance = "github-attestations"
+
 [[tools.python]]
 version = "3.13.15"
 backend = "core:python"

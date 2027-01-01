@@ -99,10 +99,16 @@ case "${1:-all}" in
         "$python" scripts/compare_images.py assets/comic "$tmp/assets/comic"
         "$python" scripts/compare_images.py assets/icons "$tmp/assets/icons"
         ;;
+    server)
+        # Runs in Cloudflare's local runtime with made-up settings: no account, no network.
+        cd server
+        pnpm install --frozen-lockfile
+        pnpm check
+        ;;
     security)
         mkdir -p results
         trivy fs --scanners vuln,secret,misconfig --include-dev-deps --severity HIGH,CRITICAL \
-            --skip-dirs .git,.venv,.tools,.godot,addons,balance_ai/.venv,results \
+            --skip-dirs .git,.venv,.tools,.godot,addons,balance_ai/.venv,server/node_modules,results \
             --format sarif --output results/trivy.sarif --exit-code 1 .
         tmp=$(mktemp -d)
         trap 'rm -rf "$tmp"' EXIT
@@ -110,7 +116,7 @@ case "${1:-all}" in
         gitleaks dir --redact --no-banner "$tmp"
         ;;
     all)
-        for check in lint workflows python-tests godot-tests assets security; do
+        for check in lint workflows python-tests server godot-tests assets security; do
             "$0" "$check"
         done
         ;;

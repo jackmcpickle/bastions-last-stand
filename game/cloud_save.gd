@@ -1,0 +1,374 @@
+extends Node
+
+## Keeps the progress in an online save, for players who sign in. Progress always lives in
+## ProgressionManager's file first, so the game plays the same offline or signed out.
+##
+## The online save has a revision. A device sends the revision its progress grew from, and
+## the server refuses it when another device has saved since. Then whichever side has not
+## changed gives way, and when both have, the player picks one. The server is in `server/`.
+
+## The state, the message or the logins on offer changed.
+signal changed
+
+enum State {
+	SIGNED_OUT,
+	## Progress is stored online
+	SAVED,
+	## A request is on its way
+	BUSY,
+	## The last request failed; `message` says why and the next change or Sync tries again
+	FAILED,
+	## Both saves changed. `online` holds the other one until the player picks.
+	CHOICE
+}
+
+const URL_SETTING := "bastion/cloud/api_url"
+## Debug builds read the server's address here, to try one on this computer
+const URL_VARIABLE := "BASTION_API_URL"
+const ACCOUNT_PATH := "user://account.cfg"
+## Logins that open a browser page. Game Center and Play Games need a phone plugin.
+const BROWSER_LOGINS: Array[String] = ["apple", "google"]
+## Seconds from a change to its upload, so a run of changes is sent once
+const SAVE_DELAY := 15.0
+## Scenes where swapping the progress interrupts nothing
+const MENUS: Array[String] = [
+	SceneManager.TITLE_SCENE, SceneManager.HUB_SCENE, "res://ui/screens/settings.tscn"
+]
+const UNREACHABLE := "The online save cannot be reached. Your progress is safe on this device."
+
+var url := ""
+var state := State.SIGNED_OUT
+## What to tell the player about `state`, or ""
+var message := ""
+## The browser logins the server offers
+var offered: Array[String] = []
+## The logins that open this account
+var linked: Array[String] = []
+## The login whose code the player has to type, or ""
+var waiting_for := ""
+## The online save that clashes with this device's: {"code", "revision", "saved_at"}
+var online := {}
+## Tests replace these: the request, opening a page, the file and whether a menu is open
+var send: Callable = _send
+var open_page: Callable = OS.shell_open
+var account_path := ACCOUNT_PATH
+var at_a_menu: Callable = _at_a_menu
+
+var _token := ""
+## The online revision this device's progress grew from, or "" before the first upload
+var _revision := ""
+var _saved_at := 0
+## Checksum of the progress that revision holds
+var _synced := ""
+var _verifier := ""
+var _busy := false
+var _timer := Timer.new()
+
+
+func _ready() -> void:
+	url = ProjectSettings.get_setting(URL_SETTING, "")
+	if OS.is_debug_build() and OS.has_environment(URL_VARIABLE):
+		url = OS.get_environment(URL_VARIABLE)
+	_timer.one_shot = true
+	_timer.timeout.connect(sync)
+	add_child(_timer)
+	ProgressionManager.progress_saved.connect(_on_progress_saved)
+	if enabled():
+		load_account()
+		sync()
+
+
+func _notification(what: int) -> void:
+	# A phone may close a game in the background, so do not wait for the timer
+	if what == NOTIFICATION_APPLICATION_PAUSED and has_changes():
+		sync()
+
+
+## False in a build without a server, which then shows nothing about accounts.
+func enabled() -> bool:
+	return url != ""
+
+
+func signed_in() -> bool:
+	return _token != ""
+
+
+## True when this device holds progress the online save does not have.
+func has_changes() -> bool:
+	return signed_in() and _synced != _checksum()
+
+
+## Asks the server which logins it offers.
+func refresh_logins() -> void:
+	var reply: Dictionary = await send.call(HTTPClient.METHOD_GET, "/v1/login", {}, "")
+	offered.assign(
+		BROWSER_LOGINS.filter(func(each: String) -> bool: return each in _list(reply, "providers"))
+	)
+	if offered.is_empty() and not signed_in():
+		message = UNREACHABLE if reply.status != 200 else "No logins are set up yet."
+	changed.emit()
+
+
+## Opens the login page. It ends with a code for the player to give `finish_login`.
+func begin_login(provider: String) -> void:
+	if _verifier == "" or waiting_for != provider:
+		_verifier = Crypto.new().generate_random_bytes(32).hex_encode()
+	waiting_for = provider
+	message = ""
+	var digest := Marshalls.raw_to_base64(_verifier.sha256_buffer())
+	var challenge := digest.replace("+", "-").replace("/", "_").trim_suffix("=")
+	open_page.call("%s/v1/login/%s/start?challenge=%s" % [url, provider, challenge])
+	changed.emit()
+
+
+func cancel_login() -> void:
+	waiting_for = ""
+	_verifier = ""
+	message = ""
+	changed.emit()
+
+
+## Trades the code from the login page for an account. While signed in, this adds the login
+## to the same account.
+func finish_login(code: String) -> void:
+	if _busy or waiting_for == "":
+		return
+	var body := {"verifier": _verifier, "code": code}
+	var reply := await _ask(HTTPClient.METHOD_POST, "/v1/login/redeem", body)
+	if reply.status != 200:
+		_fail(reply)
+		return
+	waiting_for = ""
+	_verifier = ""
+	_token = reply.data.token
+	linked.assign(_list(reply, "providers"))
+	_save_account()
+	await sync()
+
+
+## Forgets the account on this device. The progress and the online save both stay.
+func sign_out(reason := "") -> void:
+	_token = ""
+	_revision = ""
+	_saved_at = 0
+	_synced = ""
+	online = {}
+	linked.clear()
+	_timer.stop()
+	_save_account()
+	_become(State.SIGNED_OUT, reason)
+
+
+## Deletes the account and its online save. The progress on this device stays.
+func delete_account() -> void:
+	if _busy or not signed_in():
+		return
+	var reply := await _ask(HTTPClient.METHOD_DELETE, "/v1/account")
+	if reply.status == 204:
+		sign_out("Your account and online save were deleted.")
+	else:
+		_fail(reply)
+
+
+## Brings this device and the online save together.
+func sync() -> void:
+	if _busy or not signed_in() or state == State.CHOICE:
+		return
+	if _revision != "" and has_changes():
+		await _upload()
+		return
+	var reply := await _ask(HTTPClient.METHOD_GET, "/v1/account/save")
+	match reply.status:
+		200:
+			await _settle(reply.data)
+		404:
+			await _upload()
+		_:
+			_fail(reply)
+
+
+## The player's answer to CHOICE: this device's progress replaces the online save.
+func keep_this_device() -> void:
+	if state != State.CHOICE:
+		return
+	_revision = online.revision
+	_saved_at = online.saved_at
+	online = {}
+	await _upload()
+
+
+## The player's answer to CHOICE: the online save replaces this device's progress.
+func use_online() -> void:
+	if state == State.CHOICE:
+		_apply(online)
+
+
+func load_account() -> void:
+	var file := ConfigFile.new()
+	if file.load(account_path) != OK or file.get_value("account", "url", "") != url:
+		return
+	_token = file.get_value("account", "token", "")
+	linked.assign(file.get_value("account", "linked", []))
+	_revision = file.get_value("save", "revision", "")
+	_saved_at = file.get_value("save", "saved_at", 0)
+	_synced = file.get_value("save", "checksum", "")
+
+
+func _save_account() -> void:
+	var file := ConfigFile.new()
+	file.set_value("account", "url", url)
+	file.set_value("account", "token", _token)
+	file.set_value("account", "linked", linked)
+	file.set_value("save", "revision", _revision)
+	file.set_value("save", "saved_at", _saved_at)
+	file.set_value("save", "checksum", _synced)
+	file.save(account_path)
+
+
+func _upload() -> void:
+	var sent := _checksum()
+	var body := {
+		"code": ProgressionManager.export_save_code(),
+		"base_revision": _revision if _revision != "" else null,
+	}
+	var reply := await _ask(HTTPClient.METHOD_PUT, "/v1/account/save", body)
+	if reply.status == 200:
+		_mark_synced(reply.data, sent)
+	elif _error(reply) == "conflict" and reply.data.error.get("current") is Dictionary:
+		await _settle(reply.data.error.current)
+	elif _error(reply) == "conflict" and _revision != "":
+		# The online save is gone, so there is nothing left to clash with
+		_revision = ""
+		await _upload()
+	else:
+		_fail(reply)
+
+
+## Decides what a different online save means for this device.
+func _settle(found: Dictionary) -> void:
+	var read := SaveTransfer.import_code(str(found.get("code", "")))
+	if not read.ok():
+		# Made by a newer game, for example. Never write over what cannot be read.
+		_become(State.FAILED, read.message())
+		return
+	var mine := _checksum()
+	if SaveTransfer.checksum(read.data) == mine:
+		_mark_synced(found, mine)
+	elif found.revision == _revision:
+		# Only this device changed, and sync uploads that the next time it is asked
+		_become(State.FAILED, "")
+		_timer.start(SAVE_DELAY)
+	elif _is_fresh() or (mine == _synced and int(found.saved_at) >= _saved_at):
+		_apply(found)
+	else:
+		# Also when the online save was put back to an older one: never undo progress unasked
+		online = found
+		_become(State.CHOICE, "")
+
+
+func _apply(found: Dictionary) -> void:
+	if not at_a_menu.call():
+		# Mid-battle: try again later rather than swap the progress under the player
+		_become(State.FAILED, "A newer online save is waiting.")
+		_timer.start(SAVE_DELAY)
+		return
+	var result := ProgressionManager.import_save_code(found.code)
+	if not result.ok():
+		_become(State.FAILED, result.message())
+		return
+	_mark_synced(found, _checksum())
+	SceneManager.apply_side(ProgressionManager.side())
+	var scene := get_tree().current_scene
+	if scene and scene.scene_file_path in [SceneManager.TITLE_SCENE, SceneManager.HUB_SCENE]:
+		get_tree().change_scene_to_file(SceneManager.launch_scene())
+
+
+func _mark_synced(found: Dictionary, checksum: String) -> void:
+	_revision = found.revision
+	_saved_at = int(found.saved_at)
+	_synced = checksum
+	online = {}
+	_save_account()
+	_become(State.SAVED, "")
+	# Progress made while the request was on its way
+	if has_changes():
+		_timer.start(SAVE_DELAY)
+
+
+## Nothing won yet, so a save from another device replaces nothing of value.
+func _is_fresh() -> bool:
+	return (
+		ProgressionManager.best_wave == 0
+		and ProgressionManager.levels_cleared("light") == 0
+		and ProgressionManager.levels_cleared("dark") == 0
+	)
+
+
+func _ask(method: HTTPClient.Method, path: String, body := {}) -> Dictionary:
+	_busy = true
+	var before := state
+	_become(State.BUSY, "")
+	var reply: Dictionary = await send.call(method, path, body, _token)
+	_busy = false
+	state = before
+	return reply
+
+
+func _fail(reply: Dictionary) -> void:
+	var error := _error(reply)
+	if error == "signed_out":
+		sign_out("You were signed out. Sign in again to keep saving online.")
+		return
+	var text := UNREACHABLE
+	if error != "" and error != "server_error":
+		text = reply.data.error.get("message", UNREACHABLE)
+	_become(State.FAILED if signed_in() else State.SIGNED_OUT, text)
+
+
+func _become(new_state: State, text: String) -> void:
+	state = new_state
+	message = text
+	changed.emit()
+
+
+func _error(reply: Dictionary) -> String:
+	var error: Variant = reply.data.get("error")
+	return str(error.get("code", "")) if error is Dictionary else ""
+
+
+func _list(reply: Dictionary, key: String) -> Array:
+	var value: Variant = reply.data.get(key)
+	return value if value is Array else []
+
+
+func _checksum() -> String:
+	return SaveTransfer.checksum(ProgressionManager.save_data())
+
+
+func _at_a_menu() -> bool:
+	var scene := get_tree().current_scene
+	return scene != null and scene.scene_file_path in MENUS
+
+
+func _on_progress_saved() -> void:
+	if state != State.CHOICE and has_changes() and _timer.is_stopped():
+		_timer.start(SAVE_DELAY)
+
+
+## One request. Returns {"status", "data"}, with status 0 when there was no answer.
+func _send(method: HTTPClient.Method, path: String, body: Dictionary, token: String) -> Dictionary:
+	var request := HTTPRequest.new()
+	request.timeout = 15.0
+	add_child(request)
+	var headers := PackedStringArray(["Content-Type: application/json"])
+	if token != "":
+		headers.append("Authorization: Bearer " + token)
+	var text := "" if body.is_empty() else JSON.stringify(body)
+	if request.request(url + path, headers, method, text) != OK:
+		request.queue_free()
+		return {"status": 0, "data": {}}
+	var answer: Array = await request.request_completed
+	request.queue_free()
+	var json := JSON.new()
+	var readable := json.parse((answer[3] as PackedByteArray).get_string_from_utf8()) == OK
+	return {"status": answer[1], "data": json.data if readable and json.data is Dictionary else {}}
