@@ -2,7 +2,7 @@ class_name GameCenter
 extends RefCounted
 
 ## Game Center on an iPhone. The plugin in `ios/game_center.m` does the work and is only in
-## the iPhone build, so `available` is false everywhere else.
+## iPhone builds made with GAME_CENTER=1, so `available` is false everywhere else.
 
 const PLUGIN := &"BastionGameCenter"
 

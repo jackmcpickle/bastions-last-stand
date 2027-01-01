@@ -123,7 +123,9 @@ xcodebuild -project results/ios/Bastion.xcodeproj -scheme Bastion -configuration
 
 The app lands in `results/ios/DerivedData/Build/Products/Release-iphoneos/Bastion.app`. Automatic signing needs an Apple Development certificate in your keychain whose key codesign may use.
 
-The build also compiles `ios/game_center.m`, which signs players in with Game Center, and puts it into the temporary project copy only. The app asks for the Game Center entitlement, so automatic signing turns Game Center on for the bundle ID in your Apple developer account. Players can only sign in once the app also exists in App Store Connect.
+Add `GAME_CENTER=1` to include Game Center sign-in. The build then compiles `ios/game_center.m` into the temporary project copy and asks for the Game Center entitlement. Only a team in the paid Apple Developer Program can sign that app, and players can only sign in once it also exists in App Store Connect. A free personal team has to leave it out.
+
+Game Center cannot work in the browser, as Apple offers it only to native apps. On a Mac it needs the Mac App Store: Apple does not allow it in apps that players download elsewhere, like ours.
 
 ## Online saves
 
