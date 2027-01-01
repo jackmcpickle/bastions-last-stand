@@ -16,6 +16,11 @@ func sign_in() -> void:
 	ClassDB.class_call_static(PLUGIN, &"sign_in")
 
 
+## Forgets the login, so Apple's page does not open after the player has moved on.
+func cancel() -> void:
+	ClassDB.class_call_static(PLUGIN, &"cancel")
+
+
 ## {} until the phone answers. Then the signed identity for the server, or {"error"} with
 ## "signed_out" or "failed".
 func answer() -> Dictionary:

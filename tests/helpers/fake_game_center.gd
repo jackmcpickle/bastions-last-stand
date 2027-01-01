@@ -5,6 +5,7 @@ extends GameCenter
 
 var on_this_device := false
 var asked := 0
+var cancelled := 0
 var _answer := {}
 
 
@@ -15,6 +16,10 @@ func available() -> bool:
 func sign_in() -> void:
 	asked += 1
 	_answer = {}
+
+
+func cancel() -> void:
+	cancelled += 1
 
 
 func answer() -> Dictionary:

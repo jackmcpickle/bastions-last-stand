@@ -1,7 +1,8 @@
-// Game Center sign-in for the iPhone build, as a Godot extension class with two static
+// Game Center sign-in for the iPhone build, as a Godot extension class with three static
 // methods. `scripts/build-game ios` compiles it; game/game_center.gd is its only caller.
 //
 //   BastionGameCenter.sign_in()          starts, and may show Apple's own login
+//   BastionGameCenter.cancel()           forgets the login, so nothing pops up later
 //   BastionGameCenter.answer() -> String JSON once the phone has answered, "" until then
 //
 // The answer is {"error": "signed_out" | "failed"} or the signed identity that
@@ -13,6 +14,14 @@
 
 static NSString *answer = @"";
 static BOOL waiting = NO;
+// Apple's login page, when it came after the player cancelled. GameKit may not give it twice.
+static id unused_page = nil;
+// GameKit's last answer was no, and why
+static BOOL refused = NO;
+static NSError *refusal = nil;
+// This attempt shows a page or has a login to sign, so it will end by itself
+static BOOL moving = NO;
+static NSUInteger attempt = 0;
 
 static void finish(NSDictionary *result) {
 	waiting = NO;
@@ -77,26 +86,60 @@ static void show(NSViewController *page) {
 }
 #endif
 
+// GameKit answers once, and then only when the player comes back to the game. Until then,
+// trying again gets the same refusal instead of waiting for nothing.
+static void repeat_refusal(void) {
+	NSUInteger mine = attempt;
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+		if (waiting && !moving && attempt == mine) {
+			fail(refusal);
+		}
+	});
+}
+
 static void sign_in(void) {
 	answer = @"";
 	waiting = YES;
+	moving = NO;
+	attempt++;
 	if (GKLocalPlayer.localPlayer.authenticated) {
+		moving = YES;
 		sign_identity();
 		return;
 	}
+	if (unused_page) {
+		id page = unused_page;
+		unused_page = nil;
+		moving = YES;
+		show(page);
+		return;
+	}
+	if (refused) {
+		repeat_refusal();
+	}
 	// GameKit also calls this later, when the player comes back to the game for example
 	GKLocalPlayer.localPlayer.authenticateHandler = ^(__kindof id page, NSError *error) {
+		BOOL authenticated = GKLocalPlayer.localPlayer.authenticated;
+		unused_page = waiting ? nil : page;
+		refused = !page && !authenticated;
+		refusal = error;
 		if (!waiting) {
 			return;
 		}
+		moving = YES;
 		if (page) {
 			show(page);
-		} else if (GKLocalPlayer.localPlayer.authenticated) {
+		} else if (authenticated) {
 			sign_identity();
 		} else {
 			fail(error);
 		}
 	};
+}
+
+static void cancel(void) {
+	answer = @"";
+	waiting = NO;
 }
 
 // The rest tells Godot about the class.
@@ -125,6 +168,17 @@ static void sign_in_call(void *data, GDExtensionClassInstancePtr object,
 static void sign_in_ptrcall(void *data, GDExtensionClassInstancePtr object,
 		const GDExtensionConstTypePtr *args, GDExtensionTypePtr result) {
 	sign_in();
+}
+
+static void cancel_call(void *data, GDExtensionClassInstancePtr object,
+		const GDExtensionConstVariantPtr *args, GDExtensionInt count, GDExtensionVariantPtr result,
+		GDExtensionCallError *error) {
+	cancel();
+}
+
+static void cancel_ptrcall(void *data, GDExtensionClassInstancePtr object,
+		const GDExtensionConstTypePtr *args, GDExtensionTypePtr result) {
+	cancel();
 }
 
 static void answer_call(void *data, GDExtensionClassInstancePtr object,
@@ -186,6 +240,7 @@ static void initialize(void *data, GDExtensionInitializationLevel level) {
 	};
 	register_class(library, &name, &parent, &info);
 	add_method(&name, "sign_in", sign_in_call, sign_in_ptrcall, NO);
+	add_method(&name, "cancel", cancel_call, cancel_ptrcall, NO);
 	add_method(&name, "answer", answer_call, answer_ptrcall, YES);
 	free_name(&parent);
 	free_name(&name);

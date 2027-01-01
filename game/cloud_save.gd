@@ -39,7 +39,7 @@ const MENUS: Array[String] = [
 	SceneManager.TITLE_SCENE, SceneManager.HUB_SCENE, "res://ui/screens/settings.tscn"
 ]
 const GAME_CENTER_OFF := "Game Center is signed out. Sign in under Settings > Game Center first."
-const GAME_CENTER_FAILED := "Game Center did not answer. Try again in a moment."
+const GAME_CENTER_FAILED := "Game Center did not answer. Check it in Settings and try again."
 const UNREACHABLE := "The online save cannot be reached. Your progress is safe on this device."
 
 var url := ""
@@ -161,6 +161,8 @@ func begin_login(provider: String) -> void:
 
 
 func cancel_login() -> void:
+	if waiting_for == GAME_CENTER:
+		game_center.cancel()
 	waiting_for = ""
 	_verifier = ""
 	message = ""

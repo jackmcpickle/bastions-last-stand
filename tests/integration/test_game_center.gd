@@ -59,6 +59,7 @@ func test_cancelled_game_center_login_ignores_a_late_answer() -> void:
 	CloudSave.begin_login("game_center")
 	assert_eq(_cloud.phone.asked, 1, "A second press does not ask twice")
 	CloudSave.cancel_login()
+	assert_eq(_cloud.phone.cancelled, 1, "Or Apple's page could still open")
 	_cloud.phone.reply()
 	await wait_process_frames(3)
 
