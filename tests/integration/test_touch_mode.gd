@@ -22,9 +22,11 @@ func after_each() -> void:
 
 func _press(event: InputEvent, device := 0) -> void:
 	event.device = device
-	event.pressed = true
 	event.position = Vector2(-50, -50)
-	_battle._input(event)
+	for down: bool in [true, false]:
+		event.pressed = down
+		_battle._input(event)
+	await wait_process_frames(1)
 
 
 func _pinch(apart: float) -> void:
@@ -45,20 +47,32 @@ func test_a_finger_hides_the_zoom_buttons_and_a_mouse_brings_them_back() -> void
 		_battle._layout(tall)
 		for button: Button in [_battle.hud.closer, _battle.hud.further]:
 			assert_true(button.visible, "tall %s" % tall)
-		_press(InputEventScreenTouch.new())
+		await _press(InputEventScreenTouch.new())
 		assert_true(TouchMode.on)
 		for button: Button in [_battle.hud.closer, _battle.hud.further]:
 			assert_false(button.visible, "tall %s" % tall)
-		_press(InputEventMouseButton.new())
+		await _press(InputEventMouseButton.new())
 		assert_false(TouchMode.on)
 		assert_true(_battle.hud.closer.visible)
 
 
+func test_the_controls_stay_put_until_the_finger_has_lifted() -> void:
+	var launch := _battle.launch.get_rect()
+	var finger := InputEventScreenTouch.new()
+	for down: bool in [true, false]:
+		finger.pressed = down
+		_battle._input(finger)
+		assert_eq(_battle.launch.get_rect(), launch, "nothing slides under the finger")
+		assert_true(_battle.hud.closer.visible)
+	await wait_process_frames(1)
+	assert_false(_battle.hud.closer.visible)
+
+
 func test_the_copies_godot_makes_of_a_press_change_nothing() -> void:
-	_press(InputEventScreenTouch.new(), InputEvent.DEVICE_ID_EMULATION)
+	await _press(InputEventScreenTouch.new(), InputEvent.DEVICE_ID_EMULATION)
 	assert_false(TouchMode.on, "a mouse press also arrives as a touch")
 	TouchMode.on = true
-	_press(InputEventMouseButton.new(), InputEvent.DEVICE_ID_EMULATION)
+	await _press(InputEventMouseButton.new(), InputEvent.DEVICE_ID_EMULATION)
 	assert_true(TouchMode.on, "a touch also arrives as a mouse press")
 
 
@@ -69,19 +83,21 @@ func test_key_hints_show_with_a_mouse_and_go_on_a_touchscreen() -> void:
 	assert_string_contains(_battle.buttons.archer.tooltip_text, "Key")
 	assert_string_contains(_battle.menu.resume.text, "Esc")
 	assert_string_contains(_battle.menu.help.text, "Space")
+	assert_string_contains(_battle.call_button.button.tooltip_text, "Key")
 
-	_press(InputEventScreenTouch.new())
+	await _press(InputEventScreenTouch.new())
 
 	_battle.wheel.highlighted = archer
 	assert_false(_battle.wheel._tip_lines()[0].contains("Key"))
 	assert_false(_battle.buttons.archer.tooltip_text.contains("Key"))
 	assert_eq(_battle.menu.resume.text, "Resume")
+	assert_false(_battle.call_button.button.tooltip_text.contains("Key"))
 	assert_false(_battle.menu.help.text.contains("Space"))
 	assert_string_contains(_battle.menu.help.text, "Pinch")
 
 
 func test_keys_still_work_after_a_touch() -> void:
-	_press(InputEventScreenTouch.new())
+	await _press(InputEventScreenTouch.new())
 	_battle.hover = Vector2i(2, 2)
 	var key := InputEventKey.new()
 	key.pressed = true
@@ -92,7 +108,7 @@ func test_keys_still_work_after_a_touch() -> void:
 
 
 func test_the_launch_button_fills_the_room_the_zoom_buttons_leave() -> void:
-	_press(InputEventScreenTouch.new())
+	await _press(InputEventScreenTouch.new())
 	assert_eq(_battle.launch.get_rect(), WideHud.TOUCH_LAUNCH)
 	assert_false(_battle.launch.get_rect().intersects(_battle.pause_button.get_rect()))
 

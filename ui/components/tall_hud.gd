@@ -4,7 +4,7 @@ extends RefCounted
 ## The battle's controls on a phone held upright, in the same parts as the wide screen: a
 ## heading with the next wave's enemies under it, the board over the rest of the screen, and
 ## the details of a selected defense or inspected enemy over the half of the board it is not
-## in. What to do next stands in a line of its own above the buttons.
+## in. What to do next stands in a line of its own under the board, above the buttons.
 
 ## The heading, and the enemies at its foot
 const HEADING := Rect2(60, -120, 760, 192)
@@ -18,14 +18,15 @@ const RUSH_WIDTH := 74.0
 const PITCH := 124.0
 ## The least that holds a full-size sprite and a count of two figures
 const TIGHT := 84.0
-## Where everything over the board lies. The line of guidance has the room under it.
-const PANEL := Rect2(72, 84, 736, 960)
+## Where everything over the board lies. The line of guidance has the room under it, which
+## it gives up to the button that calls the next wave.
+const PANEL := Rect2(72, 84, 736, 954)
 const GUIDE := Rect2(72, 1054, 736, 70)
 const CALL := Rect2(304, 1052, 504, 74)
 const ADD := Rect2(72, 1146, 220, 82)
 const LAUNCH := Rect2(304, 1146, 504, 82)
 ## The foot of the screen, and how far up it reaches while the build list is open
-const FOOT := 1134.0
+const FOOT := 1046.0
 const LIST_TOP := 752.0
 const LIST_BUTTON := Vector2(362, 66)
 const LIST_STEP := Vector2(374, 74)
@@ -66,8 +67,8 @@ func layout() -> void:
 		_battle.retry_button: CALL,
 		_battle.call_button.button: CALL,
 		_battle.pause_button: COG,
-		_battle.hud.closer: Rect2(742, 900, 66, 66),
-		_battle.hud.further: Rect2(742, 974, 66, 66)
+		_battle.hud.closer: Rect2(742, 896, 66, 66),
+		_battle.hud.further: Rect2(742, 970, 66, 66)
 	}
 	for button: Button in boxes:
 		button.add_theme_font_size_override("font_size", 26)
@@ -83,11 +84,7 @@ func layout() -> void:
 
 ## True when the heading, the foot, the details or the call button lie over this point
 func covers(point: Vector2) -> bool:
-	return (
-		not _battle.camera.view.has_point(point)
-		or _battle.call_button.covers(point)
-		or details_box().has_point(point)
-	)
+	return not _battle.camera.view.has_point(point) or details_box().has_point(point)
 
 
 ## Where the details lie, or an empty box without any: low on the screen, or high when the
@@ -267,6 +264,5 @@ func _draw_inspected(x: int, y: int) -> void:
 ## The part of the view the notices leave clear, for the arrows to gates out of sight
 func clear_view() -> Rect2:
 	var area := _battle.camera.view
-	area.position.y = maxf(area.position.y, warning_box().end.y)
-	area.end.y = minf(area.end.y, GUIDE.position.y)
-	return area
+	var taken := maxf(0, warning_box().end.y - area.position.y)
+	return area.grow_side(SIDE_TOP, -taken)

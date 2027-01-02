@@ -615,6 +615,7 @@ func _tick() -> void:
 		_update_build_wheel()
 	if inspected and inspected not in game_state.enemies:
 		inspected = null
+		hud.refresh()
 	if selected and game_state.structure_at(selected.position) != selected:
 		selected = null
 		_refresh()
@@ -660,12 +661,17 @@ func _finish() -> void:
 		ProgressionManager.save_progression()
 
 
+func _fit_touch_mode() -> void:
+	describe_builds()
+	call_button.describe()
+	menu.show_help()
+	hud.layout(portrait)
+	_refresh()
+
+
 func _input(event: InputEvent) -> void:
 	if TouchMode.follow(event):
-		describe_builds()
-		menu.show_help()
-		hud.layout(portrait)
-		_refresh()
+		_fit_touch_mode.call_deferred()  # The button under this finger acts first
 	# "Next level" and "Start wave 1" are one button, so quick clicks land on it too.
 	var press := event is InputEventMouseButton or event is InputEventScreenTouch
 	if press and launch.get_global_rect().has_point(event.position) and input_grace.holds(event):
@@ -865,7 +871,7 @@ func _draw_status() -> void:
 	if ended:
 		label = "DEFEAT" if s.is_game_over() else "VICTORY"
 	if portrait:
-		tall_hud.draw(wave, "" if active or ended else _guide())
+		tall_hud.draw(wave, "" if ended or active and not adding else _guide())
 	else:
 		hud.draw(wave, label, _guide())
 

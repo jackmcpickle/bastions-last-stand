@@ -97,6 +97,23 @@ func test_warnings_lie_on_the_board_clear_of_the_gates_and_their_words_fit() -> 
 	assert_gt(seen, 10)
 
 
+func test_arrows_to_hidden_gates_stand_in_sight_clear_of_the_warnings() -> void:
+	var seen := 0
+	for number in range(0, 11):
+		var hud := _open(number)
+		for wave in range(0, 10):
+			_battle.game_state.current_wave = wave
+			_battle._refresh()
+			var hidden := _battle.hud.gate_arrows()
+			for arrow in hidden:
+				seen += 1
+				var spot := Rect2(arrow[0], Vector2.ZERO).grow(14)
+				var where := "level %d wave %d" % [number, wave + 1]
+				assert_true(_battle.camera.view.encloses(spot), where)
+				assert_false(hud.warning_box().intersects(spot), where)
+	assert_gt(seen, 10)
+
+
 func test_the_omen_cards_leave_the_warnings_and_the_buttons_in_sight() -> void:
 	for number in range(3, 11):
 		var hud := _open(number)
@@ -186,9 +203,49 @@ func test_result_buttons_stay_apart_after_a_win() -> void:
 		used.append(button.get_rect())
 
 
-func test_the_call_button_never_sits_under_the_details() -> void:
+func test_guidance_and_the_call_button_stand_clear_of_the_board() -> void:
+	for box: Rect2 in [TallHud.GUIDE, TallHud.CALL]:
+		assert_false(BoardCamera.TALL_VIEW.intersects(box), "No tile or gate lies under it")
+		assert_false(TallHud.PANEL.intersects(box))
+		assert_false(TallHud.LAUNCH.intersects(box))
 	_open(1)
-	assert_false(TallHud.PANEL.intersects(TallHud.CALL))
-	assert_false(TallHud.CALL.intersects(TallHud.LAUNCH))
-	_battle.call_button.button.show()
-	assert_true(_battle.hud.covers(TallHud.CALL.get_center()), "a press there never builds")
+	assert_true(_battle.hud.covers(TallHud.GUIDE.get_center()), "a press there never builds")
+
+
+func test_the_build_list_says_what_is_missing_during_a_wave() -> void:
+	_open(1)
+	_battle.press_launch()
+	for tick in 600:
+		if EarlyCall.can_call(_battle.game_state):
+			break
+		_battle._tick()
+	assert_true(_battle.call_button.button.visible)
+
+	_battle._toggle_add()
+	assert_false(_battle.call_button.button.visible, "its room is the guidance line's")
+	assert_eq(_battle._guide(), "Tap a defense, then tap a tile")
+	_battle.game_state.gold = 0
+	_battle.choose("archer")
+	assert_string_starts_with(_battle._guide(), "Need")
+
+	_battle._toggle_add()
+	assert_false(_battle.adding)
+	assert_true(_battle.call_button.button.visible)
+
+
+func test_the_zoom_buttons_return_when_an_inspected_enemy_falls() -> void:
+	_open(1)
+	_battle.press_launch()
+	for tick in 100:
+		if not _battle.game_state.enemies.is_empty():
+			break
+		_battle._tick()
+	_battle.inspected = _battle.game_state.enemies[0]
+	_battle._refresh()
+	assert_false(_battle.hud.closer.visible)
+
+	_battle.game_state.remove_enemy(_battle.inspected, true)
+	_battle._tick()
+
+	assert_null(_battle.inspected)
+	assert_true(_battle.hud.closer.visible)

@@ -14,10 +14,13 @@ static func adopt(battle: BattleScreen) -> CallButton:
 	var made := CallButton.new()
 	made._battle = battle
 	made.button = battle._button(Vector2.ZERO, 230, "", made.press)
-	made.button.tooltip_text = (
-		"Fight the next wave at once for extra gold." + TouchMode.keys("\nKey  N")
-	)
+	made.describe()
 	return made
+
+
+func describe() -> void:
+	button.tooltip_text = "Fight the next wave at once for extra gold."
+	button.tooltip_text += TouchMode.keys("\nKey  N")
 
 
 func press() -> void:
@@ -70,6 +73,8 @@ func covers(point: Vector2) -> bool:
 ## The bonus grows with every kill, so this runs every tick of a wave.
 func refresh() -> void:
 	var state := _battle.game_state
-	button.visible = not _battle.ended and not _battle.paused and EarlyCall.can_call(state)
+	# Upright, the build list's guidance stands in its place
+	var open := not _battle.ended and not _battle.paused and not _battle.adding
+	button.visible = open and EarlyCall.can_call(state)
 	if button.visible:
 		button.text = "Call wave %d   +%d g" % [state.current_wave + 1, EarlyCall.bonus(state)]

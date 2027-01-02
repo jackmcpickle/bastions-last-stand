@@ -263,18 +263,25 @@ func _draw_roster(wave: SingleWaveData) -> void:
 		x += int(_pitch(wave))
 
 
+## Where the arrow for each enemy gate out of sight stands, and the gate it points to
+func gate_arrows() -> Array[PackedVector2Array]:
+	var clear := _battle.tall_hud.clear_view() if _battle.portrait else _battle.camera.view
+	var inner := clear.grow(-MARGIN)
+	var arrows: Array[PackedVector2Array] = []
+	for gate in _battle.game_state.map_data.spawn_points:
+		var there := _battle.camera.center(gate)
+		if not _battle.camera.view.has_point(there):
+			arrows.append([there.clamp(inner.position, inner.end), there])
+	return arrows
+
+
 ## An arrow at the edge of the view toward every enemy gate that is out of sight.
 func draw_gates() -> void:
 	if _battle.ended:
 		return
-	var clear := _battle.tall_hud.clear_view() if _battle.portrait else _battle.camera.view
-	var inner := clear.grow(-MARGIN)
-	for gate in _battle.game_state.map_data.spawn_points:
-		var there := _battle.camera.center(gate)
-		if _battle.camera.view.has_point(there):
-			continue
-		var at := there.clamp(inner.position, inner.end)
-		var heading := (there - at).normalized()
+	for arrow in gate_arrows():
+		var at := arrow[0]
+		var heading := (arrow[1] - at).normalized()
 		UiGlyphs.draw_arrow(_battle, at + Vector2(0, 2), 34, _battle.INK, heading)
 		UiGlyphs.draw_arrow(_battle, at, 28, CORAL, heading)
 

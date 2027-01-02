@@ -18,9 +18,10 @@ static func by_device() -> bool:
 	return OS.has_feature("mobile")
 
 
-## Follows a press. Returns true when it changed the answer.
+## Follows a press once it lifts, so the controls never move under it. Returns true when it
+## changed the answer.
 static func follow(event: InputEvent) -> bool:
-	if event.device == InputEvent.DEVICE_ID_EMULATION:
+	if event.device == InputEvent.DEVICE_ID_EMULATION or event.is_pressed():
 		return false
 	var finger := event is InputEventScreenTouch
 	if on == finger or not (finger or event is InputEventMouseButton):
