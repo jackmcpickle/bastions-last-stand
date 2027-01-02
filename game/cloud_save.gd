@@ -394,6 +394,7 @@ func _can_follow(found: Dictionary, mine: String) -> bool:
 		return mine == _synced and int(found.saved_at) >= _saved_at
 	return (
 		ProgressionManager.best_wave == 0
+		and ProgressionManager.lessons_done.is_empty()
 		and ProgressionManager.levels_cleared("light") == 0
 		and ProgressionManager.levels_cleared("dark") == 0
 	)

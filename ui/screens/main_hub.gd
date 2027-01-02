@@ -4,6 +4,7 @@ const BATTLE_SCENE := "res://ui/screens/battle_screen.tscn"
 const TALENTS_SCENE := "res://ui/screens/talents.tscn"
 const SETTINGS_SCENE := "res://ui/screens/settings.tscn"
 const SIDE_PICKER_SCENE := "res://ui/screens/team_select.tscn"
+const LESSONS_SCENE := "res://ui/screens/lessons.tscn"
 const ROW := preload("res://ui/screens/level_select.gd")
 ## The defense drawn beside each chapter's name, in the saved side's skin
 const BADGES := ["archer", "flame", "lightning"]
@@ -60,6 +61,12 @@ func _ready() -> void:
 	var record := "best wave %d" % best if best else "no last wave"
 	var demo := _button("Endless play    •    " + record, Vector2(64, 618), 368, _play.bind(null))
 	demo.name = "QuickPlay"
+	demo.tooltip_text = "A hard siege from three gates. It does not change campaign progress."
+	var learn := _button(_learn_caption(), Vector2(448, 618), 368, _go.bind(LESSONS_SCENE))
+	learn.name = "Learn"
+	learn.tooltip_text = "Three short lessons on every tower, the wall and the enemies"
+	if cleared == 0 and ProgressionManager.lessons_done.is_empty():
+		learn.add_theme_color_override("font_color", GOLD)
 	sound = _button("", Vector2(1081, 42), 135, _toggle_sound)
 	music = _button("", Vector2(1081, 96), 135, _toggle_music)
 	music.name = "Music"
@@ -103,7 +110,8 @@ func _layout(tall: bool) -> void:
 		get_node("Settings"),
 		get_node("Title"),
 		get_node_or_null("SwitchSide"),
-		get_node("QuickPlay")
+		get_node("QuickPlay"),
+		get_node("Learn")
 	]
 	for i in _stories.size():
 		var story := _stories[i]
@@ -125,12 +133,21 @@ func _layout(tall: bool) -> void:
 			box = (
 				Rect2(32 + 178 * (i % 4), 1198 + 76 * floori(i / 4.0), 162, 66)
 				if i < 8
-				else Rect2(32, 1122, 696, 66)
+				else Rect2(32 + 353 * (i - 8), 1122, 343, 66)
 			)
-		button.add_theme_font_size_override("font_size", 22 if tall else 18)
+		var tall_px := 20 if i >= 8 else 22  # The last two hold the longest words
+		button.add_theme_font_size_override("font_size", tall_px if tall else 18)
 		button.position = box.position
 		button.size = box.size
 	queue_redraw()
+
+
+## Points a player who has done nothing yet to the lessons
+func _learn_caption() -> String:
+	var done := ProgressionManager.lessons_done.size()
+	if done > 0:
+		return "Learn to play    •    %d / %d" % [mini(done, Lessons.count()), Lessons.count()]
+	return "Learn to play" if cleared else "New here?  Learn to play"
 
 
 func _draw_portrait() -> void:
@@ -315,5 +332,5 @@ func _draw() -> void:
 		draw_texture_rect(_badges[i], Rect2(x + 10, 234, 64, 64), false)
 		_text(x + 78, 257, "CHAPTER  %02d" % (i + 1), 14, GOLD)
 		_text(x + 78, 283, chapter.display_name, 22)
-	RuneBox.paint(self, Rect2(444, 618, 756, 50), PANEL, Color("6d76a0"))
-	_text(466, 650, "A hard siege from three gates. It does not change campaign progress.", 17)
+	RuneBox.paint(self, Rect2(832, 618, 368, 50), PANEL, Color("6d76a0"))
+	_text(850, 650, "Neither changes campaign progress.", 17)

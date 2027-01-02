@@ -45,6 +45,8 @@ func reset() -> void:
 	ProgressionManager.story_seen.clear()
 	ProgressionManager.codex = CodexProgress.new()
 	ProgressionManager.best_wave = 0
+	ProgressionManager.lessons_done.clear()
+	ProgressionManager.current_lesson = 0
 
 
 func remove_files() -> void:

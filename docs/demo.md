@@ -25,6 +25,20 @@ Every battle fills the screen, with its controls in a bar along the top and the 
 
 ![Level selection](levels.png)
 
+## Learn to play
+
+**Learn to play** on the level list opens three lessons of three waves each. All are open from the start, in any order, and a player who has cleared nothing sees the button in gold. They run without talents or omens and never change campaign progress. The lessons won are shared by both sides and travel in save codes as `lessons_done`.
+
+| Lesson | Map | Defenses it teaches | Enemies it introduces |
+|---|---|---|---|
+| First towers | A straight road | Bolt, cannon and frost towers, upgrades | Grunt, Swarm, Runner |
+| Walls and wreckers | A garden with a bridge, some towers standing | The wall, fire tower, repairs | Tank, Regenerator, Breaker, Battering Ram, Healer, Shielded, Splitter |
+| Skies and shadows | The same garden, fortified | Lightning and support towers, tier 3 | Flyer, Shadow, Siege Golem, Stone Golem |
+
+A note beside the board shows one card at a time, and gold corners mark the tiles it talks about. The next wave waits until the cards before it are done: **Next** or Space passes a card that is only there to read, and the others end when the player has built, upgraded or repaired what they ask for. Each round brings gold, and a player who has spent it all gets enough for the card, so nobody gets stuck. Waves never start by themselves and cannot be called early; the last card explains that the campaign differs. The other five bosses first appear in the campaign.
+
+The cards, waves and standing defenses are data in [lesson_table.gd](../simulation/core/lesson_table.gd), which explains the format. [lesson_progress.gd](../simulation/systems/lesson_progress.gd) decides which card comes up, [lesson_coach.gd](../ui/components/lesson_coach.gd) shows it, and [lesson_maps.gd](../maps/lesson_maps.gd) draws the two maps. `LessonPlayer` in the tests does only what the cards say and must win every lesson with at least three quarters of the shrine. An idle player must lose.
+
 ## Omens
 
 From campaign level 3, and in Quick play, clearing rounds 3 and 6 opens a choice of three omens over the board. Each pairs a power with a threat, and both last until the attempt ends. Tap or click a card, then **Accept**. With keys, the arrows or 1 to 3 choose and Enter or Space accepts. The next wave waits for the choice. Escape and **Settings** still open the pause menu, and **Levels** still asks before leaving. The omens in force show as emblems beside the level's name; tap or point at one to read it. Retry starts without omens and draws new cards. Levels 1 and 2 have none.

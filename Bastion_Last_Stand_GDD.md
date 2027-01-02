@@ -671,7 +671,7 @@ signal shrine_damaged(amount, current_hp)
 - [ ] Visual effects
 - [ ] Audio implementation
 - [ ] UI polish
-- [ ] Tutorial
+- [x] Tutorial
 
 ### Phase 4: Content (4 weeks)
 - [ ] 30 levels

@@ -126,11 +126,14 @@ var input_grace := InputGrace.new()
 var map: MapData
 var waves: WaveData
 var config: BalanceConfig
+## Teaches a Learn to play battle. Null in every other one.
+var coach: LessonCoach
 var _idle := 0.0
 
 
 func _ready() -> void:
 	level = ProgressionManager.current_level
+	coach = LessonCoach.adopt(self)
 	map = map if map else CAMPAIGN.map_for(level)
 	BoardGeometry.fit(map)
 	camera.fit()
@@ -141,8 +144,8 @@ func _ready() -> void:
 	castle = CastleTalents.new(self)
 	add_button = _button(Vector2.ZERO, 334, "+   Add", _toggle_add)
 	pause_button = _button(Vector2.ZERO, 128, "Settings", _toggle_pause)
-	var stage := CAMPAIGN.level_number(level)
-	terrain = ValleyArt.battlefield(stage, ProgressionManager.side())
+	var stage := coach.stage() if coach else CAMPAIGN.level_number(level)
+	terrain = coach.ground() if coach else ValleyArt.battlefield(stage, ProgressionManager.side())
 	config = config if config else CAMPAIGN.for_level(level)
 	if not kit:
 		kit = CAMPAIGN.kit_for(CAMPAIGN.level_number(level))
@@ -151,10 +154,13 @@ func _ready() -> void:
 		game_state.talents = BattleTalents.of(
 			ProgressionManager.side(), ProgressionManager.talent_ranks()
 		)
-	game_state.omens = CAMPAIGN.omens_for(level, omen_seed if omen_seed >= 0 else randi())
+	if not coach:
+		game_state.omens = CAMPAIGN.omens_for(level, omen_seed if omen_seed >= 0 else randi())
 	ContentRegistry.register(game_state)
 	waves = waves if waves else CAMPAIGN.waves_for_level(level)
 	game_state.initialize_with_config(map, waves, config, 12345)
+	if coach:
+		coach.begin()
 	processor = TickProcessor.new(game_state)
 	effects.bind(game_state, BoardGeometry.ORIGIN, _music_side())
 	painter = BoardPainter.new(self)
@@ -210,6 +216,10 @@ func _ready() -> void:
 	leave_dialog = ConfirmationDialog.new()
 	leave_dialog.title = "Quit this game?"
 	leave_dialog.dialog_text = "This attempt will end. Cleared levels stay unlocked."
+	if coach:
+		levels_button.text = "‹ Lessons"
+		leave_dialog.dialog_text = "You can start this lesson again at any time."
+		add_child(coach)
 	leave_dialog.ok_button_text = "Quit game"
 	leave_dialog.cancel_button_text = "Keep playing"
 	leave_dialog.confirmed.connect(_return_to_levels)
@@ -336,6 +346,8 @@ func _levels() -> void:
 
 ## Nothing built and no wave started, so leaving loses nothing
 func untouched() -> bool:
+	if coach:
+		return coach.untouched()
 	return (
 		game_state.current_wave == 0
 		and game_state.towers.is_empty()
@@ -345,8 +357,10 @@ func untouched() -> bool:
 
 func _return_to_levels() -> void:
 	ProgressionManager.current_level = null
+	ProgressionManager.current_lesson = 0
 	ProgressionManager.save_progression()
-	SceneManager.go_to(ComicLibrary.route(comic, SceneManager.HUB_SCENE), castle.navigate)
+	var home := LessonCoach.LESSONS_SCENE if coach else SceneManager.HUB_SCENE
+	SceneManager.go_to(ComicLibrary.route(comic, home), castle.navigate)
 
 
 func _toggle_add() -> void:
@@ -455,6 +469,8 @@ func _refresh() -> void:
 	if portrait and camera.view != tall_hud.view():
 		hud.frame()
 		_place_ground()
+	if coach:
+		coach.advance()
 	omen_picker.refresh()
 	omen_badges.refresh()
 	painter.forget_routes()
@@ -484,10 +500,12 @@ func _refresh() -> void:
 		_update_build_wheel()
 	pause_button.visible = not ended
 	levels_button.visible = ended
-	retry_button.visible = ended and following != null
+	retry_button.visible = ended and (following != null or (coach != null and coach.won()))
 	call_button.label_launch()
 	call_button.refresh()
 	omen_picker.hold_controls()
+	if coach:
+		coach.refresh()
 	hud.refresh()
 	queue_redraw()
 
@@ -534,6 +552,9 @@ func press_launch() -> void:
 	if leave_dialog.visible:
 		return
 	if ended:
+		if coach:
+			coach.go_on()
+			return
 		if following:
 			ProgressionManager.current_level = following
 		SceneManager.go_to(ComicLibrary.route(comic, SCENE), castle.navigate)
@@ -542,6 +563,9 @@ func press_launch() -> void:
 		_toggle_pause()
 		return
 	if omen_picker.visible:
+		return
+	if coach and coach.holds_wave():
+		coach.read_on()
 		return
 	wheel.cancel()
 	focus.start_wave()
@@ -657,6 +681,8 @@ func _finish() -> void:
 		if settlement.first_win:
 			comic = ComicLibrary.after_win(ProgressionManager.side(), level.id)
 	else:
+		if coach:
+			coach.finish()
 		# Quick play still saves the codex entries the battle recorded
 		ProgressionManager.save_progression()
 

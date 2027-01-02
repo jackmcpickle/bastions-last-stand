@@ -186,14 +186,15 @@ const QUICK: Array[String] = [
 
 ## The map of campaign level `number`, counted from 1.
 static func create(number: int) -> MapData:
-	return _read(LAYOUTS[number - 1], "campaign_%02d" % number, "Level %d" % number)
+	return read(LAYOUTS[number - 1], "campaign_%02d" % number, "Level %d" % number)
 
 
 static func quick_play() -> MapData:
-	return _read(QUICK, "quick_play", "Quick play")
+	return read(QUICK, "quick_play", "Quick play")
 
 
-static func _read(rows: Array, id: String, title: String) -> MapData:
+## The map these rows of text draw.
+static func read(rows: Array, id: String, title: String) -> MapData:
 	var map := MapData.new()
 	map.id = id
 	map.width = rows[0].length()

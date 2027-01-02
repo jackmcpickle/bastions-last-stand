@@ -83,6 +83,9 @@ func _draw_scroll(age: float, open: float, won: bool, height: float, edge: Color
 		prompt = "Tap Retry to play again"
 	if _battle.following:
 		prompt = "Next   •   " + _battle.following.display_name
+	elif _battle.coach:
+		banner = _battle.coach.banner()
+		prompt = _battle.coach.prompt()
 	elif _battle.level and won:
 		banner = "Campaign cleared"
 		prompt = "Return to Levels or replay this battle"

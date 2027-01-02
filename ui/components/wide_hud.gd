@@ -71,10 +71,18 @@ func layout(tall: bool) -> void:
 ## Gives the board the part of the screen that is free of controls.
 func frame() -> void:
 	var camera := _battle.camera
-	camera.frame(_battle.tall_hud.view() if _battle.portrait else BoardCamera.VIEW)
+	camera.frame(_battle.tall_hud.view() if _battle.portrait else _wide_view())
+	if _battle.coach:
+		_battle.coach.place()
+		camera.fit()  # Every tile a card talks about stays in sight
 	var weather: Control = _battle.get_node("Weather")  # Never over the controls
 	weather.position = camera.view.position
 	weather.size = camera.view.size
+
+
+## The board's part of a wide screen, less the room of a lesson's note
+func _wide_view() -> Rect2:
+	return _battle.coach.room(BoardCamera.VIEW) if _battle.coach else BoardCamera.VIEW
 
 
 ## Two fingers do the work of the zoom buttons on a touchscreen. Elsewhere a button goes grey
@@ -83,6 +91,7 @@ func refresh() -> void:
 	if not closer:
 		return
 	var open := _battle.adding or _battle.selected != null or _battle.inspected != null
+	open = open or _battle.coach != null  # Upright they would lie over the lesson's note
 	var shown := not _battle.ended and not TouchMode.on and not (_battle.portrait and open)
 	closer.visible = shown
 	further.visible = shown
@@ -122,6 +131,7 @@ func covers(point: Vector2) -> bool:
 		BAR.has_point(point)
 		or roster_box().has_point(point)
 		or _battle.call_button.covers(point)
+		or (_battle.coach != null and _battle.coach.covers(point))
 		or (
 			not _battle.ended
 			and (_battle.selected != null or _battle.inspected != null)
@@ -135,6 +145,12 @@ func tile_at(point: Vector2) -> Vector2i:
 	return BoardGeometry.NO_TILE if covers(point) else _battle.camera.tile_at(point)
 
 
+func title() -> String:
+	if _battle.coach:
+		return _battle.coach.title()
+	return _battle.level.display_name if _battle.level else "Endless play"
+
+
 ## Endless play has no last wave to count toward.
 func wave_text(wave: int) -> String:
 	var waves := _battle.game_state.wave_data
@@ -146,7 +162,7 @@ func wave_text(wave: int) -> String:
 func draw(wave: int, label: String, guide: String) -> void:
 	var s := _battle.game_state
 	RuneBox.paint(_battle, BAR, Color("16192ff7"), _battle.GOLD)
-	_battle._text(36, 36, _battle.level.display_name if _battle.level else "Endless play", 20)
+	_battle._text(36, 36, title(), 20)
 	_battle._text(36, 62, label if s.wave_in_progress or _battle.ended else guide, 15, _battle.MINT)
 	_battle._text(390, 36, wave_text(wave), 19)
 	_battle._text(390, 62, "%d gold" % s.gold, 19, _battle.GOLD)
@@ -291,6 +307,7 @@ func teaches_pinch() -> bool:
 	var s := _battle.game_state
 	var first := s.current_wave == 0 or (s.current_wave == 1 and s.wave_in_progress)
 	var busy := _battle.ended or _battle.adding or _battle.selected or _battle.inspected
+	busy = busy or _battle.coach != null  # A lesson's map fits the screen
 	return TouchMode.on and first and not busy and not CameraGestures.pinched
 
 

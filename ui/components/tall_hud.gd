@@ -56,7 +56,7 @@ func view() -> Rect2:
 	var area := BoardCamera.TALL_VIEW
 	if _battle.adding:
 		area.end.y = LIST_TOP - 6
-	return area
+	return _battle.coach.room(area) if _battle.coach else area
 
 
 func layout() -> void:
@@ -121,7 +121,7 @@ func deal_rect(i: int) -> Rect2:
 func draw(wave: int, guide: String) -> void:
 	var s := _battle.game_state
 	_battle.draw_rect(HEADING, BACK)
-	_battle._text(72, -72, _battle.level.display_name if _battle.level else "Endless play", 28)
+	_battle._text(72, -72, _battle.hud.title(), 28)
 	_battle._text(560, -72, "%d gold" % s.gold, 27, _battle.GOLD)
 	_battle._text(72, -29, _battle.hud.wave_text(wave), 24, _battle.MINT)
 	_battle._text(330, -29, "Shrine  %d / %d" % [s.shrine.hp, s.shrine.max_hp], 24)

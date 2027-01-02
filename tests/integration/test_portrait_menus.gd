@@ -12,6 +12,7 @@ const CODEX := "res://ui/screens/codex.tscn"
 const SETTINGS := "res://ui/screens/settings.tscn"
 const CREDITS := "res://ui/screens/credits.tscn"
 const PICKER := "res://ui/screens/team_select.tscn"
+const LESSONS := "res://ui/screens/lessons.tscn"
 const BATTLE := "res://ui/screens/battle_screen.tscn"
 const COMIC := "res://ui/comics/comic_player.tscn"
 ## Phones, a tablet held both ways, a desktop window, then a phone again after rotating
@@ -316,6 +317,12 @@ func test_level_list_fits_every_window() -> void:
 		_assert_screen(screen, tall, window)
 
 
+func test_lesson_list_fits_every_window() -> void:
+	var screen := _open(LESSONS)
+	for window in WINDOWS:
+		_assert_screen(screen, await _fit(screen, window), window)
+
+
 func test_upright_level_list_keeps_each_chapter_in_its_own_panel() -> void:
 	ProgressionManager.choose_side("light")
 	var screen := _open(HUB)
@@ -385,7 +392,7 @@ func test_codex_upgrade_tree_is_tappable_and_does_not_overlap_in_portrait() -> v
 ## is resized while it still holds the other layout's text or font stays too big.
 func test_turning_the_phone_and_back_changes_no_button_or_list() -> void:
 	ProgressionManager.choose_side("dark")
-	for path: String in [HUB, TALENTS, CODEX, SETTINGS, PICKER, COMIC, BATTLE]:
+	for path: String in [HUB, LESSONS, TALENTS, CODEX, SETTINGS, PICKER, COMIC, BATTLE]:
 		var screen := _open(path)
 		if path == BATTLE:
 			screen.game_state.gold = 5000

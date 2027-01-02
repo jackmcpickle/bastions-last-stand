@@ -4,6 +4,8 @@ extends Resource
 ## Wave configuration resource
 
 @export var waves: Array[SingleWaveData] = []
+## Every wave waits for the player: no countdown between rounds and no early calls.
+@export var waits_for_player := false
 
 
 func get_wave(wave_number: int) -> SingleWaveData:
