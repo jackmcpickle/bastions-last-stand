@@ -207,6 +207,15 @@ func test_each_map_and_side_keeps_its_own_battle() -> void:
 	ProgressionManager.choose_side("dark")
 	_open(1)
 	assert_null(_battle.keeper.card, "the other side has its own")
+	_fight(1, 90)
+
+	ProgressionManager.choose_side("light")
+	assert_eq(BattleKeeper.on_file(null).wave, 1, "switching sides drops nothing")
+	_open(1)
+	assert_not_null(_battle.keeper.card)
+	ProgressionManager.choose_side("dark")
+	_open(1)
+	assert_not_null(_battle.keeper.card)
 
 
 func test_endless_play_goes_on_with_its_omens_talents_and_count() -> void:
@@ -283,13 +292,25 @@ func test_the_level_list_marks_unfinished_battles() -> void:
 	assert_false(hub._rows[1]._status.text.begins_with("Wave"))
 
 
-func test_wiping_or_replacing_progress_drops_the_battles() -> void:
+func test_resetting_the_game_drops_the_battles() -> void:
 	_fight(1)
 	_battle.keeper.keep()
 	_battle.keeper._battle = null
 	assert_true(ProgressionManager.reset_progress())
 	assert_true(BattleKeeper.on_file(null).is_empty())
 	assert_eq(DirAccess.get_files_at(FOLDER).size(), 0)
+
+
+## An online save is applied like a code, by itself, when another device has moved on.
+func test_a_save_code_or_an_online_save_leaves_the_battles() -> void:
+	var code := ProgressionManager.export_save_code()
+	_fight(1)
+	_battle.keeper.keep()
+	_battle.keeper._battle = null
+
+	assert_true(ProgressionManager.import_save_code(code).ok())
+
+	assert_eq(BattleKeeper.on_file(_level(1)).wave, 1)
 
 
 func test_lessons_and_made_up_battles_are_not_kept() -> void:

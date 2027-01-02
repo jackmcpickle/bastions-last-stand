@@ -576,7 +576,6 @@ func _activate(data: Dictionary) -> bool:
 	if not save_progression():
 		_apply(before)
 		return false
-	BattleStore.erase_all()
 	current_level = null
 	current_lesson = 0
 	last_battle_result = null

@@ -54,7 +54,8 @@ static func erase(name: String) -> void:
 		DirAccess.remove_absolute(_path(name))
 
 
-## For progress that is wiped or replaced, which the battles no longer belong to.
+## For a game that is reset. Progress that only changes, by switching sides, a save code or
+## an online save, leaves them: a battle on a level that is locked again just cannot be opened.
 static func erase_all() -> void:
 	if folder == "" or not DirAccess.dir_exists_absolute(folder):
 		return
