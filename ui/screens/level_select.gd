@@ -47,6 +47,14 @@ func setup(level: LevelData, number: int, recommended: bool) -> void:
 		_status = _label(status, 251, 16, muted if disabled else GOLD)
 
 
+## A battle on this level waits to be continued.
+func mark_unfinished(wave: int) -> void:
+	var x := _status.position.x
+	_status.queue_free()
+	_status = _label("Wave %d ›" % wave, int(x), 16, GOLD)
+	tooltip_text = "Continue your battle at wave %d, or start again" % wave
+
+
 ## A band of light crosses the next level to play every few seconds.
 func _process(delta: float) -> void:
 	if not _glint or SceneManager.reduced_motion:

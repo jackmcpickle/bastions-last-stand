@@ -128,12 +128,15 @@ var waves: WaveData
 var config: BalanceConfig
 ## Teaches a Learn to play battle. Null in every other one.
 var coach: LessonCoach
+## Keeps the battle while it is unfinished. Null in lessons and made-up battles.
+var keeper: BattleKeeper
 var _idle := 0.0
 
 
 func _ready() -> void:
 	level = ProgressionManager.current_level
 	coach = LessonCoach.adopt(self)
+	keeper = BattleKeeper.adopt(self)
 	map = map if map else CAMPAIGN.map_for(level)
 	BoardGeometry.fit(map)
 	camera.fit()
@@ -143,7 +146,7 @@ func _ready() -> void:
 	board = BoardInput.new(self)
 	castle = CastleTalents.new(self)
 	add_button = _button(Vector2.ZERO, 334, "+   Add", _toggle_add)
-	pause_button = _button(Vector2.ZERO, 128, "Settings", _toggle_pause)
+	pause_button = _button(Vector2.ZERO, 128, "Settings", _open_settings)
 	var stage := coach.stage() if coach else CAMPAIGN.level_number(level)
 	terrain = coach.ground() if coach else ValleyArt.battlefield(stage, ProgressionManager.side())
 	config = config if config else CAMPAIGN.for_level(level)
@@ -226,8 +229,12 @@ func _ready() -> void:
 		add_child(coach.marks)
 		add_child(coach)
 	leave_dialog.ok_button_text = "Quit game"
+	if keeper:
+		leave_dialog.title = "Leave this battle?"
+		leave_dialog.dialog_text = "It waits for you. Open it again from the level list to go on."
+		leave_dialog.ok_button_text = "Leave"
 	leave_dialog.cancel_button_text = "Keep playing"
-	leave_dialog.confirmed.connect(_return_to_levels)
+	leave_dialog.confirmed.connect(leave)
 	menu.hide()
 	menu.resume_requested.connect(_toggle_pause)
 	menu.levels_requested.connect(_levels)
@@ -241,6 +248,8 @@ func _ready() -> void:
 	_set_speed(SceneManager.game_speed)
 	add_child(leave_dialog)
 	choose(choice)
+	if keeper:
+		add_child(keeper)
 	hud.place()
 	show_view()
 	PortraitLayout.bind(self, _layout)
@@ -257,6 +266,8 @@ func _layout(tall: bool) -> void:
 	valley.size = Vector2(PortraitLayout.TALL if tall else PortraitLayout.WIDE)
 	wheel.tip_scale = 1.5 if tall else 1.0
 	menu.set_portrait(tall)
+	if keeper and keeper.card:
+		keeper.card.layout(tall)
 	adding = adding and tall  # Only the tall screen has a build list
 	retry_button.position = Vector2(1054, 648)  # On a wide screen
 	retry_button.size = Vector2(166, 46)
@@ -320,8 +331,16 @@ func _button(pos: Vector2, width: int, caption: String, callback: Callable) -> B
 	return b
 
 
+## A battle taken up again waits without the menu, which the same button then opens.
+func _open_settings() -> void:
+	if paused and not menu.visible and not keeper.card:
+		menu.show()
+	else:
+		_toggle_pause()
+
+
 func _toggle_pause() -> void:
-	if ended or leave_dialog.visible:
+	if ended or leave_dialog.visible or keeper and keeper.card:
 		return
 	paused = not paused
 	menu.visible = paused
@@ -343,7 +362,7 @@ func _cue(key: String) -> void:
 
 func _levels() -> void:
 	if ended or untouched():
-		_return_to_levels()
+		leave()
 	else:
 		board.forget()
 		leave_dialog.popup_centered()
@@ -360,7 +379,7 @@ func untouched() -> bool:
 	)
 
 
-func _return_to_levels() -> void:
+func leave() -> void:
 	ProgressionManager.current_level = null
 	ProgressionManager.current_lesson = 0
 	ProgressionManager.save_progression()
@@ -733,7 +752,7 @@ func _input(event: InputEvent) -> void:
 		):
 			choose("")
 		else:
-			_toggle_pause()
+			_open_settings()
 	elif event.keycode == KEY_N and not event.echo:
 		call_button.press()
 	elif not board.hotkey(event):
@@ -901,13 +920,16 @@ func _draw_status() -> void:
 	if ended:
 		label = "DEFEAT" if s.is_game_over() else "VICTORY"
 	if portrait:
-		tall_hud.draw(wave, "" if ended or active and not adding else _guide())
+		var silent := ended or active and not adding and not paused
+		tall_hud.draw(wave, "" if silent else _guide())
 	else:
 		hud.draw(wave, label, _guide())
 
 
 ## What the player can do now, in one line
 func _guide() -> String:
+	if paused and game_state.wave_in_progress:
+		return "Press Resume to fight on"
 	var guide := "Tap to build  •  hold a defense to upgrade"
 	if coach and coach.task():
 		guide = coach.task()

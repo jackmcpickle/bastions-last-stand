@@ -86,3 +86,14 @@ func pick_index(array: Array) -> int:
 func create_child(child_id: int) -> RandomManager:
 	var child_seed := _seed ^ (child_id * 2654435761)  # Hash combine
 	return RandomManager.new(child_seed)
+
+
+## Where the stream stands, for recall() to go on from
+func remember() -> Array[int]:
+	return [_seed, _call_count, _rng.state]
+
+
+func recall(place: Array) -> void:
+	set_seed(place[0])
+	_call_count = place[1]
+	_rng.state = place[2]

@@ -6,7 +6,7 @@ extends GutTest
 const CODEX := preload("res://ui/screens/codex.tscn")
 const CAMPAIGN := preload("res://simulation/core/campaign_balance.gd")
 const TOUCHED: Array[String] = [
-	"roads", "wreckers", "selling", "waves", "omens", "talents", "endless"
+	"roads", "wreckers", "selling", "waves", "leaving", "omens", "talents", "endless"
 ]
 
 var _sandbox := ProgressionSandbox.new("user://test_codex_guide.save")
