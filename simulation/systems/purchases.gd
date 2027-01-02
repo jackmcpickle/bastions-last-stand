@@ -77,6 +77,6 @@ static func repair_refusal(state: GameState, structure: RefCounted) -> Refusal:
 	return Refusal.new(Reason.FULL_HP)
 
 
-## Selling is only allowed between waves.
+## Selling is allowed at any time until the battle is lost.
 static func can_sell(state: GameState) -> bool:
-	return not state.wave_in_progress
+	return not state.is_game_over()

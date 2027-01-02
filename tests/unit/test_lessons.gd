@@ -70,6 +70,20 @@ func test_every_marked_tile_is_free_and_every_goal_is_on_offer() -> void:
 				assert_gt(card.tiles.size(), 0, card.title)
 
 
+## What a player needs to know before the campaign, somewhere on the cards.
+func test_the_cards_teach_selling_the_red_trail_and_endless_play() -> void:
+	var said := ""
+	for lesson in LessonTable.LESSONS:
+		for entry: Dictionary in lesson.rounds:
+			for card: Dictionary in entry.cards + [entry.get("fight", {})]:
+				said += "%s\n%s\n" % [card.get("title", ""), card.get("say", "")]
+	for words: String in ["press Sell, even while you fight", "red trail", "Red beads"]:
+		assert_string_contains(said, words)
+	for words: String in ["Endless play", "talent every five waves", "Guide in the Codex"]:
+		assert_string_contains(said, words)
+	assert_eq(BattleScreen.CAMPAIGN.TALENT_EVERY, 5, "as the card says")
+
+
 func test_what_already_stands_costs_nothing_and_is_all_there() -> void:
 	for number: int in _numbers():
 		var player := LessonPlayer.new(number)

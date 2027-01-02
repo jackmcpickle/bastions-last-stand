@@ -1,8 +1,8 @@
 class_name SiegeCombat
 extends RefCounted
 
-## Structures under attack: wall timers, self-repair and tar auras, siege melee against
-## blocking structures, wall breakers, and the damage walls take (with thorns and stun)
+## Structures under attack: wall timers, self-repair and tar auras, the blows of enemies
+## halted at a structure on their road, and the damage walls take (with thorns and stun)
 
 
 static func process_wall_effects(game_state: GameState, delta_ms: int) -> void:
@@ -71,32 +71,31 @@ static func damage_wall(
 
 
 static func process_siege_attacks(game_state: GameState, delta_ms: int) -> void:
-	## Enemies halted beside a breach on their siege route hit it in melee,
-	## once per structure_attack_interval_ms (see Siege)
+	## Enemies halted beside a structure on their road (see Siege) hit it in melee, once per
+	## structure_attack_interval_ms. A wall and a tower take the same blow.
 	var walls_to_remove: Array[SimWall] = []
 	var towers_to_remove: Array[SimTower] = []
 
 	for enemy in game_state.enemies:
-		if enemy.breach_tiles.is_empty() or enemy.is_dead() or enemy.is_stunned:
+		if enemy.is_flying or enemy.is_dead() or enemy.is_stunned:
 			continue  # A stun also holds the swing timer, so it delays the next blow
-		if enemy.structure_attack_cooldown_ms > 0:
-			enemy.structure_attack_cooldown_ms = maxi(
-				enemy.structure_attack_cooldown_ms - delta_ms, 0
-			)
+		enemy.charge_cooldown_remaining_ms = maxi(enemy.charge_cooldown_remaining_ms - delta_ms, 0)
+		enemy.structure_attack_cooldown_ms = maxi(enemy.structure_attack_cooldown_ms - delta_ms, 0)
+		_update_charge(enemy)
 		if enemy.structure_attack_cooldown_ms > 0:
 			continue
 		var target := Siege.breach_target(game_state, enemy)
 		if not target:
 			continue
 
-		var damage: int = enemy.data.special.get("wall_damage", 10)
 		enemy.structure_attack_cooldown_ms = enemy.structure_attack_interval_ms
+		var damage := _blow(enemy)
 		if target is SimWall:
 			damage_wall(target, damage, enemy, game_state)
 			if target.is_destroyed() and target not in walls_to_remove:
 				walls_to_remove.append(target)
 		else:
-			target.take_damage(enemy.data.special.get("tower_damage", damage))
+			target.take_damage(damage)
 			if target.is_destroyed() and target not in towers_to_remove:
 				towers_to_remove.append(target)
 
@@ -112,151 +111,27 @@ static func process_siege_attacks(game_state: GameState, delta_ms: int) -> void:
 		game_state.repath_ground_enemies()
 
 
-static func _siege_wall_dist_sq(enemy: SimEnemy, wall: SimWall) -> float:
-	var pos := enemy.grid_pos
-	var dx := float(wall.position.x) - pos.x
-	var dy := float(wall.position.y) - pos.y
-	return dx * dx + dy * dy
+static func _blow(enemy: SimEnemy) -> int:
+	## Damage of one blow. A charge adds its bonus to the first and is spent by it.
+	var damage: int = enemy.data.special.get("structure_damage", 10)
+	if not enemy.is_charging or enemy.charge_impact_bonus <= 0:
+		return damage
+	enemy.is_charging = false
+	enemy.charge_cooldown_remaining_ms = enemy.charge_cooldown_ms
+	return damage * (1000 + enemy.charge_impact_bonus) / 1000
 
 
-static func _siege_tower_dist_sq(enemy: SimEnemy, tower: SimTower) -> float:
-	var pos := enemy.grid_pos
-	var center := tower.get_center()
-	var dx := center.x - pos.x
-	var dy := center.y - pos.y
-	return dx * dx + dy * dy
-
-
-static func process_wall_breaker_attacks(game_state: GameState, delta_ms: int) -> void:
-	## Wall breakers attack adjacent walls/towers on an interval (charge-aware)
-	var walls_to_remove: Array[SimWall] = []
-	var towers_to_remove: Array[SimTower] = []
-	var need_repath := false
-
-	for enemy in game_state.enemies:
-		if not enemy.is_wall_breaker or enemy.is_dead() or enemy.is_stunned:
-			continue  # A stun also holds the swing timer, so it delays the next blow
-
-		if enemy.charge_cooldown_remaining_ms > 0:
-			enemy.charge_cooldown_remaining_ms = maxi(
-				enemy.charge_cooldown_remaining_ms - delta_ms, 0
-			)
-
-		var wall := _find_adjacent_wall(enemy, game_state.walls)
-		var tower := _find_adjacent_tower(enemy, game_state.towers)
-		_update_wall_breaker_charge(enemy, game_state)
-
-		if enemy.structure_attack_cooldown_ms > 0:
-			enemy.structure_attack_cooldown_ms = maxi(
-				enemy.structure_attack_cooldown_ms - delta_ms, 0
-			)
-
-		if not wall and not tower:
-			continue
-		if enemy.structure_attack_cooldown_ms > 0:
-			continue
-
-		var prefer_tower := false
-		if wall and tower:
-			prefer_tower = (_siege_tower_dist_sq(enemy, tower) < _siege_wall_dist_sq(enemy, wall))
-		elif tower:
-			prefer_tower = true
-
-		# "tower_damage" is for breakers that hit towers less hard than walls
-		var base_damage: int = enemy.data.special.get("wall_damage", 10)
-		if prefer_tower:
-			base_damage = enemy.data.special.get("tower_damage", base_damage)
-		var damage := base_damage
-		if enemy.is_charging and enemy.charge_impact_bonus > 0:
-			damage = base_damage * (1000 + enemy.charge_impact_bonus) / 1000
-			enemy.is_charging = false
-			enemy.charge_cooldown_remaining_ms = enemy.charge_cooldown_ms
-
-		if prefer_tower:
-			tower.take_damage(damage)
-			enemy.structure_attack_cooldown_ms = enemy.structure_attack_interval_ms
-			if tower.is_destroyed() and tower not in towers_to_remove:
-				towers_to_remove.append(tower)
-		else:
-			damage_wall(wall, damage, enemy, game_state)
-			enemy.structure_attack_cooldown_ms = enemy.structure_attack_interval_ms
-			if wall.is_destroyed() and wall not in walls_to_remove:
-				walls_to_remove.append(wall)
-
-	for wall in walls_to_remove:
-		game_state.pathfinding.set_blocked(wall.position, false)
-		game_state.walls.erase(wall)
-		game_state.wall_destroyed.emit(wall)
-		need_repath = true
-
-	for tower in towers_to_remove:
-		game_state.destroy_tower(tower)
-		need_repath = true
-
-	if need_repath and towers_to_remove.is_empty():
-		# destroy_tower already repaths; wall-only needs explicit repath
-		game_state.repath_ground_enemies()
-
-
-static func _update_wall_breaker_charge(enemy: SimEnemy, game_state: GameState) -> void:
+static func _update_charge(enemy: SimEnemy) -> void:
+	## A charger speeds up once a structure on its road is at most charge_range tiles ahead.
 	if enemy.charge_range <= 0 or enemy.charge_impact_bonus <= 0:
 		return
 	if enemy.charge_cooldown_remaining_ms > 0:
 		enemy.is_charging = false
 		return
-	if enemy.is_charging:
-		return
-	if _structure_within_chebyshev(enemy, game_state, enemy.charge_range):
-		enemy.is_charging = true
-
-
-static func _structure_within_chebyshev(
-	enemy: SimEnemy, game_state: GameState, range_tiles: int
-) -> bool:
-	var pos := enemy.get_current_tile()
-	for wall in game_state.walls:
-		var dx := absi(wall.position.x - pos.x)
-		var dy := absi(wall.position.y - pos.y)
-		if dx <= range_tiles and dy <= range_tiles:
-			return true
-	for tower in game_state.towers:
-		var offset := (tower.position - pos).abs()
-		if maxi(offset.x, offset.y) <= range_tiles:
-			return true
-	return false
-
-
-static func _find_adjacent_wall(enemy: SimEnemy, walls: Array[SimWall]) -> SimWall:
-	## Returns wall adjacent to enemy position (within 1 tile)
-	var pos := enemy.get_current_tile()
-	var best: SimWall = null
-	var best_dist_sq := 999999.0
-
-	for wall in walls:
-		var dx := absi(wall.position.x - pos.x)
-		var dy := absi(wall.position.y - pos.y)
-		if dx <= 1 and dy <= 1:
-			var dist_sq := _siege_wall_dist_sq(enemy, wall)
-			if dist_sq < best_dist_sq:
-				best_dist_sq = dist_sq
-				best = wall
-
-	return best
-
-
-static func _find_adjacent_tower(enemy: SimEnemy, towers: Array[SimTower]) -> SimTower:
-	## Returns tower adjacent to enemy
-	var pos := enemy.get_current_tile()
-	var best: SimTower = null
-	var best_dist_sq := 999999.0
-
-	for tower in towers:
-		var offset := (tower.position - pos).abs()
-		if maxi(offset.x, offset.y) > 1:
-			continue
-		var dist_sq := _siege_tower_dist_sq(enemy, tower)
-		if dist_sq < best_dist_sq:
-			best_dist_sq = dist_sq
-			best = tower
-
-	return best
+	for i in range(enemy.path_index, enemy.path.size()):
+		var tile := Vector2(enemy.path[i])
+		if enemy.grid_pos.distance_to(tile) > enemy.charge_range:
+			return
+		if enemy.breach_tiles.has(enemy.path[i]):
+			enemy.is_charging = true
+			return

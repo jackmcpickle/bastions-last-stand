@@ -7,7 +7,7 @@ extends RefCounted
 ## Enemy trait -> [name, what to do about it]
 const THREATS := {
 	"stealth": ["Stealth", "Support towers reveal them"],
-	"wall_breaker": ["Wall breakers", "Kill them early or upgrade walls"],
+	"wall_breaker": ["Wall breakers", "They smash all on the red trail"],
 	"flying": ["Flyers", "Walls do not stop them"],
 }
 const LINE := 24

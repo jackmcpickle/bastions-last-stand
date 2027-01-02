@@ -64,9 +64,20 @@ static func create_wall_breaker_enemy_data() -> EnemyData:
 	data.hp = 180
 	data.speed = 700
 	data.armor = 200
-	data.special = {"wall_breaker": true, "wall_damage": 25}
+	data.special = {"wall_breaker": true, "structure_damage": 25}
 	data.gold_value = 20
 	return data
+
+
+## A wall breaker that has come to the first structure on its road from `pos` and halted
+## there, if it stands beside one. Build first: what is built later has to be walked up to.
+static func halted_breaker(state: GameState, pos: Vector2, data: EnemyData = null) -> SimEnemy:
+	if not data:
+		data = create_wall_breaker_enemy_data()
+	state.register_enemy_data(data)
+	var breaker := state.spawn_enemy_at_position(data.id, pos)
+	breaker.move(1)
+	return breaker
 
 
 static func create_regen_enemy_data() -> EnemyData:

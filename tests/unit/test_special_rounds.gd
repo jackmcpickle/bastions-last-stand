@@ -14,6 +14,13 @@ func before_each() -> void:
 	_pathfinding = _game_state.pathfinding
 
 
+func _wall(hp: int) -> SimWall:
+	var wall := _game_state.place_wall(Vector2i(5, 10))
+	wall.max_hp = hp
+	wall.hp = hp
+	return wall
+
+
 func test_siege_golem_slow_immune() -> void:
 	var enemy := SimEnemy.new()
 	enemy.initialize(SiegeGolemData, Vector2i(4, 10), _pathfinding)
@@ -25,39 +32,25 @@ func test_siege_golem_slow_immune() -> void:
 
 
 func test_siege_golem_destroys_t1_wall_in_two_hits() -> void:
-	var wall := SimWall.new()
-	wall.position = Vector2i(5, 10)
-	wall.hp = 100
-	wall.max_hp = 100
-	_game_state.walls.append(wall)
+	var wall := _wall(100)
 
-	var golem := SimEnemy.new()
-	golem.initialize(SiegeGolemData, Vector2i(4, 10), _pathfinding)
-	golem.grid_pos = Vector2(4, 10)
-	_game_state.enemies.append(golem)
+	TestHelpers.halted_breaker(_game_state, Vector2(4, 10), SiegeGolemData)
 
-	SiegeCombat.process_wall_breaker_attacks(_game_state, 0)
+	SiegeCombat.process_siege_attacks(_game_state, 0)
 	assert_eq(wall.hp, 50)
 	assert_true(wall in _game_state.walls)
 
 	# Wait out attack interval (1000ms)
-	SiegeCombat.process_wall_breaker_attacks(_game_state, 1000)
+	SiegeCombat.process_siege_attacks(_game_state, 1000)
 	assert_false(wall in _game_state.walls)
 
 
 func test_battering_ram_charge_deals_triple_impact() -> void:
-	var wall := SimWall.new()
-	wall.position = Vector2i(5, 10)
-	wall.hp = 200
-	wall.max_hp = 200
-	_game_state.walls.append(wall)
+	var wall := _wall(200)
 
-	var ram := SimEnemy.new()
-	ram.initialize(BatteringRamData, Vector2i(4, 10), _pathfinding)
-	ram.grid_pos = Vector2(4, 10)
-	_game_state.enemies.append(ram)
+	var ram := TestHelpers.halted_breaker(_game_state, Vector2(4, 10), BatteringRamData)
 
-	SiegeCombat.process_wall_breaker_attacks(_game_state, 0)
+	SiegeCombat.process_siege_attacks(_game_state, 0)
 
 	# Charged hit: 40 * 3 = 120
 	assert_eq(wall.hp, 80)
@@ -66,64 +59,44 @@ func test_battering_ram_charge_deals_triple_impact() -> void:
 
 
 func test_battering_ram_cooldown_blocks_immediate_recharge() -> void:
-	var wall := SimWall.new()
-	wall.position = Vector2i(5, 10)
-	wall.hp = 500
-	wall.max_hp = 500
-	_game_state.walls.append(wall)
+	var wall := _wall(500)
 
-	var ram := SimEnemy.new()
-	ram.initialize(BatteringRamData, Vector2i(4, 10), _pathfinding)
-	ram.grid_pos = Vector2(4, 10)
-	_game_state.enemies.append(ram)
+	var ram := TestHelpers.halted_breaker(_game_state, Vector2(4, 10), BatteringRamData)
 
-	SiegeCombat.process_wall_breaker_attacks(_game_state, 0)
+	SiegeCombat.process_siege_attacks(_game_state, 0)
 	var hp_after_charge := wall.hp
 
 	# Next attack after interval but still on charge cooldown → base 40
-	SiegeCombat.process_wall_breaker_attacks(_game_state, 800)
+	SiegeCombat.process_siege_attacks(_game_state, 800)
 	assert_eq(wall.hp, hp_after_charge - 40)
 	assert_false(ram.is_charging)
 
 
-func test_wall_breaker_damages_adjacent_tower() -> void:
+func test_wall_breaker_breaks_the_tower_in_its_way_and_spares_the_one_beside_it() -> void:
 	_game_state.gold = 500
-	var tower := _game_state.place_tower(Vector2i(5, 9), "archer")
-	assert_not_null(tower)
-	var initial_hp := tower.hp
+	var beside := _game_state.place_tower(Vector2i(5, 9), "archer")
+	var ahead := _game_state.place_tower(Vector2i(5, 10), "archer")
+	TestHelpers.halted_breaker(_game_state, Vector2(4, 10))
 
-	var data := TestHelpers.create_wall_breaker_enemy_data()
-	var breaker := SimEnemy.new()
-	breaker.initialize(data, Vector2i(4, 10), _pathfinding)
-	breaker.grid_pos = Vector2(4, 10)
-	_game_state.enemies.append(breaker)
+	SiegeCombat.process_siege_attacks(_game_state, 0)
 
-	SiegeCombat.process_wall_breaker_attacks(_game_state, 0)
-
-	assert_lt(tower.hp, initial_hp)
+	assert_lt(ahead.hp, ahead.max_hp)
+	assert_eq(beside.hp, beside.max_hp)
 
 
 func test_destroyed_smash_wall_stays_removed() -> void:
-	var wall := SimWall.new()
-	wall.position = Vector2i(5, 10)
-	wall.hp = 25
-	wall.max_hp = 100
-	_game_state.walls.append(wall)
-	_pathfinding.set_blocked(wall.position, true)
+	var wall := _wall(25)
 
 	var data := TestHelpers.create_wall_breaker_enemy_data()
-	var breaker := SimEnemy.new()
-	breaker.initialize(data, Vector2i(4, 10), _pathfinding)
-	breaker.grid_pos = Vector2(4, 10)
-	_game_state.enemies.append(breaker)
+	TestHelpers.halted_breaker(_game_state, Vector2(4, 10), data)
 
-	SiegeCombat.process_wall_breaker_attacks(_game_state, 0)
+	SiegeCombat.process_siege_attacks(_game_state, 0)
 
 	assert_false(wall in _game_state.walls)
 	assert_false(_pathfinding.is_blocked(Vector2i(5, 10)))
 
 	# Simulate further ticks — wall must not auto-respawn
-	SiegeCombat.process_wall_breaker_attacks(_game_state, 1000)
+	SiegeCombat.process_siege_attacks(_game_state, 1000)
 	assert_eq(_game_state.walls.size(), 0)
 
 

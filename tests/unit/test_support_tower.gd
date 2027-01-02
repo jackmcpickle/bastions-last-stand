@@ -30,6 +30,20 @@ func test_support_aura_buffs_nearby_tower_damage() -> void:
 	assert_eq(archer.aura_damage_buff, 150)
 
 
+func test_a_support_tower_is_used_once_its_aura_reaches_anyone() -> void:
+	var special := {"support_aura": true, "aura_damage_buff": 150}
+	var alone := _place_support(special, Vector2i(15, 15))
+	var helper := _place_support(special, Vector2i(5, 5))
+	_place_archer(Vector2i(6, 5))
+	for tower in [alone, helper]:
+		tower.build_phase_cost = 160
+
+	Combat.process_support_auras(_game_state, 100)
+
+	assert_eq([alone.used, alone.build_phase_cost], [false, 160])
+	assert_eq([helper.used, helper.build_phase_cost], [true, 0], "No free help for a wave")
+
+
 func test_support_aura_does_not_buff_self() -> void:
 	var support := _place_support({"support_aura": true, "aura_damage_buff": 150}, Vector2i(5, 5))
 	support.range_tiles = 5

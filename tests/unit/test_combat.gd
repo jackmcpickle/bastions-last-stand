@@ -283,9 +283,9 @@ func test_enemy_beside_its_breach_hits_it_once_per_interval() -> void:
 	assert_eq(target.hp, 80)
 
 
-func test_siege_damage_uses_the_enemy_wall_damage() -> void:
+func test_siege_damage_uses_the_enemys_structure_damage() -> void:
 	var brute := TestHelpers.create_basic_enemy_data("brute")
-	brute.special = {"wall_damage": 25, "structure_attack_interval_ms": 500}
+	brute.special = {"structure_damage": 25, "structure_attack_interval_ms": 500}
 	_game_state.register_enemy_data(brute)
 	_seal_column(10)
 	var enemy := _halted_enemy(Vector2(8, 10), "brute")
@@ -343,7 +343,7 @@ func test_siege_breaks_a_tower_that_is_the_weakest_point() -> void:
 	assert_false(_pathfinding.is_blocked(Vector2i(10, 10)))
 
 
-func test_flying_and_wall_breaking_enemies_never_plan_a_breach() -> void:
+func test_a_breaker_plans_to_breach_its_own_road_and_a_flyer_nothing() -> void:
 	_seal_column(10)
 	_game_state.register_enemy_data(TestHelpers.create_flying_enemy_data())
 	_game_state.register_enemy_data(TestHelpers.create_wall_breaker_enemy_data())
@@ -352,31 +352,25 @@ func test_flying_and_wall_breaking_enemies_never_plan_a_breach() -> void:
 	var breaker := _game_state.spawn_enemy_at_position("breaker", Vector2(2, 10))
 
 	assert_true(flyer.breach_tiles.is_empty())
-	assert_true(breaker.breach_tiles.is_empty())
+	assert_eq(breaker.breach_tiles.keys(), [Vector2i(10, 10)])
 
 
-func test_wall_breaker_keeps_direct_path_after_destroying_wall() -> void:
-	var wall := SimWall.new()
-	wall.position = Vector2i(5, 10)
+func test_wall_breaker_keeps_its_road_while_things_are_built_and_fall() -> void:
+	_game_state.gold = 1000
+	var wall := _game_state.place_wall(Vector2i(5, 10))
 	wall.hp = 5
-	wall.max_hp = 100
-	_game_state.walls.append(wall)
-	_pathfinding.set_blocked(wall.position, true)
+	var breaker := TestHelpers.halted_breaker(_game_state, Vector2(4, 10))
+	var road := breaker.path.duplicate()
+	assert_true(breaker.is_breaching)
 
-	var data := TestHelpers.create_wall_breaker_enemy_data()
-	var breaker := SimEnemy.new()
-	breaker.initialize(data, Vector2i(4, 10), _pathfinding)
-	breaker.grid_pos = Vector2(4, 10)
-	_game_state.enemies.append(breaker)
+	SiegeCombat.process_siege_attacks(_game_state, 100)
+	assert_true(_game_state.walls.is_empty())
+	assert_false(breaker.is_breaching, "The way is free")
+	assert_eq(breaker.path, road)
 
-	var shrine := _pathfinding.get_shrine_position()
-	assert_eq(breaker.path.size(), 2)
-
-	SiegeCombat.process_wall_breaker_attacks(_game_state, 100)
-
-	assert_eq(breaker.path.size(), 2)
-	assert_eq(breaker.path[0], Vector2i(4, 10))
-	assert_eq(breaker.path[1], shrine)
+	_game_state.place_wall(Vector2i(8, 10))
+	assert_eq(breaker.path, road)
+	assert_eq(breaker.breach_tiles.keys(), [Vector2i(8, 10)])
 
 
 # ============================================

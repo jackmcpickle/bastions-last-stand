@@ -210,7 +210,7 @@ func warning_box() -> Rect2:
 ## `box` moved right, past every enemy gate it would hide. It stays put when there is no room,
 ## as on some maps while the omen cards take the right half of the screen.
 func _beside_gates(box: Rect2) -> Rect2:
-	var limit := OmenPicker.WIDE_CORNER.x if _battle.omen_picker.visible else ROSTER_END
+	var limit := OmenPicker.WIDE_CORNER.x if _battle.omen_picker.visible else roster_end()
 	var gates := gate_boxes()
 	gates.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.position.x < b.position.x)
 	var moved := box
@@ -218,6 +218,12 @@ func _beside_gates(box: Rect2) -> Rect2:
 		if moved.intersects(gate):
 			moved.position.x = gate.end.x + GATE_GAP
 	return moved if moved.end.x <= limit else box
+
+
+## The omens in force line up from the right, so each one leaves the roster less room.
+func roster_end() -> float:
+	var omens := _battle.game_state.omens.taken.size()
+	return minf(ROSTER_END, OmenBadges.UNDER_BAR.x - omens * OmenBadges.STEP - GATE_GAP)
 
 
 ## Where the enemy gates are on screen

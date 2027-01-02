@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "siege_golem"
 display_name = "Siege Golem"
-description = "A huge wrecker that smashes walls and towers. Its armor blocks {armor:pct} of every hit and nothing slows it, but stuns still work."
+description = "A huge wrecker that smashes any wall or tower on its straight way to your castle. Its armor blocks {armor:pct} of every hit and nothing slows it, but stuns still work."
 flavor = "A quarry that got up, picked up a wrecking ball and left."
 hp = 800
 speed = 300
@@ -14,7 +14,7 @@ armor = 500
 gold_value = 100
 special = {
 "wall_breaker": true,
-"wall_damage": 50,
+"structure_damage": 50,
 "slow_immune": true,
 "structure_attack_interval_ms": 1000
 }

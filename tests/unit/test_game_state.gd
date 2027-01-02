@@ -707,19 +707,97 @@ func test_sell_tower_uses_balance_sell_rate() -> void:
 	assert_eq(_game_state.gold, gold_before + 50)
 
 
-func test_sell_tower_refuses_during_wave() -> void:
+func test_sell_during_a_wave_frees_the_tile_and_pays() -> void:
 	_game_state.gold = 200
-	var data := TestHelpers.create_basic_tower_data()
-	_game_state.register_tower_data(data)
 	var tower := _game_state.place_tower(Vector2i(5, 5), "archer")
 	_game_state.wave_in_progress = true
-	var gold_before := _game_state.gold
 
-	var refund := _game_state.sell(tower)
+	assert_eq(_game_state.sell(tower), 80)
 
-	assert_eq(refund, 0)
-	assert_eq(_game_state.gold, gold_before)
+	assert_eq(_game_state.gold, 200)
+	assert_true(_game_state.towers.is_empty())
+	assert_false(_game_state.pathfinding.is_blocked(Vector2i(5, 5)))
+	assert_eq(_game_state.sell(tower), 0, "only once")
+
+
+func test_sell_refuses_once_the_battle_is_lost() -> void:
+	_game_state.gold = 200
+	var tower := _game_state.place_tower(Vector2i(5, 5), "archer")
+	_game_state.shrine.hp = 0
+
+	assert_eq(_game_state.sell(tower), 0)
 	assert_eq(_game_state.towers.size(), 1)
+
+
+func test_a_mid_wave_mistake_is_refunded_in_full_until_it_has_fought() -> void:
+	_game_state.gold = 1000
+	_game_state.wave_in_progress = true
+	var mistake := _game_state.place_tower(Vector2i(5, 5), "archer")
+	var used := _game_state.place_tower(Vector2i(6, 5), "archer")
+	var hit := _game_state.place_wall(Vector2i(7, 5))
+	used.record_damage(1000)
+	hit.take_damage(10)
+
+	assert_eq(_game_state.sell(mistake), 80)
+	assert_eq(_game_state.sell(used), 72)
+	assert_eq(_game_state.sell(hit), 9 * 90 / 100, "90% of its price, for 90% of its health")
+
+
+func test_a_damaged_defense_sells_for_its_share_only_while_a_wave_is_fought() -> void:
+	_game_state.gold = 1000
+	var tower := _game_state.place_tower(Vector2i(5, 5), "archer")
+	_finish_a_wave()
+	tower.take_damage(tower.max_hp / 2)
+
+	assert_eq(Economy.sale_value(tower, _game_state), 72)
+	_game_state.wave_in_progress = true
+	assert_eq(Economy.sale_value(tower, _game_state), 36)
+	tower.take_damage(tower.hp - 1)
+	assert_lt(Economy.sale_value(tower, _game_state), 2, "Nothing is saved from the last blow")
+
+
+func test_an_upgrade_does_not_raise_what_a_dying_defense_sells_for() -> void:
+	_game_state.gold = 1000
+	var tower := _game_state.place_tower(Vector2i(5, 5), "archer")
+	tower.data.upgrades = [TestHelpers.create_upgrade_data(2, "A")]
+	_finish_a_wave()
+	_game_state.wave_in_progress = true
+	tower.take_damage(tower.max_hp - 1)
+	var dying := Economy.sale_value(tower, _game_state)
+
+	assert_true(_game_state.upgrade_tower(tower, tower.data.upgrades[0].id))
+
+	assert_eq(tower.hp, tower.max_hp)
+	assert_lte(Economy.sale_value(tower, _game_state), dying + 1)
+	tower.take_damage(1)
+	assert_true(Economy.repair(tower, _game_state))
+	assert_eq(Economy.sale_value(tower, _game_state), (80 + 60) * 90 / 100, "A repair counts")
+
+
+func test_an_upgrade_of_a_used_defense_is_not_refunded_in_full_mid_wave() -> void:
+	_game_state.gold = 1000
+	_game_state.wave_in_progress = true
+	var used := _game_state.place_tower(Vector2i(5, 5), "archer")
+	var unused := _game_state.place_tower(Vector2i(6, 5), "archer")
+	used.data.upgrades = [TestHelpers.create_upgrade_data(2, "A")]
+	used.record_damage(1000)
+	for tower in [used, unused]:
+		assert_true(_game_state.upgrade_tower(tower, tower.data.upgrades[0].id))
+
+	assert_eq(_game_state.sell(used), (80 + 60) * 90 / 100)
+	assert_eq(_game_state.sell(unused), 80 + 60)
+
+
+func test_selling_a_sealing_wall_mid_wave_opens_the_road_again() -> void:
+	var walls := TestHelpers.seal_column(_game_state, 10)
+	var enemy := _game_state.spawn_enemy_at_position("grunt", Vector2(3, 10))
+	_game_state.wave_in_progress = true
+	assert_false(enemy.breach_tiles.is_empty())
+
+	_game_state.sell(walls[10])
+
+	assert_true(enemy.breach_tiles.is_empty())
+	assert_true(enemy.path.has(Vector2i(10, 10)))
 
 
 func test_sell_tower_refuses_unknown_tower() -> void:
@@ -755,15 +833,13 @@ func test_sell_tower_refunds_this_phase_upgrade_in_full_and_older_cost_at_sell_r
 	assert_eq(refund, 60 + 72)  # 60 upgrade this phase + 90% of the 80 base
 
 
-func test_sell_tower_placed_during_wave_uses_sell_rate_after_wave() -> void:
+func test_sell_tower_placed_during_a_wave_and_never_used_refunds_in_full_after_it() -> void:
 	_game_state.gold = 200
 	_game_state.wave_in_progress = true
 	var tower := _game_state.place_tower(Vector2i(5, 5), "archer")
 	_game_state.complete_wave()
 
-	var refund := _game_state.sell(tower)
-
-	assert_eq(refund, 72)
+	assert_eq(_game_state.sell(tower), 80)
 
 
 func test_sell_value_matches_sell_refund() -> void:
@@ -820,16 +896,14 @@ func test_sell_wall_emits_wall_destroyed() -> void:
 	assert_signal_emitted_with_parameters(_game_state, "wall_destroyed", [wall])
 
 
-func test_sell_wall_refuses_during_wave() -> void:
+func test_sell_wall_during_a_wave_frees_its_tile() -> void:
 	_game_state.gold = 100
 	var wall := _game_state.place_wall(Vector2i(5, 5))
 	_game_state.wave_in_progress = true
 
-	var refund := _game_state.sell(wall)
-
-	assert_eq(refund, 0)
-	assert_eq(_game_state.walls.size(), 1)
-	assert_true(_game_state.pathfinding.is_blocked(Vector2i(5, 5)))
+	assert_eq(_game_state.sell(wall), 10)
+	assert_true(_game_state.walls.is_empty())
+	assert_false(_game_state.pathfinding.is_blocked(Vector2i(5, 5)))
 
 
 func test_sell_wall_refuses_unknown_wall() -> void:

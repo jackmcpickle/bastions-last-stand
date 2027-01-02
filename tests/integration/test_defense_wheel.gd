@@ -459,7 +459,7 @@ func test_upgrade_sell_and_repair_hotkeys_act_on_the_selection() -> void:
 	assert_eq(wall.tier, 2)
 
 
-func test_upgrade_hotkeys_follow_gold_talent_prices_and_the_wave_rules() -> void:
+func test_upgrade_hotkeys_follow_gold_and_talent_prices_during_a_wave_too() -> void:
 	var battle := _battle()
 	var state: GameState = battle.game_state
 	var tower: SimTower = state.place_tower(MIDDLE, "archer")
@@ -472,8 +472,6 @@ func test_upgrade_hotkeys_follow_gold_talent_prices_and_the_wave_rules() -> void
 
 	battle.press_launch()
 	battle.build(MIDDLE)
-	_key(battle, KEY_S)
-	assert_eq(state.towers.size(), 1, "No sales during a wave")
 	state.gold = price
 	battle._refresh()
 	_key(battle, KEY_Q)
@@ -609,7 +607,7 @@ func test_build_wheel_opens_after_an_upgrade_wheel_was_shown() -> void:
 	assert_true(battle.wheel.building)
 
 
-func test_hold_on_a_fully_upgraded_tower_during_a_wave_offers_repair() -> void:
+func test_hold_on_a_fully_upgraded_tower_during_a_wave_offers_repair_and_sale() -> void:
 	var battle := _battle()
 	var state: GameState = battle.game_state
 	state.gold = 50000
@@ -622,7 +620,7 @@ func test_hold_on_a_fully_upgraded_tower_during_a_wave_offers_repair() -> void:
 	_hold(battle, MIDDLE)
 
 	assert_true(battle.wheel.opened)
-	assert_eq(battle.wheel.options, [battle.repair_button])
+	assert_eq(battle.wheel.options, [battle.repair_button, battle.actions[2]])
 	var spot := _spot(battle, battle.repair_button)
 	_move(spot)
 	_mouse(spot, false)

@@ -43,8 +43,9 @@ const WIRED: Array = [
 ]
 
 ## What _short_battle returns with no talents. First pinned on main before talents were
-## wired in (commit 0f67585); re-pinned each time the campaign retuned level 5.
-const MAIN_SHORT_BATTLE := {"shrine": 8, "gold": 2353, "kills": 56, "leaks": 30, "damage": 16684350}
+## wired in (commit 0f67585); re-pinned each time the campaign retuned level 5 or the siege
+## rules changed.
+const PINNED := {"shrine": 0, "gold": 2338, "kills": 55, "leaks": 31, "damage": 17052450}
 
 
 func _state(talents: BattleTalents = null) -> GameState:
@@ -400,10 +401,10 @@ func test_initialize_with_config_keeps_talents_for_a_replay() -> void:
 func test_run_wave_empty_talents_give_the_same_numbers_as_main() -> void:
 	var other_side := {"infernal_blood_price": 5, "infernal_brand": 5}
 
-	assert_eq(_short_battle(null), MAIN_SHORT_BATTLE, "a fresh GameState")
-	assert_eq(_short_battle(BattleTalents.new()), MAIN_SHORT_BATTLE, "empty talents")
-	assert_eq(_short_battle(BattleTalents.of("light", {})), MAIN_SHORT_BATTLE, "side, no ranks")
-	assert_eq(_short_battle(BattleTalents.of("light", other_side)), MAIN_SHORT_BATTLE, "wrong side")
+	assert_eq(_short_battle(null), PINNED, "a fresh GameState")
+	assert_eq(_short_battle(BattleTalents.new()), PINNED, "empty talents")
+	assert_eq(_short_battle(BattleTalents.of("light", {})), PINNED, "side, no ranks")
+	assert_eq(_short_battle(BattleTalents.of("light", other_side)), PINNED, "wrong side")
 
 
 func test_stats_every_table_stat_is_wired_or_has_a_combat_handler() -> void:
@@ -429,8 +430,8 @@ func test_run_wave_every_handled_stat_changes_a_battle_and_zero_changes_nothing(
 		var with_stat := _short_battle(StubTalents.new(row[1], {row[0]: 300}))
 		var at_zero := _short_battle(StubTalents.new(row[1], {row[0]: 0}))
 
-		assert_ne(with_stat, MAIN_SHORT_BATTLE, "%s on %s has no handler" % [row[0], row[1]])
-		assert_eq(at_zero, MAIN_SHORT_BATTLE, "%s at 0 on %s" % [row[0], row[1]])
+		assert_ne(with_stat, PINNED, "%s on %s has no handler" % [row[0], row[1]])
+		assert_eq(at_zero, PINNED, "%s at 0 on %s" % [row[0], row[1]])
 		# A handled stat acts in the fight and leaves the placed defense as it was.
 		var talents := StubTalents.new(row[1], {row[0]: 300})
 		assert_eq(_measure(row[1], [], talents), _measure(row[1], [], null), row[0])

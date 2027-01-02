@@ -305,7 +305,6 @@ func test_sell_shows_the_refund_for_a_tower_and_a_wall() -> void:
 	assert_true(sell.visible)
 	assert_false(sell.disabled)
 	assert_eq(sell.text, "Sell   ·   +%d g" % _refund(battle, tower))
-	assert_eq(battle.selection_actions.sell_reason, "")
 
 	var wall: SimWall = battle.game_state.place_wall(Vector2i(4, 6))
 	battle.build(wall.position)
@@ -330,17 +329,36 @@ func test_clicking_sell_refunds_and_clears_the_selection_like_the_hotkey() -> vo
 	assert_false(by_button.selection_actions.sell.visible)
 
 
-func test_sell_during_a_wave_is_disabled_with_the_reason() -> void:
+func test_sell_works_during_a_wave_and_its_price_follows_the_health() -> void:
 	var battle := _battle()
 	var tower := _select_tower(battle, 300)
 	battle.press_launch()
 	battle.build(MIDDLE)
 	var sell: Button = battle.selection_actions.sell
-
 	assert_true(sell.visible)
-	assert_true(sell.disabled)
-	assert_eq(sell.text, "Sell   ·   +%d g\nSell between waves" % _refund(battle, tower))
-	assert_eq(battle.selection_actions.sell_reason, "Sell between waves")
-	sell.pressed.emit()
-	assert_eq(battle.game_state.towers.size(), 1)
-	assert_eq(battle.selected, tower)
+	assert_false(sell.disabled)
+	assert_eq(sell.text, "Sell   ·   +%d g" % _refund(battle, tower))
+
+	tower.take_damage(tower.max_hp / 2)
+	battle._tick()
+	var half := Economy.sale_value(tower, battle.game_state)
+	assert_lt(half, _refund(battle, tower))
+	assert_eq(sell.text, "Sell   ·   +%d g" % half)
+	assert_eq(battle.actions[2].text, "Sell\n+%d" % half, "the wheel agrees")
+
+	var gold: int = battle.game_state.gold
+	_click(sell)
+	assert_true(battle.game_state.towers.is_empty())
+	assert_eq(battle.game_state.gold, gold + half)
+	assert_null(battle.selected)
+
+
+func test_the_sell_key_works_during_a_wave() -> void:
+	var battle := _battle()
+	_select_tower(battle, 300)
+	battle.press_launch()
+	battle.build(MIDDLE)
+
+	_key(battle, KEY_S)
+
+	assert_true(battle.game_state.towers.is_empty())

@@ -78,7 +78,7 @@ Enemies use A* pathfinding with the following rules:
 | Perfect wave (no damage) | +25% bonus |
 | Interest (unlockable) | +5% of banked gold per wave (max 50 gold) |
 
-**Tower Selling**: Towers can be sold for 90% of total invested value (base cost + all upgrade costs).
+**Selling**: Towers and walls can be sold at any time for 90% of total invested value (base cost + all upgrade costs), or in full if bought since the last wave started and not yet used. During a wave a damaged one pays only for the health it has left.
 
 ### 2.4 Upgrade System
 
@@ -266,9 +266,9 @@ A stunned enemy neither moves nor attacks structures. Its melee swing timer is h
 
 | Enemy | HP | Speed | Armor | Gold | Special | Light taken | Dark taken |
 |-------|-----|-------|-------|------|---------|-------------|------------|
-| Breaker | 400 | 0.4 | 40% | 50 | Ignores pathing, attacks walls for 50 dmg/hit | 100% | 100% |
-| Siege Golem | 800 | 0.3 | 50% | 100 | Smashes walls in 2 hits, immune to slow | 100% | 100% |
-| Battering Ram | 300 | 0.6 | 20% | 40 | Charges walls, +200% damage on impact | 120% | 80% |
+| Breaker | 400 | 0.4 | 40% | 50 | Takes the direct road tile by tile, hits only what stands on it, walls and towers alike | 100% | 100% |
+| Siege Golem | 800 | 0.3 | 50% | 100 | Same road, fells a basic wall or tower in 2 hits, immune to slow | 100% | 100% |
+| Battering Ram | 300 | 0.6 | 20% | 40 | Same road, charges what stands on it, +200% damage on impact | 120% | 80% |
 
 ### 4.3 Boss Enemies
 
@@ -337,9 +337,9 @@ The shipped campaign has ten levels of ten rounds on the 10×10 board. `simulati
 
 - Enemy counts and health climb along a curve that is gentle early and steepest over rounds 8 to 10, so the last round is the hardest.
 - Each level names its own boss, which uses a fixed health multiplier instead of the round's: Swarm Queen 2.49×, Frost Wyrm 3.18×, Phase Phantom 4.61×, Necromancer 4.8× and Iron Colossus 5.17×. Every other enemy follows the round curve, including the Stone Golems escorting the Colossus.
-- A leaking enemy deals the level's base leak damage (1 on levels 1 to 5, then 4, 2, 6, 4 and 8), plus 1 per 50 health for enemies above 100 health. On levels 8 to 10 a leaked grunt costs 4% to 6% of the shrine. A leaked final boss costs more than half.
-- Shrine health is 20, 45, 60, 130, 200, 250, 350, 400, 500 and 400. Starting gold is still 200 plus 255 for each earlier level.
-- The campaign assumes a skilled player and makes talents matter. A skilled player with the talents earned on the way wins about 80% to 100% of runs on each level. Without talents they can win levels 1 and 2, rarely level 3 and never later ones. `tests/helpers/campaign_montecarlo_cli.gd` prints the win rates over 100 skilled players per level, and `tests/helpers/campaign_harness_cli.gd` prints scripted strategies.
+- A leaking enemy deals the level's base leak damage (1 on levels 1 to 5, then 4, 2, 5, 3 and 8), plus 1 per 50 health for enemies above 100 health. On levels 8 to 10 a leaked grunt costs 4% to 8% of the shrine. A leaked final boss costs more than half.
+- Shrine health is 20, 45, 60, 130, 200, 250, 350, 470, 520 and 400. Starting gold is still 200 plus 255 for each earlier level.
+- The campaign assumes a skilled player and makes talents matter. A skilled player with the talents earned on the way wins about 75% to 100% of runs on each level. Without talents they can win levels 1 and 2, often level 3 and hardly ever a later one. `tests/helpers/campaign_montecarlo_cli.gd` prints the win rates over 100 skilled players per level, and `tests/helpers/campaign_harness_cli.gd` prints scripted strategies.
 
 ---
 

@@ -3,7 +3,7 @@ extends RefCounted
 
 ## Plays a campaign level with a random player and checks, after every tick and every
 ## purchase, rules that must hold in any battle. The player builds, upgrades, repairs, sells
-## and takes omens at random, also in the middle of a wave, so it reaches states no scripted
+## and takes omens and talents, also in the middle of a wave, so it reaches states no scripted
 ## strategy does. Everything follows from the level and the seed, so a failure can be
 ## replayed with BattleRules.play(level, seed).
 ##
@@ -101,6 +101,13 @@ func _prepare(number: int) -> void:
 		_require(OmenEffects.take(state, card), "the offered omen %s was refused" % card)
 		_require(not OmenEffects.take(state, card), "the omen %s was taken twice" % card)
 		_count("omen")
+	cards = state.draft.offer(state)
+	if not cards.is_empty():
+		var talent: String = _pick(cards)
+		_require(not state.start_wave(number), "a wave started before the talent was chosen")
+		_require(state.draft.take(state, talent), "the offered talent %s was refused" % talent)
+		_require(not state.draft.take(state, talent), "the talent %s was learned twice" % talent)
+		_count("talent")
 	state.gold += _gift
 	_given += _gift
 	for i in ACTIONS_BETWEEN_ROUNDS:
@@ -189,6 +196,7 @@ func _call_early() -> void:
 	var number := state.current_wave
 	var gold := state.gold
 	var waiting := not state.spawn_queue.is_empty()
+	var choice_was_due := state.omens.due(state) or state.draft.due(state)
 	if not EarlyCall.call_wave(state):
 		_require(
 			state.gold == gold and state.current_wave == number, "a refused call did something"
@@ -196,7 +204,7 @@ func _call_early() -> void:
 		return
 	var pay := (_wave_gold - _called_at) / 10
 	_require(not waiting, "a wave was called before the last one had entered")
-	_require(number not in CAMPAIGN.OMEN_ROUNDS or state.omens.rounds.is_empty(), "skipped omens")
+	_require(not choice_was_due, "a call skipped a choice")
 	_require(state.gold == gold + pay, "a call paid %d, not %d" % [state.gold - gold, pay])
 	_require(state.current_wave == number + 1, "a call did not send the next wave")
 	_call_gold += pay
@@ -231,8 +239,11 @@ func _build() -> void:
 	var tile := Vector2i(
 		_rng.randi_range(-1, state.map_data.width), _rng.randi_range(-1, state.map_data.height)
 	)
-	# Half of the time build near the shrine, where defenses matter and roads get sealed.
-	if _rng.randf() < 0.5:
+	var where := _rng.randf()
+	if where < 0.25:  # In the way of wall breakers, where things get hurt
+		tile = _pick(state.pathfinding.get_breaker_path(_pick(state.map_data.spawn_points)))
+	# Otherwise mostly near the shrine, where defenses matter and roads get sealed.
+	elif where < 0.6:
 		tile = state.shrine.position + Vector2i(_rng.randi_range(-3, 3), _rng.randi_range(-3, 3))
 	var allowed := Purchases.can_build(state, tile, key)
 	var gold := state.gold
@@ -272,7 +283,9 @@ func _upgrade() -> void:
 
 
 func _repair() -> void:
-	var structure: RefCounted = _pick(state.towers + state.walls)
+	var standing: Array = state.towers + state.walls
+	var hurt := standing.filter(func(each: RefCounted) -> bool: return each.hp < each.max_hp)
+	var structure: RefCounted = _pick(standing if hurt.is_empty() else hurt)
 	if not structure:
 		return
 	var gold := state.gold
@@ -295,14 +308,13 @@ func _sell() -> void:
 	var gold := state.gold
 	var refund := state.sell(structure)
 	_require(state.gold == gold + refund, "selling paid something else than the refund")
-	if state.wave_in_progress:
-		_require(refund == 0, "a structure was sold during a wave")
-		return
-	_require(refund > 0 and refund <= _paid[structure], "sold for %d" % refund)
+	# Mid-wave a cheap wall on its last legs may be worth less than one gold
+	var least := 0 if state.wave_in_progress else 1
+	_require(refund >= least and refund <= _paid[structure], "sold for %d" % refund)
 	_require(state.sell(structure) == 0, "a structure was sold twice")
 	_refunds += refund
 	_paid.erase(structure)
-	_count("sale")
+	_count("sale mid-wave" if state.wave_in_progress else "sale")
 
 
 func _pick(from: Array) -> Variant:
@@ -367,7 +379,7 @@ func _check_enemies() -> void:
 
 func _enemy_fault(enemy: SimEnemy) -> String:
 	var fault := ""
-	var walks := not enemy.is_flying and not enemy.is_wall_breaker
+	var walks := not enemy.is_flying
 	var board := Rect2(-1, -1, state.map_data.width + 1, state.map_data.height + 1)
 	if _gone.has(enemy):
 		fault = "was %s but still stands" % _gone[enemy]
@@ -383,6 +395,8 @@ func _enemy_fault(enemy: SimEnemy) -> String:
 		fault = "has walked %f of its way" % enemy.path_progress
 	elif not enemy.is_flying and not state.map_data.is_ground(enemy.get_current_tile()):
 		fault = "walks on open air, at %s" % enemy.grid_pos
+	elif walks and state.structure_at(enemy.get_current_tile()):
+		fault = "stands inside a structure, at %s" % enemy.grid_pos
 	elif walks and enemy.path.is_empty():
 		fault = "has no way to the shrine, at %s" % enemy.grid_pos
 	return fault

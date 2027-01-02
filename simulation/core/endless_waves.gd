@@ -12,7 +12,7 @@ extends WaveData
 ## More than anyone can play. Code that compares with the last wave needs a number.
 const FOREVER := 1000000
 const COUNT_STEP := 0.04
-const HEALTH_GROWTH := 1.07
+const HEALTH_GROWTH := 1.13
 const GOLD_STEP := 0.01
 ## Every BOSS_EVERY waves the next boss leads, and one more comes with every full round of
 ## BOSSES.

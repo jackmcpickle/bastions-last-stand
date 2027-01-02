@@ -91,8 +91,6 @@ func hotkey(event: InputEventKey) -> bool:
 		option.pressed.emit()
 	elif option.visible:
 		wheel.note(battle.camera.center(selected.position), explain(option))
-	elif option == battle.actions[2]:
-		wheel.note(battle.camera.center(selected.position), RefusalText.SELL_BETWEEN_WAVES)
 	return true
 
 

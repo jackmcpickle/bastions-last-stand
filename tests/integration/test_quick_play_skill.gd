@@ -1,7 +1,8 @@
 extends GutTest
 
-## Quick play is a hard siege with omens, but talents never count there, so a
-## skilled player has to be able to win it without any, and a careless one should not.
+## Quick play is a hard siege with omens. Its own talents come too late for the first waves and
+## the ones bought in the campaign never count, so a skilled player has to be able to hold
+## these without any, and a careless one should not.
 
 const QUICK_PLAY := 0
 

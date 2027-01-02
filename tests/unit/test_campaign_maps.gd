@@ -59,7 +59,8 @@ func test_wall_breakers_go_round_open_air_from_every_gate() -> void:
 		for enemy_id: String in ["breaker", "battering_ram"]:
 			for gate in state.map_data.spawn_points:
 				var enemy := state.spawn_enemy_at_position(enemy_id, Vector2(gate))
-				if enemy.path.size() > 2:
+				var way := (state.shrine.position - gate).abs()
+				if enemy.path.size() > way.x + way.y + 1:
 					bent[number] = true
 				for i in 2000:
 					if enemy.has_reached_shrine():
@@ -70,7 +71,7 @@ func test_wall_breakers_go_round_open_air_from_every_gate() -> void:
 						fail_test("Level %d %s walks on air at %s" % [number, enemy_id, tile])
 						return
 				assert_true(enemy.has_reached_shrine(), "level %d gate %s" % [number, gate])
-	assert_true(bent.has(8), "The causeway's chasms stand in the way of a straight line")
+	assert_does_not_have(bent, 1, "Nothing is in the way on an open field")
 
 
 func test_every_gate_stands_on_the_edge_of_the_ground() -> void:

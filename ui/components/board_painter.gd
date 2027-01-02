@@ -52,6 +52,8 @@ var _banner_at := -10.0
 var _headings: Dictionary[Vector2i, Array] = {}
 var _steps_left: Dictionary[Vector2i, int] = {}
 var _breaches: Array[Vector2i] = []
+## See breaker_roads()
+var _breaker_roads: Array[Array] = []
 var _planned := false
 
 
@@ -144,6 +146,33 @@ func _plan() -> void:
 				ways.append(heading)
 			_steps_left[route[i]] = route.size() - 1 - i
 	_breaches = _battle._preview_breaches()
+	_breaker_roads.clear()
+	if not _breakers_come():
+		return
+	for gate in state.map_data.spawn_points:
+		var road := state.pathfinding.get_breaker_path(gate)
+		_breaker_roads.append(road)
+		for cell in road:
+			if state.structure_at(cell) and cell not in _breaches:
+				_breaches.append(cell)
+
+
+## Whether wall breakers march in the wave being fought, or else in the next one
+func _breakers_come() -> bool:
+	var state := _battle.game_state
+	var number := state.current_wave + int(not state.wave_in_progress)
+	if number > state.wave_data.get_total_waves():
+		return false
+	return state.wave_data.get_wave(number).spawns.any(
+		func(group: WaveSpawnData) -> bool:
+			return state.get_enemy_data(group.enemy_id).special.get("wall_breaker", false)
+	)
+
+
+## The ways wall breakers take in this wave or the next, or none when it has no breakers.
+func breaker_roads() -> Array[Array]:
+	_plan()
+	return _breaker_roads
 
 
 func enemy_point(enemy: SimEnemy) -> Vector2:
@@ -161,6 +190,8 @@ func draw() -> void:
 	var moving := not SceneManager.reduced_motion
 	if not state.wave_in_progress:
 		_draw_routes()
+	if not _battle.ended:
+		_draw_breaker_roads()
 	for gate in state.map_data.spawn_points:
 		var heading := BoardGeometry.inward(gate, state.map_data)
 		var nudge := heading * roundf(sin(clock * 3) * 2) if moving else Vector2.ZERO
@@ -223,6 +254,15 @@ func _draw_routes() -> void:
 			var center := BoardGeometry.center(cell) + heading * (spread + roundf(beat * 2) * 2)
 			_chevron(center, heading, 2, INK)
 			_chevron(center, heading, 0, GOLD.lerp(Color.WHITE, beat * 0.7))
+
+
+## Coral beads between the tiles of each wall breaker's road, which may leave the other.
+func _draw_breaker_roads() -> void:
+	for road in breaker_roads():
+		for i in road.size() - 1:
+			var middle := BoardGeometry.center((Vector2(road[i]) + Vector2(road[i + 1])) / 2)
+			_diamond(middle, 8, INK)
+			_diamond(middle, 5, CORAL)
 
 
 ## A thick arrowhead on the two-pixel grid pointing along `heading`, `grow` pixels fatter.

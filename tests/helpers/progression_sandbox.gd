@@ -21,6 +21,7 @@ func enter() -> void:
 	_original_level = ProgressionManager.current_level
 	_original_difficulty = ProgressionManager.current_difficulty
 	ProgressionManager.save_path = _path
+	TouchMode.on = false  # Another suite may have tapped
 	remove_files()
 	reset()
 

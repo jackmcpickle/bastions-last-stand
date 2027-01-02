@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "battering_ram"
 display_name = "Battering Ram"
-description = "Speeds up near walls and towers, and its first blow lands {charge_impact_bonus:pct} harder. Stun it or kill it before it hits."
+description = "Heads straight for your castle, speeds up before a wall or tower in its way, and its first blow lands {charge_impact_bonus:pct} harder. Stun it or kill it before it hits."
 flavor = "A steam engine wearing a demon's head."
 hp = 300
 speed = 600
@@ -16,7 +16,7 @@ light_taken = 1200
 dark_taken = 800
 special = {
 "wall_breaker": true,
-"wall_damage": 40,
+"structure_damage": 40,
 "structure_attack_interval_ms": 800,
 "charge_impact_bonus": 2000,
 "charge_range": 3,

@@ -71,11 +71,21 @@ static func upgrade_price(data: Resource, tier: int, talents: BattleTalents) -> 
 
 
 static func get_sell_value(structure: RefCounted, sell_rate_percent: int = SELL_RATE) -> int:
-	## Gold spent since the last wave started comes back in full, so a purchase
-	## can be undone before the wave. Older spending returns the sell rate.
+	## Gold spent since the last wave started comes back in full until the defense has fired
+	## or been hit, so a mistake can be undone. Older spending returns the sell rate.
 	var fresh: int = structure.build_phase_cost
 	var settled: int = structure.total_cost - fresh
 	return fresh + settled * sell_rate_percent / 100
+
+
+## The gold that selling pays now. While a wave is fought a damaged defense is worth only the
+## share of its price that still stands, so selling never saves one from the blow that would
+## fell it. An upgrade heals for less than a repair costs, so its healing does not count.
+static func sale_value(structure: RefCounted, state: GameState) -> int:
+	var value := get_sell_value(structure, state.balance_config.sell_rate_percent)
+	if not state.wave_in_progress:
+		return value
+	return int(value * minf(structure.healed_from, float(structure.hp) / structure.max_hp))
 
 
 ## What a full repair costs. A wall costs its whole price. A tower costs the share of its
@@ -106,4 +116,5 @@ static func repair(structure: RefCounted, state: GameState) -> bool:
 	state.gold -= price
 	state.total_gold_spent += price
 	structure.restore_health()
+	structure.healed_from = 1.0
 	return true

@@ -30,8 +30,6 @@ var sell: Button
 var reason := ""
 ## Why the selection cannot be repaired, or "" when it can
 var repair_reason := ""
-## Why the selection cannot be sold, or "" when it can
-var sell_reason := ""
 ## The gold these buttons last showed, so a battle tick can tell they are out of date
 var gold := -1
 
@@ -53,7 +51,6 @@ func refresh() -> void:
 	gold = state.gold
 	reason = ""
 	repair_reason = ""
-	sell_reason = ""
 	var options: Array = _battle._options()
 	if selected and options.is_empty():
 		reason = MAX_TIER
@@ -86,14 +83,8 @@ func refresh() -> void:
 		repair.tooltip_text = _battle.repair_button.tooltip_text
 	sell.visible = selected != null
 	if sell.visible:
-		# The wheel shows its Sell option only when the sale is allowed
-		var option: Button = _battle.actions[2]
-		sell.disabled = not option.visible
 		sell.text = "Sell   ·   +%d g" % _battle.selection.sell_value(state)
-		if sell.disabled:
-			sell_reason = RefusalText.SELL_BETWEEN_WAVES
-			sell.text += "\n" + sell_reason
-		sell.tooltip_text = option.tooltip_text
+		sell.tooltip_text = _battle.actions[2].tooltip_text
 	_place()
 
 
