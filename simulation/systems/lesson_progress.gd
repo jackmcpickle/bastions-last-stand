@@ -77,14 +77,24 @@ func places() -> Array[Vector2i]:
 	for tile: Vector2i in entry.get("tiles", []):
 		if not _state.structure_at(tile):
 			found.append(tile)
-	var targets: Array[RefCounted] = []
-	if entry.get("goal") == "mend":
-		targets = _damaged()
-	elif entry.get("goal") == "upgrade" and entry.what != "any":
-		targets = _standing(entry.what)
-	for structure in targets:
+	for structure in targets():
 		found.append(structure.position)
 	return found
+
+
+## The standing defenses the current card asks the player to tap: every one that will do and
+## that the gold is enough for
+func targets() -> Array[RefCounted]:
+	if holds_wave():
+		match card().get("goal", ""):
+			"mend":
+				return _damaged()
+			"upgrade":
+				return _upgradable(card().what).filter(
+					func(it: RefCounted) -> bool:
+						return not Purchases.upgrade_refusal(_state, it).refused()
+				)
+	return []
 
 
 ## The defense the current card asks the player to build, or ""
@@ -96,6 +106,9 @@ func wanted() -> String:
 			return card().what
 		"detour":
 			return "wall" if card().has("tiles") else ""
+		"upgrade":  # The player sold the last one
+			if card().what != "any" and _standing(card().what).is_empty():
+				return card().what
 	return ""
 
 
@@ -179,7 +192,7 @@ func _price(entry: Dictionary) -> int:
 		"upgrade":
 			return _upgrade_price(entry.what)
 		"mend":
-			return Economy.repair_price(_damaged()[0])
+			return _damaged().map(Economy.repair_price).max()
 	return 0
 
 
@@ -187,12 +200,20 @@ func _price(entry: Dictionary) -> int:
 ## a new one.
 func _upgrade_price(what: String) -> int:
 	var prices: Array[int] = []
-	for structure: RefCounted in _standing(what):
-		if not structure.get_available_upgrades().is_empty():
-			prices.append(Economy.upgrade_price(structure.data, structure.tier + 1, _state.talents))
+	for structure in _upgradable(what):
+		prices.append(Economy.upgrade_price(structure.data, structure.tier + 1, _state.talents))
 	if prices.is_empty():
 		return Purchases.price(_state, "archer" if what == "any" else what)
 	return prices.min()
+
+
+func _upgradable(what: String) -> Array[RefCounted]:
+	return _standing(what).filter(
+		func(it: RefCounted) -> bool:
+			return (
+				not it.get_available_upgrades().is_empty() and _state.kit.allows_tier(it.tier + 1)
+			)
+	)
 
 
 func _structures() -> Array[RefCounted]:

@@ -219,6 +219,7 @@ func _ready() -> void:
 	if coach:
 		levels_button.text = "‹ Lessons"
 		leave_dialog.dialog_text = "You can start this lesson again at any time."
+		add_child(coach.marks)
 		add_child(coach)
 	leave_dialog.ok_button_text = "Quit game"
 	leave_dialog.cancel_button_text = "Keep playing"
@@ -905,6 +906,8 @@ func _draw_status() -> void:
 
 ## What the player can do now, in one line
 func _guide() -> String:
+	if coach and coach.task() and not (adding and _placement_hint()):
+		return coach.task()
 	var guide := "Tap to build  •  hold a defense to upgrade"
 	if inspected:
 		guide = "Inspecting enemy"

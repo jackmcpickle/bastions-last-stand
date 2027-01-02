@@ -164,6 +164,41 @@ func test_mending_marks_what_is_damaged_and_ends_when_all_is_whole() -> void:
 	assert_ne(_progress.card().get("goal", ""), "mend")
 
 
+func test_a_player_who_sold_the_tower_to_upgrade_is_asked_to_build_it_again() -> void:
+	_start(1)
+	for number in [1, 2]:
+		_player.follow_cards()
+		TickProcessor.new(_state).run_wave(number)
+		_progress.update()
+	_reach("upgrade")
+	assert_eq(_progress.targets().size(), 1)
+	_state.sell(_progress.targets()[0])
+	_progress.update()
+	assert_eq(_progress.wanted(), "archer")
+
+
+func test_only_defenses_the_player_can_upgrade_now_are_marked() -> void:
+	_start(2)
+	for number in [1, 2]:
+		_player.follow_cards()
+		TickProcessor.new(_state).run_wave(number)
+		_progress.update()
+	for turn in 20:
+		if _progress.card().get("what", "") is String and _progress.card().get("what") == "any":
+			break
+		if _progress.waits_for_next():
+			_progress.next()
+		else:
+			_player.obey(_progress.card())
+			_progress.update()
+	_state.gold = 160
+	_progress.update()
+	assert_gt(_progress.targets().size(), 0)
+	for target in _progress.targets():
+		assert_eq(target.tier, 1, "Tier 3 is closed in this lesson")
+		assert_false(target is SimTower and target.data.id == "cannon", "200 gold is too much")
+
+
 func test_a_lost_lesson_brings_no_more_gold() -> void:
 	_start(1)
 	_state.damage_shrine(1000)

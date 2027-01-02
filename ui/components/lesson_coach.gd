@@ -1,14 +1,16 @@
 class_name LessonCoach
 extends Control
 
-## The teacher of a Learn to play battle: a panel beside the board with one card at a time,
-## and marks on the tiles the card talks about. LessonProgress decides which card comes up;
-## this only shows it. The board makes room for the panel, so it never covers a tile.
+## The teacher of a Learn to play battle: a panel beside the board with one card at a time, a
+## gold edge on the button to press next and the step in a few words. LessonMarks marks the
+## board. LessonProgress decides which card comes up; this only shows it. The board makes room
+## for the panel, so it never covers a tile.
 
 const LESSONS_SCENE := "res://ui/screens/lessons.tscn"
 const WIDE := Rect2(16, 606, 1248, 108)
-## Upright it lies at the foot of the board, and above the build list while that is open
-const TALL := Rect2(72, 768, 736, 270)
+## Upright it lies at the foot of the board, and above the build list while that is open. The
+## whole board stands above the details of a selected defense, so they cover no mark.
+const TALL := Rect2(72, 740, 736, 298)
 const TALL_LISTED := Rect2(72, 468, 736, 270)
 ## Space between the board's view and the panel
 const GAP := 8.0
@@ -17,13 +19,15 @@ const GOLD := BattleScreen.GOLD
 const MINT := BattleScreen.MINT
 const INK := BattleScreen.INK
 const WARM := BattleScreen.WARM
-## The edge of a wheel option, and of the one the card asks for
+## The edge of a button and of a wheel option, and how wide it is on one the card asks for
+const BUTTON_EDGE := Color("5d6794")
 const PLAIN_EDGE := Color("7f89b8")
 const WANTED_WIDTH := 4
 
 ## Counted from 1
 var number := 0
 var progress: LessonProgress
+var marks: LessonMarks
 var next_button: Button
 var _battle: BattleScreen
 
@@ -57,6 +61,7 @@ func _init() -> void:
 func begin() -> void:
 	Lessons.prepare(_battle.game_state, number)
 	progress = LessonProgress.new(_battle.game_state, number)
+	marks = LessonMarks.new(_battle, progress)
 
 
 func title() -> String:
@@ -119,13 +124,88 @@ func refresh() -> void:
 		_battle.launch.disabled = true
 		_battle.launch.text = "See the note"
 		_battle.launch.icon = null
-	for key: String in _battle.wheel.items:
-		var asked := key == progress.wanted()
-		for state: String in ["normal", "hover", "pressed"]:
-			var box: StyleBoxFlat = _battle.wheel.items[key].get_theme_stylebox(state)
+	var asked := asked_buttons()
+	var all: Array = _battle.wheel.items.values() + _battle.buttons.values() + _battle.actions
+	all.append_array(_battle.selection_actions.upgrades)
+	all.append_array([_battle.repair_button, _battle.selection_actions.repair, _battle.launch])
+	for button: Button in all:
+		_edge(button, button in asked)
+	queue_redraw()
+
+
+## The buttons that do what the card asks, once the player has come that far
+func asked_buttons() -> Array[Button]:
+	var asked: Array[Button] = []
+	if _battle.ended or _battle.game_state.wave_in_progress:
+		return asked
+	if not progress.holds_wave():
+		asked.append(_battle.launch)
+	elif progress.wanted():
+		if _misplaced():
+			return asked
+		asked.append_array([_battle.wheel.items[progress.wanted()]])
+		asked.append_array([_battle.buttons[progress.wanted()]])
+	elif _battle.selected in progress.targets():
+		if progress.card().goal == "mend":
+			asked.append_array([_battle.repair_button, _battle.selection_actions.repair])
+		else:
+			asked.append_array(_battle.actions.slice(0, 2) + _battle.selection_actions.upgrades)
+	return asked
+
+
+## The wheel is open on a tile where the wall would not bend the road
+func _misplaced() -> bool:
+	var tile := _battle.build_tile
+	var bending: bool = progress.card().get("goal") == "detour"
+	return bending and tile != BattleScreen.NO_TILE and tile not in progress.places()
+
+
+func _edge(button: Button, asked: bool) -> void:
+	for state: String in ["normal", "hover", "pressed"]:
+		var box := button.get_theme_stylebox(state)
+		if box is StyleBoxFlat:  # A wheel option
 			box.border_color = GOLD if asked else PLAIN_EDGE
 			box.set_border_width_all(WANTED_WIDTH if asked else 2)
-	queue_redraw()
+		elif state == "normal":
+			box.bold = asked
+			box.border_color = GOLD if asked else BUTTON_EDGE
+
+
+## The step to do now in a few words, or "" while a wave is fought. It stays on screen when
+## the panel makes way for the details of something else.
+func task() -> String:
+	if _battle.ended or _battle.game_state.wave_in_progress:
+		return ""
+	if not progress.holds_wave():
+		return "Press Start wave when you are ready"
+	if progress.waits_for_next():
+		return "Read the note, then press Next"
+	if progress.wanted():
+		return _building_task(_battle.skin_name(progress.wanted()))
+	return _tapping_task(progress.card())
+
+
+func _tapping_task(card: Dictionary) -> String:
+	var chosen := _battle.selected in progress.targets()
+	match card.goal:
+		"mend":
+			return "Press Repair" if chosen else "Tap a gold defense to repair it"
+		"upgrade":
+			var what := "defense" if card.what == "any" else _battle.skin_name(card.what)
+			return "Choose an upgrade" if chosen else "Tap a gold %s to upgrade it" % what
+	return "Sell a defense to open a way"
+
+
+func _building_task(title: String) -> String:
+	if _battle.build_tile != BattleScreen.NO_TILE and not _misplaced():
+		return "Tap the %s" % title
+	if progress.places().is_empty():
+		return "Build a %s" % title
+	if _battle.choice == progress.wanted():
+		return "Tap a gold tile"
+	if _battle.adding:
+		return "Tap the %s, then a gold tile" % title
+	return "Build a %s on a gold tile" % title
 
 
 ## Only what the lesson put up stands, and no wave has started, so leaving loses nothing
@@ -266,25 +346,3 @@ func _draw() -> void:
 		-1,
 		WARM
 	)
-	_draw_marks()
-
-
-## Gold corners and a bobbing arrow on every tile the card talks about
-func _draw_marks() -> void:
-	if _battle.wheel.opened or _battle.paused:
-		return
-	var clock: float = _battle.painter.beat_clock()
-	var reach := _battle.camera.tile_size() / 2
-	for tile in progress.places():
-		var at := _battle.camera.center(tile) - position
-		if not _battle.camera.view.has_point(at + position):
-			continue
-		var half := reach - 3 + roundf(sin(clock * 4) * 2)
-		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-			for arm: Vector2 in [Vector2(16, 5), Vector2(5, 16)]:
-				var box := Rect2(at + corner * half, -arm * corner).abs()
-				draw_rect(box.grow(1), INK)
-				draw_rect(box, GOLD)
-		var tip := at - Vector2(0, reach + 12 + roundf(absf(sin(clock * 3)) * 6))
-		UiGlyphs.draw_arrow(self, tip + Vector2(0, 2), 26, INK, Vector2.DOWN)
-		UiGlyphs.draw_arrow(self, tip, 22, GOLD, Vector2.DOWN)
