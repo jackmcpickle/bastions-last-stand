@@ -49,12 +49,12 @@ Start a debug build of the game with `BASTION_API_URL=http://localhost:8787`. Ap
 2. Fill in the settings of the logins you want, from the table below. An empty one stays off.
 3. Run `pnpm wrangler secret put SESSION_SECRET` with a long random value, such as the output of `openssl rand -base64 48`. Changing it signs everyone out. Do the same for `GOOGLE_CLIENT_SECRET`, with `none` until you use Google.
 4. Run `pnpm run deploy`. The first one creates the Durable Objects.
-5. Put the address in `cloud/api_url` in `project.godot` and release the game.
+5. Put the address in `cloud/api_url.template` in `project.godot` and release the game. A test checks that it matches `PUBLIC_URL`.
 
 | Login | Settings | Where they come from |
 |---|---|---|
 | Apple | `APPLE_SERVICES_ID` | A Services ID in the Apple Developer portal, which needs the paid Apple Developer Program, with `{PUBLIC_URL}/v1/login/apple/callback` as its return URL |
-| Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | A web OAuth client in Google Cloud, with `{PUBLIC_URL}/v1/login/google/callback` as its redirect URI |
+| Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | A web OAuth client in Google Cloud, with `{PUBLIC_URL}/v1/login/google/callback` as its redirect URI. Publish the app there, or only its test users can sign in. |
 | Game Center | `APPLE_BUNDLE_ID` | The iOS app's bundle ID, already filled in. The app must exist in App Store Connect with Game Center turned on, which needs the paid program, and be built with `GAME_CENTER=1`. |
 | Play Games | `PLAY_GAMES_APP_ID`, and both Google settings | Play Console, with the same web client as its game server credential |
 

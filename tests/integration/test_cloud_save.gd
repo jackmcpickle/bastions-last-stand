@@ -34,7 +34,7 @@ func _other_device(levels: Array) -> String:
 
 
 func test_a_build_without_a_server_offers_no_accounts() -> void:
-	assert_eq(ProjectSettings.get_setting(CloudSave.URL_SETTING), "")
+	assert_eq(ProjectSettings.get_setting_with_override(CloudSave.URL_SETTING), "")
 	CloudSave.url = ""
 	assert_false(CloudSave.enabled())
 

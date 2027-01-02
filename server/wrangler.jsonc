@@ -32,7 +32,7 @@
 		"ALLOWED_ORIGINS": "https://bastions-last-stand.mcpickle.com.au,http://127.0.0.1:8000",
 		"APPLE_SERVICES_ID": "",
 		"APPLE_BUNDLE_ID": "io.github.jackmcpickle.bastionslaststand",
-		"GOOGLE_CLIENT_ID": "",
+		"GOOGLE_CLIENT_ID": "399431498533-ufsv17j8hea0vcrrthhprovttmsicnes.apps.googleusercontent.com",
 		"PLAY_GAMES_APP_ID": ""
 	},
 	"secrets": { "required": ["SESSION_SECRET", "GOOGLE_CLIENT_SECRET"] }

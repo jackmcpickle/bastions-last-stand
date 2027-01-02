@@ -32,6 +32,7 @@ general/ios/mix_with_others=true
 [bastion]
 
 cloud/api_url=""
+cloud/api_url.template="https://bastions-api.mcpickle.com.au"
 
 [display]
 

@@ -79,7 +79,8 @@ var _timer := Timer.new()
 
 
 func _ready() -> void:
-	url = ProjectSettings.get_setting(URL_SETTING, "")
+	# Only exported games have the address, so tests and the editor never reach the server
+	url = ProjectSettings.get_setting_with_override(URL_SETTING)
 	if OS.is_debug_build() and OS.has_environment(URL_VARIABLE):
 		url = OS.get_environment(URL_VARIABLE)
 	_timer.one_shot = true
