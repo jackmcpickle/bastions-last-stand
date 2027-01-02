@@ -243,7 +243,7 @@ func _inspected_lines() -> Array:
 
 
 func _guide_height() -> float:
-	var words := FieldGuide.text(_battle.inspected.data)
+	var words := _battle.panel.inspected_words()
 	return ThemeDB.fallback_font.get_multiline_string_size(words, 0, INSPECT_WIDTH, INSPECT_FONT).y
 
 
@@ -254,7 +254,7 @@ func _draw_inspected(x: int, y: int) -> void:
 	_battle._text(x + 420, y + 38, lines[1], 22, _battle.MINT)
 	var left := float(enemy.hp) / enemy.max_hp
 	_battle._meter(Rect2(x, y + 50, INSPECT_WIDTH, 12), left, Color("ff806c"))
-	var words := FieldGuide.text(enemy.data)
+	var words := _battle.panel.inspected_words()
 	var end := _battle.panel.paragraph(x, y + 74, words, INSPECT_FONT, INSPECT_WIDTH)
 	for i in range(2, lines.size()):
 		var color := _battle.GOLD if i >= 4 else _battle.WARM
