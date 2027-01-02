@@ -159,9 +159,9 @@ def check(url: str) -> None:
         # Rotate during play. Opening Add should reveal the build list below the board.
         page.set_viewport_size({"width": 380, "height": 680})
         page.wait_for_timeout(1000)
-        panel = (15, 510, 365, 650)
+        panel = (10, 436, 370, 580)
         closed = screenshot(page).crop(panel)
-        page.mouse.click(80, 445)
+        page.mouse.click(60, 653)
         page.wait_for_timeout(500)
         portrait = screenshot(page)
         portrait.save("results/web-portrait.png")

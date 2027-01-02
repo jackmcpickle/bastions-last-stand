@@ -10,6 +10,8 @@ const STEP := 50
 const TALL := Vector2(542, -108)
 const UNDER_BAR := Vector2(1256, 84)
 const NOTE := Vector2(340, 176)
+## The words are larger on a phone held upright, and start at the left edge there
+const TALL_NOTE := 1.5
 
 var badges: Array[Button] = []
 ## The omen whose words are open, or ""
@@ -34,7 +36,8 @@ func refresh() -> void:
 	position = TALL if _battle.portrait else UNDER_BAR
 	for i in badges.size():
 		badges[i].position = Vector2((i - badges.size()) * STEP, 0)
-	_note.position = Vector2(-NOTE.x, SIDE + 8)
+	_note.scale = Vector2.ONE * (TALL_NOTE if _battle.portrait else 1.0)
+	_note.position = Vector2(72 - TALL.x if _battle.portrait else -NOTE.x, SIDE + 8)
 	_show("")
 
 

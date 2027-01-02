@@ -58,7 +58,8 @@ func test_ready_restricted_kit_lists_only_allowed_defenses() -> void:
 	battle._layout(true)
 	var index := 0
 	for key in battle.buttons:
-		var place := Vector2(100 + 346 * (index % 2), 943 + 70 * (index >> 1))
+		var place := Vector2(72, TallHud.LIST_TOP)
+		place += TallHud.LIST_STEP * Vector2(index % 2, index >> 1)
 		assert_eq(battle.buttons[key].position, place, key + " leaves no gap")
 		index += 1
 

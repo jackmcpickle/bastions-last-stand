@@ -80,7 +80,7 @@ func test_a_tap_on_open_air_opens_nothing() -> void:
 	assert_eq(_battle.build_tile, GROUND)
 
 
-func test_a_tall_screen_shows_the_board_between_the_heading_and_the_panel() -> void:
+func test_a_tall_screen_shows_the_board_between_the_heading_and_the_buttons() -> void:
 	_battle._layout(true)
 	var camera := _battle.camera
 
@@ -92,12 +92,14 @@ func test_a_tall_screen_shows_the_board_between_the_heading_and_the_panel() -> v
 	for button: Button in [_battle.add_button, _battle.launch, _battle.pause_button]:
 		assert_true(button.visible, button.text)
 		assert_false(camera.view.intersects(button.get_rect()), button.text)
-	# The map runs on under the panel, where presses must not reach it
-	assert_true(_battle.hud.covers(Vector2(400, 900)))
-	assert_eq(_battle.hud.tile_at(Vector2(400, 900)), BoardGeometry.NO_TILE)
+	# The map runs on under the buttons, where presses must not reach it
+	assert_true(_battle.hud.covers(Vector2(400, 1180)))
+	assert_eq(_battle.hud.tile_at(Vector2(400, 1180)), BoardGeometry.NO_TILE)
 
 
 func test_turning_the_phone_keeps_the_place_and_closes_the_build_list() -> void:
+	_battle.free()
+	_battle = _open(10)  # Runs past the screen both ways, upright too
 	var middle := _battle.camera.to_board(_battle.camera.view.get_center())
 	_battle._layout(true)
 	assert_almost_eq(_battle.camera.to_board(_battle.camera.view.get_center()), middle, Vector2.ONE)

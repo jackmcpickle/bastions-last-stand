@@ -49,7 +49,7 @@ const INK := Color("0f1328")
 
 ## Build options by defense id, in wheel and hotkey order
 var view_bounds := VIEW
-## Enlarges the tooltip on the tall canvas, which a phone shows at under half size
+## Enlarges the tooltip and notices on the tall canvas, which a phone shows at under half size
 var tip_scale := 1.0
 var items := {}
 ## Tooltip heading and hotkey label for each option
@@ -381,7 +381,7 @@ func _ease(t: float) -> float:
 
 func _tip_lines() -> Array[String]:
 	var title: String = titles.get(highlighted, highlighted.text)
-	if badges.has(highlighted):
+	if badges.has(highlighted) and not TouchMode.on:
 		title += "     Key  %s" % badges[highlighted]
 	var reason := ""
 	if highlighted.disabled and explain.is_valid():
@@ -422,6 +422,8 @@ func _draw_top() -> void:
 		_top.draw_arc(spot, highlighted.size.x * LIFT * grown / 2 + 2, 0, TAU, 48, MINT, 2.5, true)
 	if bloom > 0:
 		for button in options:
+			if TouchMode.on:
+				break  # No keys to name
 			if button.visible and badges.has(button) and button.scale.x > 0.6 * grown:
 				var corner := Vector2(0.72, -0.72) * button.size.x / 2 * button.scale.x
 				var spot := button.position + button.size / 2 + corner
@@ -442,8 +444,10 @@ func _draw_top() -> void:
 		_draw_tip(font)
 	if _notice_left > 0 and notice:
 		var alpha := clampf(_notice_left / 0.3, 0, 1)
+		var px := int(15 * tip_scale)
 		var extent := (
-			font.get_string_size(notice, HORIZONTAL_ALIGNMENT_LEFT, -1, 15) + Vector2(22, 12)
+			font.get_string_size(notice, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
+			+ Vector2(22, 12) * tip_scale
 		)
 		var box := Rect2(_notice_at - Vector2(extent.x / 2, tile / 2.0 + extent.y + 4), extent)
 		box.position = box.position.clamp(view_bounds.position, view_bounds.end - extent)
@@ -451,11 +455,11 @@ func _draw_top() -> void:
 		_top.draw_rect(box, Color(MINT, 0.7 * alpha), false, 1)
 		_top.draw_string(
 			font,
-			box.position + Vector2(11, 21),
+			box.position + Vector2(11, 21) * tip_scale,
 			notice,
 			HORIZONTAL_ALIGNMENT_LEFT,
 			-1,
-			15,
+			px,
 			Color(MINT, alpha)
 		)
 

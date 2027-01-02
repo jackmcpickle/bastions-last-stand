@@ -47,7 +47,7 @@ func test_build_tiles_fit_their_two_lines() -> void:
 		battle._layout(true)
 		for key: String in battle.KIT:
 			var tile: Button = battle.buttons[key]
-			var room := Vector2(334, 62)
+			var room := TallHud.LIST_BUTTON
 			assert_eq(tile.size, room, "%s does not stretch" % key)
 			assert_lte(tile.get_minimum_size().x, room.x, key)
 		battle._layout(false)
@@ -222,8 +222,12 @@ func test_inspecting_any_enemy_fits_its_panel() -> void:
 		var enemy := battle.game_state.spawn_enemy_at_position(data.id, Vector2(1, 1))
 		var lines := EnemyInspection.describe(enemy, battle.game_state.balance_config)
 		var guide := FieldGuide.text(data)
-		var tall := font.get_multiline_string_size(guide, HORIZONTAL_ALIGNMENT_LEFT, 316, 20).y
-		assert_lte(970 + tall + 12 + 56, 1236.0, "%s portrait" % data.id)
+		battle._layout(true)
+		battle.inspected = enemy
+		var box := battle.tall_hud.details_box()
+		assert_true(TallHud.PANEL.encloses(box), "%s portrait" % data.id)
+		assert_lt(box.size.y, TallHud.PANEL.size.y / 2, "%s leaves half the board" % data.id)
+		battle._layout(false)
 		var wide := font.get_multiline_string_size(guide, HORIZONTAL_ALIGNMENT_LEFT, 340, 15).y
 		# One extra row for active effects
 		var step := (582 - 360 - wide) / (lines.size() - 2)

@@ -139,7 +139,13 @@ func test_roster_shows_the_health_each_enemy_spawns_with_bosses_included() -> vo
 	var checked_boss := false
 	for spawn in wave.spawns:
 		var enemy := state.spawn_enemy_at_position(spawn.enemy_id, Vector2(5, 0))
-		assert_eq(battle.roster_hp(wave, spawn.enemy_id), enemy.max_hp, spawn.enemy_id)
+		assert_eq(
+			OmenEffects.enemy_hp(
+				battle.game_state, battle.game_state.get_enemy_data(spawn.enemy_id), wave
+			),
+			enemy.max_hp,
+			spawn.enemy_id
+		)
 		checked_boss = checked_boss or enemy.data.is_boss
 
 	assert_true(checked_boss, "The finale has a boss to check")

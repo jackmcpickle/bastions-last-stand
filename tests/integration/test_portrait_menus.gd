@@ -316,6 +316,28 @@ func test_level_list_fits_every_window() -> void:
 		_assert_screen(screen, tall, window)
 
 
+func test_upright_level_list_keeps_each_chapter_in_its_own_panel() -> void:
+	ProgressionManager.choose_side("light")
+	var screen := _open(HUB)
+	await _fit(screen, WINDOWS[0])
+	var row := 0
+	var above := Rect2()
+	for i in ProgressionManager.all_chapters.size():
+		var panel: Rect2 = screen._tall_panel(i)
+		assert_gt(panel.position.y, above.end.y, "chapter %d stands apart" % (i + 1))
+		assert_true(panel.encloses(screen._stories[i].get_rect()), "story %d" % (i + 1))
+		for level in ProgressionManager.all_chapters[i].levels:
+			var button: Button = screen._rows[row]
+			var box := Rect2(button.position, button.size * button.scale)
+			assert_eq(button.name, level.id)
+			assert_true(panel.encloses(box), level.id)
+			assert_false(box.intersects(screen._stories[i].get_rect()), level.id)
+			row += 1
+		above = panel
+	assert_eq(row, screen._rows.size())
+	assert_lt(above.end.y, screen.get_node("QuickPlay").position.y)
+
+
 func test_codex_list_follows_the_open_entry_when_paging_and_rotating() -> void:
 	var screen := _open(CODEX)
 	var scroll: ScrollContainer = screen.find_child("IndexScroll", true, false)

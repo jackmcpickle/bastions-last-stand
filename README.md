@@ -30,7 +30,7 @@ A pixel art tower defense where angels and demons fight a steampunk war. Pick a 
 3. Press **Start wave**, or Space. You can keep building while enemies come. After each wave the next one starts by itself in 20 seconds, or sooner for extra gold if you press the button.
 4. Tap a tower to see its details, or hold it to upgrade it from the wheel.
 
-Pinch, turn the mouse wheel or use **+** and **-** to zoom, and drag to move around the map. Red arrows point to enemy gates out of sight. **Settings** has 1× to 4× speed. Progress is stored in this browser, and a save code in **Settings** on the level list moves it to another device. [Controls and design decisions](docs/demo.md) has the rest.
+Pinch, turn the mouse wheel or use **+** and **-** (hidden on touchscreens) to zoom, and drag to move around the map. Red arrows point to enemy gates out of sight. **Settings** has 1× to 4× speed. Progress is stored in this browser, and a save code in **Settings** on the level list moves it to another device. [Controls and design decisions](docs/demo.md) has the rest.
 
 ## Download
 

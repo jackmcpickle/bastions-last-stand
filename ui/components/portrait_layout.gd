@@ -59,29 +59,3 @@ static func modal(overlay: ColorRect, tall: bool, factor := 1.0) -> void:
 	overlay.position.x = 380 - 640 * factor if tall else 0.0
 	for child: Control in overlay.get_children():
 		child.position = wide_rect(child).position + Vector2(0, overlay.size.y / 2 - 360)
-
-
-static func battle_controls(tall: bool, controls: Array, buttons: Array) -> void:
-	var narrow := [
-		Rect2(100, 728, 246, 82),
-		Rect2(360, 728, 420, 82),
-		Rect2(100, 824, 334, 74),
-		Rect2(446, 824, 334, 74),
-		Rect2(100, 824, 680, 74)
-	]
-	for i in controls.size():
-		var button: Button = controls[i]
-		if not button.has_meta("wide_rect"):
-			button.set_meta("wide_rect", button.get_rect())
-		var box: Rect2 = narrow[i] if tall else button.get_meta("wide_rect")
-		button.add_theme_font_size_override("font_size", 24 if tall else (20 if i == 1 else 17))
-		button.position = box.position
-		button.size = box.size
-	if not tall:
-		return  # Only the tall screen has a build list
-	var row := 0
-	for button: Button in buttons:
-		button.position = Vector2(100 + 346 * (row % 2), 943 + 70 * (row >> 1))
-		button.add_theme_font_size_override("font_size", 19)
-		button.size = Vector2(334, 62)
-		row += 1
