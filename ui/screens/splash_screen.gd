@@ -92,7 +92,7 @@ func _draw() -> void:
 	RuneBox.plaque(self, Vector2(640, 526), subtitle, 25)
 	_line(526, subtitle, 25, accent)
 	draw_set_transform(_controls_offset())
-	var prompt := "Tap anywhere" if _portrait else "Tap, click or press any key"
+	var prompt := "Tap anywhere" if _portrait or TouchMode.on else "Tap, click or press any key"
 	var breath := 0.88 + 0.12 * sin(_pulse * 2.6) if moving else 1.0
 	_line(586, prompt, 23 if _portrait else 20, Color(WHITE, breath))
 	RuneBox.button(accent, WHITE, 6)._draw(get_canvas_item(), CONTINUE_BOX)

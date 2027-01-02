@@ -53,7 +53,7 @@ static func arrow_points(center: Vector2, size: float, direction: Vector2) -> Pa
 
 
 static func icon(kind: String, size := 16) -> Texture2D:
-	## White "play" or "pause" icon for buttons; tint it with icon colour overrides.
+	## White "play", "pause" or "cog" icon for buttons; tint it with icon colour overrides.
 	var key := "%s@%d" % [kind, size]
 	if not _icons.has(key):
 		var image := Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
@@ -70,6 +70,11 @@ static func _covers(kind: String, x: float, y: float, size: int) -> bool:
 	if kind == "pause":
 		var in_bar := (x >= s * 0.15 and x <= s * 0.4) or (x >= s * 0.6 and x <= s * 0.85)
 		return in_bar and y >= s * 0.1 and y <= s * 0.9
+	if kind == "cog":
+		var spoke := Vector2(x - s / 2, y - s / 2)
+		var reach := spoke.length() / s
+		var tooth := absf(wrapf(spoke.angle(), -PI / 8, PI / 8)) < PI / 14
+		return reach >= 0.15 and reach <= (0.48 if tooth else 0.36)
 	# Play: right-pointing triangle
 	var left := s * 0.2
 	var depth := (x - left) / (s * 0.65)

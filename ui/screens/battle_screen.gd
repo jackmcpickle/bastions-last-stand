@@ -97,6 +97,7 @@ var hint: String:
 var levels_button: Button
 var portrait := false
 var hud := WideHud.new(self)
+var tall_hud := TallHud.new(self)
 ## Waves held so far, for Endless play
 var endless := EndlessRun.new()
 ## Which part of the map is in view
@@ -250,61 +251,13 @@ func _layout(tall: bool) -> void:
 	valley.position = Vector2(60, -120) if tall else Vector2.ZERO
 	valley.size = Vector2(PortraitLayout.TALL if tall else PortraitLayout.WIDE)
 	wheel.tip_scale = 1.5 if tall else 1.0
-	PortraitLayout.battle_controls(
-		tall, [add_button, launch, levels_button, retry_button, pause_button], buttons.values()
-	)
 	menu.set_portrait(tall)
 	adding = adding and tall  # Only the tall screen has a build list
+	retry_button.position = Vector2(1054, 648)  # On a wide screen
+	retry_button.size = Vector2(166, 46)
 	hud.layout(tall)
 	show_view()
 	_refresh()
-
-
-func _draw_mobile() -> void:
-	var s := game_state
-	var wave := s.current_wave + int(not s.wave_in_progress and not ended)
-	draw_rect(Rect2(60, -120, 760, 122), Color("11162bf7"))
-	_text(100, -72, hud.title(), 28)
-	_text(560, -72, "%d gold" % s.gold, 27, GOLD)
-	_text(100, -29, hud.wave_text(wave), 23, MINT)
-	_text(410, -29, "Shrine  %d / %d" % [s.shrine.hp, s.shrine.max_hp], 22)
-	_meter(Rect2(100, -18, 680, 10), float(s.shrine.hp) / s.shrine.max_hp, MINT)
-	draw_rect(Rect2(60, 711, 760, 529), Color("11162bf5"))
-	if adding:
-		var message := _placement_hint()
-		_text(100, 930, message if message else "Tap a defense, then tap a tile", 21, MINT)
-		return
-	draw_set_transform(Vector2(-782, 646))
-	_draw_details(wave)
-	draw_set_transform(Vector2.ZERO)
-	if selected:
-		return  # The selection's buttons fill the right column
-	_text(464, 953, "BATTLE REPORT" if ended else "FIELD GUIDE", 20, GOLD)
-	if inspected and not ended:
-		var end := panel.paragraph(464, 970, FieldGuide.text(inspected.data), 20, 316)
-		panel.paragraph(464, end + 12, "Tap a tile to return to the wave roster.", 20, 316, MINT)
-		return
-	_text(464, 999, "%d kills   •   %d leaks" % [s.enemies_killed, s.enemies_leaked], 21)
-	if not ended:
-		var guide := "Tap a tile to build.\nHold a defense to upgrade."
-		if omen_picker.visible:
-			guide = "Take an omen before\nthe next wave."
-		elif not s.wave_in_progress and not _preview_breaches().is_empty():
-			guide = "Route sealed. Red marks\nshow the breach."
-		elif castle.waiting():
-			guide = "Unspent talents. Tap\nthe castle to spend them."
-		draw_multiline_string(
-			ThemeDB.fallback_font,
-			Vector2(464, 1050),
-			guide,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			316,
-			21,
-			-1,
-			MINT
-		)
-		if not s.wave_in_progress and not omen_picker.visible:
-			WaveWarning.draw_tall(self)
 
 
 ## What the player's side calls a defense or an upgrade
@@ -336,7 +289,9 @@ func describe_builds() -> void:
 		if key != "wall":
 			words += DefenseSelection.stats(_preview(key))
 		wheel.items[key].tooltip_text = words
-		buttons[key].tooltip_text = words + "\nKey  %d" % (buttons.keys().find(key) + 1)
+		buttons[key].tooltip_text = (
+			words + TouchMode.keys("\nKey  %d" % (buttons.keys().find(key) + 1))
+		)
 
 
 func _button(pos: Vector2, width: int, caption: String, callback: Callable) -> Button:
@@ -511,6 +466,9 @@ func _show_repair() -> void:
 
 
 func _refresh() -> void:
+	if portrait and camera.view != tall_hud.view():
+		hud.frame()
+		_place_ground()
 	if coach:
 		coach.advance()
 	omen_picker.refresh()
@@ -555,16 +513,20 @@ func _refresh() -> void:
 ## The camera moved: put the ground, the details and the wheel where they now belong.
 func show_view() -> void:
 	wheel.cancel()
-	wheel.yields = camera.is_close()
-	wheel.tile = camera.tile_size()
-	var ground: Control = get_node("Ground")
-	ground.position = camera.offset
-	ground.scale = Vector2.ONE * camera.zoom
+	_place_ground()
 	hover = hud.tile_at(get_local_mouse_position())
 	hud.refresh()
 	if selected:
 		selection_actions.refresh()
 	queue_redraw()
+
+
+func _place_ground() -> void:
+	wheel.yields = camera.is_close()
+	wheel.tile = camera.tile_size()
+	var ground: Control = get_node("Ground")
+	ground.position = camera.offset
+	ground.scale = Vector2.ONE * camera.zoom
 
 
 func _update_build_wheel() -> void:
@@ -677,6 +639,7 @@ func _tick() -> void:
 		_update_build_wheel()
 	if inspected and inspected not in game_state.enemies:
 		inspected = null
+		hud.refresh()
 	if selected and game_state.structure_at(selected.position) != selected:
 		selected = null
 		_refresh()
@@ -724,7 +687,17 @@ func _finish() -> void:
 		ProgressionManager.save_progression()
 
 
+func _fit_touch_mode() -> void:
+	describe_builds()
+	call_button.describe()
+	menu.show_help()
+	hud.layout(portrait)
+	_refresh()
+
+
 func _input(event: InputEvent) -> void:
+	if TouchMode.follow(event):
+		_fit_touch_mode.call_deferred()  # The button under this finger acts first
 	# "Next level" and "Start wave 1" are one button, so quick clicks land on it too.
 	var press := event is InputEventMouseButton or event is InputEventScreenTouch
 	if press and launch.get_global_rect().has_point(event.position) and input_grace.holds(event):
@@ -903,10 +876,8 @@ func _draw() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	painter.draw_banner()
 	hud.draw_gates()
-	if portrait:
-		_draw_mobile()
-	else:
-		_draw_status()
+	_draw_status()
+	hud.draw_pinch_hint()
 	if (
 		ended
 		and (
@@ -925,7 +896,10 @@ func _draw_status() -> void:
 		label = "PAUSED" if paused else "IN BATTLE"
 	if ended:
 		label = "DEFEAT" if s.is_game_over() else "VICTORY"
-	hud.draw(wave, label, _guide())
+	if portrait:
+		tall_hud.draw(wave, "" if ended or active and not adding else _guide())
+	else:
+		hud.draw(wave, label, _guide())
 
 
 ## What the player can do now, in one line
@@ -933,6 +907,9 @@ func _guide() -> String:
 	var guide := "Tap to build  •  hold a defense to upgrade"
 	if inspected:
 		guide = "Inspecting enemy"
+	elif adding:
+		var hint_now := _placement_hint()
+		guide = hint_now if hint_now else "Tap a defense, then tap a tile"
 	elif omen_picker.visible:
 		guide = "Take an omen before the next wave"
 	elif build_tile != NO_TILE:
@@ -946,21 +923,6 @@ func _guide() -> String:
 	return guide
 
 
-## The selection or the inspected enemy, or on a tall screen the next wave and the result
-func _draw_details(wave: int) -> void:
-	if selection:
-		_text(880, 292, selection.title(_music_side()), 19)
-		_text(880, 312, selection.role(_music_side()), 15, GOLD)
-		_text(880, 332, selection.status(), 15, MINT)
-		panel.draw_upgrades()
-	elif inspected:
-		panel.draw_inspected()
-	elif ended:
-		panel.draw_outcome()
-	else:
-		panel.draw_roster(OmenEffects.wave(game_state, wave))
-
-
 func _preview_breaches() -> Array[Vector2i]:
 	## Structures the next wave will break through, from each spawn's route
 	var breaches: Array[Vector2i] = []
@@ -969,12 +931,6 @@ func _preview_breaches() -> Array[Vector2i]:
 			if game_state.structure_at(cell) and cell not in breaches:
 				breaches.append(cell)
 	return breaches
-
-
-## The health an enemy of the roster spawns with, using the same multiplier as the spawn,
-## so a boss shows its own health rather than the round's.
-func roster_hp(wave: SingleWaveData, enemy_id: String) -> int:
-	return OmenEffects.enemy_hp(game_state, game_state.get_enemy_data(enemy_id), wave)
 
 
 func _create_result(won: bool) -> GameResult:

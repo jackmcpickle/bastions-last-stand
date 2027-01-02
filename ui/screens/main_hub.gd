@@ -11,6 +11,12 @@ const BADGES := ["archer", "flame", "lightning"]
 const GOLD := Color("ffd585")
 const WHITE := Color("fff4de")
 const PANEL := Color("14182ff2")
+## Upright, a panel per chapter stands under the last one: its heading, then its levels
+const TALL_TOP := 144.0
+const TALL_HEADING := 76.0
+const TALL_ROW := 70.0
+const TALL_ROW_SCALE := 1.1
+const TALL_PAD := 8.0
 
 var cleared := 0
 var sound: Button
@@ -88,12 +94,13 @@ func _ready() -> void:
 
 func _layout(tall: bool) -> void:
 	_portrait = tall
+	var tall_rows := _tall_rows()
 	for i in _rows.size():
 		var row := _rows[i]
-		row.position = Vector2(44, 232 + 76 * i) if tall else _wide_rows[i]
-		row.scale = Vector2.ONE * (1.14 if tall else 1.0)
-		row.size.x = 590 if tall else 336
-		row.set_status_position(494 if tall else 251)
+		row.position = tall_rows[i] if tall else _wide_rows[i]
+		row.scale = Vector2.ONE * (TALL_ROW_SCALE if tall else 1.0)
+		row.size.x = 672 / TALL_ROW_SCALE if tall else 336.0
+		row.set_status_position(512 if tall else 251)
 	var controls := [
 		get_node_or_null("Story"),
 		get_node("Talents"),
@@ -109,10 +116,12 @@ func _layout(tall: bool) -> void:
 	for i in _stories.size():
 		var story := _stories[i]
 		# The caption goes first: a button never gets smaller than the words it holds.
-		story.text = _story_caption(i + 1, tall)
+		story.text = "New story" if _has_new_story(i + 1) else "Story"
 		story.add_theme_font_size_override("font_size", 20 if tall else 16)
-		story.position = Vector2(44 + 228 * i, 1284) if tall else Vector2(326 + 384 * i, 238)
-		story.size = Vector2(216, 66) if tall else Vector2(96, 46)
+		story.position = (
+			Vector2(576, _tall_panel(i).position.y + 8) if tall else Vector2(326 + 384 * i, 238)
+		)
+		story.size = Vector2(140, 64) if tall else Vector2(96, 46)
 	for i in controls.size():
 		var button: Button = controls[i]
 		if not button:
@@ -122,9 +131,9 @@ func _layout(tall: bool) -> void:
 		var box: Rect2 = button.get_meta("wide_rect")
 		if tall:
 			box = (
-				Rect2(44 + 171 * (i % 4), 1116 + 86 * floori(i / 4.0), 159, 76)
+				Rect2(32 + 178 * (i % 4), 1198 + 76 * floori(i / 4.0), 162, 66)
 				if i < 8
-				else Rect2(44 + 342 * (i - 8), 1008, 330, 80)
+				else Rect2(32 + 353 * (i - 8), 1122, 343, 66)
 			)
 		var tall_px := 20 if i >= 8 else 22  # The last two hold the longest words
 		button.add_theme_font_size_override("font_size", tall_px if tall else 18)
@@ -142,14 +151,39 @@ func _learn_caption() -> String:
 
 
 func _draw_portrait() -> void:
-	draw_texture_rect(castle, Rect2(40, 30, 120, 120), false)
+	draw_texture_rect(castle, Rect2(40, 22, 120, 120), false)
 	_draw_logo()
 	if side_name != "":
 		RuneBox.paint(self, Rect2(163, 100, 362, 36), PANEL, Color("6d76a0"))
 		_text(211, 125, side_name, 19, FactionCard.SIDES[ProgressionManager.side()].accent)
-	RuneBox.paint(self, Rect2(32, 158, 696, 844), PANEL, GOLD)
-	_text(56, 206, "Choose a level", 28, GOLD)
-	_text(514, 206, "%d / 10 cleared" % cleared, 22)
+	RuneBox.paint(self, Rect2(540, 100, 188, 36), PANEL, Color("6d76a0"))
+	_text(560, 126, "%d / 10 cleared" % cleared, 20, GOLD)
+	for i in ProgressionManager.all_chapters.size():
+		var box := _tall_panel(i)
+		RuneBox.paint(self, box, PANEL, GOLD)
+		draw_texture_rect(_badges[i], Rect2(box.position + Vector2(12, 8), Vector2(64, 64)), false)
+		var y := int(box.position.y)
+		_text(122, y + 31, "CHAPTER  %02d" % (i + 1), 18, GOLD)
+		_text(122, y + 61, ProgressionManager.all_chapters[i].display_name, 27)
+
+
+## Where chapter `index`'s panel lies on a tall screen
+func _tall_panel(index: int) -> Rect2:
+	var box := Rect2(32, TALL_TOP, 696, 0)
+	for i in index + 1:
+		box.position.y = box.end.y + (TALL_PAD if i > 0 else 0.0)
+		var levels: int = ProgressionManager.all_chapters[i].levels.size()
+		box.size.y = TALL_HEADING + TALL_ROW * levels + TALL_PAD
+	return box
+
+
+func _tall_rows() -> Array[Vector2]:
+	var spots: Array[Vector2] = []
+	for i in ProgressionManager.all_chapters.size():
+		var top := _tall_panel(i).position.y + TALL_HEADING
+		for j in ProgressionManager.all_chapters[i].levels.size():
+			spots.append(Vector2(44, top + TALL_ROW * j))
+	return spots
 
 
 func _button(caption: String, pos: Vector2, width: int, action: Callable) -> Button:
@@ -213,11 +247,6 @@ func _has_new_story(number: int) -> bool:
 	return ComicLibrary.chapter(number).any(
 		func(id: String) -> bool: return not ProgressionManager.has_seen_story(id)
 	)
-
-
-func _story_caption(number: int, tall: bool) -> String:
-	var caption := "New story" if _has_new_story(number) else "Story"
-	return "Ch. %d  •  %s" % [number, caption] if tall else caption
 
 
 ## Plays one chapter's story, or with 0 everything unlocked so far, and comes back here.

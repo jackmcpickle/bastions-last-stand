@@ -3,15 +3,12 @@ extends RefCounted
 
 ## The battle's controls: a bar along the top, the next wave's enemies under it, and the
 ## details of a selected defense or inspected enemy over the half of the board it is not in,
-## where `shift()` moves them. On a phone held upright the controls stand above and below
-## the board, and only the zoom buttons lie over it.
+## where `shift()` moves them. TallHud does the same for a phone held upright.
 
 const BAR := Rect2(16, 6, 1248, 70)
 const DETAILS := Rect2(852, 206, 396, 392)
 ## Moves the details to the left half of the board
 const LEFT := Vector2(-820, 0)
-## Where the wheel and its notices may go on a tall screen
-const TALL_VIEW := Rect2(72, 4, 736, 712)
 const MIDDLE := 640.0
 ## Where the roster starts, and the room each kind of enemy takes in it
 const ROSTER := Rect2(16, 78, 78, 36)
@@ -23,6 +20,9 @@ const ROSTER_END := 1150.0
 ## How far inside the view the markers of gates out of sight stand
 const MARGIN := 34.0
 const CORAL := Color("ff897c")
+## The launch button on a touchscreen, which takes the zoom buttons' room
+const TOUCH_LAUNCH := Rect2(748, 18, 364, 46)
+const PINCH := "Pinch to zoom in and out of the map"
 
 var closer: Button
 var further: Button
@@ -41,26 +41,19 @@ func place() -> void:
 
 ## Fits the view and the controls to a wide or a tall screen.
 func layout(tall: bool) -> void:
-	var view := BoardCamera.TALL_VIEW if tall else BoardCamera.VIEW
-	if _battle.coach:
-		view = _battle.coach.make_room(view, tall)
-	_battle.camera.frame(view)
-	if _battle.coach:
-		_battle.camera.fit()  # Every tile a card talks about stays in sight
-	_battle.wheel.view_bounds = TALL_VIEW if tall else _battle.wheel.VIEW
-	var weather: Control = _battle.get_node("Weather")  # Never over the controls
-	weather.position = _battle.camera.view.position
-	weather.size = _battle.camera.view.size
+	frame()
+	_battle.wheel.view_bounds = TallHud.PANEL if tall else _battle.wheel.VIEW
+	_battle.pause_button.text = "" if tall else "Settings"
+	_battle.pause_button.icon = UiGlyphs.icon("cog", 40) if tall else null
+	_battle.pause_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for state in ["normal", "hover", "pressed", "disabled"]:  # The cog stands in the middle
+		_battle.pause_button.get_theme_stylebox(state).content_margin_left = 4 if tall else 10
 	if tall:
-		closer.position = Vector2(742, 560)
-		further.position = Vector2(742, 634)
-		closer.size = Vector2(66, 66)
-		further.size = Vector2(66, 66)
-		_battle.call_button.layout_tall()
+		_battle.tall_hud.layout()
 		refresh()
 		return
 	var boxes := {
-		_battle.launch: Rect2(748, 18, 230, 46),
+		_battle.launch: TOUCH_LAUNCH if TouchMode.on else Rect2(748, 18, 230, 46),
 		_battle.call_button.button: Rect2(748, 80, 230, 42),
 		further: Rect2(992, 18, 56, 46),
 		closer: Rect2(1056, 18, 56, 46),
@@ -75,14 +68,33 @@ func layout(tall: bool) -> void:
 	refresh()
 
 
-## A zoom button goes grey once the camera can go no further that way.
+## Gives the board the part of the screen that is free of controls.
+func frame() -> void:
+	var camera := _battle.camera
+	camera.frame(_battle.tall_hud.view() if _battle.portrait else _wide_view())
+	if _battle.coach:
+		_battle.coach.place()
+		camera.fit()  # Every tile a card talks about stays in sight
+	var weather: Control = _battle.get_node("Weather")  # Never over the controls
+	weather.position = camera.view.position
+	weather.size = camera.view.size
+
+
+## The board's part of a wide screen, less the room of a lesson's note
+func _wide_view() -> Rect2:
+	return _battle.coach.room(BoardCamera.VIEW) if _battle.coach else BoardCamera.VIEW
+
+
+## Two fingers do the work of the zoom buttons on a touchscreen. Elsewhere a button goes grey
+## once the camera can go no further that way.
 func refresh() -> void:
 	if not closer:
 		return
-	# On a tall screen they would lie over the words of a lesson, whose map fits the view
-	var taught := _battle.coach != null and _battle.portrait
-	closer.visible = not _battle.ended and not taught
-	further.visible = closer.visible
+	var open := _battle.adding or _battle.selected != null or _battle.inspected != null
+	open = open or _battle.coach != null  # Upright they would lie over the lesson's note
+	var shown := not _battle.ended and not TouchMode.on and not (_battle.portrait and open)
+	closer.visible = shown
+	further.visible = shown
 	closer.disabled = _battle.camera.zoom >= BoardCamera.CLOSEST
 	further.disabled = not _battle.camera.is_close()
 
@@ -114,7 +126,7 @@ func shift() -> Vector2:
 ## take the press.
 func covers(point: Vector2) -> bool:
 	if _battle.portrait:
-		return not _battle.camera.view.has_point(point)
+		return _battle.tall_hud.covers(point)
 	return (
 		BAR.has_point(point)
 		or roster_box().has_point(point)
@@ -169,7 +181,7 @@ func draw(wave: int, label: String, guide: String) -> void:
 		_battle, Rect2(DETAILS.position + shift(), DETAILS.size), Color("16192ff7"), _battle.GOLD
 	)
 	_battle.draw_set_transform(shift())
-	_battle._draw_details(wave)
+	_battle.panel.draw_details()
 	_battle.draw_set_transform(Vector2.ZERO)
 
 
@@ -187,7 +199,7 @@ func roster_box() -> Rect2:
 ## covers(): the tiles under it stay open for building, as small maps cannot scroll them out.
 func warning_box() -> Rect2:
 	var roster := roster_box()
-	var lines := _warnings().size() if roster.has_area() else 0
+	var lines := warnings().size() if roster.has_area() else 0
 	if lines == 0:
 		return Rect2()
 	return _beside_gates(
@@ -199,10 +211,7 @@ func warning_box() -> Rect2:
 ## as on some maps while the omen cards take the right half of the screen.
 func _beside_gates(box: Rect2) -> Rect2:
 	var limit := OmenPicker.WIDE_CORNER.x if _battle.omen_picker.visible else ROSTER_END
-	var gates: Array[Rect2] = []
-	for gate in _battle.game_state.map_data.spawn_points:
-		var tile := Rect2(_battle.camera.center(gate), Vector2.ZERO)
-		gates.append(tile.grow(_battle.camera.tile_size() / 2))
+	var gates := gate_boxes()
 	gates.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.position.x < b.position.x)
 	var moved := box
 	for gate in gates:
@@ -211,7 +220,16 @@ func _beside_gates(box: Rect2) -> Rect2:
 	return moved if moved.end.x <= limit else box
 
 
-func _warnings() -> Array[Dictionary]:
+## Where the enemy gates are on screen
+func gate_boxes() -> Array[Rect2]:
+	var gates: Array[Rect2] = []
+	for gate in _battle.game_state.map_data.spawn_points:
+		var tile := Rect2(_battle.camera.center(gate), Vector2.ZERO)
+		gates.append(tile.grow(_battle.camera.tile_size() / 2))
+	return gates
+
+
+func warnings() -> Array[Dictionary]:
 	var s := _battle.game_state
 	return WaveWarning.threats(s, OmenEffects.wave(s, s.current_wave + 1))
 
@@ -222,7 +240,7 @@ func _draw_warnings() -> void:
 		return
 	_battle.draw_rect(box, Color("11162bd9"))
 	var y := int(box.position.y) + 20
-	for threat in _warnings():
+	for threat in warnings():
 		var color := WaveWarning.CORAL if threat.fresh else _battle.GOLD
 		_battle._text(int(box.position.x) + 10, y, WaveWarning.title(threat), 15, color)
 		_battle._text(int(box.position.x) + 194, y, WaveWarning.advice(threat), 14, _battle.WARM)
@@ -261,16 +279,53 @@ func _draw_roster(wave: SingleWaveData) -> void:
 		x += int(_pitch(wave))
 
 
+## Where the arrow for each enemy gate out of sight stands, and the gate it points to
+func gate_arrows() -> Array[PackedVector2Array]:
+	var clear := _battle.tall_hud.clear_view() if _battle.portrait else _battle.camera.view
+	var inner := clear.grow(-MARGIN)
+	var arrows: Array[PackedVector2Array] = []
+	for gate in _battle.game_state.map_data.spawn_points:
+		var there := _battle.camera.center(gate)
+		if not _battle.camera.view.has_point(there):
+			arrows.append([there.clamp(inner.position, inner.end), there])
+	return arrows
+
+
 ## An arrow at the edge of the view toward every enemy gate that is out of sight.
 func draw_gates() -> void:
 	if _battle.ended:
 		return
-	var inner := _battle.camera.view.grow(-MARGIN)
-	for gate in _battle.game_state.map_data.spawn_points:
-		var there := _battle.camera.center(gate)
-		if _battle.camera.view.has_point(there):
-			continue
-		var at := there.clamp(inner.position, inner.end)
-		var heading := (there - at).normalized()
+	for arrow in gate_arrows():
+		var at := arrow[0]
+		var heading := (arrow[1] - at).normalized()
 		UiGlyphs.draw_arrow(_battle, at + Vector2(0, 2), 34, _battle.INK, heading)
 		UiGlyphs.draw_arrow(_battle, at, 28, CORAL, heading)
+
+
+## True in the first round on a touchscreen, until the player has zoomed
+func teaches_pinch() -> bool:
+	var s := _battle.game_state
+	var first := s.current_wave == 0 or (s.current_wave == 1 and s.wave_in_progress)
+	var busy := _battle.ended or _battle.adding or _battle.selected or _battle.inspected
+	busy = busy or _battle.coach != null  # A lesson's map fits the screen
+	return TouchMode.on and first and not busy and not CameraGestures.pinched
+
+
+func draw_pinch_hint() -> void:
+	if not teaches_pinch():
+		return
+	var view := _battle.camera.view
+	if _battle.portrait:
+		notice(_battle, PINCH, Vector2(view.get_center().x, TallHud.GUIDE.position.y - 34), 25)
+	else:
+		notice(_battle, PINCH, Vector2(view.get_center().x, view.end.y - 32), 19)
+
+
+## One line in a dark box around `middle`, which reads over any ground
+static func notice(canvas: CanvasItem, words: String, middle: Vector2, px: int) -> void:
+	var font := ThemeDB.fallback_font
+	var extent := font.get_string_size(words, 0, -1, px) + Vector2(px * 1.8, px * 0.7)
+	var box := Rect2((middle - extent / 2).round(), extent.round())
+	RuneBox.button(Color("11162bf0"), Color("82ecd3"), 0)._draw(canvas.get_canvas_item(), box)
+	var at := box.position + Vector2(px * 0.9, px * 0.35 + font.get_ascent(px))
+	canvas.draw_string(font, at, words, 0, -1, px, Color("fff1d8"))

@@ -10,8 +10,8 @@ extends RefCounted
 
 ## The part of the screen the board shows through, under the bar of controls
 const VIEW := Rect2(16, 80, 1248, 636)
-## The same on a phone held upright, between the heading and the panel of controls
-const TALL_VIEW := Rect2(62, 4, 756, 705)
+## The same on a phone held upright, between the heading and the line of guidance
+const TALL_VIEW := Rect2(62, 76, 756, 970)
 ## The stone frame round the board, which stays in view at its edges
 const FRAME := 12.0
 ## Closest view: a tile is then 170 px, about a third of the phone's height

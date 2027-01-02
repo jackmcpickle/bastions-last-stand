@@ -156,7 +156,25 @@ func test_the_whole_board_and_the_panel_fit_beside_each_other() -> void:
 			for button: Button in [battle.launch, battle.pause_button, battle.add_button]:
 				if button.visible:
 					assert_false(panel.intersects(button.get_rect()), label + button.text)
+			assert_false(tall and panel.intersects(TallHud.GUIDE), label)
 			assert_eq(battle.hud.closer.visible, not tall, "Zoom buttons would cover the words")
+
+
+func test_upright_the_panel_makes_way_for_the_build_list_and_the_details() -> void:
+	var battle := _open(2)
+	battle._layout(true)
+	battle._toggle_add()
+	var panel := battle.coach.get_rect()
+	assert_true(battle.coach.visible)
+	assert_false(battle.camera.view.intersects(panel))
+	for button: Button in battle.buttons.values():
+		assert_false(panel.intersects(button.get_rect()), button.text)
+	battle._toggle_add()
+	assert_eq(battle.coach.get_rect(), LessonCoach.TALL)
+	battle.build(battle.game_state.towers[0].position)
+	assert_false(battle.coach.visible, "The details are in its place")
+	battle.choose("")
+	assert_true(battle.coach.visible)
 
 
 func test_every_card_fits_the_panel_on_both_sides() -> void:

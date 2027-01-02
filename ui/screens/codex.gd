@@ -148,7 +148,7 @@ func _layout(tall: bool) -> void:
 	close.position = Vector2(420, 12) if tall else Vector2(96, 616)
 	close.size = Vector2(196, 64) if tall else Vector2(220, 40)
 	close.add_theme_font_size_override("font_size", 20 if tall else 16)
-	close.text = "Close book" if tall else "Close book   ·   Esc"
+	close.text = "Close book" if tall else "Close book" + TouchMode.keys("   ·   Esc")
 	# Tall puts Close on the dark cover beside the ribbons, so it needs light text
 	close.add_theme_color_override("font_color", Color("f6e7c8") if tall else INK)
 	close.add_theme_color_override("font_hover_color", Color.WHITE if tall else RUBRIC)

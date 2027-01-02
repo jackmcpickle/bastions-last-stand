@@ -15,6 +15,8 @@ const DROP := 184.0
 ## Size of the result's title, and the room it has before the stars of a campaign win
 const TITLE_FONT := 36
 const TITLE_WIDTH := 300.0
+## How much larger the result is on a phone held upright
+const TALL_SCALE := 1.35
 
 var _battle: BattleScreen
 ## When the result first showed, on the painter's clock, or -1
@@ -40,16 +42,23 @@ func draw_result() -> void:
 	var won := not _battle.game_state.is_game_over()
 	var height := roundf(184 * open)
 	var edge := GOLD if won else Color("ff806c")
-	_battle.draw_set_transform(scroll_box().position - SCROLL.position)
+	var zoom := _result_scale()
+	_battle.draw_set_transform(
+		scroll_box().position - SCROLL.position * zoom, 0, Vector2.ONE * zoom
+	)
 	_draw_scroll(age, open, won, height, edge)
 	_battle.draw_set_transform(Vector2.ZERO)
+
+
+func _result_scale() -> float:
+	return TALL_SCALE if _battle.portrait else 1.0
 
 
 ## Where the result lies: low in the middle of the board, but clear of the castle, which
 ## stays in reach.
 func scroll_box() -> Rect2:
 	var area := _battle.camera.view
-	var box := Rect2(Vector2.ZERO, SCROLL.size)
+	var box := Rect2(Vector2.ZERO, SCROLL.size * _result_scale())
 	box.position = area.get_center() + Vector2(0, DROP) - box.size / 2
 	var castle := Rect2(_battle.camera.center(_battle.game_state.shrine.position), Vector2.ZERO)
 	castle = castle.grow(BoardGeometry.TILE * 0.75 * _battle.camera.zoom)
@@ -69,7 +78,9 @@ func _draw_scroll(age: float, open: float, won: bool, height: float, edge: Color
 	if _battle.game_state.wave_data.is_endless():
 		banner = _battle.endless.text()
 		_battle._text(218, 604, _battle.endless.best_text(), 19, GOLD)
-	var prompt := "Tap Retry to play again" if _battle.portrait else "Press Space to retry"
+	var prompt := "Press Space to retry"
+	if _battle.portrait or TouchMode.on:
+		prompt = "Tap Retry to play again"
 	if _battle.following:
 		prompt = "Next   •   " + _battle.following.display_name
 	elif _battle.coach:
@@ -85,8 +96,7 @@ func _draw_scroll(age: float, open: float, won: bool, height: float, edge: Color
 		_battle._text(218, 604, _battle.castle.prompt(), 19, MINT)
 	if not starred:
 		return
-	if not _battle.portrait:  # Upright, the panel below the board shows them
-		_battle._text(218, 582, rewards(), 16, GOLD)
+	_battle._text(218, 582, rewards(), 16, GOLD)
 	var stars := ProgressionManager.calculate_stars(
 		_battle.game_state.shrine.hp, _battle.game_state.shrine.max_hp
 	)
@@ -123,6 +133,18 @@ func paragraph(x: int, y: int, body: String, px: int, width := 340, color := WAR
 	return y + int(font.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, width, px).y)
 
 
+## The selection or the inspected enemy, in the wide screen's box
+func draw_details() -> void:
+	if not _battle.selection:
+		draw_inspected()
+		return
+	var side := _battle._music_side()
+	_battle._text(880, 292, _battle.selection.title(side), 19)
+	_battle._text(880, 312, _battle.selection.role(side), 15, GOLD)
+	_battle._text(880, 332, _battle.selection.status(), 15, MINT)
+	draw_upgrades()
+
+
 func draw_inspected() -> void:
 	var state := _battle.game_state
 	var lines := EnemyInspection.describe(_battle.inspected, state.balance_config)
@@ -133,66 +155,27 @@ func draw_inspected() -> void:
 		float(_battle.inspected.hp) / _battle.inspected.max_hp,
 		Color("ff806c")
 	)
-	var y := 357
-	if not _battle.portrait:  # Portrait has room for larger text in its right column
-		y = 18 + paragraph(880, 342, FieldGuide.text(_battle.inspected.data), 15)
+	var y := 18 + paragraph(880, 342, FieldGuide.text(_battle.inspected.data), 15)
 	var step := mini(24, (582 - y) / maxi(1, lines.size() - 3))
 	for i in range(2, lines.size()):
 		_battle._text(880, y + (i - 2) * step, lines[i], 15, GOLD if i >= 4 else WARM)
 
 
 func draw_upgrades() -> void:
-	## Each path's effect. In landscape it sits under the path's button, which names it.
+	## Each path's effect, under the path's button, which names it.
 	var options: Array = _battle._options()
 	if options.is_empty():
-		paragraph(
-			880, 352 if _battle.portrait else 400, FieldGuide.text(_battle.selection.form()), 17
-		)
+		paragraph(880, 400, FieldGuide.text(_battle.selection.form()), 17)
+	var font: int = _battle.selection_actions.DESCRIPTION_FONT
 	for i in options.size():
-		var y := 366 + i * 114
-		var line := 23
-		var font := 16
-		if _battle.portrait:
-			_battle._text(880, y, "QE"[i] + "   " + _battle.skin_name(options[i].id), 18, GOLD)
-		else:
-			font = _battle.selection_actions.DESCRIPTION_FONT
-			y = int(_battle.selection_actions.description_rect(i).position.y)
-			line = int(ThemeDB.fallback_font.get_ascent(font))
+		var top: Vector2 = _battle.selection_actions.description_rect(i).position
 		_battle.draw_multiline_string(
 			ThemeDB.fallback_font,
-			Vector2(880, y + line),
+			Vector2(880, top.y + int(ThemeDB.fallback_font.get_ascent(font))),
 			_battle.actions[i].tooltip_text,
 			HORIZONTAL_ALIGNMENT_LEFT,
 			340,
 			font,
-			4 if _battle.portrait else _battle.selection_actions.DESCRIPTION_LINES,
+			_battle.selection_actions.DESCRIPTION_LINES,
 			WARM
 		)
-
-
-## Who comes in `wave` and how much health each has, for a tall screen.
-func draw_roster(wave: SingleWaveData) -> void:
-	_battle._text(880, 349, "RUSH" if wave.is_rush else "ENEMY ROSTER", 16, GOLD)
-	_battle._text(1188, 349, "HP", 14, GOLD)
-	var step := mini(42, int(220.0 / wave.spawns.size()))
-	for i in wave.spawns.size():
-		var spawn := wave.spawns[i]
-		var enemy := _battle.game_state.get_enemy_data(spawn.enemy_id)
-		var icon: Texture2D = _battle.art[spawn.enemy_id]
-		_battle._sprite(spawn.enemy_id, Vector2(898, 367 + i * step), icon.get_width())
-		_battle._text(924, 373 + i * step, "%d  %s" % [spawn.count, enemy.display_name], 14)
-		_battle._text(1188, 373 + i * step, str(_battle.roster_hp(wave, spawn.enemy_id)), 14, MINT)
-
-
-## How the battle went and what it paid, for a tall screen.
-func draw_outcome() -> void:
-	var state := _battle.game_state
-	var lost := state.is_game_over()
-	_battle._text(880, 368, "The shrine fell." if lost else "The shrine stands!", 21, MINT)
-	if lost or not _battle.level:
-		return
-	var stars := ProgressionManager.calculate_stars(state.shrine.hp, state.shrine.max_hp)
-	UiGlyphs.draw_stars(_battle, Vector2(892, 398), stars, 12, GOLD)
-	var gold: int = _battle.level.difficulty_modifiers[ProgressionManager.current_difficulty].gold
-	_battle._text(880, 446, "+%d campaign gold" % gold, 16)
-	_battle._text(880, 472, _battle.talent_line, 16, GOLD)

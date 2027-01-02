@@ -7,7 +7,9 @@ extends Control
 
 const LESSONS_SCENE := "res://ui/screens/lessons.tscn"
 const WIDE := Rect2(16, 606, 1248, 108)
-const TALL := Rect2(72, 484, 736, 222)
+## Upright it lies at the foot of the board, and above the build list while that is open
+const TALL := Rect2(72, 768, 736, 270)
+const TALL_LISTED := Rect2(72, 468, 736, 270)
 ## Space between the board's view and the panel
 const GAP := 8.0
 const ICON := 64.0
@@ -70,18 +72,27 @@ func ground() -> Texture2D:
 	return load("res://assets/pixel/terrain_lesson_%s.png" % Lessons.lesson(number).map)
 
 
-## Puts the panel in its place and returns what it leaves of the board's view.
-func make_room(view: Rect2, tall: bool) -> Rect2:
-	var place := TALL if tall else WIDE
-	position = place.position
-	size = place.size
+func spot() -> Rect2:
+	if not _battle.portrait:
+		return WIDE
+	return TALL_LISTED if _battle.adding else TALL
+
+
+## What the panel leaves of the board's view
+func room(view: Rect2) -> Rect2:
+	view.end.y = spot().position.y - GAP
+	return view
+
+
+func place() -> void:
+	var tall := _battle.portrait
+	position = spot().position
+	size = spot().size
 	# The font goes first: a button never gets smaller than the words it holds.
-	next_button.add_theme_font_size_override("font_size", 24 if tall else 20)
-	next_button.size = Vector2(190, 70) if tall else Vector2(170, 56)
+	next_button.add_theme_font_size_override("font_size", 26 if tall else 20)
+	next_button.size = Vector2(210, 74) if tall else Vector2(170, 56)
 	next_button.position = size - next_button.size - Vector2(18, 16)
 	queue_redraw()
-	view.size.y = place.position.y - GAP - view.position.y
-	return view
 
 
 func covers(point: Vector2) -> bool:
@@ -98,7 +109,9 @@ func advance() -> void:
 
 ## Shows the current card and holds the wave back while it waits. Call it last.
 func refresh() -> void:
-	visible = not _battle.ended
+	# Upright, the details of a defense or an enemy take the panel's place
+	var details := _battle.selected != null or _battle.inspected != null
+	visible = not _battle.ended and not (_battle.portrait and details)
 	next_button.visible = progress.waits_for_next()
 	if progress.holds_wave() and not _battle.ended:
 		_battle.launch.disabled = true
@@ -206,13 +219,13 @@ func _process(_delta: float) -> void:
 
 
 func text_px() -> int:
-	return 20 if _battle.portrait else 16
+	return 23 if _battle.portrait else 16
 
 
 ## Where a card's words go: beside its enemy, and clear of the Next button
 func text_box(card: Dictionary) -> Rect2:
 	var left := 22.0 + (ICON + 6 if card.has("meet") else 0.0)
-	var box := Rect2(left, 48, size.x - 22 - left, size.y - 58)
+	var box := Rect2(left, 52, size.x - 22 - left, size.y - 62)
 	if _battle.portrait:
 		if not card.has("goal"):
 			box.size.y = next_button.position.y - box.position.y
@@ -233,7 +246,7 @@ func _draw() -> void:
 	var top := box.position.y - 10
 	draw_string(font, Vector2(box.position.x, top), heading(), 0, -1, px + 2, GOLD)
 	if progress.gift > 0:
-		var at := Vector2(22, size.y - 40) if _battle.portrait else Vector2(size.x - 190, 32)
+		var at := Vector2(22, size.y - 44) if _battle.portrait else Vector2(size.x - 190, 32)
 		draw_string(font, at, "+%d gold" % progress.gift, 0, -1, px + 2, MINT)
 	draw_multiline_string(
 		font,
