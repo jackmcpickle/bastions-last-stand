@@ -121,6 +121,17 @@ func test_leaving_returns_to_the_lessons_and_then_endless_play_is_itself() -> vo
 	assert_true(endless.game_state.wave_data.is_endless())
 
 
+func test_leaving_asks_only_once_something_was_done() -> void:
+	for number in range(1, Lessons.count() + 1):
+		assert_true(_open(number).untouched(), "lesson %d" % number)
+	var battle := _open(2)
+	battle.game_state.sell(battle.game_state.towers[0])
+	assert_false(battle.untouched(), "A sale")
+	battle = _open(2)
+	battle.game_state.place_wall(Vector2i(6, 4))
+	assert_false(battle.untouched(), "A purchase")
+
+
 func test_a_campaign_level_never_gets_a_coach() -> void:
 	ProgressionManager.current_level = ProgressionManager.campaign_levels()[0]
 	ProgressionManager.current_lesson = 2
@@ -155,7 +166,14 @@ func test_every_card_fits_the_panel_on_both_sides() -> void:
 		for number in range(1, Lessons.count() + 1):
 			var battle := _open(number)
 			for entry: Dictionary in Lessons.lesson(number).rounds:
-				for card: Dictionary in entry.cards + [entry.get("fight", LessonProgress.WATCH)]:
+				for card: Dictionary in (
+					entry.cards
+					+ [
+						entry.get("fight", LessonProgress.WATCH),
+						LessonProgress.READY,
+						LessonProgress.SEALED
+					]
+				):
 					for tall: bool in [false, true]:
 						battle._layout(tall)
 						var words := battle.coach.words_of(card)
@@ -199,6 +217,21 @@ func test_lessons_done_survive_a_reload_a_code_and_a_switch_but_not_a_reset() ->
 	assert_eq(ProgressionManager.lessons_done, [] as Array[String])
 	assert_true(ProgressionManager.import_save_code(code).ok())
 	assert_eq(ProgressionManager.lessons_done, ["towers", "walls"] as Array[String])
+
+
+func test_signing_in_does_not_drop_lessons_without_asking() -> void:
+	ProgressionSandbox.win("ch1_lv1", "normal", 100)
+	var online := ProgressionManager.export_save_code()
+	_sandbox.reset()
+	ProgressionManager.choose_side("light")
+	ProgressionManager.lessons_done.assign(["towers"])
+	var cloud := FakeCloud.new()
+	cloud.enter()
+	cloud.store(online)
+	await cloud.sign_in()
+	assert_eq(CloudSave.state, CloudSave.State.CHOICE)
+	assert_eq(ProgressionManager.lessons_done, ["towers"] as Array[String])
+	cloud.leave()
 
 
 func test_old_saves_have_no_lessons_and_damaged_ones_are_refused() -> void:

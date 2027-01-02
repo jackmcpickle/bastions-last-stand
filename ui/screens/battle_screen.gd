@@ -391,6 +391,8 @@ func _levels() -> void:
 
 ## Nothing built and no wave started, so leaving loses nothing
 func untouched() -> bool:
+	if coach:
+		return coach.untouched()
 	return (
 		game_state.current_wave == 0
 		and game_state.towers.is_empty()

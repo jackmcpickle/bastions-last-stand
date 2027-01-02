@@ -116,10 +116,33 @@ func test_sealing_every_road_is_no_detour() -> void:
 	_start(2)
 	_reach("detour")
 	_state.gold = 1000
-	for tile: Vector2i in [Vector2i(1, 4), Vector2i(0, 3), Vector2i(0, 5)]:
+	for tile: Vector2i in [Vector2i(6, 4), Vector2i(6, 0), Vector2i(6, 1)]:
 		_state.place_wall(tile)
 	_progress.update()
 	assert_eq(_progress.card().goal, "detour")
+	assert_eq(_progress.card().title, LessonProgress.SEALED.title, "It says what is wrong")
+	assert_eq(_progress.wanted(), "")
+	_state.sell(_state.structure_at(Vector2i(6, 0)))
+	_progress.update()
+	assert_ne(_progress.card().get("goal", ""), "detour", "Opening the pass is enough")
+
+
+func test_an_upgrade_after_selling_an_upgraded_defense_still_counts() -> void:
+	_start(3)
+	for number in [1, 2]:
+		_player.follow_cards()
+		TickProcessor.new(_state).run_wave(number)
+		_progress.update()
+	_state.gold = 5000
+	var wall := _state.place_wall(Vector2i(13, 3))
+	_state.upgrade_wall(wall, wall.get_available_upgrades()[0].id)
+	_reach("upgrade")
+	_state.sell(wall)
+	_progress.update()
+	assert_eq(_progress.card().goal, "upgrade", "A sale is no upgrade")
+	_player.upgrade("any")
+	_progress.update()
+	assert_ne(_progress.card().get("goal", ""), "upgrade")
 
 
 func test_mending_marks_what_is_damaged_and_ends_when_all_is_whole() -> void:

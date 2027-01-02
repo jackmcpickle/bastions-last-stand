@@ -17,6 +17,15 @@ const READY := {
 	"title": "Ready",
 	"say": "Press Start wave when you are. Until then you can build, upgrade and sell."
 }
+## Takes the place of a detour card's words while the player has closed every road
+const SEALED := {
+	"title": "Leave one way open",
+	"say":
+	(
+		"Every way is closed, so enemies would break through your defenses. Tap a wall or tower in"
+		+ " the pass above the bridge and press Sell. Keep the bridge itself closed."
+	)
+}
 
 ## The round whose cards these are, counted from 1
 var round_number := 0
@@ -41,7 +50,12 @@ func card() -> Dictionary:
 	if _state.wave_in_progress:
 		var fight: Dictionary = _round().get("fight", WATCH)
 		return WATCH if _inspected and fight.get("goal") == "inspect" else fight
-	return _cards()[_card] if _card < _cards().size() else READY
+	if _card >= _cards().size():
+		return READY
+	var entry: Dictionary = _cards()[_card]
+	if entry.get("goal") == "detour" and _shortest_road() < 0:
+		return SEALED.merged({"goal": "detour", "what": entry.what})
+	return entry
 
 
 ## True while the next wave has to wait for a card
@@ -81,7 +95,7 @@ func wanted() -> String:
 		"build":
 			return card().what
 		"detour":
-			return "wall"
+			return "wall" if card().has("tiles") else ""
 	return ""
 
 
@@ -106,6 +120,8 @@ func update() -> void:
 		round_number = now
 		_open(0)
 		_give(_round().gold)
+	# A sale takes upgrades off the board, and the next one bought still counts
+	_upgrades_before = mini(_upgrades_before, _upgrades())
 	while holds_wave() and _is_met(card()):
 		_open(_card + 1)
 	if holds_wave() and card().has("goal"):

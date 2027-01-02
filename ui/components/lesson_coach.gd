@@ -113,6 +113,17 @@ func refresh() -> void:
 	queue_redraw()
 
 
+## Only what the lesson put up stands, and no wave has started, so leaving loses nothing
+func untouched() -> bool:
+	var state := _battle.game_state
+	var standing := state.towers.size() + state.walls.size()
+	return (
+		state.current_wave == 0
+		and state.total_gold_spent == 0
+		and standing == Lessons.lesson(number).built.size()
+	)
+
+
 func holds_wave() -> bool:
 	return progress.holds_wave()
 
