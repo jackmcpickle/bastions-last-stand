@@ -145,6 +145,12 @@ func draw_details() -> void:
 	draw_upgrades()
 
 
+## How to beat the inspected enemy
+func inspected_words() -> String:
+	var data: EnemyData = _battle.inspected.data
+	return _battle.coach.enemy_words(data) if _battle.coach else FieldGuide.text(data)
+
+
 func draw_inspected() -> void:
 	var state := _battle.game_state
 	var lines := EnemyInspection.describe(_battle.inspected, state.balance_config)
@@ -155,7 +161,7 @@ func draw_inspected() -> void:
 		float(_battle.inspected.hp) / _battle.inspected.max_hp,
 		Color("ff806c")
 	)
-	var y := 18 + paragraph(880, 342, FieldGuide.text(_battle.inspected.data), 15)
+	var y := 18 + paragraph(880, 342, inspected_words(), 15)
 	var step := mini(24, (582 - y) / maxi(1, lines.size() - 3))
 	for i in range(2, lines.size()):
 		_battle._text(880, y + (i - 2) * step, lines[i], 15, GOLD if i >= 4 else WARM)

@@ -12,6 +12,8 @@ extends RefCounted
 ## - shrine and damage, the same numbers as a campaign stage
 ## - kit, the defenses on offer, and tier_three
 ## - built, what already stands on the map: [defense id, tile]
+## - words, for enemies whose own description names defenses the lesson has not reached. They
+##   replace it on the enemy's card and when the player taps one.
 ## - rounds, each with the gold it brings, its interval between enemies in ms, the health
 ##   multiplier and number of enemies, the cards before it and one card for the fight
 ##
@@ -27,6 +29,24 @@ extends RefCounted
 const LESSONS: Array[Dictionary] = [
 	{
 		"id": "towers",
+		"words":
+		{
+			"grunt":
+			(
+				"Basic foot soldier with no tricks. Any tower can stop one. The danger is numbers:"
+				+ " a tower that hits one enemy at a time can fall behind."
+			),
+			"swarm":
+			(
+				"Tiny and quick, and comes in packs. Stopping them one by one is too slow, so hit"
+				+ " many of them at once."
+			),
+			"runner":
+			(
+				"Very fast but frail. It dashes past your towers before they can fire many shots,"
+				+ " so slow it down."
+			),
+		},
 		"title": "First towers",
 		"about": "Build and upgrade towers. Shoot, blast and slow what comes down the road.",
 		"map": "road",
@@ -137,6 +157,14 @@ const LESSONS: Array[Dictionary] = [
 	},
 	{
 		"id": "walls",
+		"words":
+		{
+			"grunt":
+			(
+				"Basic foot soldier with no tricks. Any tower can stop one. The danger is numbers,"
+				+ " so use a cannon on a crowd."
+			),
+		},
 		"title": "Walls and wreckers",
 		"about": "Bend the road with walls, burn those who heal and mend what wreckers break.",
 		"map": "garden",

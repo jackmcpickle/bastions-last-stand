@@ -6,6 +6,15 @@ extends GutTest
 const SCREEN := preload("res://ui/screens/battle_screen.tscn")
 const LESSONS := preload("res://ui/screens/lessons.tscn")
 const HUB := preload("res://ui/screens/main_hub.tscn")
+## How the plain descriptions call each defense, in lower case
+const PLAIN_NAMES := {
+	"archer": ["bolt"],
+	"cannon": ["cannon"],
+	"frost": ["frost"],
+	"flame": ["fire tower"],
+	"lightning": ["lightning"],
+	"support": ["support tower"],
+}
 
 var _sandbox := ProgressionSandbox.new("user://test_lesson_battle.save")
 var _visited: Array[String] = []
@@ -158,6 +167,68 @@ func test_the_whole_board_and_the_panel_fit_beside_each_other() -> void:
 					assert_false(panel.intersects(button.get_rect()), label + button.text)
 			assert_false(tall and panel.intersects(TallHud.GUIDE), label)
 			assert_eq(battle.hud.closer.visible, not tall, "Zoom buttons would cover the words")
+
+
+## A round's own cards may name what they are about to ask for.
+func test_no_words_name_a_tower_the_player_has_not_reached() -> void:
+	for number in range(1, Lessons.count() + 1):
+		var battle := _open(number)
+		var lesson := Lessons.lesson(number)
+		var known := {}
+		for entry: Array in lesson.built:
+			known[entry[0]] = true
+		for entry: Dictionary in lesson.rounds:
+			for card: Dictionary in entry.cards:
+				if card.get("goal") == "build":
+					known[card.what] = true
+			for card: Dictionary in entry.cards:
+				_assert_names_only(known, battle.coach.words_of(card))
+				if card.has("say"):
+					for key: String in PLAIN_NAMES:
+						assert_true(known.has(key) or not "{%s}" % key in card.say, card.title)
+			for id: String in entry.enemies:
+				battle.inspected = battle.game_state.spawn_enemy_at_position(id, Vector2(1, 2))
+				_assert_names_only(known, battle.panel.inspected_words())
+
+
+func _assert_names_only(known: Dictionary, words: String) -> void:
+	for key: String in PLAIN_NAMES:
+		for plain: String in PLAIN_NAMES[key]:
+			assert_true(known.has(key) or not plain in words.to_lower(), "%s: %s" % [key, words])
+
+
+func test_the_campaign_keeps_the_full_words_about_an_enemy() -> void:
+	ProgressionManager.current_level = ProgressionManager.campaign_levels()[0]
+	var battle: BattleScreen = SCREEN.instantiate()
+	add_child_autofree(battle)
+	battle.inspected = battle.game_state.spawn_enemy_at_position("grunt", Vector2(1, 2))
+	assert_eq(battle.panel.inspected_words(), FieldGuide.text(battle.inspected.data))
+
+
+func test_upright_the_note_returns_when_an_inspected_enemy_falls() -> void:
+	var battle := _open(1)
+	battle._layout(true)
+	while battle.coach.holds_wave():
+		_obey(battle)
+	battle.press_launch()
+	battle._tick()
+	battle.inspected = battle.game_state.enemies[0]
+	battle._refresh()
+	assert_false(battle.coach.visible)
+	battle.game_state.remove_enemy(battle.inspected, true)
+	battle._tick()
+	assert_true(battle.coach.visible)
+
+
+func test_the_result_has_the_whole_view() -> void:
+	for tall: bool in [false, true]:
+		var battle := _open(1)
+		battle._layout(tall)
+		battle.game_state.damage_shrine(1000)
+		battle._tick()
+		assert_true(battle.ended)
+		var whole := BoardCamera.TALL_VIEW if tall else BoardCamera.VIEW
+		assert_eq(battle.camera.view, whole, "tall %s" % tall)
 
 
 func test_upright_the_panel_makes_way_for_the_build_list_and_the_details() -> void:

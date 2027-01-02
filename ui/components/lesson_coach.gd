@@ -78,8 +78,10 @@ func spot() -> Rect2:
 	return TALL_LISTED if _battle.adding else TALL
 
 
-## What the panel leaves of the board's view
+## What the panel leaves of the board's view: all of it once the battle has ended
 func room(view: Rect2) -> Rect2:
+	if _battle.ended:
+		return view
 	view.end.y = spot().position.y - GAP
 	return view
 
@@ -158,9 +160,15 @@ func heading() -> String:
 	return "Round %d of %d   •   %s" % [progress.round_number, rounds, caption]
 
 
+## What the lesson says about an enemy, without defenses the player has not reached
+func enemy_words(data: EnemyData) -> String:
+	var own: Dictionary = Lessons.lesson(number).get("words", {})
+	return own.get(data.id, FieldGuide.text(data))
+
+
 func words_of(card: Dictionary) -> String:
 	if card.has("meet"):
-		return FieldGuide.text(_enemy(card))
+		return enemy_words(_enemy(card))
 	var names := {}
 	for key: String in BattleScreen.KIT:
 		names[key] = _battle.skin_name(key)

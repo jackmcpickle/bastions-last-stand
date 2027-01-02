@@ -639,7 +639,7 @@ func _tick() -> void:
 		_update_build_wheel()
 	if inspected and inspected not in game_state.enemies:
 		inspected = null
-		hud.refresh()
+		_refresh()
 	if selected and game_state.structure_at(selected.position) != selected:
 		selected = null
 		_refresh()
@@ -666,6 +666,7 @@ func _finish() -> void:
 	ended = true
 	get_node("Weather").hide()  # It would fall in front of the result
 	focus.finish()
+	hud.frame()
 	camera.fit()  # The result lies over the middle of the whole board
 	show_view()
 	board.forget()
