@@ -83,6 +83,19 @@ static func all() -> Array[GuidePage]:
 			]
 		),
 		_page(
+			"leaving",
+			"Leaving a battle",
+			"It waits for you",
+			[
+				(
+					"An unfinished battle is kept on this device, also when you switch apps or the game"
+					+ " stops by accident. Each level and Endless play keeps one for each side."
+				),
+				"Open it again to continue where you were, or to start again and give it up.",
+				"Once the shrine falls the battle is over for good.",
+			]
+		),
+		_page(
 			"omens",
 			"Omens",
 			"A power for a price",

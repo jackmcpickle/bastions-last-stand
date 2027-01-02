@@ -15,7 +15,7 @@ Open **Settings** under **Codex** on the level list. **Credits** in its header s
 
 The code is base64 of a JSON envelope with `format` (`bastions-last-stand-save`), the save `version`, `exported_at_game_version`, a `checksum` (the first 16 hex digits of the SHA-256 of the data) and `data`, the same dictionary as the save file. The save file also carries `format` and `version`; the save version is 3. Extra keys such as the format marker and `best_wave` did not need a new version, because older builds ignore them. Codes from older save versions migrate on import. The game refuses a code that is not a save code, is damaged or edited, comes from a newer version, holds no progress or holds impossible progress such as an unknown side, a talent rank above 5, more talent points spent than earned or negative gold. A refused code changes nothing. The game version reads `dev` until the build sets `application/config/version`.
 
-After a win, choose **Next level** or **Retry**. A win that beats the level’s best result shows the talent points it earned under the campaign gold. A defeat offers Retry. **Levels** returns to the selector. During a battle, **Quit game** in **Settings** does. Escape cancels an active selection first. Otherwise it opens or closes the pause menu during play. Leaving an attempt after building or starting a wave requires confirmation and freezes the battle while the dialog is open. Only completed levels persist.
+After a win, choose **Next level** or **Retry**. A win that beats the level’s best result shows the talent points it earned under the campaign gold. A defeat offers Retry. **Levels** returns to the selector. During a battle, **Quit game** in **Settings** does. Escape cancels an active selection first. Otherwise it opens or closes the pause menu during play. Leaving an attempt after building or starting a wave requires confirmation and freezes the battle while the dialog is open.
 
 **Endless play** (Quick play in the code) is a standalone siege with no last wave, on the largest map: a 32×18 field with six pits and enemy gates to the west, south and east. Every defense and tier is open from the start, but the talents bought in the campaign do not count. Instead every fifth wave teaches one: choose one of up to three talents of your side and have it in full, standing towers and castle included, until all twelve are known at wave 60. They follow the order of the talent map ([talent_draft.gd](../simulation/core/talent_draft.gd)). Omens come up three times in every ten waves, after the 3rd, 6th and 9th, until all six are taken. It does not change campaign progress. The battle ends when the shrine falls, and the result says how many waves you held. A wave counts once its last enemy is gone. Your best is saved after every wave, is shared by both sides, shows on the level list and travels in save codes.
 
@@ -24,6 +24,14 @@ The first ten waves are `QUICK` in campaign_balance.gd. [endless_waves.gd](../si
 Every battle fills the screen, with its controls in a bar along the top and the next wave’s enemies under it. Levels 1 to 3 fit a landscape phone. Levels 4 to 10 have shapes of their own that run past its edges: a valley, a stair, an island, three arms, a causeway between chasms, two banks with a bridge, and a star. They open around the castle, and red arrows point to gates out of sight. Move around like a map: pinch with two fingers, turn the mouse wheel or use the **+** and **-** buttons to zoom from the whole map up to 2.5 times closer, and drag with one finger or the left mouse button. On a phone held upright the map lies between the heading and the panel of controls, and moves the same way. The view stops at the board’s edges. Tapping a tile and holding it for the wheel work at every distance. On a keyboard, + and - zoom, the arrow keys move and 0 shows the whole board.
 
 ![Level selection](levels.png)
+
+## Unfinished battles
+
+A battle that is not finished waits on the device. Opening its level again shows the wave, gold, shrine health and when it was left, and asks whether to **Continue** or **Start again**. The level list marks such levels with their wave. Each side keeps one battle for each level and one for Endless play. A battle taken up in the middle of a wave starts paused, until **Resume**.
+
+Winning or losing erases it at once, so a lost battle cannot be taken back. Lessons are not kept. Save codes and online saves do not carry battles and leave those on the device alone; **Reset game** drops them.
+
+[battle_keeper.gd](../ui/components/battle_keeper.gd) saves as each wave starts and ends, every six seconds in between, when the app loses focus or goes to the background, and when the screen closes. [battle_snapshot.gd](../simulation/core/battle_snapshot.gd) copies every variable of the battle, so it goes on tick for tick as it would have, random numbers included. An update keeps old battles unless it raises `FORMAT` or removes something they use; then the game says so and starts fresh. [battle_store.gd](../game/battle_store.gd) writes one file per battle with a checksum.
 
 ## Learn to play
 
@@ -41,7 +49,7 @@ The cards, waves and standing defenses are data in [lesson_table.gd](../simulati
 
 ## Codex
 
-**Codex** on the level list is a book with three tabs. **Defenses** and **Bestiary** fill in as the player builds, upgrades and meets things in battle. **Guide** is open from the start and explains the rules: roads and walls, the breakers’ red trail, selling and repairs, waves, omens, talents and Endless play. Its pages are in [guide_page.gd](../ui/components/guide_page.gd) and read their numbers from the rules.
+**Codex** on the level list is a book with three tabs. **Defenses** and **Bestiary** fill in as the player builds, upgrades and meets things in battle. **Guide** is open from the start and explains the rules: roads and walls, the breakers’ red trail, selling and repairs, waves, leaving a battle, omens, talents and Endless play. Its pages are in [guide_page.gd](../ui/components/guide_page.gd) and read their numbers from the rules.
 
 ## Omens
 
