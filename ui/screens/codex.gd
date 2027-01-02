@@ -1,7 +1,8 @@
 extends Control
 
-## The codex: an old book of every defense and enemy. Entries fill in as the
-## player builds, upgrades and meets them in battle (see CodexProgress).
+## The codex: an old book of every defense and enemy, and a guide to the rules. Entries fill
+## in as the player builds, upgrades and meets them in battle (see CodexProgress). The guide
+## is open from the start.
 
 const HUB := "res://ui/screens/main_hub.tscn"
 const DEFENSES: Array[String] = [
@@ -13,6 +14,8 @@ const DEFENSES: Array[String] = [
 	"res://resources/towers/support_tower.tres",
 	"res://resources/walls/basic_wall.tres",
 ]
+## Space from one ribbon to the next, wide and tall. Tall has Close beside them.
+const RIBBON_STEP := Vector2i(150, 108)
 const ENEMIES: Array[String] = [
 	"grunt",
 	"runner",
@@ -35,7 +38,9 @@ const ENEMIES: Array[String] = [
 	"necromancer",
 	"iron_colossus",
 ]
-const TABS := {"defenses": "Defenses", "bestiary": "Bestiary"}
+const TABS := {"defenses": "Defenses", "bestiary": "Bestiary", "guide": "Guide"}
+## Most lines of a guide page, above the page number
+const GUIDE_LINES := 15
 const LEFT_PAGE := Rect2(70, 52, 566, 616)
 const RIGHT_PAGE := Rect2(644, 52, 566, 616)
 const PAPER := Color("ead9b2")
@@ -79,7 +84,7 @@ var turn := 0.0  # Page-turn animation, 1 -> 0
 var tree_buttons := {}
 ## Kept until the next drawing. A texture nobody holds is freed before it reaches the screen.
 var _picture: Texture2D
-var _entries := {"defenses": [], "bestiary": []}
+var _entries := {"defenses": [], "bestiary": [], "guide": GuidePage.all()}
 var _index_buttons: Array[Button] = []
 var _portrait := false
 var _ribbons := {}
@@ -114,7 +119,7 @@ func _ready() -> void:
 	var x := 96
 	for key in TABS:
 		_ribbons[key] = _ribbon(TABS[key], x, _on_ribbon_pressed.bind(key))
-		x += 150
+		x += RIBBON_STEP.x
 	_tree_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_detail_layer.add_child(_tree_layer)
 	_index_scroll.name = "IndexScroll"
@@ -186,6 +191,8 @@ func turn_page(step: int) -> void:
 
 
 func progress_text() -> String:
+	if tab == "guide":
+		return "How things work"
 	var known := 0
 	for entry in _entries[tab]:
 		known += int(_is_known(entry))
@@ -198,6 +205,9 @@ func detail_lines() -> Array[String]:
 		return _upgrade_lines(focus)
 	var entry: Resource = _entries[tab][index]
 	var lines: Array[String] = [_title(entry)]
+	if entry is GuidePage:
+		lines.append_array([entry.subtitle, entry.words])
+		return lines
 	if tab == "bestiary":
 		if not _is_known(entry):
 			lines.append("Bestiary entry  ·  unrecorded")
@@ -214,7 +224,7 @@ func detail_lines() -> Array[String]:
 ## A line of lore under the name of a recorded entry
 func flavor() -> String:
 	var entry: Resource = _entries[tab][index]
-	if focus or not _is_known(entry):
+	if focus or entry is GuidePage or not _is_known(entry):
 		return ""
 	if entry is EnemyData:
 		return entry.flavor
@@ -234,13 +244,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_RIGHT:
 			turn_page(1)
 		KEY_TAB:
-			open_tab("bestiary" if tab == "defenses" else "defenses")
+			open_tab(TABS.keys()[(TABS.keys().find(tab) + 1) % TABS.size()])
 		_:
 			return
 	viewport.set_input_as_handled()
 
 
 func _is_known(entry: Resource) -> bool:
+	if entry is GuidePage:
+		return true
 	if entry is EnemyData:
 		return ProgressionManager.codex.knows("enemies", entry.id)
 	return ProgressionManager.codex.knows("towers", entry.id)
@@ -306,13 +318,15 @@ func _enemy_lines(enemy: EnemyData) -> Array[String]:
 		"Speed  %.1f tiles/s" % (enemy.speed / 1000.0),
 		"Bounty  %d gold" % enemy.gold_value,
 	]
+	if enemy.special.has("structure_damage"):
+		lines.append("Blow  %d to a wall or tower" % enemy.special.structure_damage)
 	lines.append_array(AffinityText.for_enemy(enemy))
 	var traits := PackedStringArray()
 	var special := enemy.special
 	for key in [
 		["flying", "Flies over walls"],
 		["stealth", "Hidden until revealed"],
-		["wall_breaker", "Breaks walls"],
+		["wall_breaker", "Follows the red trail"],
 		["heal_per_sec", "Heals allies"],
 		["regen_per_sec", "Regenerates"],
 		["shield_hp", "Shielded"],
@@ -358,11 +372,14 @@ func _follow_selection() -> void:
 
 
 func _size_ribbons() -> void:
+	var step := RIBBON_STEP.y if _portrait else RIBBON_STEP.x
 	for ribbon_key in _ribbons:
 		var ribbon: Button = _ribbons[ribbon_key]
+		ribbon.add_theme_font_size_override("font_size", 21 if _portrait else 17)
+		ribbon.position.x = 96 + step * _ribbons.keys().find(ribbon_key)
+		ribbon.size.x = 102 if _portrait else 138
 		var chosen: bool = ribbon_key == tab
 		ribbon.size.y = (76 if chosen else 64) if _portrait else (64 if chosen else 46)
-		ribbon.add_theme_font_size_override("font_size", 22 if _portrait else 17)
 
 
 ## Wide fits long lists in two columns. Tall uses one column and the list scrolls.
@@ -443,6 +460,8 @@ func shown_art() -> Texture2D:
 
 
 func _art(entry: Resource) -> Texture2D:
+	if entry is GuidePage:
+		return entry.picture(ProgressionManager.side())
 	if entry is EnemyData:
 		return load("res://assets/pixel/%s.png" % entry.id)
 	return DefenseSkin.texture(entry.id, ProgressionManager.side())
@@ -450,6 +469,8 @@ func _art(entry: Resource) -> Texture2D:
 
 ## Defenses and upgrades go by the active side's names, enemies by their own.
 func _title(entry: Resource) -> String:
+	if entry is GuidePage:
+		return entry.title
 	if entry is EnemyData:
 		return entry.display_name
 	return DefenseSkin.title(entry.id, ProgressionManager.side())
@@ -544,7 +565,9 @@ func _ribbon(caption: String, x: int, action: Callable) -> Button:
 	b.add_theme_font_size_override("font_size", 17)
 	b.add_theme_color_override("font_color", Color("f6e7c8"))
 	b.add_theme_color_override("font_hover_color", Color.WHITE)
-	var colors := {"Defenses": Color("7c2a22"), "Bestiary": Color("2f5a3a")}
+	var colors := {
+		"Defenses": Color("7c2a22"), "Bestiary": Color("2f5a3a"), "Guide": Color("2c4a6e")
+	}
 	for state in ["normal", "hover", "pressed", "focus"]:
 		var style := StyleBoxFlat.new()
 		style.bg_color = colors[caption].lightened(0.12 if state == "hover" else 0.0)
@@ -640,7 +663,14 @@ func _draw_detail(font: Font) -> void:
 	)
 	_draw_rule(Vector2(676, 214), 504)
 	draw_multiline_string(
-		font, Vector2(676, 248), lines[2], HORIZONTAL_ALIGNMENT_LEFT, 504, 17, 3, ink
+		font,
+		Vector2(676, 248),
+		lines[2],
+		HORIZONTAL_ALIGNMENT_LEFT,
+		504,
+		17,
+		GUIDE_LINES if tab == "guide" else 3,
+		ink
 	)
 	for i in range(3, lines.size()):
 		var row := i - 3

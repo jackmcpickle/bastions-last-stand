@@ -11,11 +11,11 @@ extends RefCounted
 ## What a round without a card of its own says while it is fought
 const WATCH := {
 	"title": "Hold the line",
-	"say": "Watch who gets furthest. You can keep building and upgrading while you fight."
+	"say": "Watch who gets furthest. You can keep building, upgrading and selling while you fight."
 }
 const READY := {
 	"title": "Ready",
-	"say": "Press Start wave when you are. Until then you can build, upgrade and sell."
+	"say": "Press Start wave when you are. You can build, upgrade and sell now and during the wave."
 }
 ## Takes the place of a detour card's words while the player has closed every road
 const SEALED := {

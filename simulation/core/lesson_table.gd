@@ -120,6 +120,16 @@ const LESSONS: Array[Dictionary] = [
 						"tiles": [Vector2i(5, 2), Vector2i(7, 4)]
 					},
 				],
+				"fight":
+				{
+					"title": "Change your mind",
+					"say":
+					(
+						"A tower in the wrong place? Tap it and press Sell, even while you fight. One"
+						+ " you just built pays back in full until it has fired, and most of its"
+						+ " price after that."
+					)
+				}
 			},
 			{
 				"gold": 200,
@@ -223,12 +233,21 @@ const LESSONS: Array[Dictionary] = [
 					{"meet": "breaker"},
 					{"meet": "battering_ram"},
 					{
+						"title": "Mind the red trail",
+						"say":
+						(
+							"Red beads show the straight way these wreckers take. They strike every wall"
+							+ " and tower on the trail and harm nothing beside it. Keep your towers next"
+							+ " to it, never on it."
+						)
+					},
+					{
 						"title": "Strengthen the wall",
 						"say":
 						(
-							"Breakers follow the red trail and fell a plain wall with one blow. Tap the"
-							+ " {wall} on the bridge and upgrade it. The first path is much tougher and"
-							+ " repairs itself. The second stuns whoever hits it."
+							"Your {wall} on the bridge stands on the trail, and a Breaker fells a plain"
+							+ " one with one blow. Tap it and upgrade it. The first path is much tougher"
+							+ " and repairs itself. The second stuns whoever hits it."
 						),
 						"goal": "upgrade",
 						"what": "wall"
@@ -370,6 +389,14 @@ const LESSONS: Array[Dictionary] = [
 							"In the campaign, each wave after the first starts by itself 20 seconds"
 							+ " after the last, or sooner for extra gold if you call it. Winning earns"
 							+ " talents. The Codex keeps every enemy and defense you have met."
+						)
+					},
+					{
+						"title": "When you want more",
+						"say":
+						(
+							"Endless play has no last wave. It teaches you a talent every five waves, and"
+							+ " omens offer a power for a price. The Guide in the Codex explains it all."
 						)
 					},
 				],
