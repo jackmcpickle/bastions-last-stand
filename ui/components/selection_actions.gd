@@ -21,9 +21,6 @@ const DESCRIPTION_FONT := 14
 const DESCRIPTION_LINES := 3
 ## Space between a landscape button and the text or button below it
 const WIDE_GAP := 6
-## Portrait: the visible buttons stack in the right column of the bottom panel.
-const TALL_BUTTON := Rect2(464, 930, 316, 66)
-const TALL_STEP := 76
 
 ## One button per upgrade path; the first says "Max tier" when nothing is left to buy.
 var upgrades: Array[Button] = []
@@ -131,13 +128,11 @@ func _press(option: Button) -> void:
 
 func _place() -> void:
 	if _battle.portrait:
-		var row := 0
-		for button: Button in upgrades + [repair, sell]:
-			if button.visible:
-				var box := TALL_BUTTON
-				box.position.y += row * TALL_STEP
-				_fit(button, box, 20)
-				row += 1
+		if _battle.selected:
+			for i in upgrades.size():
+				_fit(upgrades[i], _battle.tall_hud.upgrade_rect(i), 21)
+			_fit(repair, _battle.tall_hud.deal_rect(0), 21)
+			_fit(sell, _battle.tall_hud.deal_rect(1), 21)
 		return
 	var shift: Vector2 = _battle.hud.shift()
 	_fit(sell, Rect2(WIDE_SELL.position + shift, WIDE_SELL.size), 14)

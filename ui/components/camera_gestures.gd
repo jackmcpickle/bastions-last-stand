@@ -15,6 +15,9 @@ const ZOOM_IN: Array[Key] = [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD]
 const ZOOM_OUT: Array[Key] = [KEY_MINUS, KEY_KP_SUBTRACT]
 const WHOLE: Array[Key] = [KEY_0, KEY_KP_0]
 
+## The player has zoomed with two fingers, so they need no telling how
+static var pinched := false
+
 ## One finger or button is dragging the ground
 var dragging := false
 var _battle: BattleScreen
@@ -97,6 +100,7 @@ func _pinch(event: InputEvent) -> bool:
 		var after := _grip()
 		var moved := _battle.camera.pan(after[0] - before[0])
 		if before[1] > 1.0:
+			pinched = pinched or absf(after[1] - before[1]) > 1.0
 			moved = _battle.camera.zoom_by(after[1] / before[1], after[0]) or moved
 		_moved(moved)
 	return true

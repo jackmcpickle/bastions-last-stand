@@ -227,10 +227,8 @@ func test_buttons_fit_each_layout_with_touch_sized_targets() -> void:
 	for tall in [false, true]:
 		battle._layout(tall)
 		var view := Vector2(PortraitLayout.TALL if tall else PortraitLayout.WIDE)
-		# On a wide screen the details lie over the half of the board the wall is not in
+		# The details lie over the half of the board the wall is not in
 		var clear := Rect2(battle.camera.center(MIDDLE), Vector2.ZERO).grow(battle.TILE / 2.0)
-		if tall:
-			clear = battle.camera.view
 		var used: Array[Rect2] = [Rect2(battle.position + clear.position, clear.size)]
 		for control: Button in [battle.launch, battle.add_button, battle.pause_button]:
 			if control.visible:

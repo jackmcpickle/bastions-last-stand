@@ -199,14 +199,20 @@ func test_roster_shows_the_wave_the_omen_will_send() -> void:
 	var battle := _battle()
 	var state := battle.game_state
 	var wave := state.wave_data.get_wave(4)
-	var plain := battle.roster_hp(wave, "grunt")
+	var plain := OmenEffects.enemy_hp(
+		battle.game_state, battle.game_state.get_enemy_data("grunt"), wave
+	)
 
 	OmenEffects.grant(state, "blood_moon")
 
-	assert_gt(battle.roster_hp(wave, "grunt"), plain)
+	assert_gt(
+		OmenEffects.enemy_hp(battle.game_state, battle.game_state.get_enemy_data("grunt"), wave),
+		plain
+	)
 	state.current_wave = 4
 	assert_eq(
-		battle.roster_hp(wave, "grunt"), state.spawn_enemy_at_position("grunt", Vector2.ONE).hp
+		OmenEffects.enemy_hp(battle.game_state, battle.game_state.get_enemy_data("grunt"), wave),
+		state.spawn_enemy_at_position("grunt", Vector2.ONE).hp
 	)
 
 

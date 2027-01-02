@@ -13,9 +13,9 @@ const CREAM := Color("fff4de")
 const CARD := Rect2(14, 92, 652, 160)
 const CARD_STEP := 168
 const ACCEPT := Rect2(14, 600, 652, 64)
-## Its size, and its corner over the board of a tall screen
+## Its size, and its corner over the board of a tall screen, under up to three warnings
 const SIZE := Vector2(680, 680)
-const TALL_CORNER := Vector2(100, 20)
+const TALL_CORNER := Vector2(100, 250)
 ## Its corner and scale on a wide screen: under the bar and beside the roster
 const WIDE_CORNER := Vector2(640, 88)
 const WIDE_SCALE := 0.9

@@ -40,16 +40,6 @@ static func advice(threat: Dictionary) -> String:
 	return THREATS[threat.kind][1]
 
 
-## Under the field guide of a tall screen, where two lines per threat fit
-static func draw_tall(battle: BattleScreen) -> void:
-	var state := battle.game_state
-	var y := 1112
-	for threat in threats(state, OmenEffects.wave(state, state.current_wave + 1)):
-		battle._text(464, y, title(threat), 19, CORAL if threat.fresh else battle.GOLD)
-		battle._text(464, y + 19, advice(threat), 17)
-		y += 43
-
-
 static func _has_trait(state: GameState, enemy_id: String, kind: String) -> bool:
 	var data := state.get_enemy_data(enemy_id)
 	return data != null and data.special.get(kind, false)

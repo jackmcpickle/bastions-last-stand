@@ -657,7 +657,7 @@ func test_enemy_owns_entire_tile_even_with_add_tool_or_defense_underneath() -> v
 	_tap_point(battle.add_button.get_global_rect().get_center())
 	_tap_point(battle.buttons.wall.get_global_rect().get_center())
 	assert_eq(battle.choice, "wall")
-	_tap_point(edge)
+	_tap_point(_on_screen(battle, tile) - Vector2(30, 27))  # The list moved the board up
 	assert_eq(battle.inspected, enemy)
 	assert_eq(battle.choice, "")
 	assert_eq(state.structure_at(tile), tower)

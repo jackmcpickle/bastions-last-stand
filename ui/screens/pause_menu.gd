@@ -11,6 +11,13 @@ const HOTKEYS := (
 	+ "Q / E  upgrade     S  sell     R  repair the selection"
 )
 
+const TOUCH_HELP := (
+	"Tap a tile to build on it\n"
+	+ "Tap a defense to upgrade, repair or sell it\n"
+	+ "Pinch to zoom in and out of the map\n"
+	+ "Drag to move the map"
+)
+
 var speeds: Array[Button] = []
 var sound: Button
 var health: Button
@@ -20,6 +27,8 @@ var percent: Label
 var music: Button
 var music_volume: HSlider
 var music_percent: Label
+var resume: Button
+var help: Label
 
 
 func _ready() -> void:
@@ -54,10 +63,17 @@ func _ready() -> void:
 		chosen.bg_color = Color("197368")
 		chosen.border_color = Color("197368").lightened(0.25)
 		speeds.append(button)
-	_button(432, 520, 416, resume_requested.emit, true).text = "Resume   ·   Esc"
+	resume = _button(432, 520, 416, resume_requested.emit, true)
 	_button(432, 576, 416, levels_requested.emit).text = "Quit game"
-	_label(HOTKEYS, 432, 628, 13, Color("c9cde0"))
+	help = _label("", 432, 628, 13, Color("c9cde0"))
+	show_help()
 	_sync()
+
+
+## What the keys do, or the fingers on a touchscreen
+func show_help() -> void:
+	resume.text = "Resume" + TouchMode.keys("   ·   Esc")
+	help.text = TOUCH_HELP if TouchMode.on else HOTKEYS
 
 
 func _label(caption: String, x: int, y: int, px := 18, tint := Color("fff4de")) -> Label:

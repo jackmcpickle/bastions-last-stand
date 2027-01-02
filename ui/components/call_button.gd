@@ -3,11 +3,8 @@ extends RefCounted
 
 ## "Call wave 5  +12 g": sends the next wave while the last enemies of this one still fight.
 ## During a break the launch button counts down to that wave and does the same (RoundBreak).
-## Only shown while EarlyCall allows it. It stands under the launch button, or on a tall
-## screen in half of the settings button's row.
-
-const TALL := Rect2(446, 824, 334, 74)
-const TALL_SETTINGS := Vector2(334, 680)  # Settings width beside this button and alone
+## Only shown while EarlyCall allows it. It stands under the launch button, or over it on a
+## tall screen.
 
 var button: Button
 var _battle: BattleScreen
@@ -17,7 +14,9 @@ static func adopt(battle: BattleScreen) -> CallButton:
 	var made := CallButton.new()
 	made._battle = battle
 	made.button = battle._button(Vector2.ZERO, 230, "", made.press)
-	made.button.tooltip_text = "Fight the next wave at once for extra gold.\nKey  N"
+	made.button.tooltip_text = (
+		"Fight the next wave at once for extra gold." + TouchMode.keys("\nKey  N")
+	)
 	return made
 
 
@@ -74,11 +73,3 @@ func refresh() -> void:
 	button.visible = not _battle.ended and not _battle.paused and EarlyCall.can_call(state)
 	if button.visible:
 		button.text = "Call wave %d   +%d g" % [state.current_wave + 1, EarlyCall.bonus(state)]
-	if _battle.portrait:
-		_battle.pause_button.size.x = TALL_SETTINGS.x if button.visible else TALL_SETTINGS.y
-
-
-func layout_tall() -> void:
-	button.position = TALL.position
-	button.size = TALL.size
-	button.add_theme_font_size_override("font_size", 22)
