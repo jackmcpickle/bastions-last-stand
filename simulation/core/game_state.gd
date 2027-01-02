@@ -320,9 +320,18 @@ func upgrade_tower(tower: SimTower, upgrade_id: String) -> bool:
 	gold -= cost
 	total_gold_spent += cost
 	tower.total_cost += cost
-	tower.build_phase_cost += cost
+	_note_upgrade(tower, cost)
 	tower.apply_upgrade(upgrade)
 	return true
+
+
+## Before an upgrade to `structure` heals it: what selling it will pay (Economy.sale_value).
+func _note_upgrade(structure: RefCounted, cost: int) -> void:
+	if not (wave_in_progress and structure.used):
+		structure.build_phase_cost += cost
+	if wave_in_progress:
+		var share: float = float(structure.hp) / structure.max_hp
+		structure.healed_from = minf(structure.healed_from, share)
 
 
 func _find_upgrade(data: TowerData, upgrade_id: String) -> TowerUpgradeData:
@@ -359,7 +368,7 @@ func upgrade_wall(wall: SimWall, upgrade_id: String) -> bool:
 	gold -= cost
 	total_gold_spent += cost
 	wall.total_cost += cost
-	wall.build_phase_cost += cost
+	_note_upgrade(wall, cost)
 	wall.apply_upgrade(upgrade)
 	return true
 

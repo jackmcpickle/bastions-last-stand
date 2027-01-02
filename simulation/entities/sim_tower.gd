@@ -34,6 +34,11 @@ var tier: int = 1
 var branch: String = ""  # "A", "B", "A1", etc.
 var total_cost: int = 0  # For sell value calculation
 var build_phase_cost: int = 0  # Spent since the last wave and unused; refunded in full
+## Whether it has fired, helped or been hit since the last wave started. Then a mistake can no
+## longer be undone, and what is spent on it during the wave is not refunded in full.
+var used := false
+## The least share of its health it had when an upgrade healed it during this wave
+var healed_from := 1.0
 
 ## Combat state
 var cooldown_ms: int = 0
@@ -123,10 +128,15 @@ func learn(talents: BattleTalents) -> void:
 
 
 func take_damage(amount: int) -> void:
-	build_phase_cost = 0
+	mark_used()
 	hp -= amount
 	if hp < 0:
 		hp = 0
+
+
+func mark_used() -> void:
+	used = true
+	build_phase_cost = 0
 
 
 func is_destroyed() -> bool:
@@ -293,7 +303,7 @@ func is_support_tower() -> bool:
 
 
 func record_damage(amount: int) -> void:
-	build_phase_cost = 0
+	mark_used()
 	total_damage_dealt += amount
 
 

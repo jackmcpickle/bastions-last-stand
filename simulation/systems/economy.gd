@@ -80,12 +80,12 @@ static func get_sell_value(structure: RefCounted, sell_rate_percent: int = SELL_
 
 ## The gold that selling pays now. While a wave is fought a damaged defense is worth only the
 ## share of its price that still stands, so selling never saves one from the blow that would
-## fell it.
+## fell it. An upgrade heals for less than a repair costs, so its healing does not count.
 static func sale_value(structure: RefCounted, state: GameState) -> int:
 	var value := get_sell_value(structure, state.balance_config.sell_rate_percent)
-	if state.wave_in_progress and structure.hp < structure.max_hp:
-		return value * structure.hp / structure.max_hp
-	return value
+	if not state.wave_in_progress:
+		return value
+	return int(value * minf(structure.healed_from, float(structure.hp) / structure.max_hp))
 
 
 ## What a full repair costs. A wall costs its whole price. A tower costs the share of its
@@ -116,4 +116,5 @@ static func repair(structure: RefCounted, state: GameState) -> bool:
 	state.gold -= price
 	state.total_gold_spent += price
 	structure.restore_health()
+	structure.healed_from = 1.0
 	return true

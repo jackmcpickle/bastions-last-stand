@@ -35,6 +35,7 @@ static func _apply_support_aura(support: SimTower, game_state: GameState, delta_
 			continue
 		if not _is_in_aura_range(support_center, tower.get_center(), range_sq):
 			continue
+		support.mark_used()
 
 		var dmg_buff: int = special.get("aura_damage_buff", 0)
 		if dmg_buff > tower.aura_damage_buff:
@@ -62,6 +63,7 @@ static func _apply_support_aura(support: SimTower, game_state: GameState, delta_
 			continue
 		if not _is_in_aura_range(support_center, enemy.grid_pos, range_sq):
 			continue
+		support.mark_used()
 
 		if special.get("mark_enemies", false):
 			enemy.is_marked = true

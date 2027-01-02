@@ -9,10 +9,10 @@ static func send(state: GameState, wave_number: int) -> void:
 	## EarlyCall sends the next wave into a round that is still being fought.
 	var wave := OmenEffects.wave(state, wave_number)
 	state.current_wave = wave_number
-	for tower in state.towers:
-		tower.build_phase_cost = 0
-	for wall in state.walls:
-		wall.build_phase_cost = 0
+	for structure: RefCounted in state.towers + state.walls:
+		structure.build_phase_cost = 0
+		structure.used = false
+		structure.healed_from = 1.0
 	state.spawn_queue.clear()
 
 	# Build spawn queue (Rush uses BalanceConfig interval)

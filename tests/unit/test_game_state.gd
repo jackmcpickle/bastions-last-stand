@@ -756,6 +756,38 @@ func test_a_damaged_defense_sells_for_its_share_only_while_a_wave_is_fought() ->
 	assert_lt(Economy.sale_value(tower, _game_state), 2, "Nothing is saved from the last blow")
 
 
+func test_an_upgrade_does_not_raise_what_a_dying_defense_sells_for() -> void:
+	_game_state.gold = 1000
+	var tower := _game_state.place_tower(Vector2i(5, 5), "archer")
+	tower.data.upgrades = [TestHelpers.create_upgrade_data(2, "A")]
+	_finish_a_wave()
+	_game_state.wave_in_progress = true
+	tower.take_damage(tower.max_hp - 1)
+	var dying := Economy.sale_value(tower, _game_state)
+
+	assert_true(_game_state.upgrade_tower(tower, tower.data.upgrades[0].id))
+
+	assert_eq(tower.hp, tower.max_hp)
+	assert_lte(Economy.sale_value(tower, _game_state), dying + 1)
+	tower.take_damage(1)
+	assert_true(Economy.repair(tower, _game_state))
+	assert_eq(Economy.sale_value(tower, _game_state), (80 + 60) * 90 / 100, "A repair counts")
+
+
+func test_an_upgrade_of_a_used_defense_is_not_refunded_in_full_mid_wave() -> void:
+	_game_state.gold = 1000
+	_game_state.wave_in_progress = true
+	var used := _game_state.place_tower(Vector2i(5, 5), "archer")
+	var unused := _game_state.place_tower(Vector2i(6, 5), "archer")
+	used.data.upgrades = [TestHelpers.create_upgrade_data(2, "A")]
+	used.record_damage(1000)
+	for tower in [used, unused]:
+		assert_true(_game_state.upgrade_tower(tower, tower.data.upgrades[0].id))
+
+	assert_eq(_game_state.sell(used), (80 + 60) * 90 / 100)
+	assert_eq(_game_state.sell(unused), 80 + 60)
+
+
 func test_selling_a_sealing_wall_mid_wave_opens_the_road_again() -> void:
 	var walls := TestHelpers.seal_column(_game_state, 10)
 	var enemy := _game_state.spawn_enemy_at_position("grunt", Vector2(3, 10))

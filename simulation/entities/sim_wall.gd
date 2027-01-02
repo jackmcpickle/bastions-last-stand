@@ -12,6 +12,11 @@ var branch: String = ""
 var special: Dictionary = {}
 var total_cost: int = 0
 var build_phase_cost: int = 0  # Spent since the last wave and unused; refunded in full
+## Whether it has fired, helped or been hit since the last wave started. Then a mistake can no
+## longer be undone, and what is spent on it during the wave is not refunded in full.
+var used := false
+## The least share of its health it had when an upgrade healed it during this wave
+var healed_from := 1.0
 
 ## Combat / repair state
 var combat_idle_ms: int = 999999  # High = start "out of combat"
@@ -62,11 +67,16 @@ func learn(talents: BattleTalents) -> void:
 
 func take_damage(amount: int) -> void:
 	total_damage_taken += amount
-	build_phase_cost = 0
+	mark_used()
 	hp -= amount
 	if hp < 0:
 		hp = 0
 	combat_idle_ms = 0
+
+
+func mark_used() -> void:
+	used = true
+	build_phase_cost = 0
 
 
 func is_destroyed() -> bool:
