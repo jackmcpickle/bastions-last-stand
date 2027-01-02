@@ -906,9 +906,12 @@ func _draw_status() -> void:
 
 ## What the player can do now, in one line
 func _guide() -> String:
-	if coach and coach.task() and not (adding and _placement_hint()):
-		return coach.task()
 	var guide := "Tap to build  •  hold a defense to upgrade"
+	if coach and coach.task():
+		guide = coach.task()
+		# Once the cards are done, what is on the board or in hand matters more
+		if coach.holds_wave() and not (adding and _placement_hint()):
+			return guide
 	if inspected:
 		guide = "Inspecting enemy"
 	elif adding:

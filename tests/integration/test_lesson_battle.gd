@@ -272,6 +272,20 @@ func test_a_wheel_where_a_wall_bends_nothing_points_back_to_the_bridge() -> void
 	assert_eq(battle.coach.task(), "Tap the Brass Bulwark")
 
 
+func test_a_sealed_road_is_still_warned_about_once_the_cards_are_done() -> void:
+	var battle := _open(2)
+	while battle.coach.holds_wave():
+		_obey(battle)
+	assert_eq(battle._guide(), "Press Start wave when you are ready")
+	battle.game_state.gold = 1000
+	for tile: Vector2i in [Vector2i(6, 0), Vector2i(6, 1)]:
+		battle.buy_at(tile, "wall")
+	assert_string_starts_with(battle._guide(), "Sealed")
+	battle._layout(true)
+	battle._toggle_add()
+	assert_eq(battle._guide(), "Tap a defense, then tap a tile")
+
+
 func test_the_step_stays_in_words_and_fits_its_line() -> void:
 	var font := ThemeDB.fallback_font
 	for side: String in TalentTable.SIDES:
