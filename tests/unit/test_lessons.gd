@@ -84,6 +84,21 @@ func test_the_cards_teach_selling_the_red_trail_and_endless_play() -> void:
 	assert_eq(BattleScreen.CAMPAIGN.TALENT_EVERY, 5, "as the card says")
 
 
+## "Strengthen the wall" tells the player which walls a Breaker fells with one blow.
+func test_the_wall_card_is_right_about_a_breakers_blow() -> void:
+	var state := LessonPlayer.new(2).state
+	var blow: int = state.get_enemy_data("breaker").special.structure_damage
+	var wall: SimWall = Purchases.build(state, Vector2i(6, 4), "wall")
+	var paths := wall.get_available_upgrades()
+	assert_lte(wall.max_hp, blow, "a plain one falls")
+	assert_gt(paths[0].hp, blow, "the first path is much tougher")
+	assert_true(paths[0].special.has("self_repair"))
+	assert_lte(paths[1].hp, blow, "one blow still fells the second")
+	assert_true(paths[1].special.has("stun_on_hit_ms"))
+	var cards: Array = LessonTable.LESSONS[1].rounds[1].cards
+	assert_string_contains(cards.back().say, "but one blow still fells it")
+
+
 func test_what_already_stands_costs_nothing_and_is_all_there() -> void:
 	for number: int in _numbers():
 		var player := LessonPlayer.new(number)

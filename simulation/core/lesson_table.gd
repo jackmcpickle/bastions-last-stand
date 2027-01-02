@@ -247,7 +247,8 @@ const LESSONS: Array[Dictionary] = [
 						(
 							"Your {wall} on the bridge stands on the trail, and a Breaker fells a plain"
 							+ " one with one blow. Tap it and upgrade it. The first path is much tougher"
-							+ " and repairs itself. The second stuns whoever hits it."
+							+ " and repairs itself. The second stuns whoever hits it, but one blow still"
+							+ " fells it."
 						),
 						"goal": "upgrade",
 						"what": "wall"
