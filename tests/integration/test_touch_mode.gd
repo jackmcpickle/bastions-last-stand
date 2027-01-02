@@ -56,6 +56,31 @@ func test_a_finger_hides_the_zoom_buttons_and_a_mouse_brings_them_back() -> void
 		assert_true(_battle.hud.closer.visible)
 
 
+func test_a_press_in_a_menu_sets_the_controls_of_the_next_battle() -> void:
+	for touch: bool in [true, false]:
+		var press: InputEvent = (
+			InputEventScreenTouch.new() if touch else InputEventMouseButton.new()
+		)
+		press.pressed = false
+		SceneManager._input(press)
+		var battle: BattleScreen = add_child_autofree(FieldBattle.create())
+		assert_eq(battle.hud.closer.visible, not touch)
+		assert_eq(battle.buttons.archer.tooltip_text.contains("Key"), not touch)
+
+
+func test_an_open_battle_refits_its_controls_though_the_menus_listen_too() -> void:
+	var finger := InputEventScreenTouch.new()
+	finger.position = Vector2(2, 2)
+	for down: bool in [true, false]:
+		finger.pressed = down
+		get_tree().root.push_input(finger)
+	await wait_process_frames(1)
+
+	assert_true(TouchMode.on)
+	assert_false(_battle.hud.closer.visible)
+	assert_false(_battle.buttons.archer.tooltip_text.contains("Key"))
+
+
 func test_the_controls_stay_put_until_the_finger_has_lifted() -> void:
 	var launch := _battle.launch.get_rect()
 	var finger := InputEventScreenTouch.new()

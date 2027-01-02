@@ -52,6 +52,9 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# Menus count too, so a battle opens with the controls for the last press. An open battle
+	# sees each press first and refits its own controls.
+	TouchMode.follow(event)
 	var edge := focus_ring.border_color
 	if event is InputEventKey or event is InputEventJoypadButton:
 		edge = FOCUS_GOLD
