@@ -59,7 +59,7 @@ case "${1:-all}" in
         trap 'rm -rf "$tmp"' EXIT
         mkdir -p "$tmp"/{assets/pixel,assets/comic,assets/icons,assets/audio,assets/music,scripts}
         cp scripts/{scenery_art,pixel_art,unit_art,upgrade_art,icons,death_art,comic_art,story_art,chimes,comic_sounds,music}.py "$tmp/scripts/"
-        mkdir "$tmp/maps" && cp maps/campaign_maps.gd "$tmp/maps/"  # The grounds follow the maps
+        mkdir "$tmp/maps" && cp maps/{campaign,lesson}_maps.gd "$tmp/maps/"  # The grounds follow the maps
         uv sync --project balance_ai --locked
         python="$PWD/balance_ai/.venv/bin/python"
         # Each group runs in order, and no group reads what another one writes: icons.py and

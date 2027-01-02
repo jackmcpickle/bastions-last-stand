@@ -14,6 +14,7 @@ static func can_call(state: GameState) -> bool:
 	return (
 		state.wave_in_progress
 		and not state.is_game_over()
+		and not state.wave_data.waits_for_player
 		and state.spawn_queue.is_empty()
 		and not state.enemies.is_empty()
 		and state.current_wave < state.wave_data.get_total_waves()

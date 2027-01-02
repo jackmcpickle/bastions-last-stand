@@ -18,7 +18,8 @@ extends RefCounted
 ##
 ## `best_wave` is the most waves held in Endless play, shared by both sides because talents
 ## never count there. A save without it has 0. Older builds ignore it, so it needed no new
-## version, but they drop it when they save.
+## version, but they drop it when they save. `lessons_done`, the ids of the lessons won in
+## Learn to play, works the same way.
 ##
 ## Saves also carry `"format": SaveTransfer.FORMAT`. It is an extra key that older builds
 ## ignore, so it did not need a new version. `migrate` keeps it.
@@ -38,6 +39,7 @@ static func defaults() -> Dictionary:
 		"campaigns": {"": campaign_defaults()},
 		"codex": {},
 		"best_wave": 0,
+		"lessons_done": [],
 		"version": VERSION,
 	}
 
@@ -95,6 +97,7 @@ static func known_fields(data: Dictionary) -> Dictionary:
 		side = ""
 	var codex: Variant = data.get("codex")
 	var best: Variant = data.get("best_wave")
+	var lessons: Variant = data.get("lessons_done")
 	var saved: Variant = data.get("campaigns")
 	var campaigns := {}
 	for each: String in CAMPAIGN_SIDES:
@@ -108,6 +111,7 @@ static func known_fields(data: Dictionary) -> Dictionary:
 		"campaigns": campaigns,
 		"codex": codex.duplicate(true) if codex is Dictionary else {},
 		"best_wave": maxi(int(best), 0) if best is int or best is float else 0,
+		"lessons_done": _unique_strings(lessons) if lessons is Array else [],
 	}
 
 

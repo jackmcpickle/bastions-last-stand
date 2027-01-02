@@ -47,6 +47,8 @@ func label_launch() -> void:
 	launch.icon = UiGlyphs.icon("play")
 	if _battle.ended:
 		launch.text = "Next level" if _battle.following else "Retry"
+		if _battle.coach:
+			launch.text = _battle.coach.onward_text()
 		launch.icon = null
 	elif fighting:
 		launch.text = "Resume" if _battle.paused else "Pause"

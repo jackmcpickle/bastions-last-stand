@@ -72,6 +72,9 @@ func _draw_scroll(age: float, open: float, won: bool, height: float, edge: Color
 	var prompt := "Tap Retry to play again" if _battle.portrait else "Press Space to retry"
 	if _battle.following:
 		prompt = "Next   •   " + _battle.following.display_name
+	elif _battle.coach:
+		banner = _battle.coach.banner()
+		prompt = _battle.coach.prompt()
 	elif _battle.level and won:
 		banner = "Campaign cleared"
 		prompt = "Return to Levels or replay this battle"
@@ -165,3 +168,31 @@ func draw_upgrades() -> void:
 			4 if _battle.portrait else _battle.selection_actions.DESCRIPTION_LINES,
 			WARM
 		)
+
+
+## Who comes in `wave` and how much health each has, for a tall screen.
+func draw_roster(wave: SingleWaveData) -> void:
+	_battle._text(880, 349, "RUSH" if wave.is_rush else "ENEMY ROSTER", 16, GOLD)
+	_battle._text(1188, 349, "HP", 14, GOLD)
+	var step := mini(42, int(220.0 / wave.spawns.size()))
+	for i in wave.spawns.size():
+		var spawn := wave.spawns[i]
+		var enemy := _battle.game_state.get_enemy_data(spawn.enemy_id)
+		var icon: Texture2D = _battle.art[spawn.enemy_id]
+		_battle._sprite(spawn.enemy_id, Vector2(898, 367 + i * step), icon.get_width())
+		_battle._text(924, 373 + i * step, "%d  %s" % [spawn.count, enemy.display_name], 14)
+		_battle._text(1188, 373 + i * step, str(_battle.roster_hp(wave, spawn.enemy_id)), 14, MINT)
+
+
+## How the battle went and what it paid, for a tall screen.
+func draw_outcome() -> void:
+	var state := _battle.game_state
+	var lost := state.is_game_over()
+	_battle._text(880, 368, "The shrine fell." if lost else "The shrine stands!", 21, MINT)
+	if lost or not _battle.level:
+		return
+	var stars := ProgressionManager.calculate_stars(state.shrine.hp, state.shrine.max_hp)
+	UiGlyphs.draw_stars(_battle, Vector2(892, 398), stars, 12, GOLD)
+	var gold: int = _battle.level.difficulty_modifiers[ProgressionManager.current_difficulty].gold
+	_battle._text(880, 446, "+%d campaign gold" % gold, 16)
+	_battle._text(880, 472, _battle.talent_line, 16, GOLD)

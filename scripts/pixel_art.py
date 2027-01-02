@@ -1,7 +1,7 @@
-"""Paint the battlefields: ten campaign grounds and quick play's two. Run from repo root.
+"""Paint the battlefields: ten campaign grounds, quick play's two and the lessons' two.
 
-Campaign grounds take their size and shape from the rows in maps/campaign_maps.gd. Open air
-is left transparent.
+Run from repo root. Grounds take their size and shape from the rows in maps/campaign_maps.gd
+and maps/lesson_maps.gd. Open air is left transparent.
 
 A ground pixel the wind should leave alone (a road, a rock or a shrub) is saved one step
 short of opaque. Nobody can see that, and the game plants its moving grass elsewhere.
@@ -105,6 +105,15 @@ def quick_layout() -> list[str]:
     """Quick play's rows of text, which stand one tab in."""
     source = Path("maps/campaign_maps.gd").read_text(encoding="utf-8")
     return re.findall(r'^\t"([.SX ]+)",$', source, re.M)
+
+
+def lesson_layouts() -> dict[str, list[str]]:
+    """The Learn to play maps' rows of text, by map id."""
+    source = Path("maps/lesson_maps.gd").read_text(encoding="utf-8")
+    blocks = re.findall(r'^\t"(\w+)":\n\t\[\n(.*?)^\t\],$', source, re.M | re.S)
+    return {
+        name: re.findall(r'^\t\t"([.SX ]+)",$', rows, re.M) for name, rows in blocks
+    }
 
 
 def cut_air(board: Image.Image, rows: list[str]) -> None:
@@ -280,7 +289,8 @@ def campaign_ground(level: int, rows: list[str]) -> None:
 def quick_ground(
     name: str, seed: int, colors: tuple[str, ...], rows: list[str]
 ) -> None:
-    """Quick play has no road. Shrubs grow along its edges and round its pits."""
+    """A ground without a road, for quick play and the lessons. Shrubs grow along its edges
+    and round its pits."""
     rng = Random(seed)
     wide, high = len(rows[0]), len(rows)
     board = meadow(rng, colors, (wide * TILE, high * TILE))
@@ -325,4 +335,7 @@ if __name__ == "__main__":
         campaign_ground(stage, layout)
     quick_ground("meadow", 52, BIOMES[0], quick_layout())
     quick_ground("slate", 52, NIGHT, quick_layout())
+    lessons = lesson_layouts()
+    quick_ground("terrain_lesson_road", 61, BIOMES[0], lessons["road"])
+    quick_ground("terrain_lesson_garden", 62, BIOMES[1], lessons["garden"])
     tufts()

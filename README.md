@@ -8,6 +8,7 @@ A pixel art tower defense where angels and demons fight a steampunk war. Pick a 
 
 ## Features
 
+- **Learn to play**: three short lessons go through every tower, the wall and fourteen enemies.
 - **Ten campaign levels**, each with its own full-screen map. From level 4 the maps run past the screen: a valley, an island, a causeway between chasms, a star.
 - **Two sides**, the Radiant Order and the Shadow Covenant. Each has its own towers, castle, music, talents and story told in comics.
 - **Six towers and a wall**, each with branching upgrades. Block a road and the enemy finds another, or breaks through.
@@ -24,6 +25,8 @@ A pixel art tower defense where angels and demons fight a steampunk war. Pick a 
 | ![The level list with five of ten levels cleared](docs/levels.png) | <img src="docs/phone.png" alt="The Shadow Covenant defending level 10 on an upright screen" width="260"> |
 
 ## How to play
+
+New to the game? Pick a side, choose **Learn to play** and follow the notes. Otherwise:
 
 1. Open the game in a browser with WebGL 2, pick a side and choose **First Steps**.
 2. Tap a tile near the road to open the build wheel, then tap a tower.

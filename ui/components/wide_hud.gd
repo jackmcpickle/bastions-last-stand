@@ -41,7 +41,12 @@ func place() -> void:
 
 ## Fits the view and the controls to a wide or a tall screen.
 func layout(tall: bool) -> void:
-	_battle.camera.frame(BoardCamera.TALL_VIEW if tall else BoardCamera.VIEW)
+	var view := BoardCamera.TALL_VIEW if tall else BoardCamera.VIEW
+	if _battle.coach:
+		view = _battle.coach.make_room(view, tall)
+	_battle.camera.frame(view)
+	if _battle.coach:
+		_battle.camera.fit()  # Every tile a card talks about stays in sight
 	_battle.wheel.view_bounds = TALL_VIEW if tall else _battle.wheel.VIEW
 	var weather: Control = _battle.get_node("Weather")  # Never over the controls
 	weather.position = _battle.camera.view.position
@@ -74,8 +79,10 @@ func layout(tall: bool) -> void:
 func refresh() -> void:
 	if not closer:
 		return
-	closer.visible = not _battle.ended
-	further.visible = not _battle.ended
+	# On a tall screen they would lie over the words of a lesson, whose map fits the view
+	var taught := _battle.coach != null and _battle.portrait
+	closer.visible = not _battle.ended and not taught
+	further.visible = closer.visible
 	closer.disabled = _battle.camera.zoom >= BoardCamera.CLOSEST
 	further.disabled = not _battle.camera.is_close()
 
@@ -112,6 +119,7 @@ func covers(point: Vector2) -> bool:
 		BAR.has_point(point)
 		or roster_box().has_point(point)
 		or _battle.call_button.covers(point)
+		or (_battle.coach != null and _battle.coach.covers(point))
 		or (
 			not _battle.ended
 			and (_battle.selected != null or _battle.inspected != null)
@@ -125,6 +133,12 @@ func tile_at(point: Vector2) -> Vector2i:
 	return BoardGeometry.NO_TILE if covers(point) else _battle.camera.tile_at(point)
 
 
+func title() -> String:
+	if _battle.coach:
+		return _battle.coach.title()
+	return _battle.level.display_name if _battle.level else "Endless play"
+
+
 ## Endless play has no last wave to count toward.
 func wave_text(wave: int) -> String:
 	var waves := _battle.game_state.wave_data
@@ -136,7 +150,7 @@ func wave_text(wave: int) -> String:
 func draw(wave: int, label: String, guide: String) -> void:
 	var s := _battle.game_state
 	RuneBox.paint(_battle, BAR, Color("16192ff7"), _battle.GOLD)
-	_battle._text(36, 36, _battle.level.display_name if _battle.level else "Endless play", 20)
+	_battle._text(36, 36, title(), 20)
 	_battle._text(36, 62, label if s.wave_in_progress or _battle.ended else guide, 15, _battle.MINT)
 	_battle._text(390, 36, wave_text(wave), 19)
 	_battle._text(390, 62, "%d gold" % s.gold, 19, _battle.GOLD)

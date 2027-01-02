@@ -27,7 +27,9 @@ func tap() -> void:
 		return
 	if not can_open():
 		var reason := "Endless play runs without talents"
-		if _battle.level:
+		if _battle.coach:
+			reason = "Talents come with the campaign"
+		elif _battle.level:
 			reason = "Change talents before wave 1 or after the battle"
 		_battle.wheel.note(_center(), reason)
 		return

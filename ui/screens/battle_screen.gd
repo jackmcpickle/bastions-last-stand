@@ -125,11 +125,14 @@ var input_grace := InputGrace.new()
 var map: MapData
 var waves: WaveData
 var config: BalanceConfig
+## Teaches a Learn to play battle. Null in every other one.
+var coach: LessonCoach
 var _idle := 0.0
 
 
 func _ready() -> void:
 	level = ProgressionManager.current_level
+	coach = LessonCoach.adopt(self)
 	map = map if map else CAMPAIGN.map_for(level)
 	BoardGeometry.fit(map)
 	camera.fit()
@@ -140,8 +143,8 @@ func _ready() -> void:
 	castle = CastleTalents.new(self)
 	add_button = _button(Vector2.ZERO, 334, "+   Add", _toggle_add)
 	pause_button = _button(Vector2.ZERO, 128, "Settings", _toggle_pause)
-	var stage := CAMPAIGN.level_number(level)
-	terrain = ValleyArt.battlefield(stage, ProgressionManager.side())
+	var stage := coach.stage() if coach else CAMPAIGN.level_number(level)
+	terrain = coach.ground() if coach else ValleyArt.battlefield(stage, ProgressionManager.side())
 	config = config if config else CAMPAIGN.for_level(level)
 	if not kit:
 		kit = CAMPAIGN.kit_for(CAMPAIGN.level_number(level))
@@ -150,10 +153,13 @@ func _ready() -> void:
 		game_state.talents = BattleTalents.of(
 			ProgressionManager.side(), ProgressionManager.talent_ranks()
 		)
-	game_state.omens = CAMPAIGN.omens_for(level, omen_seed if omen_seed >= 0 else randi())
+	if not coach:
+		game_state.omens = CAMPAIGN.omens_for(level, omen_seed if omen_seed >= 0 else randi())
 	ContentRegistry.register(game_state)
 	waves = waves if waves else CAMPAIGN.waves_for_level(level)
 	game_state.initialize_with_config(map, waves, config, 12345)
+	if coach:
+		coach.begin()
 	processor = TickProcessor.new(game_state)
 	effects.bind(game_state, BoardGeometry.ORIGIN, _music_side())
 	painter = BoardPainter.new(self)
@@ -209,6 +215,10 @@ func _ready() -> void:
 	leave_dialog = ConfirmationDialog.new()
 	leave_dialog.title = "Quit this game?"
 	leave_dialog.dialog_text = "This attempt will end. Cleared levels stay unlocked."
+	if coach:
+		levels_button.text = "‹ Lessons"
+		leave_dialog.dialog_text = "You can start this lesson again at any time."
+		add_child(coach)
 	leave_dialog.ok_button_text = "Quit game"
 	leave_dialog.cancel_button_text = "Keep playing"
 	leave_dialog.confirmed.connect(_return_to_levels)
@@ -254,7 +264,7 @@ func _draw_mobile() -> void:
 	var s := game_state
 	var wave := s.current_wave + int(not s.wave_in_progress and not ended)
 	draw_rect(Rect2(60, -120, 760, 122), Color("11162bf7"))
-	_text(100, -72, level.display_name if level else "Endless play", 28)
+	_text(100, -72, hud.title(), 28)
 	_text(560, -72, "%d gold" % s.gold, 27, GOLD)
 	_text(100, -29, hud.wave_text(wave), 23, MINT)
 	_text(410, -29, "Shrine  %d / %d" % [s.shrine.hp, s.shrine.max_hp], 22)
@@ -390,8 +400,10 @@ func untouched() -> bool:
 
 func _return_to_levels() -> void:
 	ProgressionManager.current_level = null
+	ProgressionManager.current_lesson = 0
 	ProgressionManager.save_progression()
-	SceneManager.go_to(ComicLibrary.route(comic, SceneManager.HUB_SCENE), castle.navigate)
+	var home := LessonCoach.LESSONS_SCENE if coach else SceneManager.HUB_SCENE
+	SceneManager.go_to(ComicLibrary.route(comic, home), castle.navigate)
 
 
 func _toggle_add() -> void:
@@ -497,6 +509,8 @@ func _show_repair() -> void:
 
 
 func _refresh() -> void:
+	if coach:
+		coach.advance()
 	omen_picker.refresh()
 	omen_badges.refresh()
 	painter.forget_routes()
@@ -526,10 +540,12 @@ func _refresh() -> void:
 		_update_build_wheel()
 	pause_button.visible = not ended
 	levels_button.visible = ended
-	retry_button.visible = ended and following != null
+	retry_button.visible = ended and (following != null or (coach != null and coach.won()))
 	call_button.label_launch()
 	call_button.refresh()
 	omen_picker.hold_controls()
+	if coach:
+		coach.refresh()
 	hud.refresh()
 	queue_redraw()
 
@@ -572,6 +588,9 @@ func press_launch() -> void:
 	if leave_dialog.visible:
 		return
 	if ended:
+		if coach:
+			coach.go_on()
+			return
 		if following:
 			ProgressionManager.current_level = following
 		SceneManager.go_to(ComicLibrary.route(comic, SCENE), castle.navigate)
@@ -580,6 +599,9 @@ func press_launch() -> void:
 		_toggle_pause()
 		return
 	if omen_picker.visible:
+		return
+	if coach and coach.holds_wave():
+		coach.read_on()
 		return
 	wheel.cancel()
 	focus.start_wave()
@@ -694,6 +716,8 @@ func _finish() -> void:
 		if settlement.first_win:
 			comic = ComicLibrary.after_win(ProgressionManager.side(), level.id)
 	else:
+		if coach:
+			coach.finish()
 		# Quick play still saves the codex entries the battle recorded
 		ProgressionManager.save_progression()
 
@@ -922,7 +946,6 @@ func _guide() -> String:
 
 ## The selection or the inspected enemy, or on a tall screen the next wave and the result
 func _draw_details(wave: int) -> void:
-	var s := game_state
 	if selection:
 		_text(880, 292, selection.title(_music_side()), 19)
 		_text(880, 312, selection.role(_music_side()), 15, GOLD)
@@ -930,36 +953,10 @@ func _draw_details(wave: int) -> void:
 		panel.draw_upgrades()
 	elif inspected:
 		panel.draw_inspected()
+	elif ended:
+		panel.draw_outcome()
 	else:
-		if not ended:
-			var data := OmenEffects.wave(s, wave)
-			_text(880, 349, "RUSH" if data.is_rush else "ENEMY ROSTER", 16, GOLD)
-			_text(1188, 349, "HP", 14, GOLD)
-			var step := mini(42, int(220.0 / data.spawns.size()))
-			for i in data.spawns.size():
-				var spawn := data.spawns[i]
-				var enemy := game_state.get_enemy_data(spawn.enemy_id)
-				var icon: Texture2D = art[spawn.enemy_id]
-				_sprite(spawn.enemy_id, Vector2(898, 367 + i * step), icon.get_width())
-				_text(924, 373 + i * step, "%d  %s" % [spawn.count, enemy.display_name], 14)
-				_text(1188, 373 + i * step, str(roster_hp(data, spawn.enemy_id)), 14, MINT)
-		else:
-			_text(
-				880, 368, "The shrine fell." if s.is_game_over() else "The shrine stands!", 21, MINT
-			)
-	if ended and level and not s.is_game_over():
-		var stars := ProgressionManager.calculate_stars(s.shrine.hp, s.shrine.max_hp)
-		UiGlyphs.draw_stars(self, Vector2(892, 398), stars, 12, GOLD)
-		_text(
-			880,
-			446,
-			(
-				"+%d campaign gold"
-				% level.difficulty_modifiers[ProgressionManager.current_difficulty].gold
-			),
-			16
-		)
-		_text(880, 472, talent_line, 16, GOLD)
+		panel.draw_roster(OmenEffects.wave(game_state, wave))
 
 
 func _preview_breaches() -> Array[Vector2i]:

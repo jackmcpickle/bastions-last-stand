@@ -5,14 +5,15 @@ extends RefCounted
 ## has passed, so the battle speed shortens the wait as well. Starting it sooner pays the
 ## gold of an early call (EarlyCall), less the share of the break already used.
 ##
-## The first wave waits for the player, and the break holds while a choice of omens is due.
+## The first wave waits for the player, and the break holds while a choice of omens is due. In a
+## lesson every wave waits (WaveData.waits_for_player).
 
 const LENGTH_MS := 20000
 
 
 static func begin(state: GameState) -> void:
 	var more := state.current_wave < state.wave_data.get_total_waves()
-	state.break_ms = LENGTH_MS if more else 0
+	state.break_ms = LENGTH_MS if more and not state.wave_data.waits_for_player else 0
 
 
 static func running(state: GameState) -> bool:

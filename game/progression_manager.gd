@@ -34,12 +34,16 @@ var story_seen: Array[String] = []
 var codex := CodexProgress.new()
 ## The most waves held in Endless play. Both sides share it.
 var best_wave := 0
+## The ids of the lessons won in Learn to play. Both sides share them.
+var lessons_done: Array[String] = []
 ## The campaigns of the sides that are not active: side -> SaveMigration campaign.
 var inactive_campaigns := {}
 var save_path := SAVE_PATH  # Tests point this at a throwaway file
 
 # Current session
 var current_level = null  # Will be LevelData
+## The lesson a battle without a level plays, counted from 1, or 0 for Endless play
+var current_lesson := 0
 var current_difficulty: String = "normal"
 var last_battle_result = null
 ## True while the talents screen was opened from a battle's castle; Back returns to the battle
@@ -456,6 +460,7 @@ func save_data() -> Dictionary:
 		"campaigns": campaigns,
 		"codex": codex.to_dict(),
 		"best_wave": best_wave,
+		"lessons_done": lessons_done.duplicate(),
 		"version": SaveMigration.VERSION,
 	}
 
@@ -558,6 +563,7 @@ func _apply(save: Dictionary) -> void:
 	story_seen.assign(campaign.story_seen)
 	codex = CodexProgress.from_dict(data.codex)
 	best_wave = data.best_wave
+	lessons_done.assign(data.lessons_done)
 	data.campaigns.erase(active)
 	inactive_campaigns = data.campaigns
 
@@ -570,6 +576,7 @@ func _activate(data: Dictionary) -> bool:
 		_apply(before)
 		return false
 	current_level = null
+	current_lesson = 0
 	last_battle_result = null
 	talents_changed.emit()
 	return true
