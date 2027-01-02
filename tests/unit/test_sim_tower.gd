@@ -420,15 +420,6 @@ func test_record_kill() -> void:
 	assert_eq(tower.kills, 2)
 
 
-func test_get_sell_value() -> void:
-	var tower := _create_tower()
-	tower.total_cost = 100
-
-	var sell := tower.get_sell_value()
-
-	assert_eq(sell, 90)  # 90% return
-
-
 func test_get_center() -> void:
 	var tower := _create_tower()
 	tower.position = Vector2i(4, 6)

@@ -125,6 +125,8 @@ static func new_state(
 	state.kit = CAMPAIGN.kit_for(number)
 	if omens == RANDOM_OMENS:
 		state.omens = CAMPAIGN.omens_for(data, run_seed)
+	if number == 0 and talents:
+		state.draft = CAMPAIGN.draft_for(data, run_seed)
 	ContentRegistry.register(state)
 	state.initialize_with_config(
 		CAMPAIGN.map_for(data), CAMPAIGN.waves_for_level(data), CAMPAIGN.for_level(data), run_seed
@@ -169,6 +171,7 @@ static func play(
 	var processor := TickProcessor.new(state)
 	for round_number in range(1, rounds + 1):
 		_pick_omen(state, omens, picks)
+		_pick_talent(state, picks)
 		player.build(state, round_number)
 		result.unspent.append(state.gold)
 		tally.spawned = 0
@@ -207,6 +210,18 @@ static func _pick_omen(state: GameState, omens: String, picks: RandomManager) ->
 	elif omens in OmenTable.OMENS and state.current_wave == CAMPAIGN.OMEN_ROUNDS[0]:
 		if OmenEffects.matters(state, omens):
 			OmenEffects.grant(state, omens)
+
+
+## Answers an offer of talents with the card that comes first in TALENT_ORDER, or else any.
+static func _pick_talent(state: GameState, picks: RandomManager) -> void:
+	var cards := state.draft.offer(state)
+	if cards.is_empty():
+		return
+	for id: String in TALENT_ORDER[state.talents.side]:
+		if id in cards:
+			state.draft.take(state, id)
+			return
+	state.draft.take(state, picks.pick(cards))
 
 
 static func play_id(

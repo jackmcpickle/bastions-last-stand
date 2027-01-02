@@ -24,7 +24,7 @@ var swaps := 0
 func _init(level_number: int, player_seed: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = player_seed
-	var order: Array = CampaignPlans.for_level(level_number).duplicate()
+	var order := _order_for(level_number)
 	swaps = rng.randi_range(0, MAX_SWAPS)
 	for i in swaps:
 		var at := rng.randi_range(0, mini(order.size(), SWAP_WINDOW) - 2)
@@ -33,6 +33,10 @@ func _init(level_number: int, player_seed: int) -> void:
 		order[at + 1] = step
 	super(order, rng.randf() < LATE_CHANCE)
 	label = "skilled"
+
+
+func _order_for(level_number: int) -> Array:
+	return CampaignPlans.for_level(level_number)
 
 
 ## Wins out of RUNS on level `number`, each run with its own player, alternating sides.

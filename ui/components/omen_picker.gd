@@ -1,11 +1,11 @@
 class_name OmenPicker
 extends Control
 
-## The choice of omens between two rounds. It covers the board, so nothing can be built
-## meanwhile, and leaves the wave roster and settings in reach.
+## The choice of an omen, or in Endless play of a talent, between two rounds. It covers the
+## board, so nothing can be built meanwhile, and leaves the wave roster and settings in reach.
 ##
 ## Picking takes two steps, choosing a card and then accepting it: a wave can end while the
-## player is tapping the board, and an omen cannot be taken back. Keys: arrows or 1 to 3
+## player is tapping the board, and neither can be taken back. Keys: arrows or 1 to 3
 ## choose, Enter or Space accepts. Escape still opens the pause menu, which lies on top.
 
 const WHEEL := preload("res://ui/components/defense_wheel.gd")
@@ -28,6 +28,8 @@ var chosen := -1
 var grace := InputGrace.new()
 var _battle: BattleScreen
 var _offer: Array[String] = []
+## The cards are talents, not omens
+var _teaches := false
 
 
 func _init(battle: BattleScreen) -> void:
@@ -54,8 +56,15 @@ func _init(battle: BattleScreen) -> void:
 ## Opens when the battle offers omens and closes when it no longer does. Call it before
 ## the rest of the screen refreshes.
 func refresh() -> void:
-	var offer := _battle.game_state.omens.offer(_battle.game_state)
+	var state := _battle.game_state
+	var offer := state.omens.offer(state)
+	var teaches := offer.is_empty()
+	if teaches:
+		offer = state.draft.offer(state)
+	if _battle.ended:
+		offer = []
 	if offer != _offer:
+		_teaches = teaches
 		_deal(offer)
 	position = TALL_CORNER if _battle.portrait else WIDE_CORNER
 	scale = Vector2.ONE * (1.0 if _battle.portrait else WIDE_SCALE)
@@ -69,8 +78,15 @@ func hold_controls() -> void:
 	if not visible:
 		return
 	_battle.add_button.hide()
-	_battle.launch.text = "Choose an omen"
+	_battle.launch.text = "Choose a talent" if _teaches else "Choose an omen"
 	_battle.launch.icon = null
+
+
+## What the player has to do now, in the battle's line of guidance
+func guide() -> String:
+	return (
+		"Learn a talent before the next wave" if _teaches else "Take an omen before the next wave"
+	)
 
 
 func choose(index: int) -> void:
@@ -79,14 +95,21 @@ func choose(index: int) -> void:
 		cards[i].chosen = i == chosen
 	accept.disabled = chosen < 0
 	accept.text = "Choose a card"
-	if chosen >= 0:
-		accept.text = "Accept %s" % OmenText.title(cards[chosen].id)
+	if chosen < 0:
+		return
+	var id := cards[chosen].id
+	if _teaches:
+		accept.text = "Learn %s" % TalentTable.TALENTS[id].name
+	else:
+		accept.text = "Accept %s" % OmenText.title(id)
 
 
 func take() -> void:
 	if not visible or chosen < 0 or _held():
 		return
-	if OmenEffects.take(_battle.game_state, cards[chosen].id):
+	var state := _battle.game_state
+	var id := cards[chosen].id
+	if state.draft.take(state, id) if _teaches else OmenEffects.take(state, id):
 		_battle.describe_builds()
 		_battle._cue("build")
 		_battle._refresh()
@@ -99,7 +122,7 @@ func _deal(offer: Array[String]) -> void:
 	cards.clear()
 	visible = not offer.is_empty()
 	for i in offer.size():
-		var card := OmenCard.new(offer[i])
+		var card: OmenCard = TalentCard.new(offer[i]) if _teaches else OmenCard.new(offer[i])
 		card.position = CARD.position + Vector2(0, i * CARD_STEP)
 		card.size = CARD.size
 		card.pressed.connect(choose.bind(i))
@@ -150,6 +173,22 @@ func _input(event: InputEvent) -> void:
 func _draw() -> void:
 	RuneBox.paint(self, Rect2(Vector2.ZERO, size), Color("10142bf5"), OmenCard.GOLD)
 	var font := ThemeDB.fallback_font
-	draw_string(font, Vector2(0, 46), "An omen stirs", 1, size.x, 30, OmenCard.GOLD)
+	var title := "A new talent" if _teaches else "An omen stirs"
+	draw_string(font, Vector2(0, 46), title, 1, size.x, 30, OmenCard.GOLD)
 	var rule := "Take one. Its power and its threat last until this battle ends."
+	if _teaches:
+		var known := _battle.game_state.draft.taken.size()
+		rule = "Learn one in full, until this battle ends. %d of %d known." % [known, side_total()]
 	draw_string(font, Vector2(0, 76), rule, 1, size.x, 19, CREAM)
+
+
+## How many talents the player's side has
+func side_total() -> int:
+	var side := _battle.game_state.talents.side
+	return (
+		TalentTree
+		. PATHS
+		. keys()
+		. filter(func(id: String) -> bool: return Talents.side_of(id) == side)
+		. size()
+	)

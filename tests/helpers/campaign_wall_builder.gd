@@ -39,6 +39,11 @@ func _init(level_number: int, player_seed: int) -> void:
 	plan = _with_walls(plan, map.shrine_zone_start, kit)
 
 
+## The core towers are part of the inner ring, so they stay in it, breakers or not.
+func _order_for(level_number: int) -> Array:
+	return CampaignPlans.for_level(level_number, false)
+
+
 ## The tiles of the spiral, as offsets from the shrine.
 static func spiral() -> Array[Vector2i]:
 	var walls: Array[Vector2i] = [INNER_WALL]

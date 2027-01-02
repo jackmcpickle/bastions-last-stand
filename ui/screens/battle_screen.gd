@@ -115,7 +115,7 @@ var talent_line := ""
 var comic := ""
 ## Opens the talents from a tap on the castle
 var castle: CastleTalents
-## Seeds the omen cards. Below 0 each attempt draws its own, so a retry offers new ones.
+## Seeds the omen and talent cards. Below 0 each attempt draws its own, so a retry offers new ones.
 var omen_seed := -1
 var omen_picker: OmenPicker
 var omen_badges: OmenBadges
@@ -150,14 +150,18 @@ func _ready() -> void:
 	if not kit:
 		kit = CAMPAIGN.kit_for(CAMPAIGN.level_number(level))
 	game_state.kit = kit
-	if level:  # Quick play always runs without talents
+	waves = waves if waves else CAMPAIGN.waves_for_level(level)
+	if level:
 		game_state.talents = BattleTalents.of(
 			ProgressionManager.side(), ProgressionManager.talent_ranks()
 		)
 	if not coach:
-		game_state.omens = CAMPAIGN.omens_for(level, omen_seed if omen_seed >= 0 else randi())
+		var offer_seed := omen_seed if omen_seed >= 0 else randi()
+		game_state.omens = CAMPAIGN.omens_for(level, offer_seed)
+		if waves.is_endless():  # Starts without talents and teaches them on the way
+			game_state.talents = BattleTalents.of(ProgressionManager.side(), {})
+			game_state.draft = CAMPAIGN.draft_for(level, offer_seed)
 	ContentRegistry.register(game_state)
-	waves = waves if waves else CAMPAIGN.waves_for_level(level)
 	game_state.initialize_with_config(map, waves, config, 12345)
 	if coach:
 		coach.begin()
@@ -406,8 +410,6 @@ func _action(index: int) -> void:
 	if paused or not selected or ended or leave_dialog.visible:
 		return
 	if index == 2:
-		if not selection.can_sell(game_state):
-			return
 		selection.sell(game_state)
 		selected = null
 	else:
@@ -446,15 +448,15 @@ func _show_actions() -> void:
 		actions[i].tooltip_text = selection.tooltip(option, game_state)
 		actions[i].disabled = refusal.refused()
 		actions[i].show()
-	if selection.can_sell(game_state):
-		actions[2].text = "Sell\n+%d" % selection.sell_value(game_state)
-		wheel.titles[actions[2]] = "Sell  •  +%d g" % selection.sell_value(game_state)
-		actions[2].tooltip_text = "Remove it and take back this gold."
-		actions[2].show()
+	actions[2].tooltip_text = "Remove it and take back this gold."
+	actions[2].show()
 
 
-## A tower's price follows its health, so this runs every tick while something is selected.
-func _show_repair() -> void:
+## Both prices follow the health, so this runs every tick while something is selected.
+func _show_prices() -> void:
+	var gold := selection.sell_value(game_state)
+	actions[2].text = "Sell\n+%d" % gold
+	wheel.titles[actions[2]] = "Sell  •  +%d g" % gold
 	var cost := Economy.repair_price(selected)
 	repair_button.text = "Repair\n%d g" % cost
 	wheel.titles[repair_button] = "Repair  •  %d g" % cost
@@ -489,7 +491,7 @@ func _refresh() -> void:
 		b.hide()
 	repair_button.visible = selected != null
 	if selected:
-		_show_repair()
+		_show_prices()
 	add_button.visible = not ended and portrait  # Elsewhere the wheel builds everything
 	add_button.text = "Close list" if adding else "+   Add"
 	if selected:
@@ -647,7 +649,7 @@ func _tick() -> void:
 	elif selected and selection_actions.gold != game_state.gold:
 		_refresh()
 	elif selected:
-		_show_repair()
+		_show_prices()
 		selection_actions.refresh()
 	if result == TickProcessor.TickResult.ONGOING:
 		return
@@ -918,7 +920,7 @@ func _guide() -> String:
 		var hint_now := _placement_hint()
 		guide = hint_now if hint_now else "Tap a defense, then tap a tile"
 	elif omen_picker.visible:
-		guide = "Take an omen before the next wave"
+		guide = omen_picker.guide()
 	elif build_tile != NO_TILE:
 		guide = "Tap a defense, or slide to it and release"
 		if wheel.items.values().all(func(item: Button) -> bool: return item.disabled):

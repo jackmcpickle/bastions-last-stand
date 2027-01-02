@@ -22,6 +22,7 @@ var _air: Dictionary = {}  # Blocked tiles with no ground, which nothing can cle
 var _path_cache: Dictionary = {}  # spawn_point (Vector2i) -> path (Array[Vector2i])
 var _siege_cache: Dictionary = {}  # start (Vector2i) -> path through breakable tiles
 var _breaker_cache: Dictionary = {}  # start (Vector2i) -> path; structures never change it
+var _breaker_field := PackedInt32Array()  # Like _field, as if nothing were built
 var _field := PackedInt32Array()  # See _measure. Empty until a road is asked for
 var _siege_field := PackedInt32Array()
 var _siege_costs := {}  # The breach costs _siege_field was measured with
@@ -36,6 +37,7 @@ func _init(width: int, height: int) -> void:
 func set_shrine_position(pos: Vector2i) -> void:
 	_shrine_pos = pos
 	_breaker_cache.clear()
+	_breaker_field.clear()
 	invalidate_cache()
 
 
@@ -55,6 +57,7 @@ func set_air(pos: Vector2i) -> void:
 	## Closes a tile for good: it has no ground to walk or build on
 	_air[pos] = true
 	_breaker_cache.clear()
+	_breaker_field.clear()
 	set_blocked(pos, true)
 
 
@@ -97,44 +100,52 @@ func get_siege_path(from: Vector2i, breach_costs: Dictionary) -> Array[Vector2i]
 
 
 func get_breaker_path(from: Vector2i) -> Array[Vector2i]:
-	## The way of a wall breaker, which heads straight for the shrine through every
-	## structure but has to go around open air. Its corners only, not every tile.
+	## The road of a wall breaker, tile by tile like any other. It ignores structures, goes
+	## around open air and, of all the shortest roads, keeps closest to the straight line to
+	## the shrine, so it never turns away to spare or to seek a building.
 	if not _breaker_cache.has(from):
-		_breaker_cache[from] = _breaker_road(from)
+		if _breaker_field.is_empty():
+			_breaker_field = _ground(_air)._measure({})
+		var road := _walk_straight(from, _breaker_field)
+		if road.is_empty():  # Cut off by open air, which then counts as ground
+			road = _walk_straight(from, _ground({})._measure({}))
+		_breaker_cache[from] = road
 	return _breaker_cache[from]
 
 
-func _breaker_road(from: Vector2i) -> Array[Vector2i]:
-	var direct: Array[Vector2i] = [from, _shrine_pos]
-	if _is_solid_line(from, _shrine_pos):
-		return direct
+func _ground(air: Dictionary) -> SimPathfinding:
+	## This grid without its structures
 	var ground := SimPathfinding.new(_width, _height)
-	for tile: Vector2i in _air:
+	for tile: Vector2i in air:
 		ground.set_blocked(tile, true)
 	ground.set_shrine_position(_shrine_pos)
-	var road := ground.get_path(from)
-	if road.is_empty():
-		return direct
-	var path: Array[Vector2i] = [from]
-	var at := 0
-	while at < road.size() - 1:
-		var ahead := road.size() - 1
-		while ahead > at + 1 and not _is_solid_line(road[at], road[ahead]):
-			ahead -= 1
-		path.append(road[ahead])
-		at = ahead
+	return ground
+
+
+func _walk_straight(start: Vector2i, field: PackedInt32Array) -> Array[Vector2i]:
+	## The shortest road that strays least from the line between `start` and the shrine.
+	## Between two tiles just as far from it the earlier entry in DIRECTIONS wins.
+	var path: Array[Vector2i] = []
+	if not _in_grid(start) or field[_index(start)] in [UNSEEN, CLOSED]:
+		return path
+	path.append(start)
+	var line := _shrine_pos - start
+	var current := start
+	while current != _shrine_pos:
+		var nearest := CLOSED
+		var next := current
+		for direction: Vector2i in DIRECTIONS:
+			var tile := current + direction
+			if field[_index(tile)] != field[_index(current)] - 1:
+				continue
+			var offset := tile - start
+			var stray := absi(line.x * offset.y - line.y * offset.x)
+			if stray < nearest:
+				nearest = stray
+				next = tile
+		current = next
+		path.append(current)
 	return path
-
-
-func _is_solid_line(from: Vector2i, to: Vector2i) -> bool:
-	## True when the straight line between two tile centers crosses no open air
-	var start := Vector3(from.x, from.y, 0)
-	var end := Vector3(to.x, to.y, 0)
-	for tile: Vector2i in _air:
-		var box := AABB(Vector3(tile.x - 0.5, tile.y - 0.5, -1), Vector3(1, 1, 2))
-		if box.intersects_segment(start, end):
-			return false
-	return true
 
 
 func invalidate_cache() -> void:

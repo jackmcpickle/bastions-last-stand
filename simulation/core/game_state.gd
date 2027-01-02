@@ -36,6 +36,9 @@ var talents := BattleTalents.new()
 ## The omens this battle offers and has taken; none by default. Set it before initialize,
 ## which keeps the offers and forgets what was taken.
 var omens := BattleOmens.new()
+## The talents this battle offers along the way; none by default. Like omens, set it before
+## initialize, which keeps the offers and forgets what was learned.
+var draft := TalentDraft.new()
 
 ## Core systems
 var pathfinding: SimPathfinding
@@ -96,10 +99,10 @@ func initialize_with_config(
 	var shrine_y := (map_data.shrine_zone_start.y + map_data.shrine_zone_end.y) / 2
 	var shrine_pos := Vector2i(shrine_x, shrine_y)
 
+	draft.reset(talents)
 	shrine = SimShrine.new()
 	shrine.position = shrine_pos
-	shrine.max_hp = maxi(1, talents.team_scaled(balance_config.shrine_hp, "shrine_hp_pct"))
-	shrine.hp = shrine.max_hp
+	shrine.resize(talents.team_scaled(balance_config.shrine_hp, "shrine_hp_pct"))
 
 	pathfinding.set_shrine_position(shrine_pos)
 
@@ -172,7 +175,7 @@ func place_tower(pos: Vector2i, tower_id: String) -> SimTower:
 
 	gold -= data.base_cost
 	total_gold_spent += data.base_cost
-	_track_build_phase_cost(tower, data.base_cost)
+	tower.build_phase_cost += data.base_cost
 	towers.append(tower)
 
 	pathfinding.set_blocked(pos, true)
@@ -194,16 +197,15 @@ func destroy_tower(tower: SimTower) -> void:
 
 
 func sell(structure: RefCounted) -> int:
-	## Sell a tower or wall during the build phase. Returns refund or 0.
-	if wave_in_progress or structure == null:
+	## Sell a tower or wall, between waves or while one is fought. Returns refund or 0.
+	if structure == null or not Purchases.can_sell(self):
 		return 0
 	# Looking for a wall among the towers makes the engine log an error.
 	var built: Array = towers if structure is SimTower else walls
 	if structure not in built:
 		return 0
 
-	var sell_rate := balance_config.sell_rate_percent
-	var refund := Economy.get_sell_value(structure, sell_rate)
+	var refund := Economy.sale_value(structure, self)
 	gold += refund
 	if structure is SimTower:
 		destroy_tower(structure)
@@ -217,11 +219,6 @@ func _destroy_wall(wall: SimWall) -> void:
 	walls.erase(wall)
 	wall_destroyed.emit(wall)
 	repath_ground_enemies()
-
-
-func _track_build_phase_cost(structure: RefCounted, cost: int) -> void:
-	if not wave_in_progress:
-		structure.build_phase_cost += cost
 
 
 ## Wall placement
@@ -260,7 +257,7 @@ func place_wall(pos: Vector2i) -> SimWall:
 	gold -= wall_cost
 	total_gold_spent += wall_cost
 	wall.total_cost = wall_cost
-	_track_build_phase_cost(wall, wall_cost)
+	wall.build_phase_cost += wall_cost
 	walls.append(wall)
 
 	pathfinding.set_blocked(pos, true)
@@ -273,7 +270,10 @@ func place_wall(pos: Vector2i) -> SimWall:
 func repath_ground_enemies() -> void:
 	## Recalculate A* paths for ground enemies after the block map changes
 	for enemy in enemies:
-		if enemy.is_flying or enemy.is_wall_breaker:
+		if enemy.is_flying:
+			continue
+		if enemy.is_wall_breaker:
+			Siege.mark_breaches(self, enemy)
 			continue
 		Siege.assign_route(self, enemy)
 		enemy.path_index = 0
@@ -320,7 +320,7 @@ func upgrade_tower(tower: SimTower, upgrade_id: String) -> bool:
 	gold -= cost
 	total_gold_spent += cost
 	tower.total_cost += cost
-	_track_build_phase_cost(tower, cost)
+	tower.build_phase_cost += cost
 	tower.apply_upgrade(upgrade)
 	return true
 
@@ -359,7 +359,7 @@ func upgrade_wall(wall: SimWall, upgrade_id: String) -> bool:
 	gold -= cost
 	total_gold_spent += cost
 	wall.total_cost += cost
-	_track_build_phase_cost(wall, cost)
+	wall.build_phase_cost += cost
 	wall.apply_upgrade(upgrade)
 	return true
 
@@ -377,7 +377,7 @@ func _get_wall_upgrade_cost(wall: SimWall, upgrade: WallUpgradeData) -> int:
 
 ## Wave management
 func start_wave(wave_number: int, seconds_early: float = 0.0) -> bool:
-	if wave_in_progress or not omens.offer(self).is_empty():
+	if wave_in_progress or RoundBreak.choice_due(self):
 		return false
 
 	if not wave_data.get_wave(wave_number):
@@ -521,12 +521,12 @@ func spawn_enemy_at_position(enemy_id: String, pos: Vector2) -> SimEnemy:
 		return null
 
 	var enemy := SimEnemy.new()
-	if not data.special.get("flying", false) and not data.special.get("wall_breaker", false):
+	if not data.special.get("flying", false):
 		pos = _free_ground(pos)
 	var spawn_tile := Vector2i(roundi(pos.x), roundi(pos.y))
 	enemy.initialize(data, spawn_tile, pathfinding)
 	enemy.grid_pos = pos  # Override to exact position
-	if not enemy.is_flying and not enemy.is_wall_breaker:
+	if not enemy.is_flying:
 		Siege.assign_route(self, enemy)
 	var wave := wave_data.get_wave(current_wave) if wave_data else null
 	enemy.max_hp = OmenEffects.enemy_hp(self, data, wave)

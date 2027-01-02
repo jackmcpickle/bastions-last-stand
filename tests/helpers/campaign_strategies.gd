@@ -157,12 +157,25 @@ class Spammer:
 
 	func build(state: GameState, _round: int) -> void:
 		var cheapest := _cheapest(state)
-		for spot in ROADSIDE:
-			var pos := at(state, spot)
+		var spots: Array = ROADSIDE.map(func(spot: Vector2i) -> Vector2i: return at(state, spot))
+		for x in range(-5, 6):  # Then wherever there is room
+			for y: int in [-5, 5, -2, 2, -4, 4]:
+				spots.append(state.shrine.position + Vector2i(x, y))
+		for pos: Vector2i in spots:
 			if state.gold < state.get_tower_data(cheapest).base_cost:
 				return
-			if state.structure_at(pos) == null:
+			if state.can_place_tower(pos, cheapest) and not _on_road(state, pos):
 				place(state, cheapest, pos)
+
+	## Even this player sees the trails of walkers and breakers on the map.
+	func _on_road(state: GameState, pos: Vector2i) -> bool:
+		return state.map_data.spawn_points.any(
+			func(gate: Vector2i) -> bool:
+				return (
+					pos in state.pathfinding.get_breaker_path(gate)
+					or pos in state.pathfinding.get_path(gate)
+				)
+		)
 
 	func _cheapest(state: GameState) -> String:
 		var best := ""

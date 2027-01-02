@@ -1,0 +1,1 @@
+Breakers, rams and siege golems now follow a red trail straight to your castle, step by step, and harm only the walls and towers on it. You can also sell during a wave, and several levels were rebalanced. Endless play now teaches a talent every five waves until you know all twelve, and offers omens three times in every ten waves.

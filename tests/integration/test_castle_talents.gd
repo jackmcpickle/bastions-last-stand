@@ -103,7 +103,7 @@ func test_tap_castle_in_quick_play_explains_instead_of_leaving() -> void:
 	_tap(battle, _castle(battle))
 
 	assert_eq(_visited, [])
-	assert_string_contains(battle.wheel.notice, "without talents")
+	assert_string_contains(battle.wheel.notice, "every 5 waves")
 
 
 func test_tap_off_the_castle_after_the_battle_stays() -> void:

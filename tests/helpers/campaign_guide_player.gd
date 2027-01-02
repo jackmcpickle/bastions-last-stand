@@ -6,7 +6,7 @@ extends CampaignStrategies.Strategy
 ## it keeps up when those change:
 ##
 ## 1. Stay close: build beside the castle, where every road ends, on the tile that reaches the
-##    most road. Never build on a road or seal one.
+##    most road. Never build on a road or seal one, nor in the way of wall breakers.
 ## 2. Mix: spread the gold evenly over the kinds the level offers. One frost and one Support
 ##    are enough, and Support comes early when stealth enemies are on the way.
 ## 3. Core first: upgrade a few towers before adding more, to whatever TowerBench measures as
@@ -188,13 +188,17 @@ static func strength(tower_id: String, upgrades: Array) -> float:
 func _best_tile(state: GameState, kind: String) -> Vector2i:
 	var reach := state.get_tower_data(kind).range_tiles
 	var road := _road(state)
+	var breaker_road := {}
+	for gate in state.map_data.spawn_points:
+		for step in state.pathfinding.get_breaker_path(gate):
+			breaker_road[step] = true
 	var best := BoardGeometry.NO_TILE
 	var best_score := 0.0
 	var castle := state.shrine.position
 	for x in range(castle.x - REACH, castle.x + REACH + 1):
 		for y in range(castle.y - REACH, castle.y + REACH + 1):
 			var tile := Vector2i(x, y)
-			if road.has(tile) or not _is_free(state, tile):
+			if road.has(tile) or breaker_road.has(tile) or not _is_free(state, tile):
 				continue
 			var score := -CLOSENESS * castle.distance_to(tile)
 			if kind == "support":

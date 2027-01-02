@@ -12,6 +12,13 @@ var total_damage_taken: int = 0
 var hits_taken: int = 0
 
 
+## Sets its full health. One that is hurt keeps its share of it.
+func resize(full: int) -> void:
+	full = maxi(1, full)
+	hp = ceili(float(hp * full) / max_hp) if max_hp > 0 else full
+	max_hp = full
+
+
 func take_damage(amount: int) -> void:
 	total_damage_taken += amount
 	hits_taken += 1

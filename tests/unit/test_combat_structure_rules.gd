@@ -1,7 +1,8 @@
 extends GutTest
 
 ## Walls and the enemies that break them: self-repair, tar, thorns and stuns, siege hits
-## and wall breaker targeting and charges. Breakers stand on tile (10, 10).
+## and what wall breakers hit and charge at. They stand on tile (10, 10), and the shrine lies
+## to the right of it.
 
 const HERE := Vector2(10, 10)
 
@@ -30,12 +31,11 @@ func _enemy(pos: Vector2, hp := 100) -> SimEnemy:
 	return enemy
 
 
-func _breaker(pos := HERE, special := {"wall_breaker": true, "wall_damage": 25}) -> SimEnemy:
+func _breaker(pos := HERE, special := {"wall_breaker": true, "structure_damage": 25}) -> SimEnemy:
 	var data := TestHelpers.create_wall_breaker_enemy_data()
 	data.id = "breaker_%d" % special.hash()
 	data.special = special
-	_state.register_enemy_data(data)
-	return _state.spawn_enemy_at_position(data.id, pos)
+	return TestHelpers.halted_breaker(_state, pos, data)
 
 
 ## A grunt that walked up to its siege breach and stopped there.
@@ -208,33 +208,43 @@ func test_siege_hit_tower_that_survives_stays_standing() -> void:
 	assert_true(_state.towers.has(tower))
 
 
-func test_breaker_hits_the_nearer_of_a_wall_and_a_tower() -> void:
-	# [enemy position, wall tile, tower tile, tower expected hit]
-	var rows: Array = [
-		[HERE, Vector2i(11, 11), Vector2i(10, 11), true],
-		[HERE, Vector2i(11, 10), Vector2i(11, 11), false],
-		[HERE, Vector2i(11, 10), Vector2i(9, 10), false],
-		[Vector2(10.4, 10.4), Vector2i(9, 10), Vector2i(9, 9), false],
-		[Vector2(10.4, 10.4), Vector2i(9, 11), Vector2i(9, 10), true],
-		[Vector2(10.4, 10.4), Vector2i(9, 10), Vector2i(9, 11), false],
-	]
-	for row: Array in rows:
+func test_breaker_hits_only_what_stands_in_its_way() -> void:
+	for key: String in ["wall", "archer"]:
+		for x in range(8, 14):
+			for y in range(8, 13):
+				var tile := Vector2i(x, y)
+				if tile == Vector2i(HERE):
+					continue
+				before_each()
+				var structure := Purchases.build(_state, tile, key)
+				_breaker()
+
+				SiegeCombat.process_siege_attacks(_state, 100)
+
+				var hurt: bool = structure.hp < structure.max_hp
+				assert_eq(hurt, tile == Vector2i(11, 10), "%s at %s" % [key, tile])
+
+
+func test_breaker_deals_a_wall_and_a_tower_the_same_damage() -> void:
+	var lost: Array[int] = []
+	for key: String in ["wall", "archer"]:
 		before_each()
-		var wall := _wall(row[1])
-		var tower := _tower(row[2])
-		_breaker(row[0])
+		var structure := Purchases.build(_state, Vector2i(11, 10), key)
+		structure.max_hp = 500
+		structure.hp = 500
+		_breaker()
+		for tick in 25:
+			SiegeCombat.process_siege_attacks(_state, 100)
+		lost.append(500 - structure.hp)
 
-		SiegeCombat.process_wall_breaker_attacks(_state, 100)
-
-		assert_eq(tower.hp < tower.max_hp, row[3], "tower hit in %s" % [row])
-		assert_eq(wall.hp < wall.max_hp, not row[3], "wall hit in %s" % [row])
+	assert_eq(lost, [75, 75] as Array[int], "three blows of 25 in 2.5 s")
 
 
-func test_breaker_without_wall_damage_hits_for_ten() -> void:
+func test_breaker_without_structure_damage_hits_for_ten() -> void:
 	var wall := _wall(Vector2i(11, 10))
 	var breaker := _breaker(HERE, {"wall_breaker": true})
 
-	SiegeCombat.process_wall_breaker_attacks(_state, 100)
+	SiegeCombat.process_siege_attacks(_state, 100)
 
 	assert_eq(wall.hp, wall.max_hp - 10)
 	assert_eq(breaker.structure_attack_cooldown_ms, breaker.structure_attack_interval_ms)
@@ -244,20 +254,20 @@ func test_breaker_charged_impact_adds_its_bonus() -> void:
 	var wall := _wall(Vector2i(11, 10))
 	wall.max_hp = 5000
 	wall.hp = 5000
-	var breaker := _breaker(HERE, {"wall_breaker": true, "wall_damage": 1000})
+	var breaker := _breaker(HERE, {"wall_breaker": true, "structure_damage": 1000})
 	breaker.is_charging = true
 	breaker.charge_impact_bonus = 500
 
-	SiegeCombat.process_wall_breaker_attacks(_state, 100)
+	SiegeCombat.process_siege_attacks(_state, 100)
 
 	assert_eq(wall.hp, 3500)
 
 
 func test_breaker_destroys_a_tower_and_waits_its_interval() -> void:
 	var tower := _tower(Vector2i(11, 10))
-	var breaker := _breaker(HERE, {"wall_breaker": true, "wall_damage": 1000})
+	var breaker := _breaker(HERE, {"wall_breaker": true, "structure_damage": 1000})
 
-	SiegeCombat.process_wall_breaker_attacks(_state, 100)
+	SiegeCombat.process_siege_attacks(_state, 100)
 
 	assert_false(_state.towers.has(tower))
 	assert_eq(breaker.structure_attack_cooldown_ms, breaker.structure_attack_interval_ms)
@@ -267,10 +277,10 @@ func test_breaker_destroying_a_wall_announces_it_and_reroutes_the_horde() -> voi
 	TestHelpers.seal_column(_state, 11)
 	var follower := _state.spawn_enemy_at_position("grunt", Vector2(3, 10))
 	assert_false(follower.breach_tiles.is_empty(), "sealed map forces a breach")
-	_breaker(HERE, {"wall_breaker": true, "wall_damage": 1000})
+	_breaker(HERE, {"wall_breaker": true, "structure_damage": 1000})
 	watch_signals(_state)
 
-	SiegeCombat.process_wall_breaker_attacks(_state, 100)
+	SiegeCombat.process_siege_attacks(_state, 100)
 
 	assert_signal_emitted(_state, "wall_destroyed")
 	assert_true(follower.breach_tiles.is_empty())
@@ -280,7 +290,7 @@ func test_breaker_charge_cooldown_counts_down() -> void:
 	var breaker := _breaker()
 	breaker.charge_cooldown_remaining_ms = 100
 
-	SiegeCombat.process_wall_breaker_attacks(_state, 100)
+	SiegeCombat.process_siege_attacks(_state, 100)
 
 	assert_eq(breaker.charge_cooldown_remaining_ms, 0)
 
@@ -289,7 +299,7 @@ func test_breaker_charges_at_a_structure_one_tile_away() -> void:
 	_wall(Vector2i(11, 10))
 	var breaker := _charger(1)
 
-	SiegeCombat.process_wall_breaker_attacks(_state, 100)
+	SiegeCombat.process_siege_attacks(_state, 100)
 
 	assert_true(breaker.is_charging)
 
@@ -299,7 +309,7 @@ func test_breaker_without_impact_bonus_never_charges() -> void:
 	var breaker := _charger(1)
 	breaker.charge_impact_bonus = 0
 
-	SiegeCombat.process_wall_breaker_attacks(_state, 100)
+	SiegeCombat.process_siege_attacks(_state, 100)
 
 	assert_false(breaker.is_charging)
 
@@ -310,79 +320,26 @@ func test_breaker_stops_charging_while_its_charge_cools_down() -> void:
 	breaker.is_charging = true
 	breaker.charge_cooldown_remaining_ms = 1000
 
-	SiegeCombat.process_wall_breaker_attacks(_state, 100)
+	SiegeCombat.process_siege_attacks(_state, 100)
 
 	assert_false(breaker.is_charging)
 
 
-func test_breaker_charge_range_is_a_square_around_it() -> void:
+func test_breaker_charges_at_what_stands_on_its_road_within_range() -> void:
 	# [structure, tile, charges]
 	var rows: Array = [
-		["wall", Vector2i(13, 13), true],
-		["wall", Vector2i(15, 10), false],
-		["tower", Vector2i(13, 10), true],
-		["tower", Vector2i(10, 15), false],
+		["wall", Vector2i(13, 10), true],
+		["archer", Vector2i(13, 10), true],
+		["wall", Vector2i(14, 10), false],
+		["wall", Vector2i(13, 11), false],
+		["archer", Vector2i(10, 11), false],
+		["wall", Vector2i(9, 10), false],
 	]
 	for row: Array in rows:
 		before_each()
-		if row[0] == "wall":
-			_wall(row[1])
-		else:
-			_tower(row[1])
+		Purchases.build(_state, row[1], row[0])
 		var breaker := _charger(3)
 
-		SiegeCombat.process_wall_breaker_attacks(_state, 100)
+		SiegeCombat.process_siege_attacks(_state, 100)
 
 		assert_eq(breaker.is_charging, row[2], str(row))
-
-
-func test_breaker_reaches_only_structures_touching_its_tile() -> void:
-	# [wall tile, hit]
-	var rows: Array = [
-		[Vector2i(12, 10), false],
-		[Vector2i(10, 12), false],
-		[Vector2i(12, 11), false],
-		[Vector2i(11, 11), true],
-	]
-	for row: Array in rows:
-		before_each()
-		var wall := _wall(row[0])
-		_breaker()
-
-		SiegeCombat.process_wall_breaker_attacks(_state, 100)
-
-		assert_eq(wall.hp < wall.max_hp, row[1], str(row[0]))
-
-
-func test_breaker_picks_the_nearest_wall_and_the_first_of_a_tie() -> void:
-	var beside := _wall(Vector2i(11, 10))
-	var diagonal := _wall(Vector2i(11, 11))
-	var other_side := _wall(Vector2i(9, 10))
-	_breaker()
-
-	SiegeCombat.process_wall_breaker_attacks(_state, 100)
-
-	assert_eq([beside.hp, diagonal.hp, other_side.hp], [75, 100, 100])
-
-
-func test_breaker_picks_the_nearest_tower_and_the_first_of_a_tie() -> void:
-	var beside := _tower(Vector2i(11, 10))
-	var diagonal := _tower(Vector2i(11, 11))
-	var other_side := _tower(Vector2i(9, 10))
-	_breaker()
-
-	SiegeCombat.process_wall_breaker_attacks(_state, 100)
-
-	assert_eq([beside.hp, diagonal.hp, other_side.hp], [75, 100, 100])
-
-
-func test_breaker_hits_a_tower_for_its_tower_damage() -> void:
-	_state.gold = 1000
-	var tower := _state.place_tower(Vector2i(HERE) + Vector2i(1, 0), "archer")
-	assert_not_null(tower)
-	var before := tower.hp
-	_breaker(HERE, {"wall_breaker": true, "wall_damage": 100, "tower_damage": 10})
-
-	SiegeCombat.process_wall_breaker_attacks(_state, 0)
-
-	assert_eq(tower.hp, before - 10)

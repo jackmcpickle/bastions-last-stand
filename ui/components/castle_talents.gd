@@ -26,7 +26,7 @@ func tap() -> void:
 	if _battle.paused or _battle.leave_dialog.visible:
 		return
 	if not can_open():
-		var reason := "Endless play runs without talents"
+		var reason := "Endless play teaches a talent every 5 waves"
 		if _battle.coach:
 			reason = "Talents come with the campaign"
 		elif _battle.level:

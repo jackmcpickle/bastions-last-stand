@@ -237,10 +237,10 @@ func test_stunned_wall_breaker_does_not_hit_the_wall() -> void:
 	breaker.apply_stun(300)
 
 	for _tick in 3:
-		SiegeCombat.process_wall_breaker_attacks(_game_state, 100)
+		SiegeCombat.process_siege_attacks(_game_state, 100)
 		Combat.process_status_effects(_game_state, 100)
 	assert_eq(wall.hp, wall.max_hp, "No blow while stunned")
-	SiegeCombat.process_wall_breaker_attacks(_game_state, 100)
+	SiegeCombat.process_siege_attacks(_game_state, 100)
 
 	assert_lt(wall.hp, wall.max_hp, "It strikes once the stun ends")
 
@@ -317,12 +317,7 @@ func _siege_ticks(count: int) -> void:
 
 
 func _spawn_breaker_at(pos: Vector2) -> SimEnemy:
-	var data := TestHelpers.create_wall_breaker_enemy_data()
-	var enemy := SimEnemy.new()
-	enemy.initialize(data, Vector2i(pos), _pathfinding)
-	enemy.grid_pos = pos
-	_game_state.enemies.append(enemy)
-	return enemy
+	return TestHelpers.halted_breaker(_game_state, pos)
 
 
 func test_upgrade_heals_even_when_max_hp_is_unchanged() -> void:
@@ -353,7 +348,7 @@ func test_repair_charges_the_full_price_without_increasing_resale_value() -> voi
 		assert_eq(_game_state.gold, before - price)
 		assert_eq(_game_state.total_gold_spent, spent + price)
 		assert_eq(wall.total_cost, price)
-	assert_eq(_game_state.sell(wall), 137)
+	assert_eq(_game_state.sell(wall), 123, "90% of its price, since it was hit")
 
 
 func test_repair_rejects_full_unaffordable_and_destroyed_walls() -> void:

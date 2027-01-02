@@ -129,7 +129,7 @@ func test_quick_play_shows_the_saved_sides_castle_without_its_rules() -> void:
 		assert_eq(battle.art["keep"], CastleArt.texture(side))
 		assert_eq(BoardPainter.CASTLE_ROWS[battle.painter.castle_row()], side)
 		assert_eq(battle.painter._towers, DefenseSkin.sheet(side), "Castle and towers match")
-		assert_eq(battle.game_state.talents.side, "", "Quick play has no talent side")
+		assert_eq(battle.game_state.talents.ranks, {}, "Quick play starts without talents")
 		assert_eq(battle.game_state.shrine.max_hp, plain_hp)
 
 
@@ -139,7 +139,7 @@ func test_battle_without_a_side_shows_the_light_castle() -> void:
 
 		assert_eq(battle.art["keep"], CastleArt.texture("light"))
 		assert_eq(BoardPainter.CASTLE_ROWS[battle.painter.castle_row()], "light")
-		assert_eq(battle.game_state.talents.side, "")
+		assert_eq(battle.game_state.talents.ranks, {})
 
 
 func test_tapping_the_quick_play_castle_still_only_explains() -> void:
@@ -150,7 +150,7 @@ func test_tapping_the_quick_play_castle_still_only_explains() -> void:
 
 	battle.castle.tap()
 
-	assert_eq(battle.wheel.notice, "Endless play runs without talents")
+	assert_eq(battle.wheel.notice, "Endless play teaches a talent every 5 waves")
 	assert_true(visited.is_empty())
 	battle.game_state.damage_shrine(1)
 	assert_eq(battle.painter._struck, battle.painter.clock, "A hit still shakes it")

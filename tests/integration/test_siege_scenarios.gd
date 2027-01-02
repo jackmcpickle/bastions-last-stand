@@ -2,8 +2,8 @@ extends GutTest
 
 ## Scenarios from main.gd played wave by wave on the real roster, checking the
 ## siege rules every tick:
-## - a structure only loses HP while an enemy stands beside it
-## - ground enemies never stand inside a wall or tower
+## - a structure only loses HP while an enemy on whose road it stands is beside it
+## - ground enemies, wall breakers too, never stand inside a wall or tower
 ## - no ground enemy reaches the shrine while every road is sealed
 ## - every wave ends (no stuck enemies) and the same seed replays identically
 
@@ -100,7 +100,7 @@ func _check_tick(game: GameState, hp_before: Dictionary, report: Dictionary, wav
 		if _breaching_beside(game, structure):
 			report.siege_hits += 1
 	for enemy in game.enemies:
-		if enemy.is_flying or enemy.is_wall_breaker:
+		if enemy.is_flying:
 			continue
 		if game.structure_at(enemy.get_current_tile()):
 			report.inside.append("wave %d: %s at %s" % [wave, enemy.id, enemy.grid_pos])
@@ -117,11 +117,8 @@ func _structure_hp(game: GameState) -> Dictionary:
 
 func _attacker_beside(game: GameState, structure: RefCounted) -> bool:
 	for enemy in game.enemies:
-		if enemy.is_wall_breaker:
-			var offset: Vector2i = (structure.position - enemy.get_current_tile()).abs()
-			if maxi(offset.x, offset.y) <= 1:
-				return true  # Breakers swing at any neighbouring tile
-		elif enemy.grid_pos.distance_to(Vector2(structure.position)) <= Siege.REACH:
+		var near: bool = enemy.grid_pos.distance_to(Vector2(structure.position)) <= Siege.REACH
+		if near and enemy.path.has(structure.position):
 			return true
 	return false
 

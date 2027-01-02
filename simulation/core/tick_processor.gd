@@ -44,10 +44,7 @@ func process_tick() -> TickResult:
 	for enemy in game_state.enemies:
 		enemy.move(TICK_MS)
 
-	# 2.5. Process wall breaker attacks
-	SiegeCombat.process_wall_breaker_attacks(game_state, TICK_MS)
-
-	# 2.6. Process siege attacks (no-path enemies attack blockers)
+	# 2.5. Process siege attacks (enemies halted at a structure on their road)
 	SiegeCombat.process_siege_attacks(game_state, TICK_MS)
 
 	# 2.7. Wall repair / tar auras (after damage so combat_idle resets apply)

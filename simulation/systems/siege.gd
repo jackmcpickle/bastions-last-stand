@@ -1,11 +1,15 @@
 class_name Siege
 extends RefCounted
 
-## Routing for ground enemies when defenses seal every road to the shrine.
-## They plan the cheapest route through walls and towers, walk up to the first
-## structure in the way, stop beside it and attack it in melee
-## (SiegeCombat.process_siege_attacks). Stronger structures cost more to break, so
-## the horde aims for the weakest point within reach.
+## Routing for ground enemies that have to break something on their way to the shrine.
+##
+## When defenses seal every road, the horde plans the cheapest route through walls and
+## towers. Stronger structures cost more to break, so it aims for the weakest point within
+## reach. Wall breakers always take the direct road (SimPathfinding.get_breaker_path),
+## whatever stands on it.
+##
+## Both walk up to the first structure in the way, stop beside it and attack it in melee
+## (SiegeCombat.process_siege_attacks) until it falls. Nothing else near them is harmed.
 
 const HP_PER_STEP := 20  # Crossing a structure costs 1 + HP/20 steps
 const REACH := 1.05  # Melee reach in tiles, from the attacker to the structure tile
@@ -32,7 +36,16 @@ static func breach_costs(game_state: GameState) -> Dictionary:
 static func assign_route(game_state: GameState, enemy: SimEnemy) -> void:
 	## Give a ground enemy its road from where it stands, marking any
 	## structure tiles on it as breaches to stop at and break.
-	enemy.path = route(game_state, enemy.get_current_tile())
+	if enemy.is_wall_breaker:
+		enemy.path = game_state.pathfinding.get_breaker_path(enemy.get_current_tile())
+	else:
+		enemy.path = route(game_state, enemy.get_current_tile())
+	mark_breaches(game_state, enemy)
+
+
+static func mark_breaches(game_state: GameState, enemy: SimEnemy) -> void:
+	## Note which tiles of its road hold a structure now. A breaker keeps its road while
+	## things are built and fall, so for it only this changes.
 	enemy.breach_tiles = {}
 	enemy.is_breaching = false
 	for tile in enemy.path:

@@ -10,11 +10,11 @@ extends RefCounted
 ## The enemy gates stand on the level's map (CampaignMaps): one on levels 1 and 2, two on 3 to
 ## 6 and three from level 7.
 ## Tuned for a skilled player with tests/helpers/campaign_montecarlo_cli.gd: with the
-## talents earned on the way, skilled players win about 80% to 100% of runs on each level
-## and two thirds on level 10; without talents they can win levels 1 and 2, sometimes 3 and
-## rarely a later one. Each level is tuned with only the defenses its kit offers (UNLOCKS).
+## talents earned on the way, skilled players win about 75% to 100% of runs on each level;
+## without talents they can win levels 1 and 2, often 3 and rarely a later one. Each
+## level is tuned with only the defenses its kit offers (UNLOCKS).
 ## The same players with a wall spiral (player=walls) should not win the later levels without
-## talents either. On levels 6 and 7 they still win about half of the runs.
+## talents either. On level 7 they still win about half of the runs.
 ## "bounty" replaces BOUNTY_SHARE on a stage. It runs evenly from round 1 to 10, and falls
 ## where a player would otherwise reach the last rounds with gold and nothing to buy.
 const ROUNDS := 10
@@ -46,7 +46,7 @@ const STAGES := [
 	{
 		"damage": 1.0,
 		"shrine": 60,
-		"health": Vector2(1.5, 3.2),
+		"health": Vector2(1.69, 3.75),
 		"rush": true,
 		"interval": Vector2i(650, 300),
 		"enemies": {"runner": Vector2i(6, 39), "grunt": Vector2i(8, 28), "breaker": Vector2i(1, 3)}
@@ -95,7 +95,7 @@ const STAGES := [
 		"damage": 2.0,
 		"shrine": 250,
 		"leak": 4,
-		"health": Vector2(3.7, 9.2),
+		"health": Vector2(4.53, 13.34),
 		"interval": Vector2i(600, 340),
 		"enemies":
 		{
@@ -134,9 +134,9 @@ const STAGES := [
 	},
 	{
 		"damage": 3.0,
-		"shrine": 400,
-		"leak": 6,
-		"health": Vector2(10.0, 20.7),
+		"shrine": 470,
+		"leak": 5,
+		"health": Vector2(11.5, 26.9),
 		"interval": Vector2i(540, 330),
 		"enemies":
 		{
@@ -152,10 +152,10 @@ const STAGES := [
 	},
 	{
 		"damage": 4.0,
-		"shrine": 500,
-		"leak": 4,
+		"shrine": 520,
+		"leak": 3,
 		"bounty": Vector2i(740, 460),
-		"health": Vector2(6.8, 16.5),
+		"health": Vector2(10.0, 32.2),
 		"boss": "necromancer",
 		"boss_health": 6.0,
 		"interval": Vector2i(560, 390),
@@ -178,7 +178,7 @@ const STAGES := [
 		"bounty": Vector2i(860, 380),
 		"health": Vector2(7.6, 15.5),
 		"boss": "iron_colossus",
-		"boss_health": 7.91,
+		"boss_health": 7.8,
 		"interval": Vector2i(480, 310),
 		"enemies":
 		{
@@ -186,7 +186,7 @@ const STAGES := [
 			"iron_colossus": Vector2i(0, 1),
 			"boss_golem": Vector2i(0, 4),
 			"battering_ram": Vector2i(0, 4),
-			"siege_golem": Vector2i(0, 1),
+			"siege_golem": Vector2i(0, 4),
 			"tank": Vector2i(4, 31),
 			"breaker": Vector2i(3, 12),
 			"grunt": Vector2i(19, 69),
@@ -195,9 +195,9 @@ const STAGES := [
 	},
 ]
 
-## Quick play: every defense and no talents, so it is tuned for a skilled player without any,
-## taking a random card at each offer of omens. These are its first ten waves. EndlessWaves
-## works out all the later ones from the tenth.
+## Quick play: every defense, and no talents but those it teaches on the way (TalentDraft). It
+## is tuned for a skilled player who takes a random card at each offer of omens. These are its
+## first ten waves. EndlessWaves works out all the later ones from the tenth.
 ## "gold" is what the attempt starts with.
 const QUICK := {
 	"gold": 1100,
@@ -205,7 +205,7 @@ const QUICK := {
 	"damage": 1.5,
 	"shrine": 250,
 	"leak": 3,
-	"health": Vector2(2.0, 3.8),
+	"health": Vector2(2.4, 5.32),
 	"boss": "swarm_queen",
 	"boss_health": 4.0,
 	"interval": Vector2i(600, 340),
@@ -243,6 +243,11 @@ const UNLOCKS := {
 const TIER_THREE_LEVEL := 6
 ## Clearing one of these rounds offers the player a choice of omens.
 const OMEN_ROUNDS: Array[int] = [3, 6]
+## Endless play offers omens after these rounds of every ten, until all are taken, and a
+## talent every TALENT_EVERY rounds, until all of the player's side are known. The two never
+## fall on the same round.
+const ENDLESS_OMEN_ROUNDS: Array[int] = [3, 6, 9]
+const TALENT_EVERY := 5
 ## First campaign level, counted from 1, that offers omens. Earlier levels teach the basics.
 ## Quick play always offers them.
 const OMEN_FIRST_LEVEL := 3
@@ -285,9 +290,16 @@ static func offers_omens(number: int) -> bool:
 ## The omens a level offers, drawn from `offer_seed`. The levels before OMEN_FIRST_LEVEL
 ## have none.
 static func omens_for(level: LevelData, offer_seed: int) -> BattleOmens:
+	if not level:
+		return BattleOmens.after_rounds(ENDLESS_OMEN_ROUNDS, offer_seed, ROUNDS)
 	if not offers_omens(level_number(level)):
 		return BattleOmens.new()
 	return BattleOmens.after_rounds(OMEN_ROUNDS, offer_seed)
+
+
+## The talents a battle offers along the way: only Endless play has any.
+static func draft_for(level: LevelData, offer_seed: int) -> TalentDraft:
+	return TalentDraft.new() if level else TalentDraft.each(TALENT_EVERY, offer_seed)
 
 
 static func for_level(level: LevelData) -> BalanceConfig:

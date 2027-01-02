@@ -129,7 +129,7 @@ func test_buy_and_upgrade_both_structures_in_combat() -> void:
 	battle.build(Vector2i(8, 8))
 	battle.build(Vector2i(8, 8))
 	assert_true(battle.actions[0].visible)
-	assert_false(battle.actions[2].visible)
+	assert_true(battle.actions[2].visible)
 	battle.actions[0].pressed.emit()
 	assert_eq(state.towers[0].tier, 2)
 	battle.choose("wall")
@@ -275,10 +275,10 @@ func test_switching_defenses_updates_previews_and_sale_access() -> void:
 
 	battle.press_launch()
 	battle.build(tower.position)
-	assert_false(battle.actions[2].visible)
+	assert_true(battle.actions[2].visible)
 	battle._action(2)
-	assert_eq(battle.selected, tower)
-	assert_eq(state.towers.size(), 1)
+	assert_null(battle.selected)
+	assert_eq(state.towers.size(), 0)
 
 
 func test_buying_and_selling_between_waves_costs_nothing() -> void:
@@ -311,16 +311,17 @@ func test_selling_a_wall_frees_its_tile() -> void:
 	assert_false(state.pathfinding.is_blocked(Vector2i(9, 8)))
 
 
-func test_selling_is_unavailable_during_a_wave() -> void:
+func test_selling_works_during_a_wave() -> void:
 	var battle = add_child_autofree(FieldBattle.create())
 	var state: GameState = battle.game_state
 	var wall := state.place_wall(Vector2i(9, 8))
 	battle.press_launch()
 	battle.build(wall.position)
 
-	assert_false(battle.actions[2].visible)
+	assert_true(battle.actions[2].visible)
 	battle._action(2)
-	assert_eq(state.walls.size(), 1)
+	assert_eq(state.walls.size(), 0)
+	assert_null(battle.selected)
 
 
 func _click(battle, point: Vector2) -> void:
@@ -712,7 +713,7 @@ func test_wall_wheel_keeps_repair_and_sale_separate_from_upgrades() -> void:
 	assert_eq(state.gold, 100)
 	_hold_point(battle, point)
 	_release_on(battle, battle.actions[2])
-	assert_eq(state.gold, 150)
+	assert_eq(state.gold, 145, "90% of its price, since it was hit")
 	assert_true(state.walls.is_empty())
 	assert_false(battle.wheel.opened)
 

@@ -89,5 +89,5 @@ func test_planner_with_earned_talents_loses_more_shrine_late_than_early_on_most_
 				else:
 					late += lost[i]
 			back_loaded += int(late >= early)
-		# Levels 1 and 2 cost this player a point or two of shrine, whenever it falls.
-		assert_gte(back_loaded, 8, side)
+		# Levels 1, 2 and 4 cost this player a little of the shrine, whenever it falls.
+		assert_gte(back_loaded, 7, side)

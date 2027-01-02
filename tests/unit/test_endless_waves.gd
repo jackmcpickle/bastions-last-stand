@@ -78,7 +78,7 @@ func test_a_battle_goes_on_after_the_tenth_wave() -> void:
 
 func test_wave_one_hundred_can_be_played_to_its_end() -> void:
 	var state := CampaignHarness.new_state(0, 1)
-	state.shrine.max_hp = 100000000
+	state.shrine.max_hp = 1 << 60
 	state.shrine.hp = state.shrine.max_hp
 
 	var result := TickProcessor.new(state).run_wave(LAST)

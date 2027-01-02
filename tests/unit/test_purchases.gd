@@ -139,9 +139,11 @@ func test_repair_refusal_for_a_wall_at_full_health_is_full_hp() -> void:
 	assert_eq(_reason(refusal), Purchases.Reason.FULL_HP)
 
 
-func test_can_sell_only_between_waves() -> void:
+func test_can_sell_at_any_time_until_the_battle_is_lost() -> void:
 	assert_true(Purchases.can_sell(_state))
 
 	_state.wave_in_progress = true
+	assert_true(Purchases.can_sell(_state))
 
+	_state.shrine.hp = 0
 	assert_false(Purchases.can_sell(_state))

@@ -199,20 +199,41 @@ func test_a_breaker_heads_straight_through_structures() -> void:
 	for y in 5:
 		pathfinding.set_blocked(Vector2i(3, y), true)
 
-	assert_eq(pathfinding.get_breaker_path(Vector2i(0, 2)), [Vector2i(0, 2), Vector2i(6, 2)])
+	var road := range(7).map(func(x: int) -> Vector2i: return Vector2i(x, 2))
+	assert_eq(pathfinding.get_breaker_path(Vector2i(0, 2)), road)
 
 
-func test_a_breaker_goes_round_open_air_by_its_corners() -> void:
+## From every tile of an open board: one tile at a time, never diagonally, no step longer
+## than needed, and never more than a tile off the straight line.
+func test_a_breaker_steps_along_the_straight_line_from_anywhere() -> void:
+	for shrine: Vector2i in [Vector2i(8, 6), Vector2i(0, 0), Vector2i(15, 3)]:
+		var pathfinding := SimPathfinding.new(16, 12)
+		pathfinding.set_shrine_position(shrine)
+		for x in 16:
+			for y in 12:
+				var from := Vector2i(x, y)
+				var road := pathfinding.get_breaker_path(from)
+				var way := (shrine - from).abs()
+				assert_eq(road.size(), way.x + way.y + 1, str(from))
+				assert_eq([road[0], road[-1]], [from, shrine])
+				for i in range(1, road.size()):
+					var step := (road[i] - road[i - 1]).abs()
+					assert_eq(step.x + step.y, 1, "%s steps to %s" % [from, road[i]])
+					var nearest := Geometry2D.get_closest_point_to_segment(
+						Vector2(road[i]), Vector2(from), Vector2(shrine)
+					)
+					assert_lt(nearest.distance_to(Vector2(road[i])), 1.0, "%s %s" % [from, road[i]])
+
+
+func test_a_breaker_goes_round_open_air_step_by_step() -> void:
 	var pathfinding := _chasm()
 	var path := pathfinding.get_breaker_path(Vector2i(0, 2))
 
-	assert_eq(path[0], Vector2i(0, 2))
-	assert_eq(path[-1], Vector2i(6, 2))
-	assert_between(path.size(), 3, 5)
+	assert_eq([path[0], path[-1]], [Vector2i(0, 2), Vector2i(6, 2)])
+	assert_eq(path.size(), pathfinding.get_path(Vector2i(0, 2)).size(), "no longer than a walker's")
 	for i in range(1, path.size()):
-		for step in 101:
-			var at := Vector2(path[i - 1]).lerp(Vector2(path[i]), step / 100.0)
-			assert_false(pathfinding.is_blocked(Vector2i(at.round())), str(at))
+		assert_eq(Vector2(path[i]).distance_to(Vector2(path[i - 1])), 1.0)
+		assert_false(pathfinding.is_blocked(path[i]), str(path[i]))
 
 
 func test_structures_never_turn_a_breaker_from_its_way_round() -> void:
@@ -228,13 +249,16 @@ func test_structures_never_turn_a_breaker_from_its_way_round() -> void:
 func test_new_air_or_a_moved_shrine_changes_a_breakers_way() -> void:
 	var pathfinding := SimPathfinding.new(7, 5)
 	pathfinding.set_shrine_position(Vector2i(6, 2))
-	assert_eq(pathfinding.get_breaker_path(Vector2i(0, 2)).size(), 2)
+	assert_has(pathfinding.get_breaker_path(Vector2i(0, 2)), Vector2i(3, 2))
 
 	pathfinding.set_air(Vector2i(3, 2))
-	assert_gt(pathfinding.get_breaker_path(Vector2i(0, 2)).size(), 2)
+	assert_does_not_have(pathfinding.get_breaker_path(Vector2i(0, 2)), Vector2i(3, 2))
 
 	pathfinding.set_shrine_position(Vector2i(0, 4))
-	assert_eq(pathfinding.get_breaker_path(Vector2i(0, 2)), [Vector2i(0, 2), Vector2i(0, 4)])
+	assert_eq(
+		pathfinding.get_breaker_path(Vector2i(0, 2)),
+		[Vector2i(0, 2), Vector2i(0, 3), Vector2i(0, 4)]
+	)
 
 
 func test_a_breaker_cut_off_by_air_still_heads_for_the_shrine() -> void:
@@ -242,4 +266,5 @@ func test_a_breaker_cut_off_by_air_still_heads_for_the_shrine() -> void:
 	for y: int in [0, 4]:
 		pathfinding.set_air(Vector2i(3, y))
 
-	assert_eq(pathfinding.get_breaker_path(Vector2i(0, 2)), [Vector2i(0, 2), Vector2i(6, 2)])
+	var road := pathfinding.get_breaker_path(Vector2i(0, 2))
+	assert_eq([road.size(), road[-1]], [7, Vector2i(6, 2)])

@@ -279,7 +279,7 @@ const RING_TOWERS := [
 ]
 
 
-static func for_level(number: int) -> Array:
+static func for_level(number: int, off_breaker_roads := true) -> Array:
 	## `number` counts from 1, and 0 is quick play
 	var map := CampaignMaps.create(number) if number else CampaignMaps.quick_play()
 	var order := LEVEL_ORDERS[number - 1] if number else QUICK_ORDER
@@ -287,8 +287,53 @@ static func for_level(number: int) -> Array:
 	var steps := []
 	for step: Array in ORDERS[order] + TAIL:
 		steps.append([step[0], step[1] + move.x, step[2] + move.y])
+	if off_breaker_roads:
+		_clear_breaker_roads(map, steps)
 	steps.append_array(_outer_rings(map))
 	return steps
+
+
+## Moves each tower that would stand in a wall breaker's way to the nearest tile off every
+## road, as a player who sees the road drawn on the map does.
+static func _clear_breaker_roads(map: MapData, steps: Array) -> void:
+	var shrine := map.shrine_zone_start
+	var pathfinding := SimPathfinding.new(map.width, map.height)
+	for tile in map.blocked_tiles:
+		pathfinding.set_air(tile)
+	pathfinding.set_shrine_position(shrine)
+	var roads := {shrine: true}
+	for gate in map.spawn_points:
+		for tile in pathfinding.get_breaker_path(gate) + pathfinding.get_path(gate):
+			roads[tile] = true
+	var taken := {}
+	for step: Array in steps:
+		taken[Vector2i(step[1], step[2])] = true
+	var moved := {}
+	for step: Array in steps:
+		var tile := Vector2i(step[1], step[2])
+		if roads.has(tile) and not moved.has(tile):
+			moved[tile] = _nearest_free(map, shrine, tile, roads, taken)
+			taken[moved[tile]] = true
+		tile = moved.get(tile, tile)
+		step[1] = tile.x
+		step[2] = tile.y
+
+
+static func _nearest_free(
+	map: MapData, shrine: Vector2i, from: Vector2i, roads: Dictionary, taken: Dictionary
+) -> Vector2i:
+	var best := from
+	var least := INF
+	for x in range(-4, 5):
+		for y in range(-4, 5):
+			var tile := shrine + Vector2i(x, y)
+			if roads.has(tile) or taken.has(tile) or not map.can_build_tower(tile):
+				continue
+			var cost := Vector2(tile).distance_to(shrine) + Vector2(tile).distance_to(from) / 10.0
+			if cost < least:
+				least = cost
+				best = tile
+	return best
 
 
 ## After TAIL, so no player is left with gold and nothing to buy: a tower on every other tile

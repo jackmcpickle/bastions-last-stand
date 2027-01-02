@@ -11,7 +11,7 @@ var tier: int = 1
 var branch: String = ""
 var special: Dictionary = {}
 var total_cost: int = 0
-var build_phase_cost: int = 0  # Spent since the last wave started; refunded in full
+var build_phase_cost: int = 0  # Spent since the last wave and unused; refunded in full
 
 ## Combat / repair state
 var combat_idle_ms: int = 999999  # High = start "out of combat"
@@ -24,16 +24,15 @@ var total_damage_taken: int = 0
 ## Talent modifiers for walls, and the specials before they are applied
 var _mods: Dictionary = {}
 var _own_special: Dictionary = {}
+## The upgrades bought, in order
+var _upgrades: Array[WallUpgradeData] = []
 
 
 func initialize(p_data: WallData, p_position: Vector2i, talents: BattleTalents = null) -> void:
 	data = p_data
 	position = p_position
-	_mods = talents.mods("wall") if talents else {}
-	max_hp = BattleTalents.scaled_hp(p_data.hp, _mods)
+	_set_base(talents)
 	hp = max_hp
-	_own_special = p_data.special.duplicate()
-	special = Talents.apply_to_special(_own_special, _mods)
 	total_cost = p_data.base_cost
 	tier = 1
 	branch = ""
@@ -42,8 +41,28 @@ func initialize(p_data: WallData, p_position: Vector2i, talents: BattleTalents =
 	repair_accum_ms = 0
 
 
+func _set_base(talents: BattleTalents) -> void:
+	_mods = talents.mods("wall") if talents else {}
+	max_hp = BattleTalents.scaled_hp(data.hp, _mods)
+	_own_special = data.special.duplicate()
+	special = Talents.apply_to_special(_own_special, _mods)
+
+
+## The talents changed while this wall stood: catch up to one built and upgraded after it.
+## It keeps its share of health.
+func learn(talents: BattleTalents) -> void:
+	if not data:
+		return
+	var before := max_hp
+	_set_base(talents)
+	for upgrade in _upgrades:
+		_set_upgrade(upgrade)
+	hp = ceili(float(hp * max_hp) / before)
+
+
 func take_damage(amount: int) -> void:
 	total_damage_taken += amount
+	build_phase_cost = 0
 	hp -= amount
 	if hp < 0:
 		hp = 0
@@ -88,17 +107,22 @@ func restore_health() -> void:
 func apply_upgrade(upgrade: WallUpgradeData) -> void:
 	if not upgrade:
 		return
+	_upgrades.append(upgrade)
+	_set_upgrade(upgrade)
+	restore_health()
+	tier = upgrade.tier
+	branch = upgrade.branch
+
+
+func _set_upgrade(upgrade: WallUpgradeData) -> void:
 	if upgrade.hp > 0:
 		max_hp = BattleTalents.scaled_hp(upgrade.hp, _mods)
-	restore_health()
 	# Without talents the live dictionary is merged in place, as it always was.
 	var merged := special if _mods.is_empty() else _own_special
 	for key in upgrade.special:
 		merged[key] = upgrade.special[key]
 	if not _mods.is_empty():
 		special = Talents.apply_to_special(_own_special, _mods)
-	tier = upgrade.tier
-	branch = upgrade.branch
 
 
 func get_available_upgrades() -> Array[WallUpgradeData]:

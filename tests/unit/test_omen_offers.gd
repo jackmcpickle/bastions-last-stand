@@ -114,14 +114,21 @@ func test_the_next_wave_waits_for_a_card_on_offer() -> void:
 	assert_true(state.start_wave(4))
 
 
-func test_quick_play_offers_after_the_same_rounds() -> void:
+func test_endless_play_offers_three_times_in_every_ten_rounds_until_all_are_taken() -> void:
 	var state := CampaignHarness.new_state(0, 7, null, CampaignHarness.RANDOM_OMENS)
-	for cleared in range(1, 10):
+	var offered: Array[int] = []
+	for cleared in range(1, 41):
 		state.current_wave = cleared
-		var due: bool = cleared in CAMPAIGN.OMEN_ROUNDS
-		assert_eq(state.omens.offer(state).size(), BattleOmens.CARDS if due else 0, str(cleared))
-		if due:
-			assert_true(OmenEffects.take(state, state.omens.offer(state)[0]))
+		var cards := state.omens.offer(state)
+		assert_eq(state.omens.due(state), not cards.is_empty(), "round %d" % cleared)
+		if cards.is_empty():
+			continue
+		offered.append(cleared)
+		assert_eq(cards.size(), mini(3, OmenTable.OMENS.size() - state.omens.taken.size()))
+		assert_true(OmenEffects.take(state, cards[0]))
+
+	assert_eq(offered, [3, 6, 9, 13, 16, 19] as Array[int])
+	assert_eq(state.omens.taken.size(), OmenTable.OMENS.size())
 
 
 func test_level_one_and_a_lost_battle_offer_nothing() -> void:

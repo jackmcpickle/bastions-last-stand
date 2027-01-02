@@ -39,14 +39,11 @@ static func stats(tower: SimTower) -> String:
 			return BattleScreen.KIT.get(data.id, "")
 		return "%s  •  %s" % [DefenseSkin.title(now.id, side), now.display_name]
 
-	func can_sell(state: GameState) -> bool:
-		return Purchases.can_sell(state)
-
 	func sell(state: GameState) -> int:
 		return state.sell(target())
 
 	func sell_value(state: GameState) -> int:
-		return Economy.get_sell_value(target(), state.balance_config.sell_rate_percent)
+		return Economy.sale_value(target(), state)
 
 	func tooltip(option: Resource, _state: GameState) -> String:
 		return FieldGuide.text(option)

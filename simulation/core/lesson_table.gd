@@ -216,8 +216,8 @@ const LESSONS: Array[Dictionary] = [
 			{
 				"gold": 60,
 				"interval": 1600,
-				"health": 0.6,
-				"enemies": {"breaker": 2, "battering_ram": 1, "grunt": 12},
+				"health": 0.8,
+				"enemies": {"breaker": 4, "battering_ram": 1, "grunt": 12},
 				"cards":
 				[
 					{"meet": "breaker"},
@@ -226,9 +226,9 @@ const LESSONS: Array[Dictionary] = [
 						"title": "Strengthen the wall",
 						"say":
 						(
-							"A Breaker fells a plain wall with one blow. Tap the {wall} on the bridge and"
-							+ " upgrade it. The first path is much tougher and repairs itself. The"
-							+ " second stuns whoever hits it."
+							"Breakers follow the red trail and fell a plain wall with one blow. Tap the"
+							+ " {wall} on the bridge and upgrade it. The first path is much tougher and"
+							+ " repairs itself. The second stuns whoever hits it."
 						),
 						"goal": "upgrade",
 						"what": "wall"

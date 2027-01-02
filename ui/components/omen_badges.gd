@@ -5,7 +5,7 @@ extends Control
 ## tapping one opens the same words for players without a mouse.
 
 const SIDE := 44.0
-const STEP := 50
+const STEP := 46
 ## Right end of the row, on a tall screen and under the bar of controls
 const TALL := Vector2(542, -108)
 const UNDER_BAR := Vector2(1256, 84)

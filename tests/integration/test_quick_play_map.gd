@@ -74,7 +74,7 @@ func test_a_win_and_a_retry_leave_the_campaign_alone() -> void:
 
 
 func test_the_omen_cards_leave_the_long_roster_in_sight() -> void:
-	for cleared: int in BattleScreen.CAMPAIGN.OMEN_ROUNDS:
+	for cleared: int in BattleScreen.CAMPAIGN.ENDLESS_OMEN_ROUNDS:
 		_battle.game_state.current_wave = cleared
 		_battle._refresh()
 		var roster := _battle.hud.roster_box()

@@ -11,6 +11,8 @@ const CARDS := 3
 
 ## Omens offered once each of these rounds is cleared
 var rounds: Array[int] = []
+## With a cycle the same rounds of every `cycle` count, for battles without a last wave
+var cycle := 0
 var taken: Array[String] = []
 ## Enemies slain that count toward rise_every
 var fallen := 0
@@ -19,8 +21,9 @@ var _seed := 0
 var _answered := 0
 
 
-static func after_rounds(p_rounds: Array[int], offer_seed: int) -> BattleOmens:
+static func after_rounds(p_rounds: Array[int], offer_seed: int, p_cycle := 0) -> BattleOmens:
 	var omens := BattleOmens.new()
+	omens.cycle = p_cycle
 	omens.rounds = p_rounds.duplicate()
 	omens._seed = offer_seed
 	return omens
@@ -37,23 +40,31 @@ func reset() -> void:
 ## same cards until one is taken.
 func offer(state: GameState) -> Array[String]:
 	var cards: Array[String] = []
-	var cleared := state.current_wave
-	if state.wave_in_progress or state.is_game_over():
+	if state.wave_in_progress or state.is_game_over() or not _is_due(state.current_wave):
 		return cards
-	if cleared not in rounds or cleared <= _answered:
+	if state.current_wave >= state.wave_data.get_total_waves():
 		return cards
-	if cleared >= state.wave_data.get_total_waves():
-		return cards
-	for id: String in OmenTable.OMENS:
-		if id not in taken and OmenEffects.matters(state, id):
-			cards.append(id)
-	RandomManager.new(_seed).create_child(cleared).shuffle(cards)
+	cards = _left(state)
+	RandomManager.new(_seed).create_child(state.current_wave).shuffle(cards)
 	return cards.slice(0, CARDS)
 
 
-## Whether clearing round `cleared` brings a choice that has not been answered.
-func due_after(cleared: int) -> bool:
-	return cleared in rounds and cleared > _answered
+## Whether clearing the current round brings a choice that has not been answered.
+func due(state: GameState) -> bool:
+	return _is_due(state.current_wave) and not _left(state).is_empty()
+
+
+func _is_due(cleared: int) -> bool:
+	return cleared > _answered and (cleared % cycle if cycle > 0 else cleared) in rounds
+
+
+## The omens that could still come up.
+func _left(state: GameState) -> Array[String]:
+	var left: Array[String] = []
+	for id: String in OmenTable.OMENS:
+		if id not in taken and OmenEffects.matters(state, id):
+			left.append(id)
+	return left
 
 
 ## Records `id` as the answer to the offer after round `cleared`. Players go through

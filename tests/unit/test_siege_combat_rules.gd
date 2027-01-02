@@ -26,12 +26,11 @@ func _attacker() -> SimEnemy:
 	return enemy
 
 
-func _breaker(special := {"wall_breaker": true, "wall_damage": 25}) -> SimEnemy:
+func _breaker(special := {"wall_breaker": true, "structure_damage": 25}) -> SimEnemy:
 	var data := TestHelpers.create_wall_breaker_enemy_data()
 	data.id = "breaker_%d" % special.hash()
 	data.special = special
-	_state.register_enemy_data(data)
-	return _state.spawn_enemy_at_position(data.id, HERE)
+	return TestHelpers.halted_breaker(_state, HERE, data)
 
 
 ## A breaker that sees a wall beside it but is still mid-swing, so only its charge acts.
@@ -118,7 +117,7 @@ func test_breaker_swing_lands_on_the_tick_its_cooldown_runs_out() -> void:
 	var breaker := _breaker()
 	breaker.structure_attack_cooldown_ms = 1
 
-	SiegeCombat.process_wall_breaker_attacks(_state, 1)
+	SiegeCombat.process_siege_attacks(_state, 1)
 
 	assert_eq(wall.hp, wall.max_hp - 25)
 
@@ -128,7 +127,7 @@ func test_breaker_swing_waits_while_any_cooldown_remains() -> void:
 	var breaker := _breaker()
 	breaker.structure_attack_cooldown_ms = 2
 
-	SiegeCombat.process_wall_breaker_attacks(_state, 1)
+	SiegeCombat.process_siege_attacks(_state, 1)
 
 	assert_eq([wall.hp, breaker.structure_attack_cooldown_ms], [wall.max_hp, 1])
 
@@ -138,7 +137,7 @@ func test_breaker_charges_on_the_tick_its_charge_cooldown_runs_out() -> void:
 	var breaker := _charger(1)
 	breaker.charge_cooldown_remaining_ms = 1
 
-	SiegeCombat.process_wall_breaker_attacks(_state, 1)
+	SiegeCombat.process_siege_attacks(_state, 1)
 
 	assert_true(breaker.is_charging)
 
@@ -148,7 +147,7 @@ func test_breaker_does_not_charge_while_any_charge_cooldown_remains() -> void:
 	var breaker := _charger(1)
 	breaker.charge_cooldown_remaining_ms = 2
 
-	SiegeCombat.process_wall_breaker_attacks(_state, 1)
+	SiegeCombat.process_siege_attacks(_state, 1)
 
 	assert_eq([breaker.is_charging, breaker.charge_cooldown_remaining_ms], [false, 1])
 
@@ -157,16 +156,16 @@ func test_breaker_smallest_impact_bonus_starts_a_charge() -> void:
 	_wall(Vector2i(11, 10))
 	var breaker := _charger(1, 1)
 
-	SiegeCombat.process_wall_breaker_attacks(_state, 100)
+	SiegeCombat.process_siege_attacks(_state, 100)
 
 	assert_true(breaker.is_charging)
 
 
 func test_breaker_with_zero_charge_range_never_charges() -> void:
+	_wall(Vector2i(11, 10))
 	var breaker := _charger(0)
-	_state.towers.append(TestHelpers.create_tower_at_position(Vector2i(HERE)))
 
-	SiegeCombat.process_wall_breaker_attacks(_state, 100)
+	SiegeCombat.process_siege_attacks(_state, 100)
 
 	assert_false(breaker.is_charging)
 
@@ -175,12 +174,12 @@ func test_breaker_smallest_impact_bonus_adds_to_the_blow_and_spends_the_charge()
 	var wall := _wall(Vector2i(11, 10))
 	wall.max_hp = 5000
 	wall.hp = 5000
-	var breaker := _breaker({"wall_breaker": true, "wall_damage": 1000})
+	var breaker := _breaker({"wall_breaker": true, "structure_damage": 1000})
 	breaker.is_charging = true
 	breaker.charge_impact_bonus = 1
 	breaker.charge_cooldown_ms = 3000
 
-	SiegeCombat.process_wall_breaker_attacks(_state, 100)
+	SiegeCombat.process_siege_attacks(_state, 100)
 
 	assert_eq(wall.hp, 3999)
 	assert_eq([breaker.is_charging, breaker.charge_cooldown_remaining_ms], [false, 3000])
@@ -192,16 +191,19 @@ func test_breaker_charging_without_impact_bonus_keeps_its_charge_ready() -> void
 	breaker.is_charging = true
 	breaker.charge_cooldown_ms = 3000
 
-	SiegeCombat.process_wall_breaker_attacks(_state, 100)
+	SiegeCombat.process_siege_attacks(_state, 100)
 
 	assert_eq(wall.hp, wall.max_hp - 25)
 	assert_eq(breaker.charge_cooldown_remaining_ms, 0)
 
 
-func test_the_shipped_breaker_fells_a_basic_wall_in_one_blow_but_spares_towers() -> void:
-	var breaker: EnemyData = load("res://resources/enemies/breaker.tres")
+func test_every_shipped_wrecker_hits_walls_and_towers_alike() -> void:
 	var wall: WallData = load("res://resources/walls/basic_wall.tres")
 	var archer: TowerData = load("res://resources/towers/archer_tower.tres")
-
-	assert_gte(breaker.special.wall_damage, wall.hp)
-	assert_lte(breaker.special.tower_damage * 10, archer.hp)
+	assert_eq(wall.hp, archer.hp)
+	for id: String in ["breaker", "siege_golem", "battering_ram"]:
+		var special: Dictionary = load("res://resources/enemies/%s.tres" % id).special
+		assert_true(special.wall_breaker, id)
+		assert_lte(special.structure_damage, wall.hp, id)
+		for key: String in special:
+			assert_false(key in ["wall_damage", "tower_damage"], "%s has one damage" % id)

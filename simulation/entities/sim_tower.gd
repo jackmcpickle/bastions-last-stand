@@ -33,7 +33,7 @@ var affinity_carry: int = 0  # x1000: beam affinity below one health, kept for l
 var tier: int = 1
 var branch: String = ""  # "A", "B", "A1", etc.
 var total_cost: int = 0  # For sell value calculation
-var build_phase_cost: int = 0  # Spent since the last wave started; refunded in full
+var build_phase_cost: int = 0  # Spent since the last wave and unused; refunded in full
 
 ## Combat state
 var cooldown_ms: int = 0
@@ -70,6 +70,8 @@ var _damage_multiplier: float = 1.0
 ## Talent modifiers for this tower id, and the merged specials before they are applied
 var _mods: Dictionary = {}
 var _own_special: Dictionary = {}
+## The upgrades bought, in order
+var _upgrades: Array[TowerUpgradeData] = []
 ## Powers of the omens in force (OmenTable), last to scale any stat
 var _omens: Dictionary = {}
 
@@ -84,15 +86,22 @@ func initialize(
 	data = p_data
 	id = data.id
 	position = p_position
-	_mods = talents.mods(id) if talents else {}
 	_omens = omens.power() if omens else {}
+	_damage_multiplier = maxf(0.0, damage_multiplier)
+	_set_base(talents)
+	hp = max_hp
+
+	total_cost = data.base_cost
+	tier = 1
+
+
+## Stats of a tower placed with these talents, before any upgrade
+func _set_base(talents: BattleTalents) -> void:
+	_mods = talents.mods(id) if talents else {}
 	if talents and talents.side in TalentTable.SIDES:
 		# Set even at a zero share: a support tower's aura can lend this tower one.
 		affinity_kind = talents.side
 		affinity_pct = maxi(0, _mods.get("affinity_pct", 0))
-
-	# Copy base stats
-	_damage_multiplier = maxf(0.0, damage_multiplier)
 	damage = scaled_damage(data.damage)
 	attack_speed_ms = data.attack_speed_ms
 	range_tiles = data.range_tiles
@@ -101,13 +110,20 @@ func initialize(
 	_own_special = {}
 	_merge_special(data.special)
 	max_hp = BattleTalents.scaled_hp(data.hp, _mods)
-	hp = max_hp
 
-	total_cost = data.base_cost
-	tier = 1
+
+## The talents changed while this tower stood: catch up to one built and upgraded after it.
+## It keeps its share of health and everything it was doing.
+func learn(talents: BattleTalents) -> void:
+	var before := max_hp
+	_set_base(talents)
+	for upgrade in _upgrades:
+		_set_upgrade(upgrade)
+	hp = ceili(float(hp * max_hp) / before)
 
 
 func take_damage(amount: int) -> void:
+	build_phase_cost = 0
 	hp -= amount
 	if hp < 0:
 		hp = 0
@@ -277,16 +293,12 @@ func is_support_tower() -> bool:
 
 
 func record_damage(amount: int) -> void:
+	build_phase_cost = 0
 	total_damage_dealt += amount
 
 
 func record_kill() -> void:
 	kills += 1
-
-
-func get_sell_value() -> int:
-	## 90% of total invested
-	return total_cost * 90 / 100
 
 
 func get_dps() -> float:
@@ -363,7 +375,14 @@ func apply_upgrade(upgrade: TowerUpgradeData) -> void:
 	if not upgrade:
 		return
 
-	# Update stats
+	_upgrades.append(upgrade)
+	_set_upgrade(upgrade)
+	restore_health()
+	tier = upgrade.tier
+	branch = upgrade.branch
+
+
+func _set_upgrade(upgrade: TowerUpgradeData) -> void:
 	if upgrade.damage > 0:
 		damage = scaled_damage(upgrade.damage)
 	if upgrade.attack_speed_ms > 0:
@@ -373,14 +392,7 @@ func apply_upgrade(upgrade: TowerUpgradeData) -> void:
 	aoe_radius = upgrade.aoe_radius
 	if upgrade.hp > 0:
 		max_hp = BattleTalents.scaled_hp(upgrade.hp, _mods)
-	restore_health()
-
-	# Merge special abilities
 	_merge_special(upgrade.special)
-
-	# Update upgrade state
-	tier = upgrade.tier
-	branch = upgrade.branch
 
 
 func get_available_upgrades() -> Array[TowerUpgradeData]:
