@@ -205,6 +205,140 @@ func test_the_campaign_keeps_the_full_words_about_an_enemy() -> void:
 	assert_eq(battle.panel.inspected_words(), FieldGuide.text(battle.inspected.data))
 
 
+## Stops on every card with a goal, in both orientations.
+func _each_goal(check: Callable) -> void:
+	for number in range(1, Lessons.count() + 1):
+		var battle := _open(number)
+		for round_number in 3:
+			for turn in 20:
+				if not battle.coach.holds_wave():
+					break
+				if not battle.coach.progress.waits_for_next():
+					for tall: bool in [false, true]:
+						battle._layout(tall)
+						var goal: String = battle.coach.progress.card().goal
+						check.call(battle, "lesson %d %s tall %s" % [number, goal, tall])
+				_obey(battle)
+			battle.press_launch()
+			for tick in 9000:
+				if not battle.game_state.wave_in_progress:
+					break
+				battle._tick()
+
+
+func test_the_marks_stay_whatever_else_is_selected() -> void:
+	_each_goal(
+		func(battle: BattleScreen, label: String) -> void:
+			var places := battle.coach.progress.places()
+			var map := battle.game_state.map_data
+			assert_eq(battle.coach.marks.spots().size(), places.size(), label)
+			for x in map.width:
+				for y in map.height:
+					var tile := Vector2i(x, y)
+					if tile in places or not map.can_build_wall(tile):
+						continue
+					var other := SimWall.new()
+					other.initialize(battle.game_state.wall_data, tile)
+					battle.selected = other
+					assert_gt(battle.coach.marks.spots().size(), 0, "%s %s" % [label, tile])
+			battle.selected = null
+	)
+
+
+func test_the_marks_stay_while_a_wheel_is_open_on_the_wrong_tile() -> void:
+	var battle := _open(1)
+	while battle.coach.progress.waits_for_next():
+		battle.coach.read_on()
+	battle.board._on_wheel_held(battle.camera.center(Vector2i(9, 6)))
+	assert_true(battle.wheel.opened)
+	assert_eq(battle.coach.marks.spots().size(), 2)
+	battle.wheel.cancel()
+	battle.board._on_wheel_held(battle.camera.center(battle.coach.progress.places()[0]))
+	assert_eq(battle.coach.marks.spots().size(), 1, "The wheel takes the place of its mark")
+	assert_eq(battle.coach.task(), "Tap the Seraph Ballista")
+
+
+func test_a_wheel_where_a_wall_bends_nothing_points_back_to_the_bridge() -> void:
+	var battle := _open(2)
+	while battle.coach.progress.waits_for_next():
+		battle.coach.read_on()
+	var wall: Button = battle.wheel.items.wall
+	battle.board._on_wheel_held(battle.camera.center(Vector2i(2, 5)))
+	assert_false(wall in battle.coach.asked_buttons())
+	assert_string_ends_with(battle.coach.task(), "on a gold tile")
+	battle.wheel.cancel()
+	battle.board._on_wheel_held(battle.camera.center(Vector2i(6, 4)))
+	assert_true(wall in battle.coach.asked_buttons())
+	assert_eq(battle.coach.task(), "Tap the Brass Bulwark")
+
+
+func test_a_sealed_road_is_still_warned_about_once_the_cards_are_done() -> void:
+	var battle := _open(2)
+	while battle.coach.holds_wave():
+		_obey(battle)
+	assert_eq(battle._guide(), "Press Start wave when you are ready")
+	battle.game_state.gold = 1000
+	for tile: Vector2i in [Vector2i(6, 0), Vector2i(6, 1)]:
+		battle.buy_at(tile, "wall")
+	assert_string_starts_with(battle._guide(), "Sealed")
+	battle._layout(true)
+	battle._toggle_add()
+	assert_eq(battle._guide(), "Tap a defense, then tap a tile")
+
+
+func test_the_step_stays_in_words_and_fits_its_line() -> void:
+	var font := ThemeDB.fallback_font
+	for side: String in TalentTable.SIDES:
+		ProgressionManager.choose_side(side)
+		_each_goal(
+			func(battle: BattleScreen, label: String) -> void:
+				var tasks: Array[String] = []
+				for structure: RefCounted in battle.game_state.towers:
+					battle.selected = structure
+					tasks.append(battle._guide())
+				battle.selected = null
+				tasks.append(battle._guide())
+				for task in tasks:
+					assert_eq(task in ["", "Inspecting enemy"], false, label)
+					assert_lte(font.get_string_size(task, 0, -1, 15).x, 346.0, task)
+					assert_lte(font.get_string_size(task, 0, -1, 25).x, 690.0, task)
+		)
+
+
+func test_the_button_that_comes_next_has_a_gold_edge() -> void:
+	_each_goal(
+		func(battle: BattleScreen, label: String) -> void:
+			var progress := battle.coach.progress
+			for structure: RefCounted in progress.targets():
+				battle.build(structure.position)
+				var mending: bool = progress.card().goal == "mend"
+				var panel := battle.selection_actions
+				var next: Button = panel.repair if mending else panel.upgrades[0]
+				assert_false(next.disabled, label)
+				assert_eq(next.get_theme_stylebox("normal").border_color, LessonCoach.GOLD, label)
+				battle.choose("")
+				assert_eq(
+					next.get_theme_stylebox("normal").border_color, LessonCoach.BUTTON_EDGE, label
+				)
+			if progress.wanted():
+				var option: Button = battle.wheel.items[progress.wanted()]
+				assert_eq(option.get_theme_stylebox("normal").border_color, LessonCoach.GOLD)
+	)
+
+
+func test_the_first_enemy_is_marked_until_the_player_taps_one() -> void:
+	var battle := _open(1)
+	while battle.coach.holds_wave():
+		_obey(battle)
+	assert_eq(battle.coach.asked_buttons(), [battle.launch] as Array[Button])
+	battle.press_launch()
+	battle._tick()
+	assert_eq(battle.coach.marks.spots().size(), 1)
+	battle.inspected = battle.game_state.enemies[0]
+	battle._refresh()
+	assert_eq(battle.coach.marks.spots().size(), 0)
+
+
 func test_upright_the_note_returns_when_an_inspected_enemy_falls() -> void:
 	var battle := _open(1)
 	battle._layout(true)
