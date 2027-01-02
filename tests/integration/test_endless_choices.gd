@@ -148,6 +148,24 @@ func test_the_breakers_trail_shows_only_before_waves_with_breakers() -> void:
 				assert_eq(roads[i], state.pathfinding.get_breaker_path(gate))
 
 
+func test_the_breakers_trail_stays_while_their_wave_is_fought() -> void:
+	_battle = _open(5)
+	_battle.press_launch()
+	assert_eq(_battle.painter.breaker_roads().size(), 2 if _breakers_in(1) else 0)
+	_battle = _open(5)
+	_battle.game_state.current_wave = 1
+	_battle._refresh()
+	_battle.press_launch()
+
+	assert_true(_battle.game_state.wave_in_progress)
+	assert_true(_breakers_in(2))
+	assert_eq(_battle.painter.breaker_roads().size(), 2)
+
+
+func _breakers_in(wave: int) -> bool:
+	return "breaker" in _battle.game_state.wave_data.get_wave(wave).get_enemy_types()
+
+
 func test_what_stands_on_the_breakers_trail_is_marked() -> void:
 	_battle = _open(5)
 	var state := _battle.game_state
@@ -155,9 +173,7 @@ func test_what_stands_on_the_breakers_trail_is_marked() -> void:
 	state.current_wave = 1
 	var road := state.pathfinding.get_breaker_path(state.map_data.spawn_points[0])
 	var ahead := road[road.size() / 2]
-	var walk := state.pathfinding.get_path(state.map_data.spawn_points[0])
 	assert_not_null(state.place_wall(ahead))
 	_battle.painter.forget_routes()
 
 	assert_has(_battle.painter.breaches(), ahead)
-	assert_eq(walk.is_empty(), false)

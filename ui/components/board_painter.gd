@@ -157,18 +157,19 @@ func _plan() -> void:
 				_breaches.append(cell)
 
 
-## Whether wall breakers march in the next wave
+## Whether wall breakers march in the wave being fought, or else in the next one
 func _breakers_come() -> bool:
 	var state := _battle.game_state
-	if state.current_wave >= state.wave_data.get_total_waves():
+	var number := state.current_wave + int(not state.wave_in_progress)
+	if number > state.wave_data.get_total_waves():
 		return false
-	return state.wave_data.get_wave(state.current_wave + 1).spawns.any(
+	return state.wave_data.get_wave(number).spawns.any(
 		func(group: WaveSpawnData) -> bool:
 			return state.get_enemy_data(group.enemy_id).special.get("wall_breaker", false)
 	)
 
 
-## The ways wall breakers will take in the next wave, or none when it has no breakers.
+## The ways wall breakers take in this wave or the next, or none when it has no breakers.
 func breaker_roads() -> Array[Array]:
 	_plan()
 	return _breaker_roads
@@ -189,6 +190,7 @@ func draw() -> void:
 	var moving := not SceneManager.reduced_motion
 	if not state.wave_in_progress:
 		_draw_routes()
+	if not _battle.ended:
 		_draw_breaker_roads()
 	for gate in state.map_data.spawn_points:
 		var heading := BoardGeometry.inward(gate, state.map_data)
