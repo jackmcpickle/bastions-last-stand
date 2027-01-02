@@ -99,6 +99,25 @@ func get_siege_path(from: Vector2i, breach_costs: Dictionary) -> Array[Vector2i]
 	return _siege_cache[from]
 
 
+## The breaches already chosen. They were weighed by the health of that moment, so they
+## cannot be worked out again later.
+func remember_sieges() -> Dictionary:
+	return {
+		"roads": _siege_cache.duplicate(true),
+		"field": _siege_field.duplicate(),
+		"costs": _siege_costs.duplicate()
+	}
+
+
+func recall_sieges(memory: Dictionary) -> void:
+	for from: Vector2i in memory.roads:
+		var road: Array[Vector2i] = []
+		road.assign(memory.roads[from])
+		_siege_cache[from] = road
+	_siege_field = memory.field
+	_siege_costs = memory.costs
+
+
 func get_breaker_path(from: Vector2i) -> Array[Vector2i]:
 	## The road of a wall breaker, tile by tile like any other. It ignores structures, goes
 	## around open air and, of all the shortest roads, keeps closest to the straight line to

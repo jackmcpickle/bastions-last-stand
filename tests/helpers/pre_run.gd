@@ -10,6 +10,7 @@ const TEST_SETTINGS := "user://test_settings.cfg"
 func run() -> void:
 	var progression = Engine.get_main_loop().root.get_node("ProgressionManager")
 	progression.save_path = TEST_SAVE
+	BattleStore.folder = ""  # Suites that keep battles say where
 	for path: String in [TEST_SAVE, TEST_SAVE + SaveMigration.BACKUP_SUFFIX]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

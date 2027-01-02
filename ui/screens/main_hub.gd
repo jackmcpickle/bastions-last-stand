@@ -50,6 +50,9 @@ func _ready() -> void:
 			cleared += int(complete)
 			var row := ROW.new()
 			row.setup(level, number, not complete and not recommended)
+			var left := BattleKeeper.on_file(level)
+			if not row.disabled and not left.is_empty():
+				row.mark_unfinished(left.wave)
 			row.position = Vector2(80 + 384 * i, 306 + 72 * j)
 			row.pressed.connect(_play.bind(level))
 			add_child(row)
@@ -59,6 +62,9 @@ func _ready() -> void:
 				recommended = row
 	var best := ProgressionManager.best_wave
 	var record := "best wave %d" % best if best else "no last wave"
+	var run := BattleKeeper.on_file(null)
+	if not run.is_empty():
+		record = "wave %d ›" % run.wave
 	var demo := _button("Endless play    •    " + record, Vector2(64, 618), 368, _play.bind(null))
 	demo.name = "QuickPlay"
 	demo.tooltip_text = "A hard siege from three gates. It does not change campaign progress."

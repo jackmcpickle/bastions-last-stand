@@ -504,6 +504,7 @@ func reset_progress() -> bool:
 	var before := save_data()
 	_apply(SaveMigration.defaults())
 	if save_progression():
+		BattleStore.erase_all()
 		talents_changed.emit()
 		return true
 	# Opening the file for writing empties it, so put the copy back as well
@@ -575,6 +576,7 @@ func _activate(data: Dictionary) -> bool:
 	if not save_progression():
 		_apply(before)
 		return false
+	BattleStore.erase_all()
 	current_level = null
 	current_lesson = 0
 	last_battle_result = null
