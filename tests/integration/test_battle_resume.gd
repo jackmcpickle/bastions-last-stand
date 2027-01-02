@@ -98,6 +98,34 @@ func test_a_crash_costs_only_the_last_seconds() -> void:
 	assert_eq(_saved_now(), left)
 
 
+func test_what_is_built_before_and_between_waves_is_kept_too() -> void:
+	for cleared: int in [0, 1]:
+		_open(1)
+		var state := _battle.game_state
+		state.current_wave = cleared
+		state.gold = 500
+		state.place_tower(state.shrine.position + Vector2i(-2, -2), "archer")
+		_battle.keeper._process(BattleKeeper.EVERY + 0.1)
+		_battle.keeper._battle = null  # A crash
+
+		_open(1)
+		assert_eq(BattleKeeper.on_file(_level(1)).towers, 1, "after wave %d" % cleared)
+		_battle.keeper.card.start_again.pressed.emit()
+
+
+func test_selling_everything_before_the_first_wave_leaves_no_battle() -> void:
+	_open(1)
+	var state := _battle.game_state
+	var tower := state.place_tower(state.shrine.position + Vector2i(-2, -2), "archer")
+	_battle.keeper.keep()
+	assert_false(BattleKeeper.on_file(_level(1)).is_empty())
+
+	state.sell(tower)
+	_open(1)
+
+	assert_null(_battle.keeper.card)
+
+
 func test_every_wave_is_kept_as_it_starts_and_ends() -> void:
 	_open(0)
 	_battle.press_launch()

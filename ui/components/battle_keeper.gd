@@ -4,7 +4,7 @@ extends Node
 ## Keeps an unfinished battle on this device, so a player who leaves, switches apps or loses
 ## the app to a crash can go on where they were.
 ##
-## It saves at every wave, every few seconds of fighting, and when the app goes to the
+## It saves at every wave, every few seconds in between, and when the app goes to the
 ## background or the screen closes. Winning or losing erases the battle at once: only what was
 ## never finished can be taken up again. Lessons are short and are not kept.
 
@@ -70,7 +70,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _battle.paused or not _battle.game_state.wave_in_progress:
+	if _battle.paused or _battle.ended or _battle.untouched():
 		return
 	_since += delta
 	if _since >= EVERY:
@@ -93,9 +93,10 @@ func keep() -> void:
 	_since = 0.0
 	if not _battle or not offered.is_empty():
 		return
-	if _battle.ended or _battle.game_state.is_game_over():
+	# With everything sold again before the first wave there is nothing to go on with
+	if _battle.ended or _battle.game_state.is_game_over() or _battle.untouched():
 		forget()
-	elif not _battle.untouched():
+	else:
 		var saved := BattleSnapshot.take(_battle.game_state)
 		var now := int(Time.get_unix_time_from_system())
 		BattleStore.write(_key, {"at": now, "held": _battle.endless.held, "battle": saved})

@@ -31,7 +31,7 @@ A battle that is not finished waits on the device. Opening its level again shows
 
 Winning or losing erases it at once, so a lost battle cannot be taken back. Lessons are not kept. Save codes and online saves do not carry battles and leave those on the device alone; **Reset game** drops them.
 
-[battle_keeper.gd](../ui/components/battle_keeper.gd) saves as each wave starts and ends, every six seconds of fighting, when the app loses focus or goes to the background, and when the screen closes. [battle_snapshot.gd](../simulation/core/battle_snapshot.gd) copies every variable of the battle, so it goes on tick for tick as it would have, random numbers included. An update keeps old battles unless it raises `FORMAT` or removes something they use; then the game says so and starts fresh. [battle_store.gd](../game/battle_store.gd) writes one file per battle with a checksum.
+[battle_keeper.gd](../ui/components/battle_keeper.gd) saves as each wave starts and ends, every six seconds in between, when the app loses focus or goes to the background, and when the screen closes. [battle_snapshot.gd](../simulation/core/battle_snapshot.gd) copies every variable of the battle, so it goes on tick for tick as it would have, random numbers included. An update keeps old battles unless it raises `FORMAT` or removes something they use; then the game says so and starts fresh. [battle_store.gd](../game/battle_store.gd) writes one file per battle with a checksum.
 
 ## Learn to play
 
